@@ -12,6 +12,12 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from bs4 import BeautifulSoup
 
+try:
+    from curl_cffi.requests import AsyncSession as CurlAsyncSession
+    HAS_CURL_CFFI = True
+except Exception:
+    HAS_CURL_CFFI = False
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 HEADERS = {
@@ -20,8 +26,10 @@ HEADERS = {
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         "Chrome/126.0.0.0 Safari/537.36"
     ),
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
     "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+    "Cache-Control": "no-cache",
+    "Upgrade-Insecure-Requests": "1",
 }
 
 ALLOWED_DOMAINS = (
@@ -105,14 +113,22 @@ async def serve_sw():
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "auto_ping": bool(os.getenv("PING_URL") or os.getenv("RENDER_EXTERNAL_URL"))}
+    return {
+        "status": "ok",
+        "auto_ping": bool(os.getenv("PING_URL") or os.getenv("RENDER_EXTERNAL_URL")),
+        "curl_cffi": HAS_CURL_CFFI,
+    }
 
 
 # ---- SLUG & TEXT HELPERS ----
 def slugify(text: str) -> str:
-    # Remove parenthetical suffixes like (Ao Vivo), (Acústico), - Remastered
     text = re.sub(r"\s*[\(\[].*?[\)\]]", "", text or "")
-    text = re.sub(r"\s*-\s*(ao vivo|acustico|acústico|remaster.*|feat\..*|part\..*)$", "", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"\s*-\s*(ao vivo|acustico|acústico|remaster.*|feat\..*|part\..*)$",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
     text = text.lower().replace("&", "e")
     text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
@@ -161,7 +177,6 @@ async def search_cifraclub_solr(client: httpx.AsyncClient, q: str):
 
 
 async def search_deezer_catalog(client: httpx.AsyncClient, q: str):
-    """Deezer public API never blocks cloud IPs and gives exact artist + song names."""
     results = []
     url = f"https://api.deezer.com/search?q={quote_plus(q)}&limit=12"
     try:
@@ -193,7 +208,6 @@ async def search_deezer_catalog(client: httpx.AsyncClient, q: str):
 
 
 async def search_itunes_catalog(client: httpx.AsyncClient, q: str):
-    """iTunes BR public API fallback."""
     results = []
     url = f"https://itunes.apple.com/search?term={quote_plus(q)}&entity=song&country=BR&limit=12"
     try:
@@ -242,24 +256,20 @@ async def api_search(
                 results.append(it)
 
     async with httpx.AsyncClient(follow_redirects=True) as client:
-        # 1. Try Cifra Club Solr directly
         cc_res, cc_diag = await search_cifraclub_solr(client, q)
         diag.append(cc_diag)
         add_unique(cc_res)
 
-        # 2. Complement or fallback with Deezer public catalog
         if len(results) < 5:
             dz_res, dz_diag = await search_deezer_catalog(client, q)
             diag.append(dz_diag)
             add_unique(dz_res)
 
-        # 3. Fallback with iTunes BR public catalog
         if len(results) < 5:
             it_res, it_diag = await search_itunes_catalog(client, q)
             diag.append(it_diag)
             add_unique(it_res)
 
-        # If user specifically filtered by Cifras.com.br, prioritize alt_url
         if source == "Cifras.com.br":
             for r in results:
                 if r.get("alt_url"):
@@ -272,7 +282,7 @@ async def api_search(
 # ---- CHORD EXTRACTION ----
 def extract_cifraclub(soup: BeautifulSoup):
     title_el = soup.select_one("h1.t1") or soup.select_one("h1")
-    artist_el = soup.select_one("h2.t3 a") or soup.select_one("h2.t3")
+    artist_el = soup.select_one("h2.t3 a") or soup.select_one("h2.t3") or soup.select_one("h2")
     key_el = soup.select_one("#cifra_tom a") or soup.select_one("#cifra_tom")
     pre = soup.select_one(".cifra_cnt pre") or soup.select_one("pre")
 
@@ -338,14 +348,30 @@ def extract_generic(soup: BeautifulSoup):
     return title, "", "", content
 
 
-async def fetch_and_parse_url(client: httpx.AsyncClient, url: str):
+async def fetch_html(url: str):
+    """Fetch HTML using curl_cffi Chrome TLS impersonation to bypass HTTP 403 WAF."""
+    if HAS_CURL_CFFI:
+        async with CurlAsyncSession(impersonate="chrome124") as session:
+            resp = await session.get(
+                url,
+                headers={"Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"},
+                timeout=15.0,
+                allow_redirects=True,
+            )
+            return resp.status_code, resp.text
+    async with httpx.AsyncClient(follow_redirects=True) as client:
+        resp = await client.get(url, headers=HEADERS, timeout=15.0)
+        return resp.status_code, resp.text
+
+
+async def fetch_and_parse_url(url: str):
     parsed = urlparse(url)
     host = (parsed.netloc or "").lower()
-    resp = await client.get(url, headers=HEADERS, timeout=15.0)
-    if resp.status_code != 200:
-        return None, f"HTTP {resp.status_code} em {host}"
+    status_code, html_text = await fetch_html(url)
+    if status_code != 200:
+        return None, f"HTTP {status_code} em {host}"
 
-    soup = BeautifulSoup(resp.text, "html.parser")
+    soup = BeautifulSoup(html_text, "html.parser")
     if "cifraclub.com.br" in host:
         title, artist, key, content = extract_cifraclub(soup)
         source = "Cifra Club"
@@ -382,6 +408,9 @@ async def api_cifra(
     alt_url: str = Query("", description="URL alternativa caso a principal falhe"),
 ):
     urls_to_try = [url]
+    # Also try Cifra Club print page if it's a Cifra Club URL
+    if "cifraclub.com.br" in url and not url.endswith("imprimir.html"):
+        urls_to_try.append(url.rstrip("/") + "/imprimir.html")
     if alt_url:
         urls_to_try.append(alt_url)
 
@@ -397,16 +426,15 @@ async def api_cifra(
             )
 
     errors = []
-    async with httpx.AsyncClient(follow_redirects=True) as client:
-        for u in urls_to_try:
-            try:
-                data, err = await fetch_and_parse_url(client, u)
-                if data:
-                    return JSONResponse(data)
-                if err:
-                    errors.append(err)
-            except Exception as e:
-                errors.append(f"{type(e).__name__}: {e}")
+    for u in urls_to_try:
+        try:
+            data, err = await fetch_and_parse_url(u)
+            if data:
+                return JSONResponse(data)
+            if err:
+                errors.append(err)
+        except Exception as e:
+            errors.append(f"{type(e).__name__}: {e}")
 
     raise HTTPException(
         status_code=502,
