@@ -1147,9 +1147,13 @@
               <strong id="online-prev-title"></strong>
               <span id="online-prev-artist" style="color:var(--text-muted);font-size:0.86rem;margin-left:6px;"></span>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <input type="text" id="online-save-folder" list="styles-datalist" placeholder="Pasta / Estilo" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
-              <button type="button" class="btn-primary btn-sm" id="btn-save-online-song">Salvar na Pasta</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:4px;">
+              <input type="text" id="online-save-folder" list="styles-datalist" placeholder="Estilo / Pasta" style="flex:1;min-width:130px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
+              <select id="online-save-playlist" class="ctrl-select" style="flex:1;min-width:160px;padding:6px 10px;">
+                <option value="">Sem Playlist</option>
+              </select>
+              <input type="text" id="online-new-playlist-name" class="view-hidden" placeholder="Nome da nova playlist..." style="flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
+              <button type="button" class="btn-primary btn-sm" id="btn-save-online-song">Salvar Cifra</button>
             </div>
           </div>
           <pre id="online-prev-content" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;max-height:220px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.5;font-variant-ligatures:none;"></pre>
@@ -2525,6 +2529,20 @@ I feel I'm knockin' on heaven's door`
     // ONLINE SEARCH MODAL (REAL BACKEND API + OFFLINE FALLBACK)
     let onlineResultsCache = [];
 
+    function populateOnlinePlaylistSelect() {
+      const sel = $('online-save-playlist');
+      const newInp = $('online-new-playlist-name');
+      let opts = '<option value="">Não adicionar a Playlist</option>';
+      for (const pl of state.playlists) {
+        opts += `<option value="${escapeHtml(pl.id)}">Playlist: ${escapeHtml(pl.name)}</option>`;
+      }
+      opts += '<option value="__new__">＋ Criar nova Playlist...</option>';
+      sel.innerHTML = opts;
+      sel.value = '';
+      newInp.value = '';
+      newInp.classList.add('view-hidden');
+    }
+
     async function loadOnlineCifraByUrl(url, fallbackMeta) {
       const statusEl = $('online-status-msg');
       statusEl.textContent = 'Carregando cifra completa...';
@@ -2546,6 +2564,7 @@ I feel I'm knockin' on heaven's door`
         $('online-prev-title').textContent = item.title;
         $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key})`;
         $('online-save-folder').value = item.style;
+        populateOnlinePlaylistSelect();
         $('online-prev-content').textContent = item.content;
         $('online-preview-box').classList.remove('view-hidden');
         statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a pasta e clique em Salvar.`;
@@ -2583,6 +2602,7 @@ I feel I'm knockin' on heaven's door`
             $('online-prev-title').textContent = item.title;
             $('online-prev-artist').textContent = '— ' + item.artist;
             $('online-save-folder').value = item.style || 'Online';
+            populateOnlinePlaylistSelect();
             $('online-prev-content').textContent = item.content;
             $('online-preview-box').classList.remove('view-hidden');
           }
@@ -2931,12 +2951,30 @@ I feel I'm knockin' on heaven's door`
         if (($('online-search-input').value || '').trim()) performOnlineSearch();
         else renderOnlineResults();
       });
+      $('online-save-playlist').addEventListener('change', (e) => {
+        const isNew = e.target.value === '__new__';
+        $('online-new-playlist-name').classList.toggle('view-hidden', !isNew);
+        if (isNew) $('online-new-playlist-name').focus();
+      });
+
       $('btn-save-online-song').addEventListener('click', () => {
         const item = state.selectedOnlineSong;
         if (!item) return;
         const folder = $('online-save-folder').value.trim() || item.style || 'Online';
+        const plChoice = $('online-save-playlist').value;
+        let newPlName = '';
+        if (plChoice === '__new__') {
+          newPlName = $('online-new-playlist-name').value.trim();
+          if (!newPlName) {
+            showToast('Digite o nome da nova playlist.');
+            $('online-new-playlist-name').focus();
+            return;
+          }
+        }
+
+        const newSongId = uid('song');
         state.songs.push({
-          id: uid('song'),
+          id: newSongId,
           title: item.title,
           artist: item.artist,
           style: folder,
@@ -2944,10 +2982,27 @@ I feel I'm knockin' on heaven's door`
           capo: 0,
           content: item.content
         });
+
+        let msg = `"${item.title}" salva em ${folder}!`;
+        if (plChoice === '__new__') {
+          state.playlists.push({
+            id: uid('pl'),
+            name: newPlName,
+            songIds: [newSongId]
+          });
+          msg = `"${item.title}" salva na nova playlist "${newPlName}"!`;
+        } else if (plChoice) {
+          const pl = state.playlists.find(p => p.id === plChoice);
+          if (pl) {
+            pl.songIds.push(newSongId);
+            msg = `"${item.title}" adicionada à playlist "${pl.name}"!`;
+          }
+        }
+
         saveData();
         renderHome();
         $('online-modal').classList.add('view-hidden');
-        showToast(`"${item.title}" salva na pasta ${folder}!`);
+        showToast(msg);
       });
     });
   })();
