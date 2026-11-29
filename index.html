@@ -1835,9 +1835,12 @@ I feel I'm knockin' on heaven's door`
 
     function renderHome() {
       updateStyleDatalist();
-      const styles = getStylesList();
+      const songsInPlaylists = new Set(state.playlists.flatMap(pl => pl.songIds || []));
+      const looseSongs = state.songs.filter(s => !songsInPlaylists.has(s.id));
+      const looseStyles = Array.from(new Set(looseSongs.map(s => (s.style || 'Outros').trim()))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
       const tabsEl = $('style-tabs');
-      const allTabs = ['Todos', 'Playlists', ...styles];
+      const allTabs = ['Todos', 'Playlists', ...looseStyles];
       if (!allTabs.includes(state.activeTab)) state.activeTab = 'Todos';
 
       tabsEl.innerHTML = allTabs.map(tab => `
@@ -1852,7 +1855,7 @@ I feel I'm knockin' on heaven's door`
       });
 
       const q = state.searchQuery.trim().toLowerCase();
-      const filteredSongs = state.songs.filter(s => {
+      const filteredSongs = looseSongs.filter(s => {
         if (!q) return true;
         return (s.title || '').toLowerCase().includes(q) ||
                (s.artist || '').toLowerCase().includes(q) ||
@@ -1948,7 +1951,9 @@ I feel I'm knockin' on heaven's door`
         const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
         if (groupNames.length === 0) {
-          html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu ☰ para adicionar ou restaurar exemplos.</div>`;
+          if (state.activeTab !== 'Todos' || state.playlists.length === 0) {
+            html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu ☰ para adicionar ou restaurar exemplos.</div>`;
+          }
         } else {
           for (const st of groupNames) {
             const list = grouped[st].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
