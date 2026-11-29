@@ -172,7 +172,7 @@ async def fetch_html(url: str):
 # ---- SEARCH PROVIDERS ----
 async def search_cifraclub_solr(client: httpx.AsyncClient, q: str):
     results = []
-    url = f"https://solr.sscdn.co/cc/h2/?q={quote_plus(q)}"
+    url = f"https://solr.sscdn.co/cc/h2/?q={quote_plus(q)}&rows=25"
     headers = {
         **HEADERS,
         "Referer": "https://www.cifraclub.com.br/",
@@ -203,7 +203,7 @@ async def search_cifraclub_solr(client: httpx.AsyncClient, q: str):
                     "url": f"https://www.cifraclub.com.br/{dns}/{slug}/",
                     "alt_url": f"https://www.cifras.com.br/cifra/{dns}/{slug}",
                 })
-                if len(results) >= 12:
+                if len(results) >= 25:
                     break
         return results, f"cc_ok_{len(results)}"
     except Exception as e:
@@ -242,7 +242,7 @@ async def search_ultimate_guitar(q: str):
                 "source": "Ultimate Guitar",
                 "url": tab_url,
             })
-            if len(results) >= 10:
+            if len(results) >= 25:
                 break
         return results, f"ug_ok_{len(results)}"
     except Exception as e:
@@ -279,7 +279,7 @@ async def search_echords(q: str):
                 "source": "E-Chords",
                 "url": href,
             })
-            if len(results) >= 10:
+            if len(results) >= 25:
                 break
         return results, f"ec_ok_{len(results)}"
     except Exception as e:
@@ -317,16 +317,90 @@ async def search_letras_solr(client: httpx.AsyncClient, q: str):
                     "source": "Letras.mus.br",
                     "url": f"https://www.letras.mus.br/{dns}/{slug}/",
                 })
-                if len(results) >= 10:
+                if len(results) >= 25:
                     break
         return results, f"lt_ok_{len(results)}"
     except Exception as e:
         return results, f"lt_err_{type(e).__name__}"
 
 
+def _make_deezer_song_item(title: str, artist: str, target_source: str):
+    a_slug = slugify(artist)
+    t_slug = slugify(title)
+    if not a_slug or not t_slug:
+        return None, None
+    if target_source == "Cifras.com.br":
+        return (a_slug, t_slug), {
+            "title": title,
+            "artist": artist,
+            "source": "Cifras.com.br",
+            "url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
+            "alt_url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
+        }
+    return (a_slug, t_slug), {
+        "title": title,
+        "artist": artist,
+        "source": "Cifra Club",
+        "url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
+        "alt_url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
+    }
+
+
+async def search_deezer_artist_top(client: httpx.AsyncClient, q: str, target_source: str = "Cifra Club"):
+    """If query matches an artist/band, returns their top 25 most popular songs ordered by ranking."""
+    results = []
+    q_slug = slugify(q)
+    if not q_slug:
+        return results, "dz_art_skip"
+    try:
+        art_resp = await client.get(
+            f"https://api.deezer.com/search/artist?q={quote_plus(q)}&limit=3",
+            headers=HEADERS,
+            timeout=8.0,
+        )
+        if art_resp.status_code != 200:
+            return results, f"dz_art_http_{art_resp.status_code}"
+        artists = art_resp.json().get("data", [])
+        matched = None
+        for art in artists:
+            name = (art.get("name") or "").strip()
+            a_slug = slugify(name)
+            if a_slug == q_slug or q_slug in a_slug or a_slug in q_slug:
+                matched = art
+                break
+        if not matched:
+            return results, "dz_art_nomatch"
+
+        artist_id = matched.get("id")
+        artist_name = (matched.get("name") or "").strip()
+        top_resp = await client.get(
+            f"https://api.deezer.com/artist/{artist_id}/top?limit=25",
+            headers=HEADERS,
+            timeout=8.0,
+        )
+        if top_resp.status_code != 200:
+            return results, f"dz_top_http_{top_resp.status_code}"
+        seen = set()
+        for item in top_resp.json().get("data", []):
+            title = (item.get("title_short") or item.get("title") or "").strip()
+            art_n = (item.get("artist", {}).get("name") or artist_name).strip()
+            if not title or not art_n:
+                continue
+            key, obj = _make_deezer_song_item(title, art_n, target_source)
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            results.append(obj)
+            if len(results) >= 25:
+                break
+        return results, f"dz_top_ok_{len(results)}"
+    except Exception as e:
+        return results, f"dz_top_err_{type(e).__name__}"
+
+
 async def search_deezer_catalog(client: httpx.AsyncClient, q: str, target_source: str = "Cifras.com.br"):
     results = []
-    url = f"https://api.deezer.com/search?q={quote_plus(q)}&limit=10"
+    url = f"https://api.deezer.com/search?q={quote_plus(q)}&limit=25&order=RANKING"
     try:
         resp = await client.get(url, headers=HEADERS, timeout=8.0)
         if resp.status_code != 200:
@@ -338,27 +412,13 @@ async def search_deezer_catalog(client: httpx.AsyncClient, q: str, target_source
             artist = (item.get("artist", {}).get("name") or "").strip()
             if not title or not artist:
                 continue
-            a_slug = slugify(artist)
-            t_slug = slugify(title)
-            if not a_slug or not t_slug or (a_slug, t_slug) in seen:
+            key, obj = _make_deezer_song_item(title, artist, target_source)
+            if not key or key in seen:
                 continue
-            seen.add((a_slug, t_slug))
-            if target_source == "Cifras.com.br":
-                results.append({
-                    "title": title,
-                    "artist": artist,
-                    "source": "Cifras.com.br",
-                    "url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
-                    "alt_url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
-                })
-            else:
-                results.append({
-                    "title": title,
-                    "artist": artist,
-                    "source": "Cifra Club",
-                    "url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
-                    "alt_url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
-                })
+            seen.add(key)
+            results.append(obj)
+            if len(results) >= 25:
+                break
         return results, f"dz_ok_{len(results)}"
     except Exception as e:
         return results, f"dz_err_{type(e).__name__}"
@@ -383,10 +443,17 @@ async def api_search(
 
     async with httpx.AsyncClient(follow_redirects=True) as client:
         if source == "Cifra Club":
-            cc_res, cc_diag = await search_cifraclub_solr(client, q)
-            diag.append(cc_diag)
-            add_unique(cc_res)
-            if len(results) < 5:
+            (top_res, top_diag), (cc_res, cc_diag) = await asyncio.gather(
+                search_deezer_artist_top(client, q, "Cifra Club"),
+                search_cifraclub_solr(client, q),
+            )
+            diag.extend([top_diag, cc_diag])
+            if top_res:
+                add_unique(top_res)
+                add_unique(cc_res)
+            else:
+                add_unique(cc_res)
+            if len(results) < 25:
                 dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifra Club")
                 diag.append(dz_diag)
                 add_unique(dz_res)
@@ -407,24 +474,35 @@ async def api_search(
             add_unique(lt_res)
 
         elif source == "Cifras.com.br":
-            dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifras.com.br")
-            diag.append(dz_diag)
-            add_unique(dz_res)
+            top_res, top_diag = await search_deezer_artist_top(client, q, "Cifras.com.br")
+            diag.append(top_diag)
+            add_unique(top_res)
+            if len(results) < 25:
+                dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifras.com.br")
+                diag.append(dz_diag)
+                add_unique(dz_res)
 
-        else:  # "Todos" -> run Cifra Club, Ultimate Guitar, and E-Chords in parallel
-            (cc_res, cc_diag), (ug_res, ug_diag), (ec_res, ec_diag) = await asyncio.gather(
+        else:  # "Todos" -> artist top 25 + Cifra Club + Ultimate Guitar + E-Chords in parallel
+            (top_res, top_diag), (cc_res, cc_diag), (ug_res, ug_diag), (ec_res, ec_diag) = await asyncio.gather(
+                search_deezer_artist_top(client, q, "Cifra Club"),
                 search_cifraclub_solr(client, q),
                 search_ultimate_guitar(q),
                 search_echords(q),
             )
-            diag.extend([cc_diag, ug_diag, ec_diag])
-            add_unique(cc_res[:8])
-            add_unique(ug_res[:6])
-            add_unique(ec_res[:6])
-            if len(results) < 5:
-                dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifra Club")
-                diag.append(dz_diag)
-                add_unique(dz_res)
+            diag.extend([top_diag, cc_diag, ug_diag, ec_diag])
+            if top_res:
+                add_unique(top_res[:25])
+                add_unique(cc_res)
+                add_unique(ug_res[:8])
+                add_unique(ec_res[:8])
+            else:
+                add_unique(cc_res[:15])
+                add_unique(ug_res[:8])
+                add_unique(ec_res[:8])
+                if len(results) < 25:
+                    dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifra Club")
+                    diag.append(dz_diag)
+                    add_unique(dz_res)
 
     return JSONResponse({"results": results[:25], "diag": diag})
 
