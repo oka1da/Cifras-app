@@ -1,22 +1,16 @@
 import os
 import re
 import json
+import asyncio
+import unicodedata
 import html as html_lib
-from urllib.parse import quote_plus, urlparse, parse_qs, unquote
+from contextlib import asynccontextmanager
+from urllib.parse import quote_plus, urlparse
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from bs4 import BeautifulSoup
-
-app = FastAPI(title="CifraMaster API")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -24,7 +18,7 @@ HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
         "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/124.0.0.0 Safari/537.36"
+        "Chrome/126.0.0.0 Safari/537.36"
     ),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
@@ -33,12 +27,52 @@ HEADERS = {
 ALLOWED_DOMAINS = (
     "cifraclub.com.br",
     "m.cifraclub.com.br",
+    "cifras.com.br",
+    "www.cifras.com.br",
     "e-chords.com",
     "www.e-chords.com",
     "tabs.ultimate-guitar.com",
     "ultimate-guitar.com",
     "www.letras.mus.br",
     "letras.mus.br",
+)
+
+
+# ---- AUTO-PING BACKGROUND TASK ----
+async def auto_ping_loop():
+    raw_url = (os.getenv("PING_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+    if not raw_url:
+        return
+    target = raw_url if raw_url.endswith("/api/health") else f"{raw_url}/api/health"
+    try:
+        interval = max(60, int(os.getenv("PING_INTERVAL", "600")))
+    except ValueError:
+        interval = 600
+
+    await asyncio.sleep(30)
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        while True:
+            try:
+                await client.get(target)
+            except Exception:
+                pass
+            await asyncio.sleep(interval)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = asyncio.create_task(auto_ping_loop())
+    yield
+    task.cancel()
+
+
+app = FastAPI(title="CifraMaster API", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -71,19 +105,35 @@ async def serve_sw():
 
 @app.get("/api/health")
 async def health():
-    return {"status": "ok"}
+    return {"status": "ok", "auto_ping": bool(os.getenv("PING_URL") or os.getenv("RENDER_EXTERNAL_URL"))}
 
 
-# ---- SEARCH HELPERS ----
+# ---- SLUG & TEXT HELPERS ----
+def slugify(text: str) -> str:
+    # Remove parenthetical suffixes like (Ao Vivo), (Acústico), - Remastered
+    text = re.sub(r"\s*[\(\[].*?[\)\]]", "", text or "")
+    text = re.sub(r"\s*-\s*(ao vivo|acustico|acústico|remaster.*|feat\..*|part\..*)$", "", text, flags=re.IGNORECASE)
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    text = text.lower().replace("&", "e")
+    text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+    return text
+
+
+# ---- SEARCH PROVIDERS ----
 async def search_cifraclub_solr(client: httpx.AsyncClient, q: str):
     results = []
     url = f"https://solr.sscdn.co/cc/h2/?q={quote_plus(q)}"
+    headers = {
+        **HEADERS,
+        "Referer": "https://www.cifraclub.com.br/",
+        "Origin": "https://www.cifraclub.com.br",
+        "Accept": "application/json, text/javascript, */*; q=0.01",
+    }
     try:
-        resp = await client.get(url, headers=HEADERS, timeout=10.0)
+        resp = await client.get(url, headers=headers, timeout=10.0)
         if resp.status_code != 200:
-            return results
+            return results, f"solr_http_{resp.status_code}"
         raw = resp.text.strip()
-        # Strip JSONP wrapper if present
         if not raw.startswith("{"):
             m = re.search(r"(\{.*\})", raw, re.DOTALL)
             if m:
@@ -91,68 +141,87 @@ async def search_cifraclub_solr(client: httpx.AsyncClient, q: str):
         data = json.loads(raw)
         docs = data.get("response", {}).get("docs", [])
         for d in docs:
-            t = str(d.get("t", ""))
-            # t == "2" is usually a song in Cifra Club Solr
-            dns = d.get("dns") or ""
-            slug = d.get("url") or ""
-            title = d.get("txt") or ""
-            artist = d.get("art") or ""
+            dns = (d.get("dns") or "").strip("/")
+            slug = (d.get("url") or "").strip("/")
+            title = (d.get("txt") or "").strip()
+            artist = (d.get("art") or "").strip()
             if dns and slug and title:
-                full_url = f"https://www.cifraclub.com.br/{dns}/{slug}/"
                 results.append({
-                    "title": title.strip(),
-                    "artist": artist.strip() or dns.replace("-", " ").title(),
+                    "title": title,
+                    "artist": artist or dns.replace("-", " ").title(),
                     "source": "Cifra Club",
-                    "url": full_url,
+                    "url": f"https://www.cifraclub.com.br/{dns}/{slug}/",
+                    "alt_url": f"https://www.cifras.com.br/cifra/{dns}/{slug}",
                 })
                 if len(results) >= 15:
                     break
-    except Exception:
-        pass
-    return results
+        return results, f"solr_ok_{len(results)}"
+    except Exception as e:
+        return results, f"solr_err_{type(e).__name__}"
 
 
-async def search_duckduckgo(client: httpx.AsyncClient, q: str, site: str, source_name: str):
+async def search_deezer_catalog(client: httpx.AsyncClient, q: str):
+    """Deezer public API never blocks cloud IPs and gives exact artist + song names."""
     results = []
-    query = f"site:{site} {q}"
-    url = f"https://html.duckduckgo.com/html/?q={quote_plus(query)}"
+    url = f"https://api.deezer.com/search?q={quote_plus(q)}&limit=12"
     try:
-        resp = await client.get(url, headers=HEADERS, timeout=10.0, follow_redirects=True)
+        resp = await client.get(url, headers=HEADERS, timeout=10.0)
         if resp.status_code != 200:
-            return results
-        soup = BeautifulSoup(resp.text, "html.parser")
-        for a in soup.select("a.result__a"):
-            href = a.get("href") or ""
-            if "uddg=" in href:
-                qs = parse_qs(urlparse(href).query)
-                href = unquote(qs.get("uddg", [""])[0])
-            if not href.startswith("http"):
+            return results, f"deezer_http_{resp.status_code}"
+        data = resp.json()
+        seen = set()
+        for item in data.get("data", []):
+            title = (item.get("title_short") or item.get("title") or "").strip()
+            artist = (item.get("artist", {}).get("name") or "").strip()
+            if not title or not artist:
                 continue
-            parsed = urlparse(href)
-            if site not in (parsed.netloc or ""):
+            a_slug = slugify(artist)
+            t_slug = slugify(title)
+            if not a_slug or not t_slug or (a_slug, t_slug) in seen:
                 continue
-            raw_title = a.get_text(" ", strip=True)
-            # Clean common suffixes
-            clean = re.sub(
-                r"\s*[-|–]\s*(Cifra Club|E-Chords|Ultimate Guitar|Letras\.mus\.br).*$",
-                "",
-                raw_title,
-                flags=re.IGNORECASE,
-            ).strip()
-            parts = re.split(r"\s+[-–]\s+", clean, maxsplit=1)
-            title = parts[0].strip() if parts else clean
-            artist = parts[1].strip() if len(parts) > 1 else source_name
+            seen.add((a_slug, t_slug))
             results.append({
-                "title": title or raw_title,
+                "title": title,
                 "artist": artist,
-                "source": source_name,
-                "url": href,
+                "source": "Cifra Club",
+                "url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
+                "alt_url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
             })
-            if len(results) >= 10:
-                break
-    except Exception:
-        pass
-    return results
+        return results, f"deezer_ok_{len(results)}"
+    except Exception as e:
+        return results, f"deezer_err_{type(e).__name__}"
+
+
+async def search_itunes_catalog(client: httpx.AsyncClient, q: str):
+    """iTunes BR public API fallback."""
+    results = []
+    url = f"https://itunes.apple.com/search?term={quote_plus(q)}&entity=song&country=BR&limit=12"
+    try:
+        resp = await client.get(url, headers=HEADERS, timeout=10.0)
+        if resp.status_code != 200:
+            return results, f"itunes_http_{resp.status_code}"
+        data = resp.json()
+        seen = set()
+        for item in data.get("results", []):
+            title = (item.get("trackName") or "").strip()
+            artist = (item.get("artistName") or "").strip()
+            if not title or not artist:
+                continue
+            a_slug = slugify(artist)
+            t_slug = slugify(title)
+            if not a_slug or not t_slug or (a_slug, t_slug) in seen:
+                continue
+            seen.add((a_slug, t_slug))
+            results.append({
+                "title": title,
+                "artist": artist,
+                "source": "Cifra Club",
+                "url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
+                "alt_url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
+            })
+        return results, f"itunes_ok_{len(results)}"
+    except Exception as e:
+        return results, f"itunes_err_{type(e).__name__}"
 
 
 @app.get("/api/search")
@@ -163,6 +232,7 @@ async def api_search(
     q = q.strip()
     results = []
     seen_urls = set()
+    diag = []
 
     def add_unique(items):
         for it in items:
@@ -172,25 +242,31 @@ async def api_search(
                 results.append(it)
 
     async with httpx.AsyncClient(follow_redirects=True) as client:
-        if source in ("Todos", "Cifra Club"):
-            cc = await search_cifraclub_solr(client, q)
-            if not cc:
-                cc = await search_duckduckgo(client, q, "cifraclub.com.br", "Cifra Club")
-            add_unique(cc)
+        # 1. Try Cifra Club Solr directly
+        cc_res, cc_diag = await search_cifraclub_solr(client, q)
+        diag.append(cc_diag)
+        add_unique(cc_res)
 
-        if source in ("Todos", "E-Chords") and (source == "E-Chords" or len(results) < 12):
-            ec = await search_duckduckgo(client, q, "e-chords.com", "E-Chords")
-            add_unique(ec)
+        # 2. Complement or fallback with Deezer public catalog
+        if len(results) < 5:
+            dz_res, dz_diag = await search_deezer_catalog(client, q)
+            diag.append(dz_diag)
+            add_unique(dz_res)
 
-        if source in ("Todos", "Ultimate Guitar") and (source == "Ultimate Guitar" or len(results) < 12):
-            ug = await search_duckduckgo(client, q, "tabs.ultimate-guitar.com", "Ultimate Guitar")
-            add_unique(ug)
+        # 3. Fallback with iTunes BR public catalog
+        if len(results) < 5:
+            it_res, it_diag = await search_itunes_catalog(client, q)
+            diag.append(it_diag)
+            add_unique(it_res)
 
-        if source in ("Todos", "Letras.mus.br") and (source == "Letras.mus.br" or len(results) < 12):
-            lt = await search_duckduckgo(client, q, "letras.mus.br", "Letras.mus.br")
-            add_unique(lt)
+        # If user specifically filtered by Cifras.com.br, prioritize alt_url
+        if source == "Cifras.com.br":
+            for r in results:
+                if r.get("alt_url"):
+                    r["url"], r["alt_url"] = r["alt_url"], r["url"]
+                    r["source"] = "Cifras.com.br"
 
-    return JSONResponse({"results": results[:20]})
+    return JSONResponse({"results": results[:20], "diag": diag})
 
 
 # ---- CHORD EXTRACTION ----
@@ -206,6 +282,16 @@ def extract_cifraclub(soup: BeautifulSoup):
     key = re.sub(r"^Tom:\s*", "", key, flags=re.IGNORECASE).strip()
     content = pre.get_text() if pre else ""
     return title, artist, key, content
+
+
+def extract_cifras_com_br(soup: BeautifulSoup):
+    title_el = soup.select_one("h1")
+    artist_el = soup.select_one("h2 a") or soup.select_one("h2")
+    pre = soup.select_one("pre#cifra") or soup.select_one("pre.cifra") or soup.select_one("pre")
+    title = title_el.get_text(strip=True) if title_el else ""
+    artist = artist_el.get_text(strip=True) if artist_el else ""
+    content = pre.get_text() if pre else ""
+    return title, artist, "", content
 
 
 def extract_ultimate_guitar(soup: BeautifulSoup):
@@ -252,36 +338,20 @@ def extract_generic(soup: BeautifulSoup):
     return title, "", "", content
 
 
-@app.get("/api/cifra")
-async def api_cifra(url: str = Query(..., min_length=10)):
+async def fetch_and_parse_url(client: httpx.AsyncClient, url: str):
     parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https"):
-        raise HTTPException(status_code=400, detail="URL inválida.")
     host = (parsed.netloc or "").lower()
-    if not any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS):
-        raise HTTPException(
-            status_code=400,
-            detail="Domínio não suportado. Use Cifra Club, Ultimate Guitar, E-Chords ou Letras.mus.br.",
-        )
+    resp = await client.get(url, headers=HEADERS, timeout=15.0)
+    if resp.status_code != 200:
+        return None, f"HTTP {resp.status_code} em {host}"
 
-    try:
-        async with httpx.AsyncClient(follow_redirects=True) as client:
-            resp = await client.get(url, headers=HEADERS, timeout=15.0)
-            if resp.status_code != 200:
-                raise HTTPException(
-                    status_code=502,
-                    detail=f"O site retornou status {resp.status_code}.",
-                )
-            html_text = resp.text
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Erro ao acessar a página: {e}")
-
-    soup = BeautifulSoup(html_text, "html.parser")
+    soup = BeautifulSoup(resp.text, "html.parser")
     if "cifraclub.com.br" in host:
         title, artist, key, content = extract_cifraclub(soup)
         source = "Cifra Club"
+    elif "cifras.com.br" in host:
+        title, artist, key, content = extract_cifras_com_br(soup)
+        source = "Cifras.com.br"
     elif "ultimate-guitar.com" in host:
         title, artist, key, content = extract_ultimate_guitar(soup)
         source = "Ultimate Guitar"
@@ -293,19 +363,52 @@ async def api_cifra(url: str = Query(..., min_length=10)):
         source = "Letras.mus.br" if "letras.mus.br" in host else host
 
     if not content or not content.strip():
-        raise HTTPException(
-            status_code=404,
-            detail="Não foi possível extrair o texto da cifra nesta página.",
-        )
+        return None, f"Sem cifra extraível em {host}"
 
-    # Normalize line endings without altering horizontal spacing
     content = content.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
-
-    return JSONResponse({
+    return {
         "title": title or "Cifra Online",
         "artist": artist or source,
         "key": key or "",
         "source": source,
         "url": url,
         "content": content,
-    })
+    }, None
+
+
+@app.get("/api/cifra")
+async def api_cifra(
+    url: str = Query(..., min_length=10),
+    alt_url: str = Query("", description="URL alternativa caso a principal falhe"),
+):
+    urls_to_try = [url]
+    if alt_url:
+        urls_to_try.append(alt_url)
+
+    for u in urls_to_try:
+        parsed = urlparse(u)
+        if parsed.scheme not in ("http", "https"):
+            raise HTTPException(status_code=400, detail="URL inválida.")
+        host = (parsed.netloc or "").lower()
+        if not any(host == d or host.endswith("." + d) for d in ALLOWED_DOMAINS):
+            raise HTTPException(
+                status_code=400,
+                detail="Domínio não suportado. Use Cifra Club, Cifras.com.br, Ultimate Guitar, E-Chords ou Letras.mus.br.",
+            )
+
+    errors = []
+    async with httpx.AsyncClient(follow_redirects=True) as client:
+        for u in urls_to_try:
+            try:
+                data, err = await fetch_and_parse_url(client, u)
+                if data:
+                    return JSONResponse(data)
+                if err:
+                    errors.append(err)
+            except Exception as e:
+                errors.append(f"{type(e).__name__}: {e}")
+
+    raise HTTPException(
+        status_code=502,
+        detail="Não foi possível baixar a cifra (" + " | ".join(errors) + ").",
+    )

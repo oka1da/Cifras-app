@@ -1130,6 +1130,7 @@
           <select id="online-source-filter" class="ctrl-select">
             <option value="Todos">Todas as fontes</option>
             <option value="Cifra Club">Cifra Club</option>
+            <option value="Cifras.com.br">Cifras.com.br</option>
             <option value="Ultimate Guitar">Ultimate Guitar</option>
             <option value="Letras.mus.br">Letras.mus.br</option>
             <option value="E-Chords">E-Chords</option>
@@ -2528,7 +2529,8 @@ I feel I'm knockin' on heaven's door`
       const statusEl = $('online-status-msg');
       statusEl.textContent = 'Carregando cifra completa...';
       try {
-        const resp = await fetch(`/api/cifra?url=${encodeURIComponent(url)}`);
+        const alt = (fallbackMeta && fallbackMeta.alt_url) ? `&alt_url=${encodeURIComponent(fallbackMeta.alt_url)}` : '';
+        const resp = await fetch(`/api/cifra?url=${encodeURIComponent(url)}${alt}`);
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || 'Não foi possível carregar a cifra.');
         const detectedKey = data.key || detectKeyFromContent(data.content);
@@ -2548,7 +2550,7 @@ I feel I'm knockin' on heaven's door`
         $('online-preview-box').classList.remove('view-hidden');
         statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a pasta e clique em Salvar.`;
       } catch (err) {
-        statusEl.textContent = '';
+        statusEl.textContent = 'Erro: ' + (err.message || 'Não foi possível baixar a cifra.');
         showToast(err.message || 'Erro ao baixar cifra.');
       }
     }
