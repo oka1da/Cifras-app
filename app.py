@@ -5,7 +5,7 @@ import asyncio
 import unicodedata
 import html as html_lib
 from contextlib import asynccontextmanager
-from urllib.parse import quote_plus, urlparse
+from urllib.parse import quote_plus, quote, urlparse
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,7 +28,7 @@ HEADERS = {
     ),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
     "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
-    "Cache-Control": "no-cache",
+    "Referer": "https://www.google.com/",
     "Upgrade-Insecure-Requests": "1",
 }
 
@@ -41,6 +41,7 @@ ALLOWED_DOMAINS = (
     "www.e-chords.com",
     "tabs.ultimate-guitar.com",
     "ultimate-guitar.com",
+    "www.ultimate-guitar.com",
     "www.letras.mus.br",
     "letras.mus.br",
 )
@@ -120,7 +121,7 @@ async def health():
     }
 
 
-# ---- SLUG & TEXT HELPERS ----
+# ---- SLUG & NETWORK HELPERS ----
 def slugify(text: str) -> str:
     text = re.sub(r"\s*[\(\[].*?[\)\]]", "", text or "")
     text = re.sub(
@@ -135,6 +136,39 @@ def slugify(text: str) -> str:
     return text
 
 
+async def fetch_html(url: str):
+    """Fetch HTML using multiple browser TLS profiles to bypass HTTP 403 WAF."""
+    if HAS_CURL_CFFI:
+        profiles = ("chrome124", "safari17_0", "chrome120")
+        last_status, last_text = 0, ""
+        for prof in profiles:
+            try:
+                async with CurlAsyncSession(impersonate=prof) as session:
+                    resp = await session.get(
+                        url,
+                        headers={
+                            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                            "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+                            "Referer": "https://www.google.com/",
+                        },
+                        timeout=12.0,
+                        allow_redirects=True,
+                    )
+                    last_status, last_text = resp.status_code, resp.text
+                    if resp.status_code == 200 and resp.text:
+                        return resp.status_code, resp.text
+                    if resp.status_code not in (403, 429, 503):
+                        return resp.status_code, resp.text
+            except Exception:
+                continue
+        if last_status:
+            return last_status, last_text
+
+    async with httpx.AsyncClient(follow_redirects=True) as client:
+        resp = await client.get(url, headers=HEADERS, timeout=12.0)
+        return resp.status_code, resp.text
+
+
 # ---- SEARCH PROVIDERS ----
 async def search_cifraclub_solr(client: httpx.AsyncClient, q: str):
     results = []
@@ -146,9 +180,9 @@ async def search_cifraclub_solr(client: httpx.AsyncClient, q: str):
         "Accept": "application/json, text/javascript, */*; q=0.01",
     }
     try:
-        resp = await client.get(url, headers=headers, timeout=10.0)
+        resp = await client.get(url, headers=headers, timeout=8.0)
         if resp.status_code != 200:
-            return results, f"solr_http_{resp.status_code}"
+            return results, f"cc_http_{resp.status_code}"
         raw = resp.text.strip()
         if not raw.startswith("{"):
             m = re.search(r"(\{.*\})", raw, re.DOTALL)
@@ -169,20 +203,134 @@ async def search_cifraclub_solr(client: httpx.AsyncClient, q: str):
                     "url": f"https://www.cifraclub.com.br/{dns}/{slug}/",
                     "alt_url": f"https://www.cifras.com.br/cifra/{dns}/{slug}",
                 })
-                if len(results) >= 15:
+                if len(results) >= 12:
                     break
-        return results, f"solr_ok_{len(results)}"
+        return results, f"cc_ok_{len(results)}"
     except Exception as e:
-        return results, f"solr_err_{type(e).__name__}"
+        return results, f"cc_err_{type(e).__name__}"
 
 
-async def search_deezer_catalog(client: httpx.AsyncClient, q: str):
+async def search_ultimate_guitar(q: str):
     results = []
-    url = f"https://api.deezer.com/search?q={quote_plus(q)}&limit=12"
+    url = f"https://www.ultimate-guitar.com/search.php?search_type=title&value={quote_plus(q)}"
     try:
-        resp = await client.get(url, headers=HEADERS, timeout=10.0)
+        status, text = await fetch_html(url)
+        if status != 200:
+            return results, f"ug_http_{status}"
+        soup = BeautifulSoup(text, "html.parser")
+        store = soup.select_one("div.js-store")
+        if not store or not store.get("data-content"):
+            return results, "ug_no_store"
+        data = json.loads(html_lib.unescape(store["data-content"]))
+        items = data.get("store", {}).get("page", {}).get("data", {}).get("results", [])
+        seen = set()
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            tab_type = str(it.get("type", "")).lower()
+            if tab_type and tab_type not in ("chords", "ukulele", "tab"):
+                continue
+            tab_url = it.get("tab_url") or ""
+            title = (it.get("song_name") or "").strip()
+            artist = (it.get("artist_name") or "").strip()
+            if not tab_url or not title or tab_url in seen:
+                continue
+            seen.add(tab_url)
+            results.append({
+                "title": title,
+                "artist": artist or "Ultimate Guitar",
+                "source": "Ultimate Guitar",
+                "url": tab_url,
+            })
+            if len(results) >= 10:
+                break
+        return results, f"ug_ok_{len(results)}"
+    except Exception as e:
+        return results, f"ug_err_{type(e).__name__}"
+
+
+async def search_echords(q: str):
+    results = []
+    url = f"https://www.e-chords.com/search-all/{quote(q)}"
+    try:
+        status, text = await fetch_html(url)
+        if status != 200:
+            return results, f"ec_http_{status}"
+        soup = BeautifulSoup(text, "html.parser")
+        seen = set()
+        for a in soup.select("a[href*='/chords/']"):
+            href = (a.get("href") or "").strip()
+            if not href:
+                continue
+            if href.startswith("/"):
+                href = "https://www.e-chords.com" + href
+            if "/chords/" not in href or href in seen:
+                continue
+            title = a.get_text(" ", strip=True)
+            if not title or len(title) < 2:
+                continue
+            seen.add(href)
+            # Extract artist from URL /chords/artist/song
+            parts = [p for p in urlparse(href).path.strip("/").split("/") if p]
+            artist = parts[1].replace("-", " ").title() if len(parts) >= 3 else "E-Chords"
+            results.append({
+                "title": title,
+                "artist": artist,
+                "source": "E-Chords",
+                "url": href,
+            })
+            if len(results) >= 10:
+                break
+        return results, f"ec_ok_{len(results)}"
+    except Exception as e:
+        return results, f"ec_err_{type(e).__name__}"
+
+
+async def search_letras_solr(client: httpx.AsyncClient, q: str):
+    results = []
+    url = f"https://solr.sscdn.co/letras/m1/?q={quote_plus(q)}"
+    headers = {
+        **HEADERS,
+        "Referer": "https://www.letras.mus.br/",
+        "Origin": "https://www.letras.mus.br",
+    }
+    try:
+        resp = await client.get(url, headers=headers, timeout=8.0)
         if resp.status_code != 200:
-            return results, f"deezer_http_{resp.status_code}"
+            return results, f"lt_http_{resp.status_code}"
+        raw = resp.text.strip()
+        if not raw.startswith("{"):
+            m = re.search(r"(\{.*\})", raw, re.DOTALL)
+            if m:
+                raw = m.group(1)
+        data = json.loads(raw)
+        docs = data.get("response", {}).get("docs", [])
+        for d in docs:
+            dns = (d.get("dns") or "").strip("/")
+            slug = (d.get("url") or "").strip("/")
+            title = (d.get("txt") or "").strip()
+            artist = (d.get("art") or "").strip()
+            if dns and slug and title:
+                results.append({
+                    "title": title,
+                    "artist": artist or dns.replace("-", " ").title(),
+                    "source": "Letras.mus.br",
+                    "url": f"https://www.letras.mus.br/{dns}/{slug}/",
+                })
+                if len(results) >= 10:
+                    break
+        return results, f"lt_ok_{len(results)}"
+    except Exception as e:
+        return results, f"lt_err_{type(e).__name__}"
+
+
+async def search_deezer_catalog(client: httpx.AsyncClient, q: str, target_source: str = "Cifras.com.br"):
+    results = []
+    url = f"https://api.deezer.com/search?q={quote_plus(q)}&limit=10"
+    try:
+        resp = await client.get(url, headers=HEADERS, timeout=8.0)
+        if resp.status_code != 200:
+            return results, f"dz_http_{resp.status_code}"
         data = resp.json()
         seen = set()
         for item in data.get("data", []):
@@ -195,47 +343,25 @@ async def search_deezer_catalog(client: httpx.AsyncClient, q: str):
             if not a_slug or not t_slug or (a_slug, t_slug) in seen:
                 continue
             seen.add((a_slug, t_slug))
-            results.append({
-                "title": title,
-                "artist": artist,
-                "source": "Cifra Club",
-                "url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
-                "alt_url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
-            })
-        return results, f"deezer_ok_{len(results)}"
+            if target_source == "Cifras.com.br":
+                results.append({
+                    "title": title,
+                    "artist": artist,
+                    "source": "Cifras.com.br",
+                    "url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
+                    "alt_url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
+                })
+            else:
+                results.append({
+                    "title": title,
+                    "artist": artist,
+                    "source": "Cifra Club",
+                    "url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
+                    "alt_url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
+                })
+        return results, f"dz_ok_{len(results)}"
     except Exception as e:
-        return results, f"deezer_err_{type(e).__name__}"
-
-
-async def search_itunes_catalog(client: httpx.AsyncClient, q: str):
-    results = []
-    url = f"https://itunes.apple.com/search?term={quote_plus(q)}&entity=song&country=BR&limit=12"
-    try:
-        resp = await client.get(url, headers=HEADERS, timeout=10.0)
-        if resp.status_code != 200:
-            return results, f"itunes_http_{resp.status_code}"
-        data = resp.json()
-        seen = set()
-        for item in data.get("results", []):
-            title = (item.get("trackName") or "").strip()
-            artist = (item.get("artistName") or "").strip()
-            if not title or not artist:
-                continue
-            a_slug = slugify(artist)
-            t_slug = slugify(title)
-            if not a_slug or not t_slug or (a_slug, t_slug) in seen:
-                continue
-            seen.add((a_slug, t_slug))
-            results.append({
-                "title": title,
-                "artist": artist,
-                "source": "Cifra Club",
-                "url": f"https://www.cifraclub.com.br/{a_slug}/{t_slug}/",
-                "alt_url": f"https://www.cifras.com.br/cifra/{a_slug}/{t_slug}",
-            })
-        return results, f"itunes_ok_{len(results)}"
-    except Exception as e:
-        return results, f"itunes_err_{type(e).__name__}"
+        return results, f"dz_err_{type(e).__name__}"
 
 
 @app.get("/api/search")
@@ -256,27 +382,51 @@ async def api_search(
                 results.append(it)
 
     async with httpx.AsyncClient(follow_redirects=True) as client:
-        cc_res, cc_diag = await search_cifraclub_solr(client, q)
-        diag.append(cc_diag)
-        add_unique(cc_res)
+        if source == "Cifra Club":
+            cc_res, cc_diag = await search_cifraclub_solr(client, q)
+            diag.append(cc_diag)
+            add_unique(cc_res)
+            if len(results) < 5:
+                dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifra Club")
+                diag.append(dz_diag)
+                add_unique(dz_res)
 
-        if len(results) < 5:
-            dz_res, dz_diag = await search_deezer_catalog(client, q)
+        elif source == "Ultimate Guitar":
+            ug_res, ug_diag = await search_ultimate_guitar(q)
+            diag.append(ug_diag)
+            add_unique(ug_res)
+
+        elif source == "E-Chords":
+            ec_res, ec_diag = await search_echords(q)
+            diag.append(ec_diag)
+            add_unique(ec_res)
+
+        elif source == "Letras.mus.br":
+            lt_res, lt_diag = await search_letras_solr(client, q)
+            diag.append(lt_diag)
+            add_unique(lt_res)
+
+        elif source == "Cifras.com.br":
+            dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifras.com.br")
             diag.append(dz_diag)
             add_unique(dz_res)
 
-        if len(results) < 5:
-            it_res, it_diag = await search_itunes_catalog(client, q)
-            diag.append(it_diag)
-            add_unique(it_res)
+        else:  # "Todos" -> run Cifra Club, Ultimate Guitar, and E-Chords in parallel
+            (cc_res, cc_diag), (ug_res, ug_diag), (ec_res, ec_diag) = await asyncio.gather(
+                search_cifraclub_solr(client, q),
+                search_ultimate_guitar(q),
+                search_echords(q),
+            )
+            diag.extend([cc_diag, ug_diag, ec_diag])
+            add_unique(cc_res[:8])
+            add_unique(ug_res[:6])
+            add_unique(ec_res[:6])
+            if len(results) < 5:
+                dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifra Club")
+                diag.append(dz_diag)
+                add_unique(dz_res)
 
-        if source == "Cifras.com.br":
-            for r in results:
-                if r.get("alt_url"):
-                    r["url"], r["alt_url"] = r["alt_url"], r["url"]
-                    r["source"] = "Cifras.com.br"
-
-    return JSONResponse({"results": results[:20], "diag": diag})
+    return JSONResponse({"results": results[:25], "diag": diag})
 
 
 # ---- CHORD EXTRACTION ----
@@ -288,7 +438,7 @@ def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
     artist_slug, song_slug = path_parts[0], path_parts[1]
     base_path = f"/{artist_slug}/{song_slug}/"
     base_full = f"https://www.cifraclub.com.br{base_path}"
-    norm_current = current_url.split("?")[0].split("#")[0].rstrip("/")
+    norm_current = current_url.split("?")[0].split("#")[0].rstrip("/").replace("://m.cifraclub.com.br", "://www.cifraclub.com.br")
 
     versions = []
     seen = set()
@@ -297,6 +447,7 @@ def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
         clean_url = url.split("?")[0].split("#")[0]
         if clean_url.startswith("/"):
             clean_url = "https://www.cifraclub.com.br" + clean_url
+        clean_url = clean_url.replace("://m.cifraclub.com.br", "://www.cifraclub.com.br")
         key = clean_url.rstrip("/")
         if key in seen:
             return
@@ -316,10 +467,8 @@ def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
             "active": key == norm_current or (key + "/imprimir.html" == norm_current),
         })
 
-    # Always include Principal first
     add_ver("Principal", base_full)
 
-    # Scan page links for song versions (Simplificada, Versão 2, Acústica, etc.)
     ignore_tokens = ("imprimir", "letra", "video", "comentario", "baixar", "enviar", "corrigir", "tocar", "afinador", "dicionario")
     for a in soup.find_all("a", href=True):
         href = a.get("href", "").strip()
@@ -338,10 +487,8 @@ def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
             txt = a.get_text(" ", strip=True)
             add_ver(txt, full_href)
 
-    # Ensure Simplificada is available as an option
     add_ver("Simplificada", base_full + "simplificada.html")
 
-    # If none matched active (e.g. imprimir.html), mark Principal active
     if versions and not any(v["active"] for v in versions):
         versions[0]["active"] = True
     return versions[:10]
@@ -416,22 +563,6 @@ def extract_generic(soup: BeautifulSoup):
     return title, "", "", content
 
 
-async def fetch_html(url: str):
-    """Fetch HTML using curl_cffi Chrome TLS impersonation to bypass HTTP 403 WAF."""
-    if HAS_CURL_CFFI:
-        async with CurlAsyncSession(impersonate="chrome124") as session:
-            resp = await session.get(
-                url,
-                headers={"Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7"},
-                timeout=15.0,
-                allow_redirects=True,
-            )
-            return resp.status_code, resp.text
-    async with httpx.AsyncClient(follow_redirects=True) as client:
-        resp = await client.get(url, headers=HEADERS, timeout=15.0)
-        return resp.status_code, resp.text
-
-
 async def fetch_and_parse_url(url: str):
     parsed = urlparse(url)
     host = (parsed.netloc or "").lower()
@@ -478,7 +609,9 @@ async def api_cifra(
     alt_url: str = Query("", description="URL alternativa caso a principal falhe"),
 ):
     urls_to_try = [url]
-    # Also try Cifra Club print page if it's a Cifra Club URL
+    # For Cifra Club, also try mobile subdomain and print page on 403
+    if "www.cifraclub.com.br" in url:
+        urls_to_try.append(url.replace("://www.cifraclub.com.br", "://m.cifraclub.com.br", 1))
     if "cifraclub.com.br" in url and not url.rstrip("/").endswith(".html"):
         urls_to_try.append(url.rstrip("/") + "/imprimir.html")
     if alt_url:

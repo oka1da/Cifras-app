@@ -790,7 +790,7 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      z-index: 200;
+      z-index: 100000;
       background: rgba(0, 0, 0, 0.65);
       display: flex;
       align-items: center;
@@ -1169,12 +1169,15 @@
             <select id="ed-trans-select" class="ctrl-select"></select>
             <button type="button" class="btn-sm" id="ed-trans-up">+1 Semitom</button>
           </div>
-          <button type="button" class="btn-sm" id="ed-import-btn">📄 Importar PDF / TXT</button>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn-sm" id="ed-strip-tabs-btn" title="Remove linhas de tablatura de solos e dedilhados">✂ Remover Tabs</button>
+            <button type="button" class="btn-sm" id="ed-import-btn">📄 Importar PDF / TXT</button>
+          </div>
         </div>
 
         <div class="editor-tabs">
-          <button type="button" class="btn-sm btn-primary" id="tab-ed-visual">Ajuste Fino de Acordes</button>
-          <button type="button" class="btn-sm" id="tab-ed-raw">Texto Completo</button>
+          <button type="button" class="btn-sm btn-primary" id="tab-ed-raw">Texto Completo</button>
+          <button type="button" class="btn-sm" id="tab-ed-visual">Ajuste Fino de Acordes</button>
         </div>
 
         <div id="ed-visual-pane">
@@ -1269,6 +1272,7 @@
                 <option value="">Sem Playlist</option>
               </select>
               <input type="text" id="online-new-playlist-name" class="view-hidden" placeholder="Nome da nova playlist..." style="flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
+              <button type="button" class="btn-sm" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">✂ Remover Tabs</button>
               <button type="button" class="btn-primary btn-sm" id="btn-save-online-song">Salvar Cifra</button>
             </div>
           </div>
@@ -1729,7 +1733,41 @@ I feel I'm knockin' on heaven's door`
     }
 
     function isTabLine(line) {
-      return /^\s*[eEBGDAa]?\s*\|[-0-9hHpPsSbBrR\/\\~^xX()\s|]+$/.test(line);
+      const clean = normalizeLineChars(line).trim();
+      if (!clean) return false;
+      // Standard guitar/bass/ukulele tab line: e|---0---2---| or E:---3---| or |---0---|
+      const m = clean.match(/^(?:[eEBGDAa][#b]?|[1-6])?\s*[|:](.+)$/);
+      if (!m) return false;
+      const body = m[1];
+      if (!/^[-0-9hHpPsSbBrRtTvV\/\\~^xX()|*.\s]+$/.test(body)) return false;
+      const dashCount = (body.match(/-/g) || []).length;
+      return dashCount >= 3 || (dashCount >= 1 && body.includes('|'));
+    }
+
+    function stripTablature(content) {
+      const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+      const isTab = lines.map(l => isTabLine(l));
+      let removed = 0;
+      const kept = [];
+
+      for (let i = 0; i < lines.length; i++) {
+        if (isTab[i]) {
+          removed++;
+          continue;
+        }
+        const trimmed = normalizeLineChars(lines[i]).trim();
+        // Skip orphaned tab labels right above a tab block (e.g. "Parte 1 de 2", "[Tab - Intro]")
+        const nextIsTab = (i + 1 < lines.length && isTab[i + 1]) || (i + 2 < lines.length && !lines[i + 1].trim() && isTab[i + 2]);
+        if (nextIsTab && (/^parte\s+\d+\s+de\s+\d+$/i.test(trimmed) || /^\[\s*tab\b[^\]]*\]$/i.test(trimmed) || /^tab\s*:?$/i.test(trimmed))) {
+          removed++;
+          continue;
+        }
+        kept.push(lines[i]);
+      }
+
+      // Collapse 3+ consecutive blank lines into 2
+      const cleaned = kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      return { text: cleaned, removed };
     }
 
     function isChordLine(line) {
@@ -2551,7 +2589,7 @@ I feel I'm knockin' on heaven's door`
       $('ed-content').value = song ? song.content : '';
 
       $('btn-delete-song').classList.toggle('view-hidden', !song);
-      switchEditorTab(song ? 'visual' : 'raw');
+      switchEditorTab('raw');
       $('song-modal').classList.remove('view-hidden');
       pushNav('song-modal');
     }
@@ -3099,6 +3137,9 @@ I feel I'm knockin' on heaven's door`
       $('btn-back-home').addEventListener('click', () => closeReader(false));
       $('btn-edit-current').addEventListener('click', () => {
         stopAutoScroll();
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
         openSongModal(state.currentSongId);
       });
       $('btn-fullscreen').addEventListener('click', toggleFullscreen);
@@ -3174,6 +3215,17 @@ I feel I'm knockin' on heaven's door`
       $('ed-trans-down').addEventListener('click', () => editorTransposeTo(transposeKeyName($('ed-key').value, -1)));
       $('ed-trans-up').addEventListener('click', () => editorTransposeTo(transposeKeyName($('ed-key').value, 1)));
       $('ed-trans-select').addEventListener('change', (e) => editorTransposeTo(e.target.value));
+      $('ed-strip-tabs-btn').addEventListener('click', () => {
+        const res = stripTablature($('ed-content').value);
+        if (res.removed === 0) {
+          showToast('Nenhuma tablatura encontrada nesta cifra.');
+          return;
+        }
+        $('ed-content').value = res.text;
+        state.selectedChordRef = null;
+        if (!$('ed-visual-pane').classList.contains('view-hidden')) renderVisualAdjuster();
+        showToast(`${res.removed} linha(s) de tablatura removida(s)! Clique em Salvar Cifra.`);
+      });
 
       $('adj-left').addEventListener('click', () => shiftSelectedChord(-1));
       $('adj-right').addEventListener('click', () => shiftSelectedChord(1));
@@ -3285,6 +3337,19 @@ I feel I'm knockin' on heaven's door`
         const isNew = e.target.value === '__new__';
         $('online-new-playlist-name').classList.toggle('view-hidden', !isNew);
         if (isNew) $('online-new-playlist-name').focus();
+      });
+
+      $('btn-online-strip-tabs').addEventListener('click', () => {
+        const item = state.selectedOnlineSong;
+        if (!item) return;
+        const res = stripTablature(item.content);
+        if (res.removed === 0) {
+          showToast('Nenhuma tablatura encontrada nesta cifra.');
+          return;
+        }
+        item.content = res.text;
+        $('online-prev-content').textContent = item.content;
+        showToast(`${res.removed} linha(s) de tablatura removida(s)!`);
       });
 
       $('btn-save-online-song').addEventListener('click', () => {
