@@ -2289,8 +2289,6 @@ I feel I'm knockin' on heaven's door`
         if (now >= topBarLockUntil) {
           if (!topBarCollapsed && currentTop > 30 && currentTop - lastReaderScrollTop > 8) {
             collapseTopBar();
-          } else if (topBarCollapsed && !state.isScrolling && currentTop <= 2) {
-            expandTopBar();
           }
         }
         lastReaderScrollTop = Math.max(0, currentTop);
