@@ -1186,6 +1186,7 @@
               <strong id="online-prev-title"></strong>
               <span id="online-prev-artist" style="color:var(--text-muted);font-size:0.86rem;margin-left:6px;"></span>
             </div>
+            <div id="online-versions-bar" class="view-hidden" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;"></div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:4px;">
               <input type="text" id="online-save-folder" list="styles-datalist" placeholder="Estilo / Pasta" style="flex:1;min-width:130px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
               <select id="online-save-playlist" class="ctrl-select" style="flex:1;min-width:160px;padding:6px 10px;">
@@ -2683,6 +2684,29 @@ I feel I'm knockin' on heaven's door`
       newInp.classList.add('view-hidden');
     }
 
+    function renderOnlineVersions(versions, meta) {
+      const bar = $('online-versions-bar');
+      if (!versions || versions.length <= 1) {
+        bar.innerHTML = '';
+        bar.classList.add('view-hidden');
+        return;
+      }
+      bar.classList.remove('view-hidden');
+      bar.innerHTML = `<span style="font-size:0.78rem;color:var(--text-muted);font-weight:600;">Versões:</span>` +
+        versions.map((v, i) => `
+          <button type="button" class="btn-sm ${v.active ? 'btn-primary' : ''}" data-ver-url="${escapeHtml(v.url)}">${escapeHtml(v.label)}</button>
+        `).join('');
+      bar.querySelectorAll('[data-ver-url]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          loadOnlineCifraByUrl(btn.dataset.verUrl, {
+            title: meta.title,
+            artist: meta.artist,
+            style: $('online-save-folder').value.trim() || meta.style || 'Online'
+          });
+        });
+      });
+    }
+
     async function loadOnlineCifraByUrl(url, fallbackMeta) {
       const statusEl = $('online-status-msg');
       statusEl.textContent = 'Carregando cifra completa...';
@@ -2705,9 +2729,11 @@ I feel I'm knockin' on heaven's door`
         $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key})`;
         $('online-save-folder').value = item.style;
         populateOnlinePlaylistSelect();
+        renderOnlineVersions(Array.isArray(data.versions) ? data.versions : [], item);
         $('online-prev-content').textContent = item.content;
         $('online-preview-box').classList.remove('view-hidden');
-        statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a pasta e clique em Salvar.`;
+        $('online-preview-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a versão, pasta/playlist e clique em Salvar.`;
       } catch (err) {
         statusEl.textContent = 'Erro: ' + (err.message || 'Não foi possível baixar a cifra.');
         showToast(err.message || 'Erro ao baixar cifra.');
@@ -2743,6 +2769,7 @@ I feel I'm knockin' on heaven's door`
             $('online-prev-artist').textContent = '— ' + item.artist;
             $('online-save-folder').value = item.style || 'Online';
             populateOnlinePlaylistSelect();
+            renderOnlineVersions([], item);
             $('online-prev-content').textContent = item.content;
             $('online-preview-box').classList.remove('view-hidden');
           }

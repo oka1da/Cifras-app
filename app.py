@@ -280,7 +280,74 @@ async def api_search(
 
 
 # ---- CHORD EXTRACTION ----
-def extract_cifraclub(soup: BeautifulSoup):
+def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
+    parsed = urlparse(current_url)
+    path_parts = [p for p in parsed.path.strip("/").split("/") if p]
+    if len(path_parts) < 2:
+        return []
+    artist_slug, song_slug = path_parts[0], path_parts[1]
+    base_path = f"/{artist_slug}/{song_slug}/"
+    base_full = f"https://www.cifraclub.com.br{base_path}"
+    norm_current = current_url.split("?")[0].split("#")[0].rstrip("/")
+
+    versions = []
+    seen = set()
+
+    def add_ver(label: str, url: str):
+        clean_url = url.split("?")[0].split("#")[0]
+        if clean_url.startswith("/"):
+            clean_url = "https://www.cifraclub.com.br" + clean_url
+        key = clean_url.rstrip("/")
+        if key in seen:
+            return
+        seen.add(key)
+        label = re.sub(r"\s+", " ", (label or "")).strip()
+        if not label or len(label) > 40:
+            if "simplificada" in key:
+                label = "Simplificada"
+            elif key == base_full.rstrip("/"):
+                label = "Principal"
+            else:
+                tail = key.rsplit("/", 1)[-1].replace(".html", "").replace("-", " ").title()
+                label = tail or "Versão"
+        versions.append({
+            "label": label,
+            "url": clean_url,
+            "active": key == norm_current or (key + "/imprimir.html" == norm_current),
+        })
+
+    # Always include Principal first
+    add_ver("Principal", base_full)
+
+    # Scan page links for song versions (Simplificada, Versão 2, Acústica, etc.)
+    ignore_tokens = ("imprimir", "letra", "video", "comentario", "baixar", "enviar", "corrigir", "tocar", "afinador", "dicionario")
+    for a in soup.find_all("a", href=True):
+        href = a.get("href", "").strip()
+        if not href or href.startswith("#") or href.startswith("javascript"):
+            continue
+        full_href = href if href.startswith("http") else ("https://www.cifraclub.com.br" + href if href.startswith("/") else "")
+        if not full_href or base_path not in full_href:
+            continue
+        tail = full_href.split(base_path, 1)[1].split("?")[0].split("#")[0].strip("/")
+        if not tail:
+            continue
+        low = tail.lower()
+        if any(tok in low for tok in ignore_tokens):
+            continue
+        if "simplificada" in low or low.endswith(".html") or re.search(r"(versao|v\d|acustic|eletric|violao|guitarra|ukulele|teclado|baixo)", low):
+            txt = a.get_text(" ", strip=True)
+            add_ver(txt, full_href)
+
+    # Ensure Simplificada is available as an option
+    add_ver("Simplificada", base_full + "simplificada.html")
+
+    # If none matched active (e.g. imprimir.html), mark Principal active
+    if versions and not any(v["active"] for v in versions):
+        versions[0]["active"] = True
+    return versions[:10]
+
+
+def extract_cifraclub(soup: BeautifulSoup, current_url: str = ""):
     title_el = soup.select_one("h1.t1") or soup.select_one("h1")
     artist_el = soup.select_one("h2.t3 a") or soup.select_one("h2.t3") or soup.select_one("h2")
     key_el = soup.select_one("#cifra_tom a") or soup.select_one("#cifra_tom")
@@ -291,7 +358,8 @@ def extract_cifraclub(soup: BeautifulSoup):
     key = key_el.get_text(strip=True) if key_el else ""
     key = re.sub(r"^Tom:\s*", "", key, flags=re.IGNORECASE).strip()
     content = pre.get_text() if pre else ""
-    return title, artist, key, content
+    versions = extract_cifraclub_versions(soup, current_url) if current_url else []
+    return title, artist, key, content, versions
 
 
 def extract_cifras_com_br(soup: BeautifulSoup):
@@ -372,8 +440,9 @@ async def fetch_and_parse_url(url: str):
         return None, f"HTTP {status_code} em {host}"
 
     soup = BeautifulSoup(html_text, "html.parser")
+    versions = []
     if "cifraclub.com.br" in host:
-        title, artist, key, content = extract_cifraclub(soup)
+        title, artist, key, content, versions = extract_cifraclub(soup, url)
         source = "Cifra Club"
     elif "cifras.com.br" in host:
         title, artist, key, content = extract_cifras_com_br(soup)
@@ -399,6 +468,7 @@ async def fetch_and_parse_url(url: str):
         "source": source,
         "url": url,
         "content": content,
+        "versions": versions,
     }, None
 
 
@@ -409,7 +479,7 @@ async def api_cifra(
 ):
     urls_to_try = [url]
     # Also try Cifra Club print page if it's a Cifra Club URL
-    if "cifraclub.com.br" in url and not url.endswith("imprimir.html"):
+    if "cifraclub.com.br" in url and not url.rstrip("/").endswith(".html"):
         urls_to_try.append(url.rstrip("/") + "/imprimir.html")
     if alt_url:
         urls_to_try.append(alt_url)
