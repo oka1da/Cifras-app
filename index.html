@@ -475,6 +475,38 @@
       background: var(--bg) !important;
     }
 
+    #reader-top-chrome {
+      flex-shrink: 0;
+      overflow: hidden;
+      max-height: 380px;
+      opacity: 1;
+      transition: max-height 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    #reader-top-chrome.collapsed {
+      max-height: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #btn-expand-top {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top));
+      right: 16px;
+      z-index: 99999;
+      background: var(--bg-elev);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow);
+      font-size: 0.84rem;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    #btn-expand-top.visible { display: inline-flex; }
+
     #reader-header {
       flex-shrink: 0;
       background: var(--bg-elev);
@@ -954,29 +986,36 @@
 
   <!-- READER VIEW -->
   <div id="reader-view" class="view-hidden">
-    <header id="reader-header">
-      <button id="btn-back-home" class="btn-sm">← Voltar</button>
-      <div class="reader-title-group">
-        <div class="reader-song-title" id="reader-title">Título</div>
-        <div class="reader-song-sub">
-          <span id="reader-artist">Artista</span>
-          <span id="reader-key-info" class="capo-info-badge"></span>
+    <div id="reader-top-chrome">
+      <header id="reader-header">
+        <button id="btn-back-home" class="btn-sm">← Voltar</button>
+        <div class="reader-title-group">
+          <div class="reader-song-title" id="reader-title">Título</div>
+          <div class="reader-song-sub">
+            <span id="reader-artist">Artista</span>
+            <span id="reader-key-info" class="capo-info-badge"></span>
+          </div>
         </div>
-      </div>
-      <div class="reader-header-actions">
-        <button id="btn-edit-current" class="btn-sm">✎ Editar Cifra</button>
-        <button id="btn-fullscreen" class="btn-sm">⛶ Tela Cheia</button>
-      </div>
-    </header>
+        <div class="reader-header-actions">
+          <button id="btn-edit-current" class="btn-sm">✎ Editar Cifra</button>
+          <button id="btn-fullscreen" class="btn-sm">⛶ Tela Cheia</button>
+          <button id="btn-collapse-top" class="btn-sm btn-ghost" title="Esconder menu superior">▴</button>
+        </div>
+      </header>
 
-    <div id="playlist-bar" class="view-hidden">
-      <div class="pl-nav-group">
-        <button id="btn-pl-prev" class="btn-sm">← Anterior</button>
-        <select id="pl-track-select" aria-label="Selecionar faixa"></select>
-        <button id="btn-pl-next" class="btn-sm">Próxima →</button>
+      <div id="playlist-bar" class="view-hidden">
+        <div class="pl-nav-group">
+          <button id="btn-pl-prev" class="btn-sm">← Anterior</button>
+          <select id="pl-track-select" aria-label="Selecionar faixa"></select>
+          <button id="btn-pl-next" class="btn-sm">Próxima →</button>
+        </div>
+        <button id="btn-pl-sequence" class="btn-sm btn-primary">Sequência: ATIVADA</button>
       </div>
-      <button id="btn-pl-sequence" class="btn-sm btn-primary">Sequência: ATIVADA</button>
     </div>
+
+    <button id="btn-expand-top" title="Mostrar menu superior">
+      <span>Menu ▼</span>
+    </button>
 
     <div id="zoom-badge">Zoom: 16px</div>
 
@@ -2003,8 +2042,10 @@ I feel I'm knockin' on heaven's door`
       $('home-view').classList.add('view-hidden');
       $('reader-view').classList.remove('view-hidden');
 
+      expandTopBar();
       expandControlsBar();
       renderReader();
+      lastReaderScrollTop = 0;
       $('reader-scroll-area').scrollTop = 0;
     }
 
@@ -2096,7 +2137,23 @@ I feel I'm knockin' on heaven's door`
       openSongReader(validIds[newIndex], pl.id, newIndex);
     }
 
-    // CONTROLS COLLAPSE / EXPAND
+    // CONTROLS & TOP BAR COLLAPSE / EXPAND
+    let topBarCollapsed = false;
+    let topBarLockUntil = 0;
+    let lastReaderScrollTop = 0;
+
+    function collapseTopBar() {
+      if (topBarCollapsed) return;
+      topBarCollapsed = true;
+      $('reader-top-chrome').classList.add('collapsed');
+      $('btn-expand-top').classList.add('visible');
+    }
+    function expandTopBar() {
+      topBarCollapsed = false;
+      topBarLockUntil = performance.now() + 500;
+      $('reader-top-chrome').classList.remove('collapsed');
+      $('btn-expand-top').classList.remove('visible');
+    }
     function collapseControlsBar() {
       $('reader-controls').classList.add('collapsed');
       $('btn-expand-controls').classList.add('visible');
@@ -2114,6 +2171,7 @@ I feel I'm knockin' on heaven's door`
       state.lastFrameTime = performance.now();
       $('btn-toggle-scroll').textContent = '⏸ Pausar';
       $('scroll-pulse-dot').classList.add('active');
+      collapseTopBar();
       collapseControlsBar();
 
       function step(now) {
@@ -2224,6 +2282,19 @@ I feel I'm knockin' on heaven's door`
           state.scrollAccumulator = 0;
         }
       }, { passive: false });
+
+      area.addEventListener('scroll', () => {
+        const currentTop = area.scrollTop;
+        const now = performance.now();
+        if (now >= topBarLockUntil) {
+          if (!topBarCollapsed && currentTop > 30 && currentTop - lastReaderScrollTop > 8) {
+            collapseTopBar();
+          } else if (topBarCollapsed && !state.isScrolling && currentTop <= 2) {
+            expandTopBar();
+          }
+        }
+        lastReaderScrollTop = Math.max(0, currentTop);
+      }, { passive: true });
     }
 
     // FULLSCREEN
@@ -2832,6 +2903,8 @@ I feel I'm knockin' on heaven's door`
         state.scrollSpeed = parseInt(e.target.value, 10) || 1;
         $('scroll-speed-val').textContent = state.scrollSpeed;
       });
+      $('btn-collapse-top').addEventListener('click', collapseTopBar);
+      $('btn-expand-top').addEventListener('click', expandTopBar);
       $('btn-collapse-controls').addEventListener('click', collapseControlsBar);
       $('btn-expand-controls').addEventListener('click', expandControlsBar);
 
