@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ciframaster-v7';
+const CACHE_NAME = 'ciframaster-v8';
 const ASSETS = [
   '/',
   '/index.html',
@@ -7,7 +7,17 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        ASSETS.map((url) =>
+          fetch(new Request(url, { cache: 'reload' }))
+            .then((resp) => {
+              if (resp && resp.ok) return cache.put(url, resp);
+            })
+            .catch(() => {})
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -26,14 +36,37 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/')) return;
+
+  // Never intercept API calls or external domains
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+    return;
+  }
+
+  // Network-first with 3s timeout, guaranteed offline fallback to cached app shell
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        return response;
-      })
-      .catch(() => caches.match(event.request))
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3000);
+        const networkResp = await fetch(event.request, { signal: controller.signal });
+        clearTimeout(timer);
+        if (networkResp && networkResp.ok) {
+          cache.put(event.request, networkResp.clone());
+          if (event.request.mode === 'navigate') {
+            cache.put('/index.html', networkResp.clone());
+          }
+        }
+        return networkResp;
+      } catch (err) {
+        const cached = await cache.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          const fallback = (await cache.match('/index.html')) || (await cache.match('/'));
+          if (fallback) return fallback;
+        }
+        return new Response('Offline', { status: 503, statusText: 'Offline' });
+      }
+    })()
   );
 });
