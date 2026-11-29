@@ -1218,7 +1218,7 @@
     const FLAT_KEYS = new Set(['F','Bb','Eb','Ab','Db','Gb','Dm','Gm','Cm','Fm','Bbm','Ebm']);
 
     // Regex rigorosa para identificar tokens de acordes
-    const CHORD_TOKEN_RE = /^[A-G](#|b)?(m|maj|min|dim|aug|sus|add|M)?([0-9]{1,2})?((?:sus|add|maj|min|dim|aug|b|#|\+|-)?[0-9]{0,2})*(\([#b0-9,+-]+\))?(\/[A-G](#|b)?)?$/;
+    const CHORD_TOKEN_RE = /^[A-G](?:#|b)?(?:(?:maj|min|dim|aug|sus|add|m|M|°|º|\+|-)?(?:[0-9]{1,2}|M|°|º)?)*(?:\/(?:[0-9]{1,2}))*(?:\([a-zA-Z0-9#b,+\-\/°º\s]+\))*(?:\/[A-G](?:#|b)?)?$/;
 
     const SCROLL_SPEEDS = [0, 0.05, 0.11, 0.19, 0.29, 0.42, 0.56, 0.72, 0.88, 1.04, 1.20];
 
@@ -1632,22 +1632,52 @@ I feel I'm knockin' on heaven's door`
     });
 
     // CHORD / TRANSPOSITION ENGINE
+    function stripChordWrap(tok) {
+      const m = String(tok || '').match(/^([(\[{]*)(.*?)([)\]}.,;*↓↑~]*)$/);
+      return m ? { pre: m[1], core: m[2], post: m[3] } : { pre: '', core: tok || '', post: '' };
+    }
+
     function isChordToken(tok) {
-      if (!tok || tok.length > 14) return false;
-      return CHORD_TOKEN_RE.test(tok);
+      if (!tok || tok.length > 22) return false;
+      const { core } = stripChordWrap(tok);
+      if (!core || core.length > 18) return false;
+      if (/^[A-G]$/.test(core)) return true;
+      return CHORD_TOKEN_RE.test(core);
+    }
+
+    function isTabLine(line) {
+      return /^\s*[eEBGDAa]?\s*\|[-0-9hHpPsSbBrR\/\\~^xX()\s|]+$/.test(line);
     }
 
     function isChordLine(line) {
-      const trimmed = line.trim();
+      const cleanLine = (line || '').replace(/\u00a0/g, ' ');
+      const trimmed = cleanLine.trim();
       if (!trimmed) return false;
-      if (/^\[.*\]$/.test(trimmed)) return false;
-      const tokens = trimmed.split(/\s+/);
+      if (isTabLine(trimmed)) return false;
+      if (/^\[[^\]]+\]$/.test(trimmed)) return false;
+
+      // Remove leading section tag like "[Intro]" or "Intro:" when evaluating tokens
+      const withoutTag = trimmed
+        .replace(/^\[[^\]]+\]\s*/, '')
+        .replace(/^(?:Intro|Solo|Refrão|Refrao|Ponte|Final|Base|Riff|Tab|Parte\s*\d*)\s*:\s*/i, '');
+      if (!withoutTag) return false;
+
+      const tokens = withoutTag.split(/\s+/);
       let chordCount = 0;
+      let nonChordCount = 0;
       for (const t of tokens) {
-        if (isChordToken(t)) chordCount++;
-        else if (!/^(\||\/|x\d+|\(\d+x\)|-|\(|\))$/.test(t)) return false;
+        if (isChordToken(t)) {
+          chordCount++;
+        } else if (/^(\||\/|\\|-|–|—|~|\*|:|x\d+|\d+x|\(\d+x\)|\(x\d+\)|\(|\)|↓|↑|\.\.\.)$/i.test(t)) {
+          // allowed musical separator/annotation
+        } else {
+          nonChordCount++;
+        }
       }
-      return chordCount > 0;
+      if (chordCount === 0) return false;
+      if (nonChordCount === 0) return true;
+      // Allow a minor annotation word only if majority of tokens are chords
+      return chordCount >= 2 && chordCount >= nonChordCount * 2;
     }
 
     function noteToIndex(note) {
@@ -1678,23 +1708,23 @@ I feel I'm knockin' on heaven's door`
 
     function transposeChordToken(token, semitones, useFlats) {
       if (!isChordToken(token) || semitones === 0) return token;
-      const parts = token.split('/');
-      const main = parts[0].replace(/^([A-G][#b]?)/, (root) => {
-        const idx = noteToIndex(root);
-        return idx === -1 ? root : indexToNote(idx + semitones, useFlats);
-      });
-      if (parts.length === 2) {
-        const bass = parts[1].replace(/^([A-G][#b]?)/, (root) => {
+      const { pre, core, post } = stripChordWrap(token);
+      const transposedCore = core
+        .replace(/^([A-G][#b]?)/, (root) => {
           const idx = noteToIndex(root);
           return idx === -1 ? root : indexToNote(idx + semitones, useFlats);
+        })
+        .replace(/\/([A-G][#b]?)$/, (_, bass) => {
+          const idx = noteToIndex(bass);
+          return idx === -1 ? '/' + bass : '/' + indexToNote(idx + semitones, useFlats);
         });
-        return main + '/' + bass;
-      }
-      return main;
+      return pre + transposedCore + post;
     }
 
     function transposeLinePreserveSpacing(line, semitones, useFlats) {
-      if (!isChordLine(line) || semitones === 0) return line;
+      const cleanLine = (line || '').replace(/\u00a0/g, ' ');
+      if (!isChordLine(cleanLine) || semitones === 0) return cleanLine;
+      line = cleanLine;
       const regex = /\S+/g;
       let match;
       const items = [];
@@ -2147,13 +2177,18 @@ I feel I'm knockin' on heaven's door`
 
       // Render lines
       const linesHtml = displayContent.split('\n').map(line => {
-        if (/^\s*\[.*\]\s*$/.test(line)) {
-          return `<div class="section-line">${escapeHtml(line)}</div>`;
+        const cleanLine = (line || '').replace(/\u00a0/g, ' ');
+        if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
+          return `<div class="section-line">${escapeHtml(cleanLine)}</div>`;
         }
-        if (isChordLine(line)) {
-          return `<div class="chord-line">${escapeHtml(line)}</div>`;
+        if (isChordLine(cleanLine)) {
+          const mTag = cleanLine.match(/^(\s*\[[^\]]+\])(.*)$/);
+          if (mTag) {
+            return `<div><span class="section-line">${escapeHtml(mTag[1])}</span><span class="chord-line">${escapeHtml(mTag[2])}</span></div>`;
+          }
+          return `<div class="chord-line">${escapeHtml(cleanLine)}</div>`;
         }
-        return `<div>${line === '' ? '&nbsp;' : escapeHtml(line)}</div>`;
+        return `<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`;
       }).join('');
 
       const cifraEl = $('cifra-content');
