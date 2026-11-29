@@ -597,6 +597,29 @@
       color: var(--chord-color);
       font-weight: 400;
     }
+    .chord-clickable {
+      cursor: pointer;
+      border-radius: 3px;
+      transition: background 0.12s;
+    }
+    .chord-clickable:hover, .chord-clickable:active {
+      background: var(--accent-soft);
+      text-decoration: underline;
+    }
+    .chord-diagram-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+    }
+    .chord-var-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
     .section-line {
       color: var(--text-muted);
       font-weight: 700;
@@ -1282,6 +1305,38 @@
     </div>
   </div>
 
+  <!-- CHORD DIAGRAM & REPLACE MODAL -->
+  <div id="chord-modal" class="modal-overlay view-hidden">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-header">
+        <h3 id="chord-modal-title">Acorde</h3>
+        <button class="btn-icon btn-ghost" id="btn-close-chord-modal">✕</button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div class="chord-diagram-wrap">
+          <div id="chord-svg-container"></div>
+          <div class="chord-var-nav view-hidden" id="chord-var-nav">
+            <button type="button" class="btn-sm" id="btn-chord-var-prev">←</button>
+            <span id="chord-var-label">Forma 1/1</span>
+            <button type="button" class="btn-sm" id="btn-chord-var-next">→</button>
+          </div>
+          <div id="chord-diagram-note" style="font-size:0.78rem;color:var(--text-muted);text-align:center;"></div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
+          <div class="field">
+            <label for="chord-replace-input">Trocar acorde nesta música</label>
+            <input type="text" id="chord-replace-input" placeholder="Ex: G, Am7, D/F#..." autocomplete="off" spellcheck="false" />
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary" id="btn-chord-replace-one" style="flex:1;">Trocar só este</button>
+            <button type="button" id="btn-chord-replace-all" style="flex:1;">Trocar todos iguais</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
   (function() {
     'use strict';
@@ -1705,6 +1760,7 @@ I feel I'm knockin' on heaven's door`
         else if (top === 'song-modal') closeSongModal(true);
         else if (top === 'playlist-modal') closePlaylistModal(true);
         else if (top === 'online-modal') closeOnlineModal(true);
+        else if (top === 'chord-modal') closeChordModal(true);
         else if (top === 'reader') closeReader(true);
       } finally {
         isHandlingPopState = false;
@@ -2296,8 +2352,26 @@ I feel I'm knockin' on heaven's door`
       if (state.liveModified) saveBtn.classList.add('btn-primary');
       else saveBtn.classList.remove('btn-primary');
 
-      // Render lines
-      const linesHtml = displayContent.split('\n').map(line => {
+      // Render lines with clickable chords (preserving exact monospaced alignment)
+      function renderClickableChordSegment(seg, lineIdx) {
+        const regex = /\S+/g;
+        let m, last = 0, out = '', occ = 0;
+        while ((m = regex.exec(seg)) !== null) {
+          if (m.index > last) out += escapeHtml(seg.slice(last, m.index));
+          const tok = m[0];
+          if (isChordToken(tok)) {
+            out += `<span class="chord-clickable" data-line="${lineIdx}" data-occ="${occ}" data-chord="${escapeHtml(tok)}">${escapeHtml(tok)}</span>`;
+            occ++;
+          } else {
+            out += escapeHtml(tok);
+          }
+          last = m.index + tok.length;
+        }
+        if (last < seg.length) out += escapeHtml(seg.slice(last));
+        return out;
+      }
+
+      const linesHtml = displayContent.split('\n').map((line, lineIdx) => {
         const cleanLine = normalizeLineChars(line);
         if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
           return `<div class="section-line">${escapeHtml(cleanLine)}</div>`;
@@ -2305,9 +2379,9 @@ I feel I'm knockin' on heaven's door`
         if (isChordLine(cleanLine)) {
           const mTag = cleanLine.match(/^(\s*\[[^\]]+\])(.*)$/);
           if (mTag) {
-            return `<div><span class="section-line">${escapeHtml(mTag[1])}</span><span class="chord-line">${escapeHtml(mTag[2])}</span></div>`;
+            return `<div><span class="section-line">${escapeHtml(mTag[1])}</span><span class="chord-line">${renderClickableChordSegment(mTag[2], lineIdx)}</span></div>`;
           }
-          return `<div class="chord-line">${escapeHtml(cleanLine)}</div>`;
+          return `<div class="chord-line">${renderClickableChordSegment(cleanLine, lineIdx)}</div>`;
         }
         return `<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`;
       }).join('');
@@ -2572,6 +2646,395 @@ I feel I'm knockin' on heaven's door`
       const isFs = !!document.fullscreenElement;
       $('btn-fullscreen').textContent = isFs ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
     });
+
+    // CHORD DIAGRAM ENGINE & REPLACE MODAL (100% OFFLINE)
+    const OPEN_CHORDS = {
+      'C':      [[-1,3,2,0,1,0]],
+      'Cm':     [[-1,3,5,5,4,3]],
+      'C7':     [[-1,3,2,3,1,0]],
+      'Cm7':    [[-1,3,5,3,4,3]],
+      'C7M':    [[-1,3,2,0,0,0]],
+      'C9':     [[-1,3,2,0,3,0], [-1,3,2,3,3,0]],
+      'Cadd9':  [[-1,3,2,0,3,0]],
+      'Csus4':  [[-1,3,3,0,1,1]],
+      'C/G':    [[3,3,2,0,1,0]],
+      'C/E':    [[0,3,2,0,1,0]],
+      'D':      [[-1,-1,0,2,3,2]],
+      'Dm':     [[-1,-1,0,2,3,1]],
+      'D7':     [[-1,-1,0,2,1,2]],
+      'Dm7':    [[-1,-1,0,2,1,1]],
+      'D7M':    [[-1,-1,0,2,2,2]],
+      'D9':     [[-1,-1,0,2,3,0]],
+      'Dadd9':  [[-1,-1,0,2,3,0]],
+      'Dsus4':  [[-1,-1,0,2,3,3]],
+      'Dsus2':  [[-1,-1,0,2,3,0]],
+      'D4':     [[-1,-1,0,2,3,3]],
+      'D/F#':   [[2,0,0,2,3,2]],
+      'D/A':    [[-1,0,0,2,3,2]],
+      'E':      [[0,2,2,1,0,0]],
+      'Em':     [[0,2,2,0,0,0]],
+      'E7':     [[0,2,0,1,0,0], [0,2,2,1,3,0]],
+      'Em7':    [[0,2,2,0,3,0], [0,2,0,0,0,0]],
+      'E7M':    [[0,2,1,1,0,0]],
+      'Esus4':  [[0,2,2,2,0,0]],
+      'E4':     [[0,2,2,2,0,0]],
+      'E/G#':   [[4,2,2,1,0,0]],
+      'F':      [[1,3,3,2,1,1], [-1,-1,3,2,1,1]],
+      'Fm':     [[1,3,3,1,1,1]],
+      'F7':     [[1,3,1,2,1,1]],
+      'Fm7':    [[1,3,1,1,1,1]],
+      'F7M':    [[-1,-1,3,2,1,0], [1,-1,2,2,1,0]],
+      'F#':     [[2,4,4,3,2,2]],
+      'F#m':    [[2,4,4,2,2,2]],
+      'F#7':    [[2,4,2,3,2,2]],
+      'F#m7':   [[2,4,2,2,2,2], [2,-1,2,2,2,0]],
+      'G':      [[3,2,0,0,0,3], [3,2,0,0,3,3]],
+      'Gm':     [[3,5,5,3,3,3]],
+      'G7':     [[3,2,0,0,0,1]],
+      'Gm7':    [[3,5,3,3,3,3], [3,-1,3,3,3,-1]],
+      'G7M':    [[3,2,0,0,0,2], [3,-1,4,4,3,-1]],
+      'G6':     [[3,2,0,0,0,0]],
+      'G9':     [[3,0,0,2,0,3]],
+      'G/B':    [[-1,2,0,0,3,3], [-1,2,0,0,0,3]],
+      'A':      [[-1,0,2,2,2,0]],
+      'Am':     [[-1,0,2,2,1,0]],
+      'A7':     [[-1,0,2,0,2,0]],
+      'Am7':    [[-1,0,2,0,1,0]],
+      'A7M':    [[-1,0,2,1,2,0]],
+      'A9':     [[-1,0,2,2,0,0]],
+      'Aadd9':  [[-1,0,2,2,0,0]],
+      'Asus4':  [[-1,0,2,2,3,0]],
+      'A4':     [[-1,0,2,2,3,0]],
+      'A7sus4': [[-1,0,2,0,3,0]],
+      'A/C#':   [[-1,4,2,2,2,0]],
+      'Am/G':   [[3,0,2,2,1,0]],
+      'Bb':     [[-1,1,3,3,3,1]],
+      'Bbm':    [[-1,1,3,3,2,1]],
+      'B':      [[-1,2,4,4,4,2]],
+      'Bm':     [[-1,2,4,4,3,2]],
+      'B7':     [[-1,2,1,2,0,2], [-1,2,4,2,4,2]],
+      'Bm7':    [[-1,2,4,2,3,2], [-1,2,0,2,0,2]],
+      'B/D#':   [[-1,-1,1,4,4,2]]
+    };
+
+    function getMovableShapes(rootIdx, suffix) {
+      const shapes = [];
+      const eFret = ((rootIdx - 4) % 12 + 12) % 12; // E = 4
+      const aFret = ((rootIdx - 9) % 12 + 12) % 12; // A = 9
+      const s = (suffix || '').replace(/\s+/g, '');
+
+      const eMap = {
+        '':       [0,2,2,1,0,0],
+        'm':      [0,2,2,0,0,0],
+        '7':      [0,2,0,1,0,0],
+        'm7':     [0,2,0,0,0,0],
+        '7M':     [0,-1,1,1,0,-1],
+        'maj7':   [0,-1,1,1,0,-1],
+        'sus4':   [0,2,2,2,0,0],
+        '4':      [0,2,2,2,0,0],
+        'dim':    [0,-1,2,0,2,-1],
+        '°':      [0,-1,2,0,2,-1],
+        'º':      [0,-1,2,0,2,-1],
+        'aug':    [0,3,2,1,1,0],
+        '6':      [0,-1,2,1,2,-1],
+        'm7(b5)': [0,-1,0,0,-1,-1]
+      };
+      const aMap = {
+        '':       [-1,0,2,2,2,0],
+        'm':      [-1,0,2,2,1,0],
+        '7':      [-1,0,2,0,2,0],
+        'm7':     [-1,0,2,0,1,0],
+        '7M':     [-1,0,2,1,2,0],
+        'maj7':   [-1,0,2,1,2,0],
+        'sus4':   [-1,0,2,2,3,0],
+        '4':      [-1,0,2,2,3,0],
+        'sus2':   [-1,0,2,2,0,0],
+        '9':      [-1,0,2,0,0,0],
+        'add9':   [-1,0,2,2,0,0],
+        'dim':    [-1,0,1,2,1,-1],
+        '°':      [-1,0,1,2,1,-1],
+        'º':      [-1,0,1,2,1,-1],
+        'm7(b5)': [-1,0,1,0,1,-1],
+        '6':      [-1,0,2,2,2,2]
+      };
+
+      let key = s;
+      if (!(key in eMap) && !(key in aMap)) {
+        if (/^m.*7/.test(s)) key = 'm7';
+        else if (/^m/.test(s)) key = 'm';
+        else if (/7M|maj7|7\+/.test(s)) key = '7M';
+        else if (/7/.test(s)) key = '7';
+        else if (/sus4|4/.test(s)) key = 'sus4';
+        else if (/9/.test(s)) key = '9';
+        else if (/dim|°|º/.test(s)) key = 'dim';
+        else key = '';
+      }
+
+      if (aMap[key] && aFret > 0) {
+        shapes.push(aMap[key].map(v => v < 0 ? -1 : v + aFret));
+      }
+      if (eMap[key] && eFret > 0) {
+        shapes.push(eMap[key].map(v => v < 0 ? -1 : v + eFret));
+      }
+      return shapes;
+    }
+
+    function lookupChordVoicings(chordStr) {
+      const { core } = stripChordWrap(chordStr || '');
+      if (!core) return [];
+      const results = [];
+      const seen = new Set();
+      const add = (arr) => {
+        const k = arr.join(',');
+        if (!seen.has(k)) { seen.add(k); results.push(arr); }
+      };
+
+      // Exact match in OPEN_CHORDS
+      if (OPEN_CHORDS[core]) OPEN_CHORDS[core].forEach(add);
+
+      // Enharmonic / alias normalization
+      const m = core.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
+      if (m) {
+        const root = m[1];
+        const suffix = (m[2] || '').replace(/maj7/i, '7M').replace(/7\+/g, '7M');
+        const bass = m[3] || '';
+        const rootIdx = noteToIndex(root);
+        if (rootIdx !== -1) {
+          const sharpRoot = NOTES_SHARP[rootIdx];
+          const flatRoot = NOTES_FLAT[rootIdx];
+          const candidates = [
+            sharpRoot + suffix + (bass ? '/' + bass : ''),
+            flatRoot + suffix + (bass ? '/' + bass : ''),
+            sharpRoot + suffix,
+            flatRoot + suffix
+          ];
+          for (const c of candidates) {
+            if (OPEN_CHORDS[c]) OPEN_CHORDS[c].forEach(add);
+          }
+          getMovableShapes(rootIdx, suffix).forEach(add);
+        }
+      }
+      return results;
+    }
+
+    function renderChordSvg(frets) {
+      if (!frets || frets.length !== 6) {
+        return `<div style="padding:24px;color:var(--text-muted);font-size:0.86rem;">Diagrama não disponível para este acorde.</div>`;
+      }
+      const pressed = frets.filter(f => f > 0);
+      const minFret = pressed.length ? Math.min(...pressed) : 1;
+      const maxFret = pressed.length ? Math.max(...pressed) : 1;
+      const baseFret = maxFret <= 5 ? 1 : minFret;
+
+      const W = 190, H = 205;
+      const x0 = 36, y0 = 36, sGap = 24, fGap = 30;
+      const numFrets = 5;
+      let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;">`;
+
+      // Nut or fret indicator
+      if (baseFret === 1) {
+        svg += `<rect x="${x0 - 1}" y="${y0 - 4}" width="${sGap * 5 + 2}" height="5" rx="2" fill="var(--text)"/>`;
+      } else {
+        svg += `<text x="${x0 - 10}" y="${y0 + fGap * 0.65}" text-anchor="end" font-size="13" font-weight="700" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
+      }
+
+      // Fret lines
+      for (let f = 0; f <= numFrets; f++) {
+        const y = y0 + f * fGap;
+        svg += `<line x1="${x0}" y1="${y}" x2="${x0 + sGap * 5}" y2="${y}" stroke="var(--border)" stroke-width="1.5"/>`;
+      }
+      // String lines
+      for (let s = 0; s < 6; s++) {
+        const x = x0 + s * sGap;
+        svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + fGap * numFrets}" stroke="var(--text-muted)" stroke-width="${1.8 - s * 0.14}"/>`;
+      }
+
+      // Detect barre on minFret if >= 2 strings use minFret and no open string between them
+      const minIndices = [];
+      frets.forEach((f, i) => { if (f === minFret && minFret > 0) minIndices.push(i); });
+      if (minIndices.length >= 2) {
+        const firstS = minIndices[0], lastS = minIndices[minIndices.length - 1];
+        let validBarre = true;
+        for (let s = firstS; s <= lastS; s++) {
+          if (frets[s] < minFret) { validBarre = false; break; }
+        }
+        if (validBarre && (minFret - baseFret + 1) >= 1 && (minFret - baseFret + 1) <= numFrets) {
+          const by = y0 + (minFret - baseFret + 0.5) * fGap;
+          const bx1 = x0 + firstS * sGap;
+          const bx2 = x0 + lastS * sGap;
+          svg += `<line x1="${bx1}" y1="${by}" x2="${bx2}" y2="${by}" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" opacity="0.88"/>`;
+        }
+      }
+
+      // Dots, X, O
+      const stringNames = ['E','A','D','G','B','e'];
+      for (let s = 0; s < 6; s++) {
+        const x = x0 + s * sGap;
+        const f = frets[s];
+        if (f < 0) {
+          svg += `<text x="${x}" y="${y0 - 12}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-muted)" font-family="var(--mono)">×</text>`;
+        } else if (f === 0) {
+          svg += `<circle cx="${x}" cy="${y0 - 16}" r="5" fill="none" stroke="var(--text-muted)" stroke-width="1.8"/>`;
+        } else {
+          const rel = f - baseFret + 1;
+          if (rel >= 1 && rel <= numFrets) {
+            const cy = y0 + (rel - 0.5) * fGap;
+            svg += `<circle cx="${x}" cy="${cy}" r="8.5" fill="var(--accent)"/>`;
+          }
+        }
+        svg += `<text x="${x}" y="${y0 + fGap * numFrets + 16}" text-anchor="middle" font-size="11" fill="var(--text-muted)" font-family="var(--mono)">${stringNames[s]}</text>`;
+      }
+      svg += `</svg>`;
+      return svg;
+    }
+
+    let activeChordModalCtx = null;
+
+    function updateChordModalDiagram(chordName) {
+      const voicings = lookupChordVoicings(chordName);
+      if (!activeChordModalCtx) return;
+      activeChordModalCtx.voicings = voicings;
+      if (activeChordModalCtx.varIdx >= voicings.length) activeChordModalCtx.varIdx = 0;
+
+      $('chord-modal-title').textContent = `Acorde: ${chordName}`;
+      const nav = $('chord-var-nav');
+      if (voicings.length > 0) {
+        $('chord-svg-container').innerHTML = renderChordSvg(voicings[activeChordModalCtx.varIdx]);
+        if (voicings.length > 1) {
+          nav.classList.remove('view-hidden');
+          $('chord-var-label').textContent = `Forma ${activeChordModalCtx.varIdx + 1}/${voicings.length}`;
+        } else {
+          nav.classList.add('view-hidden');
+        }
+        $('chord-diagram-note').textContent = state.liveCapo > 0
+          ? `Forma tocada com Capo na ${state.liveCapo}ª casa`
+          : 'Afinação padrão (E A D G B e)';
+      } else {
+        $('chord-svg-container').innerHTML = renderChordSvg(null);
+        nav.classList.add('view-hidden');
+        $('chord-diagram-note').textContent = 'Você ainda pode trocar e salvar este acorde abaixo.';
+      }
+    }
+
+    function openChordModal(lineIdx, occIdx, displayChord) {
+      stopAutoScroll();
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+      activeChordModalCtx = {
+        lineIdx,
+        occIdx,
+        originalDisplayChord: displayChord,
+        voicings: [],
+        varIdx: 0
+      };
+      $('chord-replace-input').value = displayChord;
+      updateChordModalDiagram(displayChord);
+      $('chord-modal').classList.remove('view-hidden');
+      pushNav('chord-modal');
+    }
+
+    function closeChordModal(skipHistory) {
+      $('chord-modal').classList.add('view-hidden');
+      if (!skipHistory) popNav('chord-modal');
+    }
+
+    function replaceChordTokenInLine(line, targetOcc, newTok, matchOldCore) {
+      const cleanLine = normalizeLineChars(line);
+      if (!isChordLine(cleanLine)) return { line: cleanLine, count: 0 };
+      const mTag = cleanLine.match(/^(\s*\[[^\]]+\])(.*)$/);
+      const prefix = mTag ? mTag[1] : '';
+      const seg = mTag ? mTag[2] : cleanLine;
+
+      const regex = /\S+/g;
+      let m, occ = 0, count = 0;
+      const items = [];
+      while ((m = regex.exec(seg)) !== null) {
+        const tok = m[0];
+        let replaced = tok;
+        if (isChordToken(tok)) {
+          if (targetOcc !== null && occ === targetOcc) {
+            const { pre, post } = stripChordWrap(tok);
+            replaced = pre + newTok + post;
+            count++;
+          } else if (targetOcc === null && stripChordWrap(tok).core === matchOldCore) {
+            const { pre, post } = stripChordWrap(tok);
+            replaced = pre + newTok + post;
+            count++;
+          }
+          occ++;
+        }
+        items.push({ text: replaced, pos: m.index });
+      }
+      if (count === 0) return { line: cleanLine, count: 0 };
+
+      let out = '';
+      for (const it of items) {
+        let pad = it.pos - out.length;
+        if (pad < 1 && out.length > 0) pad = 1;
+        if (pad > 0) out += ' '.repeat(pad);
+        out += it.text;
+      }
+      return { line: prefix + out, count };
+    }
+
+    function applyChordReplacement(replaceAll) {
+      if (!activeChordModalCtx) return;
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (!song) return;
+
+      const rawInput = ($('chord-replace-input').value || '').trim();
+      if (!rawInput) {
+        showToast('Digite o novo acorde.');
+        return;
+      }
+
+      const baseKey = song.key || detectKeyFromContent(song.content);
+      const baseIdx = parseKeyRoot(baseKey).idx;
+      const targetIdx = parseKeyRoot(state.liveKey).idx;
+      const keyShift = ((targetIdx - baseIdx) % 12 + 12) % 12;
+      const capoShift = -state.liveCapo;
+      const totalShift = keyShift + capoShift;
+      const useFlatsBase = FLAT_KEYS.has(baseKey);
+
+      const newStoredCore = stripChordWrap(
+        transposeChordToken(rawInput, -totalShift, useFlatsBase)
+      ).core;
+      const oldStoredCore = stripChordWrap(
+        transposeChordToken(activeChordModalCtx.originalDisplayChord, -totalShift, useFlatsBase)
+      ).core;
+
+      const lines = song.content.split('\n');
+      let totalReplaced = 0;
+
+      if (replaceAll) {
+        for (let i = 0; i < lines.length; i++) {
+          const res = replaceChordTokenInLine(lines[i], null, newStoredCore, oldStoredCore);
+          lines[i] = res.line;
+          totalReplaced += res.count;
+        }
+      } else {
+        const li = activeChordModalCtx.lineIdx;
+        if (lines[li] !== undefined) {
+          const res = replaceChordTokenInLine(lines[li], activeChordModalCtx.occIdx, newStoredCore, null);
+          lines[li] = res.line;
+          totalReplaced += res.count;
+        }
+      }
+
+      if (totalReplaced === 0) {
+        showToast('Não foi possível localizar o acorde para substituir.');
+        return;
+      }
+
+      song.content = lines.join('\n');
+      saveData();
+      renderReader();
+      closeChordModal();
+      showToast(replaceAll
+        ? `${totalReplaced} ocorrência(s) trocada(s) para ${rawInput}!`
+        : `Acorde trocado para ${rawInput} e salvo!`);
+    }
 
     // SONG EDITOR & VISUAL CHORD ADJUSTER
     function openSongModal(songId) {
@@ -3135,6 +3598,35 @@ I feel I'm knockin' on heaven's door`
 
       // Reader controls
       $('btn-back-home').addEventListener('click', () => closeReader(false));
+      $('cifra-content').addEventListener('click', (e) => {
+        const el = e.target.closest('.chord-clickable');
+        if (!el) return;
+        const lineIdx = parseInt(el.dataset.line, 10);
+        const occIdx = parseInt(el.dataset.occ, 10);
+        const chord = el.dataset.chord || el.textContent.trim();
+        openChordModal(lineIdx, occIdx, chord);
+      });
+      $('btn-close-chord-modal').addEventListener('click', () => closeChordModal());
+      $('btn-chord-var-prev').addEventListener('click', () => {
+        if (!activeChordModalCtx || activeChordModalCtx.voicings.length < 2) return;
+        const len = activeChordModalCtx.voicings.length;
+        activeChordModalCtx.varIdx = (activeChordModalCtx.varIdx - 1 + len) % len;
+        updateChordModalDiagram($('chord-replace-input').value.trim() || activeChordModalCtx.originalDisplayChord);
+      });
+      $('btn-chord-var-next').addEventListener('click', () => {
+        if (!activeChordModalCtx || activeChordModalCtx.voicings.length < 2) return;
+        const len = activeChordModalCtx.voicings.length;
+        activeChordModalCtx.varIdx = (activeChordModalCtx.varIdx + 1) % len;
+        updateChordModalDiagram($('chord-replace-input').value.trim() || activeChordModalCtx.originalDisplayChord);
+      });
+      $('chord-replace-input').addEventListener('input', (e) => {
+        if (!activeChordModalCtx) return;
+        activeChordModalCtx.varIdx = 0;
+        const val = e.target.value.trim();
+        if (val) updateChordModalDiagram(val);
+      });
+      $('btn-chord-replace-one').addEventListener('click', () => applyChordReplacement(false));
+      $('btn-chord-replace-all').addEventListener('click', () => applyChordReplacement(true));
       $('btn-edit-current').addEventListener('click', () => {
         stopAutoScroll();
         if (document.fullscreenElement) {
