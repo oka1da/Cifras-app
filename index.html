@@ -1585,6 +1585,51 @@ I feel I'm knockin' on heaven's door`
       return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     }
 
+    // NATIVE BACK GESTURE / HISTORY API MANAGER
+    const navStack = [];
+    let isHandlingPopState = false;
+    let ignoreNextPop = 0;
+
+    function pushNav(tag) {
+      if (navStack[navStack.length - 1] === tag) return;
+      if (navStack[navStack.length - 1] === 'drawer' && tag !== 'drawer') {
+        navStack[navStack.length - 1] = tag;
+        try { history.replaceState({ cmNav: tag }, ''); } catch (e) {}
+        return;
+      }
+      navStack.push(tag);
+      try { history.pushState({ cmNav: tag }, ''); } catch (e) {}
+    }
+
+    function popNav(tag) {
+      if (isHandlingPopState) return;
+      const idx = navStack.lastIndexOf(tag);
+      if (idx !== -1) {
+        navStack.splice(idx, 1);
+        ignoreNextPop++;
+        try { history.back(); } catch (e) { ignoreNextPop = Math.max(0, ignoreNextPop - 1); }
+      }
+    }
+
+    window.addEventListener('popstate', () => {
+      if (ignoreNextPop > 0) {
+        ignoreNextPop--;
+        return;
+      }
+      if (navStack.length === 0) return;
+      const top = navStack.pop();
+      isHandlingPopState = true;
+      try {
+        if (top === 'drawer') closeSideDrawer(true);
+        else if (top === 'song-modal') closeSongModal(true);
+        else if (top === 'playlist-modal') closePlaylistModal(true);
+        else if (top === 'online-modal') closeOnlineModal(true);
+        else if (top === 'reader') closeReader(true);
+      } finally {
+        isHandlingPopState = false;
+      }
+    });
+
     // CHORD / TRANSPOSITION ENGINE
     function isChordToken(tok) {
       if (!tok || tok.length > 14) return false;
@@ -1769,10 +1814,12 @@ I feel I'm knockin' on heaven's door`
     function openSideDrawer() {
       $('side-drawer').classList.add('open');
       $('drawer-backdrop').classList.add('open');
+      pushNav('drawer');
     }
-    function closeSideDrawer() {
+    function closeSideDrawer(skipHistory) {
       $('side-drawer').classList.remove('open');
       $('drawer-backdrop').classList.remove('open');
+      if (!skipHistory) popNav('drawer');
     }
 
     // HOME RENDERING
@@ -2041,6 +2088,7 @@ I feel I'm knockin' on heaven's door`
 
       $('home-view').classList.add('view-hidden');
       $('reader-view').classList.remove('view-hidden');
+      pushNav('reader');
 
       expandTopBar();
       expandControlsBar();
@@ -2049,7 +2097,7 @@ I feel I'm knockin' on heaven's door`
       $('reader-scroll-area').scrollTop = 0;
     }
 
-    function closeReader() {
+    function closeReader(skipHistory) {
       stopAutoScroll();
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
@@ -2057,6 +2105,7 @@ I feel I'm knockin' on heaven's door`
       $('reader-view').classList.remove('is-fullscreen');
       $('reader-view').classList.add('view-hidden');
       $('home-view').classList.remove('view-hidden');
+      if (!skipHistory) popNav('reader');
       renderHome();
     }
 
@@ -2337,6 +2386,12 @@ I feel I'm knockin' on heaven's door`
       $('btn-delete-song').classList.toggle('view-hidden', !song);
       switchEditorTab(song ? 'visual' : 'raw');
       $('song-modal').classList.remove('view-hidden');
+      pushNav('song-modal');
+    }
+
+    function closeSongModal(skipHistory) {
+      $('song-modal').classList.add('view-hidden');
+      if (!skipHistory) popNav('song-modal');
     }
 
     function switchEditorTab(mode) {
@@ -2539,6 +2594,17 @@ I feel I'm knockin' on heaven's door`
       $('pl-filter-songs').value = '';
       renderPlaylistModalLists();
       $('playlist-modal').classList.remove('view-hidden');
+      pushNav('playlist-modal');
+    }
+
+    function closePlaylistModal(skipHistory) {
+      $('playlist-modal').classList.add('view-hidden');
+      if (!skipHistory) popNav('playlist-modal');
+    }
+
+    function closeOnlineModal(skipHistory) {
+      $('online-modal').classList.add('view-hidden');
+      if (!skipHistory) popNav('online-modal');
     }
 
     function renderPlaylistModalLists() {
@@ -2749,8 +2815,8 @@ I feel I'm knockin' on heaven's door`
 
       // Drawer
       $('btn-open-drawer').addEventListener('click', openSideDrawer);
-      $('btn-close-drawer').addEventListener('click', closeSideDrawer);
-      $('drawer-backdrop').addEventListener('click', closeSideDrawer);
+      $('btn-close-drawer').addEventListener('click', () => closeSideDrawer(false));
+      $('drawer-backdrop').addEventListener('click', () => closeSideDrawer(false));
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeSideDrawer();
         if (!$('song-modal').classList.contains('view-hidden') && !$('ed-visual-pane').classList.contains('view-hidden') && state.selectedChordRef) {
@@ -2759,13 +2825,14 @@ I feel I'm knockin' on heaven's door`
         }
       });
 
-      $('drawer-new-song').addEventListener('click', () => { closeSideDrawer(); openSongModal(null); });
-      $('drawer-new-playlist').addEventListener('click', () => { closeSideDrawer(); openPlaylistModal(null); });
+      $('drawer-new-song').addEventListener('click', () => { closeSideDrawer(true); openSongModal(null); });
+      $('drawer-new-playlist').addEventListener('click', () => { closeSideDrawer(true); openPlaylistModal(null); });
       $('drawer-online-search').addEventListener('click', () => {
-        closeSideDrawer();
+        closeSideDrawer(true);
         $('online-preview-box').classList.add('view-hidden');
         renderOnlineResults();
         $('online-modal').classList.remove('view-hidden');
+        pushNav('online-modal');
       });
 
       let importIntoEditor = false;
@@ -2836,7 +2903,7 @@ I feel I'm knockin' on heaven's door`
       });
 
       // Reader controls
-      $('btn-back-home').addEventListener('click', closeReader);
+      $('btn-back-home').addEventListener('click', () => closeReader(false));
       $('btn-edit-current').addEventListener('click', () => {
         stopAutoScroll();
         openSongModal(state.currentSongId);
@@ -2907,8 +2974,8 @@ I feel I'm knockin' on heaven's door`
       $('btn-expand-controls').addEventListener('click', expandControlsBar);
 
       // Editor modal
-      $('btn-close-song-modal').addEventListener('click', () => $('song-modal').classList.add('view-hidden'));
-      $('btn-cancel-song').addEventListener('click', () => $('song-modal').classList.add('view-hidden'));
+      $('btn-close-song-modal').addEventListener('click', () => closeSongModal());
+      $('btn-cancel-song').addEventListener('click', () => closeSongModal());
       $('tab-ed-visual').addEventListener('click', () => switchEditorTab('visual'));
       $('tab-ed-raw').addEventListener('click', () => switchEditorTab('raw'));
 
@@ -2980,7 +3047,7 @@ I feel I'm knockin' on heaven's door`
         }
         saveData();
         renderHome();
-        $('song-modal').classList.add('view-hidden');
+        closeSongModal();
         showToast('Cifra salva com sucesso!');
       });
 
@@ -2990,15 +3057,15 @@ I feel I'm knockin' on heaven's door`
         state.songs = state.songs.filter(s => s.id !== state.editingSongId);
         state.playlists.forEach(p => { p.songIds = p.songIds.filter(id => id !== state.editingSongId); });
         saveData();
-        $('song-modal').classList.add('view-hidden');
+        closeSongModal();
         if (state.currentSongId === state.editingSongId) closeReader();
         else renderHome();
         showToast('Cifra excluída.');
       });
 
       // Playlist modal
-      $('btn-close-pl-modal').addEventListener('click', () => $('playlist-modal').classList.add('view-hidden'));
-      $('btn-cancel-pl').addEventListener('click', () => $('playlist-modal').classList.add('view-hidden'));
+      $('btn-close-pl-modal').addEventListener('click', () => closePlaylistModal());
+      $('btn-cancel-pl').addEventListener('click', () => closePlaylistModal());
       $('pl-filter-songs').addEventListener('input', renderPlaylistModalLists);
       $('btn-save-pl').addEventListener('click', () => {
         const name = $('pl-name-input').value.trim();
@@ -3011,12 +3078,12 @@ I feel I'm knockin' on heaven's door`
         }
         saveData();
         renderHome();
-        $('playlist-modal').classList.add('view-hidden');
+        closePlaylistModal();
         showToast('Playlist salva!');
       });
 
       // Online search modal
-      $('btn-close-online-modal').addEventListener('click', () => $('online-modal').classList.add('view-hidden'));
+      $('btn-close-online-modal').addEventListener('click', () => closeOnlineModal());
       $('online-search-form').addEventListener('submit', (e) => { e.preventDefault(); performOnlineSearch(); });
       $('online-source-filter').addEventListener('change', () => {
         if (($('online-search-input').value || '').trim()) performOnlineSearch();
@@ -3072,7 +3139,7 @@ I feel I'm knockin' on heaven's door`
 
         saveData();
         renderHome();
-        $('online-modal').classList.add('view-hidden');
+        closeOnlineModal();
         showToast(msg);
       });
     });
