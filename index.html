@@ -690,11 +690,46 @@
       accent-color: var(--accent);
     }
 
-    #btn-expand-controls {
+    #floating-controls-dock {
       position: fixed;
       right: 16px;
       bottom: calc(16px + env(safe-area-inset-bottom));
       z-index: 99999;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    #floating-controls-dock.visible { display: inline-flex; }
+
+    .mini-speed-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 6px;
+      box-shadow: var(--shadow);
+    }
+    .mini-speed-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .mini-speed-val {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.82rem;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    #btn-expand-controls {
       background: var(--bg-elev);
       border: 1px solid var(--accent);
       color: var(--text);
@@ -703,11 +738,40 @@
       box-shadow: var(--shadow);
       font-size: 0.84rem;
       font-weight: 700;
-      display: none;
+      display: inline-flex;
       align-items: center;
       gap: 8px;
     }
-    #btn-expand-controls.visible { display: inline-flex; }
+
+    #scroll-countdown-badge {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 999999;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      border-radius: 20px;
+      padding: 18px 30px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      pointer-events: none;
+      display: none;
+    }
+    #scroll-countdown-badge.visible { display: block; }
+    .countdown-num {
+      font-family: var(--mono);
+      font-size: 3rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .countdown-sub {
+      font-size: 0.82rem;
+      color: #f8fafc;
+      margin-top: 4px;
+      font-weight: 600;
+    }
     .pulse-dot {
       width: 9px;
       height: 9px;
@@ -1023,10 +1087,22 @@
       <div id="cifra-content"></div>
     </div>
 
-    <button id="btn-expand-controls" title="Mostrar controles">
-      <span class="pulse-dot" id="scroll-pulse-dot"></span>
-      <span>Controles ▲</span>
-    </button>
+    <div id="scroll-countdown-badge" aria-live="polite">
+      <div class="countdown-num" id="countdown-num">5</div>
+      <div class="countdown-sub">Iniciando rolagem...</div>
+    </div>
+
+    <div id="floating-controls-dock">
+      <div class="mini-speed-group" title="Velocidade da rolagem">
+        <button class="mini-speed-btn" id="btn-mini-speed-down" aria-label="Diminuir velocidade">−</button>
+        <span class="mini-speed-val" id="mini-speed-val">3</span>
+        <button class="mini-speed-btn" id="btn-mini-speed-up" aria-label="Aumentar velocidade">+</button>
+      </div>
+      <button id="btn-expand-controls" title="Mostrar controles">
+        <span class="pulse-dot" id="scroll-pulse-dot"></span>
+        <span>Controles ▲</span>
+      </button>
+    </div>
 
     <div id="reader-controls">
       <div class="controls-inner">
@@ -2253,23 +2329,27 @@ I feel I'm knockin' on heaven's door`
     }
     function collapseControlsBar() {
       $('reader-controls').classList.add('collapsed');
-      $('btn-expand-controls').classList.add('visible');
+      $('floating-controls-dock').classList.add('visible');
     }
     function expandControlsBar() {
       $('reader-controls').classList.remove('collapsed');
-      $('btn-expand-controls').classList.remove('visible');
+      $('floating-controls-dock').classList.remove('visible');
     }
 
-    // AUTO SCROLL (SUB-PIXEL)
-    function startAutoScroll() {
-      if (state.isScrolling) return;
-      state.isScrolling = true;
+    // AUTO SCROLL (SUB-PIXEL + 5s COUNTDOWN)
+    let scrollCountdownTimer = null;
+
+    function setScrollSpeed(val) {
+      const clamped = Math.max(1, Math.min(10, parseInt(val, 10) || 1));
+      state.scrollSpeed = clamped;
+      $('scroll-speed').value = clamped;
+      $('scroll-speed-val').textContent = clamped;
+      $('mini-speed-val').textContent = clamped;
+    }
+
+    function beginScrollLoop() {
       state.scrollAccumulator = 0;
       state.lastFrameTime = performance.now();
-      $('btn-toggle-scroll').textContent = '⏸ Pausar';
-      $('scroll-pulse-dot').classList.add('active');
-      collapseTopBar();
-      collapseControlsBar();
 
       function step(now) {
         if (!state.isScrolling) return;
@@ -2303,9 +2383,48 @@ I feel I'm knockin' on heaven's door`
       state.rafId = requestAnimationFrame(step);
     }
 
+    function startAutoScroll() {
+      if (state.isScrolling) return;
+      state.isScrolling = true;
+      $('btn-toggle-scroll').textContent = '⏸ Pausar';
+      $('scroll-pulse-dot').classList.add('active');
+      collapseTopBar();
+      collapseControlsBar();
+
+      let remaining = 5;
+      const badge = $('scroll-countdown-badge');
+      const numEl = $('countdown-num');
+      numEl.textContent = remaining;
+      badge.classList.add('visible');
+
+      clearInterval(scrollCountdownTimer);
+      scrollCountdownTimer = setInterval(() => {
+        if (!state.isScrolling) {
+          clearInterval(scrollCountdownTimer);
+          scrollCountdownTimer = null;
+          badge.classList.remove('visible');
+          return;
+        }
+        remaining--;
+        if (remaining > 0) {
+          numEl.textContent = remaining;
+        } else {
+          clearInterval(scrollCountdownTimer);
+          scrollCountdownTimer = null;
+          badge.classList.remove('visible');
+          beginScrollLoop();
+        }
+      }, 1000);
+    }
+
     function stopAutoScroll() {
       state.isScrolling = false;
       state.scrollAccumulator = 0;
+      if (scrollCountdownTimer) {
+        clearInterval(scrollCountdownTimer);
+        scrollCountdownTimer = null;
+      }
+      $('scroll-countdown-badge').classList.remove('visible');
       if (state.rafId) cancelAnimationFrame(state.rafId);
       state.rafId = null;
       $('btn-toggle-scroll').textContent = '▶ Iniciar';
@@ -3038,10 +3157,9 @@ I feel I'm knockin' on heaven's door`
         if (state.isScrolling) stopAutoScroll();
         else startAutoScroll();
       });
-      $('scroll-speed').addEventListener('input', (e) => {
-        state.scrollSpeed = parseInt(e.target.value, 10) || 1;
-        $('scroll-speed-val').textContent = state.scrollSpeed;
-      });
+      $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
+      $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
+      $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
       $('btn-collapse-top').addEventListener('click', collapseTopBar);
       $('btn-expand-top').addEventListener('click', expandTopBar);
       $('btn-collapse-controls').addEventListener('click', collapseControlsBar);
