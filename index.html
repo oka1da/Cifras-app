@@ -1632,8 +1632,15 @@ I feel I'm knockin' on heaven's door`
     });
 
     // CHORD / TRANSPOSITION ENGINE
+    function normalizeLineChars(line) {
+      return String(line || '')
+        .replace(/[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, ' ')
+        .replace(/[\u200b-\u200f\ufeff\u00ad\u2060]/g, '')
+        .replace(/\t/g, '  ');
+    }
+
     function stripChordWrap(tok) {
-      const m = String(tok || '').match(/^([(\[{]*)(.*?)([)\]}.,;*↓↑~]*)$/);
+      const m = String(tok || '').match(/^([(\[{]*)(.*?)([)\]}.,;*↓↑~!?]*)$/);
       return m ? { pre: m[1], core: m[2], post: m[3] } : { pre: '', core: tok || '', post: '' };
     }
 
@@ -1650,7 +1657,7 @@ I feel I'm knockin' on heaven's door`
     }
 
     function isChordLine(line) {
-      const cleanLine = (line || '').replace(/\u00a0/g, ' ');
+      const cleanLine = normalizeLineChars(line);
       const trimmed = cleanLine.trim();
       if (!trimmed) return false;
       if (isTabLine(trimmed)) return false;
@@ -1659,7 +1666,7 @@ I feel I'm knockin' on heaven's door`
       // Remove leading section tag like "[Intro]" or "Intro:" when evaluating tokens
       const withoutTag = trimmed
         .replace(/^\[[^\]]+\]\s*/, '')
-        .replace(/^(?:Intro|Solo|Refrão|Refrao|Ponte|Final|Base|Riff|Tab|Parte\s*\d*)\s*:\s*/i, '');
+        .replace(/^(?:Intro|Solo|Refrão|Refrao|Ponte|Final|Base|Riff|Tab|Parte\s*\d*|Pré-Refrão|Pre-Refrao)\s*:\s*/i, '');
       if (!withoutTag) return false;
 
       const tokens = withoutTag.split(/\s+/);
@@ -1668,7 +1675,7 @@ I feel I'm knockin' on heaven's door`
       for (const t of tokens) {
         if (isChordToken(t)) {
           chordCount++;
-        } else if (/^(\||\/|\\|-|–|—|~|\*|:|x\d+|\d+x|\(\d+x\)|\(x\d+\)|\(|\)|↓|↑|\.\.\.)$/i.test(t)) {
+        } else if (/^(\||\/|\\|-|–|—|->|=>|~|\*|:|x\d+|\d+x|\(\d+x\)|\(x\d+\)|\(|\)|↓|↑|\.\.\.|[0-9]+x)$/i.test(t)) {
           // allowed musical separator/annotation
         } else {
           nonChordCount++;
@@ -1676,8 +1683,8 @@ I feel I'm knockin' on heaven's door`
       }
       if (chordCount === 0) return false;
       if (nonChordCount === 0) return true;
-      // Allow a minor annotation word only if majority of tokens are chords
-      return chordCount >= 2 && chordCount >= nonChordCount * 2;
+      // Allow brief annotations (e.g. "C  (dedilhado)" or "Am  D  (2x)") on chord lines
+      return chordCount >= nonChordCount;
     }
 
     function noteToIndex(note) {
@@ -1722,7 +1729,7 @@ I feel I'm knockin' on heaven's door`
     }
 
     function transposeLinePreserveSpacing(line, semitones, useFlats) {
-      const cleanLine = (line || '').replace(/\u00a0/g, ' ');
+      const cleanLine = normalizeLineChars(line);
       if (!isChordLine(cleanLine) || semitones === 0) return cleanLine;
       line = cleanLine;
       const regex = /\S+/g;
@@ -2177,7 +2184,7 @@ I feel I'm knockin' on heaven's door`
 
       // Render lines
       const linesHtml = displayContent.split('\n').map(line => {
-        const cleanLine = (line || '').replace(/\u00a0/g, ' ');
+        const cleanLine = normalizeLineChars(line);
         if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
           return `<div class="section-line">${escapeHtml(cleanLine)}</div>`;
         }
