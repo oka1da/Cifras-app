@@ -1742,6 +1742,7 @@ I feel I'm knockin' on heaven's door`
       liveCapo: 0,
       liveModified: false,
       fontSize: 16,
+      maxAllowedFontSize: 22,
       isScrolling: false,
       scrollSpeed: 3,
       scrollAccumulator: 0,
@@ -2402,6 +2403,7 @@ I feel I'm knockin' on heaven's door`
         expandControlsBar();
       }
       renderReader();
+      fitLyricsToScreen($('cifra-content').textContent);
       lastReaderScrollTop = 0;
       $('reader-scroll-area').scrollTop = 0;
 
@@ -2436,7 +2438,7 @@ I feel I'm knockin' on heaven's door`
       const shapeKey = transposeKeyName(state.liveKey, capoShift);
       const displayContent = transposeContent(song.content, totalShift, shapeKey);
 
-      $('reader-title').textContent = song.title;
+      $('reader-title').textContent = formatArtistAndSong(song);
       $('reader-artist').textContent = song.artist;
 
       if (state.liveCapo > 0) {
@@ -2587,6 +2589,7 @@ I feel I'm knockin' on heaven's door`
           collapseControlsBar();
         }
       }
+      fitLyricsToScreen($('cifra-content').textContent);
     }
 
     // CONTROLS & TOP BAR COLLAPSE / EXPAND
@@ -2594,9 +2597,17 @@ I feel I'm knockin' on heaven's door`
     let topBarLockUntil = 0;
     let lastReaderScrollTop = 0;
 
+    function formatArtistAndSong(song) {
+      if (!song) return '';
+      const artist = (song.artist || '').trim();
+      const title = (song.title || '').trim();
+      if (artist && title) return `${artist} - ${title}`;
+      return title || artist;
+    }
+
     function syncFloatingTopTitle() {
       const song = state.songs.find(s => s.id === state.currentSongId);
-      $('floating-top-song-title').textContent = song ? song.title : '';
+      $('floating-top-song-title').textContent = formatArtistAndSong(song);
     }
 
     function collapseTopBar() {
@@ -2727,10 +2738,47 @@ I feel I'm knockin' on heaven's door`
     // PINCH ZOOM & SWIPE
     let zoomTimer = null;
     function applyFontSize(size) {
-      state.fontSize = Math.max(10, Math.min(36, Math.round(size)));
+      const ceiling = state.maxAllowedFontSize || 24;
+      state.fontSize = Math.max(8, Math.min(ceiling, Math.round(size)));
       $('cifra-content').style.fontSize = state.fontSize + 'px';
       const badge = $('zoom-badge');
       badge.textContent = `Zoom: ${state.fontSize}px`;
+
+    function fitLyricsToScreen(contentText) {
+      const area = $('reader-scroll-area');
+      const cifraEl = $('cifra-content');
+      if (!area || !cifraEl) return;
+
+      const lines = String(contentText || '').split('\n');
+      let maxCols = 24;
+      for (const l of lines) {
+        const clean = normalizeLineChars(l).replace(/\s+$/, '');
+        if (clean.length > maxCols) maxCols = clean.length;
+      }
+
+      const availW = Math.max(240, (area.clientWidth || window.innerWidth || 360) - 36);
+      // Measure 1 character width at 16px in monospace
+      const probe = document.createElement('span');
+      probe.textContent = 'M';
+      probe.style.position = 'absolute';
+      probe.style.visibility = 'hidden';
+      probe.style.pointerEvents = 'none';
+      probe.style.fontFamily = 'var(--mono)';
+      probe.style.fontSize = '16px';
+      probe.style.fontVariantLigatures = 'none';
+      document.body.appendChild(probe);
+      const charW16 = probe.getBoundingClientRect().width || 9.6;
+      probe.remove();
+
+      const charWPerPx = charW16 / 16;
+      const neededWidthAt1Px = Math.max(1, maxCols * charWPerPx);
+      const idealPx = Math.floor(availW / neededWidthAt1Px);
+      const fitted = Math.max(8, Math.min(24, idealPx));
+
+      state.maxAllowedFontSize = fitted;
+      state.fontSize = fitted;
+      cifraEl.style.fontSize = fitted + 'px';
+    }
       badge.classList.add('visible');
       clearTimeout(zoomTimer);
       zoomTimer = setTimeout(() => badge.classList.remove('visible'), 1000);
@@ -2846,6 +2894,9 @@ I feel I'm knockin' on heaven's door`
     document.addEventListener('fullscreenchange', () => {
       const isFs = !!document.fullscreenElement;
       $('btn-fullscreen').textContent = isFs ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
+      if (!$('reader-view').classList.contains('view-hidden')) {
+        fitLyricsToScreen($('cifra-content').textContent);
+      }
     });
 
     // CHORD DIAGRAM ENGINE & REPLACE MODAL (100% OFFLINE)
