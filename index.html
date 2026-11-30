@@ -2848,21 +2848,35 @@ I feel I'm knockin' on heaven's door`
       $('mini-speed-val').textContent = clamped;
     }
 
-    // MICROPHONE CADENCE AUTO-SCROLL ENGINE (WEB AUDIO API)
+    // MICROPHONE BPM CADENCE AUTO-SCROLL ENGINE (WEB AUDIO API)
     let micCtx = null;
     let micStream = null;
     let micAnalyser = null;
     let micDataBuf = null;
     let micRafId = null;
     let micLastHitTime = 0;
+    let micPrevRms = 0;
     let micIntervals = [];
-    let micNoiseFloor = 0.015;
+    let micNoiseFloor = 0.02;
+    let micHitCount = 0;
+    let micBaselineReadyAt = 0;
+    let micSmoothedBpm = 0;
+
+    function computeMedianIntervalMs(intervals) {
+      if (!intervals || intervals.length === 0) return 0;
+      const sorted = [...intervals].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 !== 0
+        ? sorted[mid]
+        : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
 
     function mapBpmToScrollSpeed(bpm) {
-      if (!bpm || bpm < 40) return 2;
-      // Gentler cadence mapping: ~50 BPM -> speed 2 up to ~170 BPM -> speed 7
-      const normalized = (bpm - 50) / (170 - 50);
-      const raw = 2 + normalized * 5;
+      if (!bpm || bpm < 45) return 2;
+      // Smooth proportional curve: ~50 BPM -> speed 2 up to ~175 BPM -> speed 7
+      const clampedBpm = Math.max(45, Math.min(185, bpm));
+      const ratio = (clampedBpm - 45) / (185 - 45);
+      const raw = 2 + Math.pow(ratio, 0.85) * 5;
       return Math.max(1, Math.min(8, Math.round(raw)));
     }
 
@@ -2871,6 +2885,9 @@ I feel I'm knockin' on heaven's door`
       state.detectedBpm = 0;
       micIntervals = [];
       micLastHitTime = 0;
+      micPrevRms = 0;
+      micHitCount = 0;
+      micSmoothedBpm = 0;
       if (micRafId) {
         cancelAnimationFrame(micRafId);
         micRafId = null;
@@ -2897,9 +2914,6 @@ I feel I'm knockin' on heaven's door`
       if (!silent) showToast('Rolagem por microfone desativada.');
     }
 
-    let micHitCount = 0;
-    let micBaselineReadyAt = 0;
-
     function analyzeMicFrame(now) {
       if (!state.micScrollEnabled || !micAnalyser || !micDataBuf) return;
       micAnalyser.getFloatTimeDomainData(micDataBuf);
@@ -2910,54 +2924,77 @@ I feel I'm knockin' on heaven's door`
         sumSq += v * v;
       }
       const rms = Math.sqrt(sumSq / micDataBuf.length);
+      const flux = Math.max(0, rms - micPrevRms);
+      micPrevRms = rms;
 
-      // Calibrate ambient noise floor during the first ~700ms so room noise doesn't trigger false hits
+      // Calibrate ambient noise floor during the first ~800ms
       if (micBaselineReadyAt === 0) {
-        micBaselineReadyAt = now + 700;
+        micBaselineReadyAt = now + 800;
         micNoiseFloor = rms;
         micHitCount = 0;
       } else if (now < micBaselineReadyAt) {
         micNoiseFloor = Math.max(micNoiseFloor * 0.7 + rms * 0.3, rms * 1.15);
       } else if (rms < micNoiseFloor * 1.35) {
-        micNoiseFloor = micNoiseFloor * 0.97 + rms * 0.03;
+        micNoiseFloor = micNoiseFloor * 0.975 + rms * 0.025;
       }
 
-      const threshold = Math.max(0.055, micNoiseFloor * 3.2);
+      const rmsThreshold = Math.max(0.058, micNoiseFloor * 3.3);
+      const fluxThreshold = Math.max(0.024, micNoiseFloor * 1.45);
 
-      if (now >= micBaselineReadyAt && rms > threshold && (now - micLastHitTime) > 250) {
+      // Require both energy above floor and an attack transient (flux) to filter out steady background hum
+      const isTransientHit =
+        now >= micBaselineReadyAt &&
+        rms > rmsThreshold &&
+        flux > fluxThreshold &&
+        (now - micLastHitTime) > 270;
+
+      if (isTransientHit) {
         if (micLastHitTime > 0) {
           const dtMs = now - micLastHitTime;
-          if (dtMs >= 260 && dtMs <= 1800) {
-            micIntervals.push(dtMs);
-            if (micIntervals.length > 8) micIntervals.shift();
+          // Ignore double-plucks < 270ms or long pauses > 1800ms
+          if (dtMs >= 270 && dtMs <= 1800) {
+            // Fold subdivision spikes (e.g. eighth-note plucks around 270-360ms) toward quarter-beat cadence
+            let effectiveDt = dtMs;
+            const medianNow = computeMedianIntervalMs(micIntervals);
+            if (medianNow > 0 && dtMs < medianNow * 0.62 && dtMs * 2 <= 1800) {
+              effectiveDt = dtMs * 2;
+            }
+            micIntervals.push(effectiveDt);
+            if (micIntervals.length > 10) micIntervals.shift();
           }
         }
         micHitCount++;
         micLastHitTime = now;
 
-        // Require at least 3 consistent plucks/beats before starting scroll
-        if (micHitCount >= 3 && micIntervals.length >= 2) {
-          const avgMs = micIntervals.reduce((a, b) => a + b, 0) / micIntervals.length;
-          const bpm = Math.round(60000 / avgMs);
-          state.detectedBpm = bpm;
+        // Require at least 4 hits (3 intervals) so stray room noises don't start scroll prematurely
+        if (micHitCount >= 4 && micIntervals.length >= 3) {
+          const medMs = computeMedianIntervalMs(micIntervals);
+          const rawBpm = Math.round(60000 / medMs);
+          if (rawBpm >= 45 && rawBpm <= 190) {
+            micSmoothedBpm = micSmoothedBpm === 0
+              ? rawBpm
+              : Math.round(micSmoothedBpm * 0.65 + rawBpm * 0.35);
+            state.detectedBpm = micSmoothedBpm;
 
-          const badge = $('mic-cadence-badge');
-          if (badge) badge.textContent = `${bpm} BPM`;
+            const badge = $('mic-cadence-badge');
+            if (badge) badge.textContent = `${micSmoothedBpm} BPM`;
 
-          const targetSpeed = mapBpmToScrollSpeed(bpm);
-          if (targetSpeed !== state.scrollSpeed) {
-            setScrollSpeed(targetSpeed);
-          }
-          if (!state.isScrolling && !scrollCountdownTimer) {
-            startAutoScroll(true);
+            const targetSpeed = mapBpmToScrollSpeed(micSmoothedBpm);
+            if (targetSpeed !== state.scrollSpeed) {
+              setScrollSpeed(targetSpeed);
+            }
+            if (!state.isScrolling && !scrollCountdownTimer) {
+              startAutoScroll(true);
+            }
           }
         }
       }
 
-      // If no pluck/strum for > 2.4s, pause scroll and reset hit counter until playing resumes
-      if (micLastHitTime > 0 && (now - micLastHitTime) > 2400) {
+      // Pause scroll cleanly if no playing transient occurs for > 2.5s
+      if (micLastHitTime > 0 && (now - micLastHitTime) > 2500) {
         micHitCount = 0;
         micIntervals = [];
+        micSmoothedBpm = 0;
         if (state.isScrolling) {
           stopAutoScroll();
           state.micScrollEnabled = true;
@@ -3002,8 +3039,10 @@ I feel I'm knockin' on heaven's door`
 
         micIntervals = [];
         micLastHitTime = 0;
+        micPrevRms = 0;
         micHitCount = 0;
         micBaselineReadyAt = 0;
+        micSmoothedBpm = 0;
         micNoiseFloor = 0.02;
         state.micScrollEnabled = true;
 
