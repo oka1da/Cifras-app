@@ -2490,10 +2490,10 @@ I feel I'm knockin' on heaven's door`
       if (state.liveModified) saveBtn.classList.add('btn-primary');
       else saveBtn.classList.remove('btn-primary');
 
-      // Render lines with clickable chords (preserving exact monospaced alignment)
-      function renderClickableChordSegment(seg, lineIdx) {
+      // Render lines with clickable chords & paired wrapping so chords stay aligned
+      function renderClickableChordSegment(seg, lineIdx, occOffset) {
         const regex = /\S+/g;
-        let m, last = 0, out = '', occ = 0;
+        let m, last = 0, out = '', occ = occOffset || 0;
         while ((m = regex.exec(seg)) !== null) {
           if (m.index > last) out += escapeHtml(seg.slice(last, m.index));
           const tok = m[0];
@@ -2506,23 +2506,72 @@ I feel I'm knockin' on heaven's door`
           last = m.index + tok.length;
         }
         if (last < seg.length) out += escapeHtml(seg.slice(last));
-        return out;
+        return { html: out, nextOcc: occ };
       }
 
-      const linesHtml = displayContent.split('\n').map((line, lineIdx) => {
-        const cleanLine = normalizeLineChars(line);
+      function renderSingleChordLineHtml(cleanLine, lineIdx) {
+        const mTag = cleanLine.match(/^(\s*\[[^\]]+\])(.*)$/);
+        if (mTag) {
+          const segRes = renderClickableChordSegment(mTag[2], lineIdx, 0);
+          return `<div class="chord-line"><span class="section-line">${escapeHtml(mTag[1])}</span>${segRes.html}</div>`;
+        }
+        const segRes = renderClickableChordSegment(cleanLine, lineIdx, 0);
+        return `<div class="chord-line">${segRes.html}</div>`;
+      }
+
+      const rawLines = displayContent.split('\n');
+      const scrollAreaW = Math.max(240, ($('reader-scroll-area').clientWidth || window.innerWidth || 360) - 36);
+      const approxCharW = Math.max(6, (state.fontSize || 15) * 0.6);
+      const maxWrapCols = Math.max(26, Math.floor(scrollAreaW / approxCharW));
+
+      const renderedBlocks = [];
+      let idxLine = 0;
+      while (idxLine < rawLines.length) {
+        const cleanLine = normalizeLineChars(rawLines[idxLine]);
         if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
-          return `<div class="section-line">${escapeHtml(cleanLine)}</div>`;
+          renderedBlocks.push(`<div class="section-line">${escapeHtml(cleanLine)}</div>`);
+          idxLine++;
+          continue;
         }
+
         if (isChordLine(cleanLine)) {
-          const mTag = cleanLine.match(/^(\s*\[[^\]]+\])(.*)$/);
-          if (mTag) {
-            return `<div><span class="section-line">${escapeHtml(mTag[1])}</span><span class="chord-line">${renderClickableChordSegment(mTag[2], lineIdx)}</span></div>`;
+          const nextLine = idxLine + 1 < rawLines.length ? normalizeLineChars(rawLines[idxLine + 1]) : '';
+          const hasLyricBelow = nextLine.trim() !== '' && !isChordLine(nextLine) && !/^\s*\[[^\]]+\]\s*$/.test(nextLine);
+          const longerThanScreen = cleanLine.replace(/\s+$/, '').length > maxWrapCols || (hasLyricBelow && nextLine.replace(/\s+$/, '').length > maxWrapCols);
+
+          if (hasLyricBelow && longerThanScreen) {
+            const pairs = wrapPairedLines(cleanLine, nextLine, maxWrapCols);
+            for (const p of pairs) {
+              if (p.chord.trim()) {
+                renderedBlocks.push(renderSingleChordLineHtml(p.chord, idxLine));
+              }
+              renderedBlocks.push(`<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`);
+            }
+            idxLine += 2;
+            continue;
           }
-          return `<div class="chord-line">${renderClickableChordSegment(cleanLine, lineIdx)}</div>`;
+
+          if (longerThanScreen) {
+            const pairs = wrapPairedLines(cleanLine, '', maxWrapCols);
+            for (const p of pairs) {
+              if (p.chord.trim()) {
+                renderedBlocks.push(renderSingleChordLineHtml(p.chord, idxLine));
+              }
+            }
+            idxLine++;
+            continue;
+          }
+
+          renderedBlocks.push(renderSingleChordLineHtml(cleanLine, idxLine));
+          idxLine++;
+          continue;
         }
-        return `<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`;
-      }).join('');
+
+        renderedBlocks.push(`<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
+        idxLine++;
+      }
+
+      const linesHtml = renderedBlocks.join('');
 
       const cifraEl = $('cifra-content');
       cifraEl.innerHTML = linesHtml;
@@ -2631,7 +2680,10 @@ I feel I'm knockin' on heaven's door`
       refreshTitleMarquees();
 
       if (wasScrolling) {
-        startAutoScroll();
+        setTimeout(() => {
+          if ($('reader-view').classList.contains('view-hidden')) return;
+          startAutoScroll();
+        }, 50);
       }
     }
 
@@ -2815,25 +2867,21 @@ I feel I'm knockin' on heaven's door`
     let zoomTimer = null;
     function applyFontSize(size) {
       const ceiling = state.maxAllowedFontSize || 24;
-      state.fontSize = Math.max(8, Math.min(ceiling, Math.round(size)));
+      state.fontSize = Math.max(10, Math.min(ceiling, Math.round(size)));
       $('cifra-content').style.fontSize = state.fontSize + 'px';
       const badge = $('zoom-badge');
       badge.textContent = `Zoom: ${state.fontSize}px`;
+      badge.classList.add('visible');
+      clearTimeout(zoomTimer);
+      zoomTimer = setTimeout(() => badge.classList.remove('visible'), 1000);
+    }
 
     function fitLyricsToScreen(contentText) {
       const area = $('reader-scroll-area');
       const cifraEl = $('cifra-content');
       if (!area || !cifraEl) return;
 
-      const lines = String(contentText || '').split('\n');
-      let maxCols = 24;
-      for (const l of lines) {
-        const clean = normalizeLineChars(l).replace(/\s+$/, '');
-        if (clean.length > maxCols) maxCols = clean.length;
-      }
-
       const availW = Math.max(240, (area.clientWidth || window.innerWidth || 360) - 36);
-      // Measure 1 character width at 16px in monospace
       const probe = document.createElement('span');
       probe.textContent = 'M';
       probe.style.position = 'absolute';
@@ -2847,17 +2895,80 @@ I feel I'm knockin' on heaven's door`
       probe.remove();
 
       const charWPerPx = charW16 / 16;
-      const neededWidthAt1Px = Math.max(1, maxCols * charWPerPx);
-      const idealPx = Math.floor(availW / neededWidthAt1Px);
-      const fitted = Math.max(8, Math.min(24, idealPx));
+      // Keep readable font size (13px..18px) and let paired wrapping fit long lines cleanly
+      const targetCols = Math.max(28, Math.floor(availW / (charWPerPx * 15)));
+      const lines = String(contentText || '').split('\n');
+      let maxCols = 24;
+      for (const l of lines) {
+        const clean = normalizeLineChars(l).replace(/\s+$/, '');
+        if (clean.length > maxCols) maxCols = clean.length;
+      }
+      const idealPx = Math.floor(availW / Math.max(1, Math.min(maxCols, targetCols + 10) * charWPerPx));
+      const fitted = Math.max(13, Math.min(18, idealPx));
 
       state.maxAllowedFontSize = fitted;
       state.fontSize = fitted;
       cifraEl.style.fontSize = fitted + 'px';
     }
-      badge.classList.add('visible');
-      clearTimeout(zoomTimer);
-      zoomTimer = setTimeout(() => badge.classList.remove('visible'), 1000);
+
+    // Paired chord + lyric line wrapper so chords stay aligned over their exact syllables
+    function wrapPairedLines(chordLine, lyricLine, maxCols) {
+      const cClean = normalizeLineChars(chordLine || '').replace(/\s+$/, '');
+      const lClean = normalizeLineChars(lyricLine || '').replace(/\s+$/, '');
+      const len = Math.max(cClean.length, lClean.length);
+      if (len <= maxCols) {
+        return [{ chord: cClean, lyric: lClean }];
+      }
+
+      const cPad = cClean.padEnd(len, ' ');
+      const lPad = lClean.padEnd(len, ' ');
+      const pairs = [];
+      let start = 0;
+
+      while (start < len) {
+        if (len - start <= maxCols) {
+          pairs.push({
+            chord: cPad.slice(start).replace(/\s+$/, ''),
+            lyric: lPad.slice(start).replace(/\s+$/, '')
+          });
+          break;
+        }
+
+        let splitAt = start + maxCols;
+        // Prefer breaking at a space in lyric or chord line so words/chords don't split mid-token
+        let breakPos = -1;
+        for (let k = splitAt; k > start + Math.floor(maxCols * 0.55); k--) {
+          if (lPad[k] === ' ' || cPad[k] === ' ') {
+            breakPos = k;
+            break;
+          }
+        }
+        // Avoid splitting right in the middle of a chord token on chordLine
+        if (breakPos !== -1) {
+          let cStart = breakPos;
+          while (cStart > start && cPad[cStart - 1] !== ' ') cStart--;
+          let cEnd = breakPos;
+          while (cEnd < len && cPad[cEnd] !== ' ') cEnd++;
+          if (cEnd > cStart && breakPos > cStart && breakPos < cEnd) {
+            // Move break before the chord if possible
+            if (cStart > start + Math.floor(maxCols * 0.45)) {
+              breakPos = cStart;
+            }
+          }
+          splitAt = breakPos;
+        }
+
+        const cChunk = cPad.slice(start, splitAt).replace(/\s+$/, '');
+        const lChunk = lPad.slice(start, splitAt).replace(/\s+$/, '');
+        if (cChunk || lChunk) {
+          pairs.push({ chord: cChunk, lyric: lChunk });
+        }
+        start = splitAt;
+        while (start < len && cPad[start] === ' ' && lPad[start] === ' ') {
+          start++;
+        }
+      }
+      return pairs.length ? pairs : [{ chord: cClean, lyric: lClean }];
     }
 
     function setupReaderGestures() {
