@@ -1196,13 +1196,15 @@
       <button class="drawer-item" id="drawer-import-file">📄 Importar PDF / TXT</button>
 
       <div class="drawer-section-label">Backup e Dados</div>
+      <button class="drawer-item" id="drawer-save-github">☁ Salvar Agora no GitHub</button>
+      <button class="drawer-item" id="drawer-sync-github">↻ Carregar do GitHub</button>
       <button class="drawer-item" id="drawer-export-json">⬇ Exportar Backup JSON</button>
       <button class="drawer-item" id="drawer-import-json">⬆ Importar Backup JSON</button>
-      <button class="drawer-item" id="drawer-sync-github">☁ Sincronizar do GitHub</button>
       <button class="drawer-item" id="drawer-restore-examples">↺ Restaurar Exemplos</button>
 
       <div class="drawer-section-label">Aplicativo</div>
       <button class="drawer-item" id="drawer-toggle-theme">☀ Alternar Tema Claro/Escuro</button>
+      <button class="drawer-item" id="drawer-force-update">🔄 Atualizar App (Limpar Cache)</button>
       <button class="drawer-item highlight" id="drawer-install-pwa">📲 Instalar Aplicativo (PWA)</button>
     </div>
   </aside>
@@ -2130,21 +2132,60 @@ I feel I'm knockin' on heaven's door`
       return { songs, playlists };
     }
 
+    let githubSyncTimer = null;
+
+    async function pushToGithubNow(showFeedback) {
+      try {
+        const resp = await fetch('/api/github/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            songs: state.songs,
+            playlists: state.playlists
+          })
+        });
+        const res = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (showFeedback) showToast(res.detail || 'Erro ao salvar no GitHub.');
+          return false;
+        }
+        if (res && res.saved) {
+          if (showFeedback) showToast('Salvo no GitHub com sucesso!');
+          return true;
+        }
+        if (showFeedback) showToast('Configure GITHUB_TOKEN e GITHUB_REPO no Render para salvar no GitHub.');
+        return false;
+      } catch (e) {
+        if (showFeedback) showToast('Sem conexão para enviar ao GitHub.');
+        return false;
+      }
+    }
+
+    function scheduleGithubSave() {
+      if (githubSyncTimer) clearTimeout(githubSyncTimer);
+      githubSyncTimer = setTimeout(() => {
+        pushToGithubNow(false);
+      }, 900);
+    }
+
     async function syncFromRepoJson(showFeedback) {
       try {
-        const resp = await fetch('./repertorio.json', { cache: 'no-store' });
+        let resp = await fetch('/api/github/load', { cache: 'no-store' });
+        if (!resp.ok) {
+          resp = await fetch('./repertorio.json', { cache: 'no-store' });
+        }
         if (!resp.ok) throw new Error('repertorio.json indisponível');
         const data = await resp.json();
         if (Array.isArray(data.songs) && data.songs.length > 0) {
           state.songs = data.songs;
           state.playlists = Array.isArray(data.playlists) ? data.playlists : [];
-          saveData();
+          saveData(true);
           renderHome();
           if (showFeedback) showToast('Repertório carregado do GitHub!');
           return true;
         }
       } catch (e) {
-        if (showFeedback) showToast('Não foi possível ler repertorio.json do repositório.');
+        if (showFeedback) showToast('Não foi possível ler repertorio.json do GitHub.');
       }
       return false;
     }
@@ -2156,7 +2197,7 @@ I feel I'm knockin' on heaven's door`
           const def = createDefaultData();
           state.songs = def.songs;
           state.playlists = def.playlists;
-          saveData();
+          saveData(true);
           syncFromRepoJson(false);
           return;
         }
@@ -2170,12 +2211,15 @@ I feel I'm knockin' on heaven's door`
       }
     }
 
-    function saveData() {
+    function saveData(skipRemote) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           songs: state.songs,
           playlists: state.playlists
         }));
+        if (!skipRemote) {
+          scheduleGithubSave();
+        }
       } catch (e) {
         showToast('Erro ao salvar no navegador.');
       }
@@ -4351,12 +4395,32 @@ I feel I'm knockin' on heaven's door`
         }
       });
 
+      $('drawer-save-github').addEventListener('click', async () => {
+        closeSideDrawer();
+        showToast('Enviando repertório para o GitHub...');
+        await pushToGithubNow(true);
+      });
       $('drawer-sync-github').addEventListener('click', async () => {
         closeSideDrawer();
         await syncFromRepoJson(true);
       });
       $('drawer-restore-examples').addEventListener('click', () => { closeSideDrawer(); restoreExamples(); });
       $('drawer-toggle-theme').addEventListener('click', () => { toggleTheme(); });
+      $('drawer-force-update').addEventListener('click', async () => {
+        closeSideDrawer();
+        showToast('Atualizando aplicativo...');
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.unregister()));
+          }
+        } catch (e) {}
+        location.reload();
+      });
       $('drawer-install-pwa').addEventListener('click', async () => {
         closeSideDrawer();
         if (state.deferredInstallPrompt) {
