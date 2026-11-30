@@ -2121,7 +2121,10 @@ I feel I'm knockin' on heaven's door`
                 ${isExp ? `
                   <div class="playlist-body">
                     <div class="playlist-play-bar">
-                      <button class="btn-primary btn-sm" data-play-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>▶ Reproduzir todas em sequência</button>
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <button class="btn-primary btn-sm" data-play-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>▶ Reproduzir em sequência</button>
+                        <button class="btn-sm" data-shuffle-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>🔀 Reproduzir aleatório</button>
+                      </div>
                       <span style="font-size:0.78rem;color:var(--text-muted);">Clique na faixa para abrir ou use ↑ ↓ para reordenar</span>
                     </div>
                     <div class="playlist-tracks">
@@ -2245,7 +2248,22 @@ I feel I'm knockin' on heaven's door`
           const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
           if (!validIds.length) return;
           state.sequenceEnabled = true;
+          state.shuffleEnabled = false;
           openSongReader(validIds[0], pl.id, 0);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-shuffle-pl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pl = state.playlists.find(p => p.id === btn.dataset.shufflePl);
+          if (!pl) return;
+          const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+          if (!validIds.length) return;
+          state.sequenceEnabled = true;
+          state.shuffleEnabled = true;
+          const startIdx = Math.floor(Math.random() * validIds.length);
+          openSongReader(validIds[startIdx], pl.id, startIdx);
+          showToast('Modo aleatório iniciado!');
         });
       });
 
@@ -2412,7 +2430,7 @@ I feel I'm knockin' on heaven's door`
           const sel = $('pl-track-select');
           sel.innerHTML = validSongs.map((s, i) => `<option value="${i}" ${i === state.currentPlaylistIndex ? 'selected' : ''}>${i + 1}/${validSongs.length} - ${escapeHtml(s.title)}</option>`).join('');
           $('btn-pl-prev').disabled = state.currentPlaylistIndex <= 0;
-          $('btn-pl-next').disabled = state.currentPlaylistIndex >= validSongs.length - 1;
+          $('btn-pl-next').disabled = !state.shuffleEnabled && state.currentPlaylistIndex >= validSongs.length - 1;
           const shufBtn = $('btn-pl-shuffle');
           shufBtn.textContent = state.shuffleEnabled ? '🔀 Aleatório: ATIVADO' : '🔀 Aleatório: DESATIVADO';
           shufBtn.classList.toggle('btn-primary', state.shuffleEnabled);
@@ -2450,7 +2468,13 @@ I feel I'm knockin' on heaven's door`
         state.shufflePos++;
         return state.shuffleOrder[state.shufflePos];
       }
-      return -1;
+      // Reshuffle queue avoiding immediate repeat of current track
+      buildShuffleQueue(state.currentPlaylistId, -1);
+      if (state.shuffleOrder.length > 1 && state.shuffleOrder[0] === state.currentPlaylistIndex) {
+        [state.shuffleOrder[0], state.shuffleOrder[1]] = [state.shuffleOrder[1], state.shuffleOrder[0]];
+      }
+      state.shufflePos = 0;
+      return state.shuffleOrder[0] ?? -1;
     }
 
     function goToPlaylistTrack(newIndex, fromShuffleStep) {
@@ -3693,8 +3717,24 @@ I feel I'm knockin' on heaven's door`
       });
       $('btn-fullscreen').addEventListener('click', toggleFullscreen);
 
-      $('btn-pl-prev').addEventListener('click', () => goToPlaylistTrack(state.currentPlaylistIndex - 1));
-      $('btn-pl-next').addEventListener('click', () => goToPlaylistTrack(state.currentPlaylistIndex + 1));
+      $('btn-pl-prev').addEventListener('click', () => {
+        if (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0) {
+          state.shufflePos--;
+          goToPlaylistTrack(state.shuffleOrder[state.shufflePos], true);
+        } else {
+          goToPlaylistTrack(state.currentPlaylistIndex - 1);
+        }
+      });
+      $('btn-pl-next').addEventListener('click', () => {
+        if (state.shuffleEnabled && state.currentPlaylistId) {
+          const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
+          const validIds = pl ? pl.songIds.filter(id => state.songs.some(s => s.id === id)) : [];
+          const nextIdx = getNextShuffleIndex(validIds.length);
+          if (nextIdx !== -1) goToPlaylistTrack(nextIdx, true);
+        } else {
+          goToPlaylistTrack(state.currentPlaylistIndex + 1);
+        }
+      });
       $('pl-track-select').addEventListener('change', (e) => goToPlaylistTrack(parseInt(e.target.value, 10)));
       $('btn-pl-shuffle').addEventListener('click', () => {
         state.shuffleEnabled = !state.shuffleEnabled;
