@@ -50,11 +50,7 @@
     {
       "id": "pl-acustico",
       "name": "Repertório Acústico",
-      "songIds": [
-        "ex-tempo-perdido",
-        "ex-anna-julia",
-        "ex-anunciacao"
-      ]
+      "songIds": []
     }
   ]
 }
