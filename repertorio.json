@@ -1,4 +1,41 @@
 {
-  "songs": [],
+  "songs": [
+    {
+      "id": "ex-tempo-perdido",
+      "title": "Tempo Perdido",
+      "artist": "Legião Urbana",
+      "style": "Rock Nacional",
+      "key": "C",
+      "capo": 0,
+      "content": "[Intro] C  Am7  Bm  Em\n\nC               Am7\nTodos os dias quando acordo\nBm                Em\nNão tenho mais o tempo que passou\nC               Am7\nMas tenho muito tempo\nBm                   Em\nTemos todo o tempo do mundo\n\nC               Am7\nTodos os dias antes de dormir\nBm                    Em\nLembro e esqueço como foi o dia\nC               Am7\nSempre em frente\nBm                   Em\nNão temos tempo a perder\n\nC               Am7\nNosso suor sagrado\nBm                      Em\nÉ bem mais belo que esse sangue amargo\nC               Am7\nE tão sério\nBm        Em\nE selvagem"
+    },
+    {
+      "id": "ex-evidencias",
+      "title": "Evidências",
+      "artist": "Chitãozinho & Xororó",
+      "style": "Sertanejo",
+      "key": "E",
+      "capo": 0,
+      "content": "[Primeira Parte]\nE                              B/D#\nQuando eu digo que deixei de te amar\nC#m                           G#m\nÉ porque eu te amo\nA                              F#m\nQuando eu digo que não quero mais você\nB7                            E\nÉ porque eu te quero\n\n[Refrão]\nE\nE nessa loucura de dizer que não te quero\nG#7\nVou negando as aparências\n                       A\nDisfarçando as evidências\n                         F#m\nMas pra que viver fingindo\n                         B7\nSe eu não posso enganar meu coração\n              E\nEu sei que te amo"
+    },
+    {
+      "id": "ex-anna-julia",
+      "title": "Anna Júlia",
+      "artist": "Los Hermanos",
+      "style": "Pop Rock",
+      "key": "C",
+      "capo": 0,
+      "content": "[Primeira Parte]\nC                      Am\nQuem te vê passar assim por mim\nDm                     G7\nNão sabe o que é sofrer\nC                      Am\nTer que ver você assim sempre tão linda\nDm                     G7\nContemplar o sol do teu olhar, perder você no ar\n\n[Refrão]\nC      Am\nÔ Anna Júlia\nDm     G7\nÔ Anna Júlia\nC      Am\nÔ Anna Júlia\nDm     G7\nÔ Anna Júlia"
+    },
+    {
+      "id": "ex-anunciacao",
+      "title": "Anunciação",
+      "artist": "Alceu Valença",
+      "style": "MPB",
+      "key": "G",
+      "capo": 0,
+      "content": "[Intro] G  Am  C  G\n\nG\nNa bruma leve das paixões que vêm de dentro\nAm\nTu vens chegando pra brincar no meu quintal\nC\nNo teu cavalo, peito nu, cabelo ao vento\nG\nE o sol quarando nossas roupas no varal\n\n[Refrão]\nG\nTu vens, tu vens\nAm           C         G\nEu já escuto os teus sinais\nG\nTu vens, tu vens\nAm           C         G\nEu já escuto os teus sinais"
+    }
+  ],
   "playlists": []
 }
