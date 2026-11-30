@@ -3352,6 +3352,8 @@ I feel I'm knockin' on heaven's door`
       const badge = $('mic-cadence-badge');
       if (btn) btn.classList.remove('active');
       if (badge) { badge.classList.add('view-hidden'); badge.classList.remove('hearing'); }
+      const dot = $('scroll-pulse-dot');
+      if (dot && !state.isScrolling) dot.classList.remove('active');
       if (!silent && wasOn) showToast('Rolagem pelo microfone desligada.');
     }
 
@@ -3395,6 +3397,9 @@ I feel I'm knockin' on heaven's door`
           showToast('Essa cifra não tem acordes para seguir.');
           return;
         }
+        $('scroll-pulse-dot').classList.add('active');
+        collapseTopBar();
+        collapseControlsBar();
         showToast('Fique em silêncio 1s e toque o primeiro acorde. Toque num acorde para reposicionar.');
         micRafId = requestAnimationFrame(analyzeMicFrame);
       } catch (err) {
