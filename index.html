@@ -1553,7 +1553,7 @@
     // Regex rigorosa para identificar tokens de acordes
     const CHORD_TOKEN_RE = /^[A-G](?:#|b)?(?:(?:maj|min|dim|aug|sus|add|m|M|°|º|\+|-)?(?:[0-9]{1,2}|M|°|º)?)*(?:\/(?:[0-9]{1,2}))*(?:\([a-zA-Z0-9#b,+\-\/°º\s]+\))*(?:\/[A-G](?:#|b)?)?$/;
 
-    const SCROLL_SPEEDS = [0, 0.14, 0.24, 0.36, 0.50, 0.68, 0.88, 1.12, 1.40, 1.72, 2.10];
+    const SCROLL_SPEEDS = [0, 0.12, 0.20, 0.30, 0.42, 0.56, 0.72, 0.90, 1.12, 1.38, 1.68];
 
     const EXAMPLE_SONGS = [
       {
@@ -2987,6 +2987,24 @@ I feel I'm knockin' on heaven's door`
     let micBaselineReadyAt = 0;
     let micSmoothedBpm = 0;
 
+        // GUITAR-TUNED CADENCE & ATTACK AUTOSCROLL ENGINE (WEB AUDIO API)
+    // Tuned for acoustic/electric guitar fundamentals (~75 Hz - 660 Hz) + beat cadence without rushing or stalling
+    let micCtx = null;
+    let micStream = null;
+    let micAnalyser = null;
+    let micHpFilter = null;
+    let micLpFilter = null;
+    let micDataBuf = null;
+    let micRafId = null;
+    let micLastHitTime = 0;
+    let micPrevRms = 0;
+    let micIntervals = [];
+    let micNoiseFloor = 0.015;
+    let micHitCount = 0;
+    let micBaselineReadyAt = 0;
+    let micSmoothedBpm = 0;
+    let micLastScrollTick = 0;
+
     function computeMedianIntervalMs(intervals) {
       if (!intervals || intervals.length === 0) return 0;
       const sorted = [...intervals].sort((a, b) => a - b);
@@ -2997,10 +3015,9 @@ I feel I'm knockin' on heaven's door`
     }
 
     function mapBpmToScrollSpeed(bpm) {
-      if (!bpm || bpm < 45) return 2;
-      // Calibrated for ~1.3 min reading pace without rushing or lagging behind
-      const clampedBpm = Math.max(45, Math.min(185, bpm));
-      const ratio = (clampedBpm - 45) / (185 - 45);
+      if (!bpm || bpm < 50) return 2;
+      const clampedBpm = Math.max(50, Math.min(180, bpm));
+      const ratio = (clampedBpm - 50) / (180 - 50);
       const raw = 2 + Math.pow(ratio, 0.85) * 4;
       return Math.max(2, Math.min(6, Math.round(raw)));
     }
@@ -3013,6 +3030,7 @@ I feel I'm knockin' on heaven's door`
       micPrevRms = 0;
       micHitCount = 0;
       micSmoothedBpm = 0;
+      micLastScrollTick = 0;
       if (micRafId) {
         cancelAnimationFrame(micRafId);
         micRafId = null;
@@ -3026,6 +3044,8 @@ I feel I'm knockin' on heaven's door`
         micCtx = null;
       }
       micAnalyser = null;
+      micHpFilter = null;
+      micLpFilter = null;
       micDataBuf = null;
 
       const btn = $('btn-mic-scroll');
@@ -3039,7 +3059,7 @@ I feel I'm knockin' on heaven's door`
       if (!silent) showToast('Rolagem por microfone desativada.');
     }
 
-        function analyzeMicFrame(now) {
+    function analyzeMicFrame(now) {
       if (!state.micScrollEnabled || !micAnalyser || !micDataBuf) return;
       micAnalyser.getFloatTimeDomainData(micDataBuf);
 
@@ -3052,30 +3072,30 @@ I feel I'm knockin' on heaven's door`
       const flux = Math.max(0, rms - micPrevRms);
       micPrevRms = rms;
 
-      // Fast calibration (~450ms) so playing at the start of a song begins scrolling without lag
+      // Quick baseline calibration (~400ms) so playing from the top starts smoothly
       if (micBaselineReadyAt === 0) {
-        micBaselineReadyAt = now + 450;
+        micBaselineReadyAt = now + 400;
         micNoiseFloor = rms;
         micHitCount = 0;
       } else if (now < micBaselineReadyAt) {
         micNoiseFloor = Math.max(micNoiseFloor * 0.7 + rms * 0.3, rms * 1.15);
       } else if (rms < micNoiseFloor * 1.35) {
-        micNoiseFloor = micNoiseFloor * 0.975 + rms * 0.025;
+        micNoiseFloor = micNoiseFloor * 0.97 + rms * 0.03;
       }
 
-      const rmsThreshold = Math.max(0.052, micNoiseFloor * 3.1);
-      const fluxThreshold = Math.max(0.020, micNoiseFloor * 1.35);
+      const rmsThreshold = Math.max(0.042, micNoiseFloor * 2.8);
+      const fluxThreshold = Math.max(0.016, micNoiseFloor * 1.25);
 
       const isTransientHit =
         now >= micBaselineReadyAt &&
         rms > rmsThreshold &&
         flux > fluxThreshold &&
-        (now - micLastHitTime) > 250;
+        (now - micLastHitTime) > 260;
 
       if (isTransientHit) {
         if (micLastHitTime > 0) {
           const dtMs = now - micLastHitTime;
-          if (dtMs >= 250 && dtMs <= 1800) {
+          if (dtMs >= 260 && dtMs <= 1800) {
             let effectiveDt = dtMs;
             const medianNow = computeMedianIntervalMs(micIntervals);
             if (medianNow > 0 && dtMs < medianNow * 0.65 && dtMs * 2 <= 1800) {
@@ -3087,15 +3107,16 @@ I feel I'm knockin' on heaven's door`
         }
         micHitCount++;
         micLastHitTime = now;
+        micLastScrollTick = now;
 
-        // Start once 3 hits (2 intervals) establish cadence
+        // Start smoothly after 3 guitar plucks/strums (2 intervals)
         if (micHitCount >= 3 && micIntervals.length >= 2) {
           const medMs = computeMedianIntervalMs(micIntervals);
           const rawBpm = Math.round(60000 / medMs);
-          if (rawBpm >= 45 && rawBpm <= 190) {
+          if (rawBpm >= 50 && rawBpm <= 180) {
             micSmoothedBpm = micSmoothedBpm === 0
               ? rawBpm
-              : Math.round(micSmoothedBpm * 0.72 + rawBpm * 0.28);
+              : Math.round(micSmoothedBpm * 0.75 + rawBpm * 0.25);
             state.detectedBpm = micSmoothedBpm;
 
             const badge = $('mic-cadence-badge');
@@ -3112,7 +3133,20 @@ I feel I'm knockin' on heaven's door`
         }
       }
 
-      if (micLastHitTime > 0 && (now - micLastHitTime) > 2500) {
+      // If you start playing and hit 2 plucks quickly, start gentle reading scroll right away even before BPM locks
+      if (
+        micHitCount >= 2 &&
+        !state.isScrolling &&
+        !scrollCountdownTimer &&
+        micLastHitTime > 0 &&
+        (now - micLastHitTime) < 1200
+      ) {
+        if (state.scrollSpeed < 2) setScrollSpeed(2);
+        startAutoScroll(true);
+      }
+
+      // Pause automatically if no guitar sound is detected for > 2.8s
+      if (micLastScrollTick > 0 && (now - micLastScrollTick) > 2800 && rms < rmsThreshold * 0.85) {
         micHitCount = 0;
         micIntervals = [];
         micSmoothedBpm = 0;
@@ -3130,7 +3164,7 @@ I feel I'm knockin' on heaven's door`
       micRafId = requestAnimationFrame(analyzeMicFrame);
     }
 
-async function toggleMicAutoScroll() {
+    async function toggleMicAutoScroll() {
       if (state.micScrollEnabled) {
         stopMicAutoScroll(false);
         return;
@@ -3153,10 +3187,23 @@ async function toggleMicAutoScroll() {
           await micCtx.resume();
         }
         const source = micCtx.createMediaStreamSource(micStream);
+
+        // Band-focus filters around guitar fundamentals & pick/strum transient band (~75 Hz to ~1800 Hz)
+        micHpFilter = micCtx.createBiquadFilter();
+        micHpFilter.type = 'highpass';
+        micHpFilter.frequency.value = 75;
+
+        micLpFilter = micCtx.createBiquadFilter();
+        micLpFilter.type = 'lowpass';
+        micLpFilter.frequency.value = 1800;
+
         micAnalyser = micCtx.createAnalyser();
         micAnalyser.fftSize = 1024;
         micDataBuf = new Float32Array(micAnalyser.fftSize);
-        source.connect(micAnalyser);
+
+        source.connect(micHpFilter);
+        micHpFilter.connect(micLpFilter);
+        micLpFilter.connect(micAnalyser);
 
         micIntervals = [];
         micLastHitTime = 0;
@@ -3164,7 +3211,8 @@ async function toggleMicAutoScroll() {
         micHitCount = 0;
         micBaselineReadyAt = 0;
         micSmoothedBpm = 0;
-        micNoiseFloor = 0.02;
+        micLastScrollTick = 0;
+        micNoiseFloor = 0.015;
         state.micScrollEnabled = true;
 
         $('btn-mic-scroll').classList.add('active');
@@ -3172,7 +3220,7 @@ async function toggleMicAutoScroll() {
         badge.textContent = 'Ouvindo...';
         badge.classList.remove('view-hidden');
 
-        showToast('Microfone ativo: toque no violão para ajustar a rolagem!');
+        showToast('Microfone ativo: toque no violão para rolar no ritmo!');
         micRafId = requestAnimationFrame(analyzeMicFrame);
       } catch (err) {
         stopMicAutoScroll(true);
@@ -3180,28 +3228,7 @@ async function toggleMicAutoScroll() {
       }
     }
 
-    function computeTargetDurationSec() {
-      const area = $('reader-scroll-area');
-      const cifraEl = $('cifra-content');
-      const text = cifraEl ? (cifraEl.textContent || '') : '';
-      const linesCount = Math.max(12, text.split('\n').length);
-      const totalDist = Math.max(120, area.scrollHeight - area.clientHeight * 0.52);
-
-      // Base duration scales with cipher length (~78s / 1.3 min for a standard ~60-line song)
-      let baseSec = Math.max(45, Math.min(210, linesCount * 1.25));
-
-      // Adjust subtly by detected BPM (90 BPM is neutral reference)
-      if (state.micScrollEnabled && state.detectedBpm >= 45) {
-        const bpmFactor = Math.max(0.72, Math.min(1.35, 90 / state.detectedBpm));
-        baseSec *= bpmFactor;
-      }
-
-      // Slider speed (1..10, default 3) scales target duration proportionally around 3
-      const speedFactor = 3 / Math.max(1, Math.min(10, state.scrollSpeed || 3));
-      return Math.max(18, (baseSec * speedFactor) * (totalDist / 1600));
-    }
-
-    function beginScrollLoop() {
+function beginScrollLoop() {
       state.scrollAccumulator = 0;
       state.lastFrameTime = performance.now();
 
@@ -3209,21 +3236,17 @@ async function toggleMicAutoScroll() {
         if (!state.isScrolling) return;
         const dt = Math.min(100, now - state.lastFrameTime);
         state.lastFrameTime = now;
+        const pxPerFrame = SCROLL_SPEEDS[state.scrollSpeed] || 0.36;
+        state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
 
         const area = $('reader-scroll-area');
-        const effectiveEnd = Math.max(0, area.scrollHeight - area.clientHeight * 0.52);
-        const durationSec = computeTargetDurationSec();
-        const pxPerSec = effectiveEnd > 0 ? (effectiveEnd / durationSec) : (SCROLL_SPEEDS[state.scrollSpeed] || 0.36) * 60;
-        const pxPerFrame = pxPerSec * (dt / 1000);
-
-        state.scrollAccumulator += pxPerFrame;
-
         if (state.scrollAccumulator >= 1) {
           const move = Math.floor(state.scrollAccumulator);
           state.scrollAccumulator -= move;
           area.scrollTop += move;
         }
 
+        const effectiveEnd = Math.max(0, area.scrollHeight - area.clientHeight * 0.52);
         const atBottom = area.scrollTop >= effectiveEnd;
         if (atBottom) {
           if (state.rafId) cancelAnimationFrame(state.rafId);
@@ -3251,7 +3274,7 @@ async function toggleMicAutoScroll() {
       state.rafId = requestAnimationFrame(step);
     }
 
-    function startAutoScroll(skipCountdown) {
+function startAutoScroll(skipCountdown) {
       if (state.isScrolling) return;
       state.isScrolling = true;
       $('btn-toggle-scroll').textContent = '⏸ Pausar';
