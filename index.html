@@ -550,7 +550,8 @@
       pointer-events: none;
     }
 
-    #btn-back-home {
+    #btn-back-home,
+    #btn-edit-current {
       background: var(--bg-elev);
       border: 1px solid var(--border);
       color: var(--text);
@@ -568,7 +569,8 @@
       flex-shrink: 0;
       pointer-events: auto;
     }
-    #btn-back-home:hover {
+    #btn-back-home:hover,
+    #btn-edit-current:hover {
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -586,7 +588,8 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: calc(100vw - 155px);
+      min-width: 0;
+      flex: 0 1 auto;
       pointer-events: auto;
     }
     #floating-top-key-badge {
@@ -868,28 +871,6 @@
       border-radius: 12px;
       padding: 6px 10px;
       flex-wrap: wrap;
-    }
-    .ctrl-key-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .ctrl-key-row .ctrl-group {
-      flex: 1;
-      min-width: 0;
-    }
-    .ctrl-edit-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 6px 12px;
-      min-height: 41px;
-      font-size: 0.95rem;
-      line-height: 1;
-      flex-shrink: 0;
     }
     .ctrl-label {
       font-size: 0.72rem;
@@ -1266,8 +1247,6 @@
     @media (max-width: 640px) {
       .controls-inner { gap: 6px; }
       .ctrl-group { width: 100%; justify-content: space-between; }
-      .ctrl-key-row { width: 100%; gap: 6px; }
-      .ctrl-key-row .ctrl-group { width: auto; flex: 1; }
       #scroll-speed { flex: 1; }
     }
   </style>
@@ -1335,6 +1314,7 @@
       <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório">←</button>
       <span id="floating-top-song-title"></span>
       <span id="floating-top-key-badge" title="Tom da música">Tom: C</span>
+      <button id="btn-edit-current" title="Editar Cifra" aria-label="Editar Cifra">✎</button>
     </div>
 
     <div id="zoom-badge">Zoom: 16px</div>
@@ -1375,16 +1355,13 @@
           <button class="btn-sm" id="btn-capo-up">+</button>
         </div>
 
-        <!-- TOM / TRANSPOR + EDITAR -->
-        <div class="ctrl-key-row">
-          <div class="ctrl-group">
-            <span class="ctrl-label">Tom</span>
-            <button class="btn-sm" id="btn-key-down">−½</button>
-            <select id="reader-key-select" class="ctrl-select" aria-label="Tom"></select>
-            <button class="btn-sm" id="btn-key-up">+½</button>
-            <button class="btn-sm" id="btn-save-live-key" title="Salvar tom e capo na cifra">Salvar</button>
-          </div>
-          <button id="btn-edit-current" class="ctrl-edit-pill" title="Editar Cifra" aria-label="Editar Cifra">✎</button>
+        <!-- TOM / TRANSPOR -->
+        <div class="ctrl-group">
+          <span class="ctrl-label">Tom</span>
+          <button class="btn-sm" id="btn-key-down">−½</button>
+          <select id="reader-key-select" class="ctrl-select" aria-label="Tom"></select>
+          <button class="btn-sm" id="btn-key-up">+½</button>
+          <button class="btn-sm" id="btn-save-live-key" title="Salvar tom e capo na cifra">Salvar</button>
         </div>
 
         <!-- AUTO-ROLAGEM -->
