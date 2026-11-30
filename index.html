@@ -808,6 +808,22 @@
       border-color: var(--accent);
       font-weight: 700;
     }
+    .btn-mic.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .mic-status-pill {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
     #scroll-speed {
       width: 90px;
       accent-color: var(--accent);
@@ -1255,7 +1271,8 @@
         <!-- AUTO-ROLAGEM -->
         <div class="ctrl-group">
           <button class="btn-sm btn-primary" id="btn-toggle-scroll">▶ Iniciar</button>
-          <button class="btn-sm btn-turbo" id="btn-turbo-scroll" title="Aumentar velocidade da rolagem">⚡ +Vel</button>
+          <button class="btn-sm btn-mic" id="btn-mic-scroll" title="Rolar conforme velocidade do violão no microfone">🎤 Mic</button>
+          <span class="mic-status-pill view-hidden" id="mic-cadence-badge">-- BPM</span>
           <input type="range" id="scroll-speed" min="1" max="10" value="3" aria-label="Velocidade da rolagem" />
           <span class="speed-val" id="scroll-speed-val">3</span>
           <button class="btn-sm btn-ghost" id="btn-collapse-controls" title="Esconder controles">▾</button>
@@ -1795,7 +1812,8 @@ I feel I'm knockin' on heaven's door`
       fontSize: 16,
       maxAllowedFontSize: 22,
       isScrolling: false,
-      turboScroll: false,
+      micScrollEnabled: false,
+      detectedBpm: 0,
       scrollSpeed: 3,
       scrollAccumulator: 0,
       lastFrameTime: 0,
@@ -2465,6 +2483,7 @@ I feel I'm knockin' on heaven's door`
     }
 
     function closeReader(skipHistory) {
+      stopMicAutoScroll(true);
       stopAutoScroll();
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
@@ -2799,6 +2818,156 @@ I feel I'm knockin' on heaven's door`
       $('mini-speed-val').textContent = clamped;
     }
 
+    // MICROPHONE CADENCE AUTO-SCROLL ENGINE (WEB AUDIO API)
+    let micCtx = null;
+    let micStream = null;
+    let micAnalyser = null;
+    let micDataBuf = null;
+    let micRafId = null;
+    let micLastHitTime = 0;
+    let micIntervals = [];
+    let micNoiseFloor = 0.015;
+
+    function mapBpmToScrollSpeed(bpm) {
+      if (!bpm || bpm < 35) return 2;
+      // Map ~45 BPM -> speed 2 up to ~160 BPM -> speed 9
+      const normalized = (bpm - 45) / (160 - 45);
+      const raw = 2 + normalized * 7;
+      return Math.max(1, Math.min(10, Math.round(raw)));
+    }
+
+    function stopMicAutoScroll(silent) {
+      state.micScrollEnabled = false;
+      state.detectedBpm = 0;
+      micIntervals = [];
+      micLastHitTime = 0;
+      if (micRafId) {
+        cancelAnimationFrame(micRafId);
+        micRafId = null;
+      }
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      if (micCtx) {
+        micCtx.close().catch(() => {});
+        micCtx = null;
+      }
+      micAnalyser = null;
+      micDataBuf = null;
+
+      const btn = $('btn-mic-scroll');
+      const badge = $('mic-cadence-badge');
+      if (btn) btn.classList.remove('active');
+      if (badge) {
+        badge.classList.add('view-hidden');
+        badge.textContent = '-- BPM';
+      }
+      stopAutoScroll();
+      if (!silent) showToast('Rolagem por microfone desativada.');
+    }
+
+    function analyzeMicFrame(now) {
+      if (!state.micScrollEnabled || !micAnalyser || !micDataBuf) return;
+      micAnalyser.getFloatTimeDomainData(micDataBuf);
+
+      let sumSq = 0;
+      for (let i = 0; i < micDataBuf.length; i++) {
+        const v = micDataBuf[i];
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / micDataBuf.length);
+
+      // Adapt noise floor slowly when quiet
+      if (rms < micNoiseFloor * 1.4) {
+        micNoiseFloor = micNoiseFloor * 0.96 + rms * 0.04;
+      }
+      const threshold = Math.max(0.022, micNoiseFloor * 2.4);
+
+      // Detect strum/pluck transient with minimum debounce (220ms -> max ~270 BPM)
+      if (rms > threshold && (now - micLastHitTime) > 220) {
+        if (micLastHitTime > 0) {
+          const dtMs = now - micLastHitTime;
+          if (dtMs >= 260 && dtMs <= 1800) {
+            micIntervals.push(dtMs);
+            if (micIntervals.length > 8) micIntervals.shift();
+
+            const avgMs = micIntervals.reduce((a, b) => a + b, 0) / micIntervals.length;
+            const bpm = Math.round(60000 / avgMs);
+            state.detectedBpm = bpm;
+
+            const badge = $('mic-cadence-badge');
+            if (badge) badge.textContent = `${bpm} BPM`;
+
+            const targetSpeed = mapBpmToScrollSpeed(bpm);
+            if (targetSpeed !== state.scrollSpeed) {
+              setScrollSpeed(targetSpeed);
+            }
+            if (!state.isScrolling && !scrollCountdownTimer) {
+              startAutoScroll();
+            }
+          }
+        }
+        micLastHitTime = now;
+      }
+
+      // If no pluck/strum for > 3.2s, pause scroll gently until playing resumes
+      if (micLastHitTime > 0 && (now - micLastHitTime) > 3200 && state.isScrolling) {
+        stopAutoScroll();
+        state.micScrollEnabled = true;
+        if ($('btn-mic-scroll')) $('btn-mic-scroll').classList.add('active');
+        if ($('mic-cadence-badge')) $('mic-cadence-badge').classList.remove('view-hidden');
+      }
+
+      micRafId = requestAnimationFrame(analyzeMicFrame);
+    }
+
+    async function toggleMicAutoScroll() {
+      if (state.micScrollEnabled) {
+        stopMicAutoScroll(false);
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Microfone não suportado neste navegador.');
+        return;
+      }
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+        micCtx = new AudioCtx();
+        if (micCtx.state === 'suspended') {
+          await micCtx.resume();
+        }
+        const source = micCtx.createMediaStreamSource(micStream);
+        micAnalyser = micCtx.createAnalyser();
+        micAnalyser.fftSize = 1024;
+        micDataBuf = new Float32Array(micAnalyser.fftSize);
+        source.connect(micAnalyser);
+
+        micIntervals = [];
+        micLastHitTime = 0;
+        micNoiseFloor = 0.015;
+        state.micScrollEnabled = true;
+
+        $('btn-mic-scroll').classList.add('active');
+        const badge = $('mic-cadence-badge');
+        badge.textContent = 'Ouvindo...';
+        badge.classList.remove('view-hidden');
+
+        showToast('Microfone ativo: toque no violão para ajustar a rolagem!');
+        micRafId = requestAnimationFrame(analyzeMicFrame);
+      } catch (err) {
+        stopMicAutoScroll(true);
+        showToast('Permissão de microfone negada ou indisponível.');
+      }
+    }
+
     function beginScrollLoop() {
       state.scrollAccumulator = 0;
       state.lastFrameTime = performance.now();
@@ -2807,8 +2976,7 @@ I feel I'm knockin' on heaven's door`
         if (!state.isScrolling) return;
         const dt = Math.min(100, now - state.lastFrameTime);
         state.lastFrameTime = now;
-        const basePx = SCROLL_SPEEDS[state.scrollSpeed] || 0.19;
-        const pxPerFrame = state.turboScroll ? basePx * 2 : basePx;
+        const pxPerFrame = SCROLL_SPEEDS[state.scrollSpeed] || 0.19;
         state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
 
         const area = $('reader-scroll-area');
@@ -4189,11 +4357,7 @@ I feel I'm knockin' on heaven's door`
         if (state.isScrolling) stopAutoScroll();
         else startAutoScroll();
       });
-      $('btn-turbo-scroll').addEventListener('click', () => {
-        state.turboScroll = !state.turboScroll;
-        $('btn-turbo-scroll').classList.toggle('active', state.turboScroll);
-        showToast(state.turboScroll ? 'Velocidade aumentada (2x)!' : 'Velocidade normal.');
-      });
+      $('btn-mic-scroll').addEventListener('click', () => toggleMicAutoScroll());
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
