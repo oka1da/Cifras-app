@@ -2163,9 +2163,12 @@ I feel I'm knockin' on heaven's door`
 
     function scheduleGithubSave() {
       if (githubSyncTimer) clearTimeout(githubSyncTimer);
-      githubSyncTimer = setTimeout(() => {
-        pushToGithubNow(false);
-      }, 900);
+      githubSyncTimer = setTimeout(async () => {
+        const ok = await pushToGithubNow(false);
+        if (ok) {
+          showToast('Sincronizado com o GitHub!');
+        }
+      }, 400);
     }
 
     async function syncFromRepoJson(showFeedback) {
