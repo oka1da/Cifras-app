@@ -1,11 +1,10 @@
-const CACHE_NAME = 'ciframaster-v42';
+const CACHE_NAME = 'ciframaster-v43';
 const ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/launchericon-192x192.png',
   '/launchericon-512x512.png',
-  '/repertorio.json'
 ];
 
 self.addEventListener('install', (event) => {
@@ -40,8 +39,12 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Never intercept API calls or external domains
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+  // Never intercept API calls, repertorio.json, or external domains
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/repertorio.json'
+  ) {
     return;
   }
 

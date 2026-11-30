@@ -2173,9 +2173,10 @@ I feel I'm knockin' on heaven's door`
 
     async function syncFromRepoJson(showFeedback) {
       try {
-        let resp = await fetch('/api/github/load', { cache: 'no-store' });
+        const ts = Date.now();
+        let resp = await fetch(`/api/github/load?t=${ts}`, { cache: 'no-store' });
         if (!resp.ok) {
-          resp = await fetch('./repertorio.json', { cache: 'no-store' });
+          resp = await fetch(`./repertorio.json?t=${ts}`, { cache: 'no-store' });
         }
         if (!resp.ok) throw new Error('repertorio.json indisponível');
         const data = await resp.json();
@@ -2193,7 +2194,7 @@ I feel I'm knockin' on heaven's door`
       return false;
     }
 
-    function loadData() {
+    async function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
@@ -2201,7 +2202,7 @@ I feel I'm knockin' on heaven's door`
           state.songs = def.songs;
           state.playlists = def.playlists;
           saveData(true);
-          syncFromRepoJson(false);
+          await syncFromRepoJson(false);
           return;
         }
         const parsed = JSON.parse(raw);
@@ -4320,13 +4321,17 @@ I feel I'm knockin' on heaven's door`
     }
 
     // INIT & EVENT LISTENERS
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       initTheme();
       populateKeyAndCapoSelects();
-      loadData();
+      const hadLocalData = !!localStorage.getItem(STORAGE_KEY);
+      await loadData();
       renderHome();
       setupReaderGestures();
       setupPWA();
+      if (hadLocalData) {
+        syncFromRepoJson(false);
+      }
 
       // Drawer
       $('btn-open-drawer').addEventListener('click', openSideDrawer);
