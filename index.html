@@ -2987,9 +2987,10 @@ I feel I'm knockin' on heaven's door`
       $('mini-speed-val').textContent = clamped;
     }
 
-        // REAL-TIME NOTE / PITCH TRACKING & CENTER-LOCK AUTOSCROLL ENGINE (WEB AUDIO API)
-    // Detects fundamental pitch from microphone, highlights matching chord notes in another color,
-    // and smoothly scrolls so the matched chord stays centered in the middle of the screen.
+        // SEQUENTIAL LINE-BY-LINE CHORD TRACKING & CENTER-LOCK AUTOSCROLL ENGINE (WEB AUDIO API)
+    // Starts from the beginning of the song, waits for the expected chord (e.g., D),
+    // smoothly glides down line-by-line while you play/sing through the lyrics toward the next chord,
+    // and keeps the active chord/lyric centered in the middle of the screen.
     let micCtx = null;
     let micStream = null;
     let micAnalyser = null;
@@ -3003,6 +3004,13 @@ I feel I'm knockin' on heaven's door`
     let micTargetScrollTop = null;
     let micCenterRafId = null;
 
+    // Sequential progression state
+    let seqChordIndex = 0;        // Index of current active chord (-1 before first chord is played)
+    let seqWaitingStart = true;   // Waiting for the 1st chord of the song at the top
+    let seqLastAdvanceTime = 0;
+    let seqGlideRafId = null;
+    let seqLastGlideFrame = 0;
+
     const NOTE_NAMES_PITCH = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
     function freqToNoteInfo(freq) {
@@ -3010,7 +3018,7 @@ I feel I'm knockin' on heaven's door`
       const midi = 69 + 12 * Math.log2(freq / 440);
       const rounded = Math.round(midi);
       const cents = (midi - rounded) * 100;
-      if (Math.abs(cents) > 42) return null;
+      if (Math.abs(cents) > 44) return null;
       const idx = ((rounded % 12) + 12) % 12;
       return { note: NOTE_NAMES_PITCH[idx], idx };
     }
@@ -3021,9 +3029,8 @@ I feel I'm knockin' on heaven's door`
         rms += buf[i] * buf[i];
       }
       rms = Math.sqrt(rms / buf.length);
-      if (rms < 0.018) return 0;
+      if (rms < 0.016) return 0;
 
-      // Autocorrelation lag bounds for ~65 Hz (C2) to ~1350 Hz (F6)
       const minLag = Math.max(2, Math.floor(sampleRate / 1350));
       const maxLag = Math.min(buf.length - 1, Math.floor(sampleRate / 65));
 
@@ -3046,11 +3053,10 @@ I feel I'm knockin' on heaven's door`
         const denom = Math.sqrt(normA * normB) || 1;
         const nCorr = corr / denom;
 
-        // Look for strong local peak
-        if (nCorr > bestCorr && nCorr > 0.72) {
+        if (nCorr > bestCorr && nCorr > 0.70) {
           bestCorr = nCorr;
           bestLag = lag;
-        } else if (bestLag !== -1 && nCorr < prevCorr * 0.92 && bestCorr > 0.75) {
+        } else if (bestLag !== -1 && nCorr < prevCorr * 0.92 && bestCorr > 0.73) {
           break;
         }
         prevCorr = nCorr;
@@ -3058,7 +3064,6 @@ I feel I'm knockin' on heaven's door`
 
       if (bestLag === -1) return 0;
 
-      // Parabolic interpolation around bestLag for better pitch accuracy
       let refinedLag = bestLag;
       if (bestLag > minLag && bestLag < maxLag) {
         const calcCorr = (lg) => {
@@ -3097,6 +3102,18 @@ I feel I'm knockin' on heaven's door`
       });
     }
 
+    function getScrollTopForElementCenter(el) {
+      const area = $('reader-scroll-area');
+      if (!area || !el) return 0;
+      const areaRect = area.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const desiredCenterY = areaRect.top + areaRect.height * 0.44;
+      const currentCenterY = elRect.top + elRect.height * 0.5;
+      const deltaPx = currentCenterY - desiredCenterY;
+      const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
+      return Math.max(0, Math.min(maxScroll, area.scrollTop + deltaPx));
+    }
+
     function smoothCenterStep() {
       if (!state.micScrollEnabled || micTargetScrollTop === null) {
         micCenterRafId = null;
@@ -3108,68 +3125,162 @@ I feel I'm knockin' on heaven's door`
         return;
       }
       const diff = micTargetScrollTop - area.scrollTop;
-      if (Math.abs(diff) <= 1.2) {
+      if (Math.abs(diff) <= 1.0) {
         area.scrollTop = micTargetScrollTop;
         micTargetScrollTop = null;
         micCenterRafId = null;
         return;
       }
-      area.scrollTop += diff * 0.16;
+      area.scrollTop += diff * 0.18;
       micCenterRafId = requestAnimationFrame(smoothCenterStep);
     }
 
-    function highlightAndCenterNote(noteIdx, noteName) {
+    // Gentle line-by-line glide between the current chord and the next chord in the lyrics
+    function seqGlideLoop(now) {
+      if (!state.micScrollEnabled || seqWaitingStart) {
+        seqGlideRafId = null;
+        return;
+      }
+      const dt = Math.min(100, now - (seqLastGlideFrame || now));
+      seqLastGlideFrame = now;
+
+      // Only glide smoothly when initial snap has settled and user is actively in a verse/chorus
+      if (micTargetScrollTop === null && seqChordIndex >= 0) {
+        const cifraEl = $('cifra-content');
+        const area = $('reader-scroll-area');
+        if (cifraEl && area) {
+          const els = Array.from(cifraEl.querySelectorAll('.chord-clickable'));
+          const curEl = els[seqChordIndex];
+          const nextEl = els[seqChordIndex + 1];
+          if (curEl && nextEl) {
+            const nextCenter = getScrollTopForElementCenter(nextEl);
+            // Stop slightly before the next chord line so it waits at the transition for the next chord
+            const stopBeforeNext = Math.max(area.scrollTop, nextCenter - 14);
+            if (area.scrollTop < stopBeforeNext) {
+              const speedScale = (state.scrollSpeed || 3) / 3;
+              const glidePxPerSec = 13 * speedScale;
+              area.scrollTop = Math.min(stopBeforeNext, area.scrollTop + glidePxPerSec * (dt / 1000));
+            }
+          }
+        }
+      }
+
+      seqGlideRafId = requestAnimationFrame(seqGlideLoop);
+    }
+
+    function updateSeqBadge(els, playedNoteName) {
+      const badge = $('mic-cadence-badge');
+      if (!badge) return;
+      if (!els || !els.length) {
+        badge.textContent = playedNoteName ? `♪ ${playedNoteName}` : '♪ Ouvindo...';
+        return;
+      }
+      if (seqWaitingStart) {
+        const firstChord = (els[0].dataset.chord || els[0].textContent || '').trim();
+        badge.textContent = playedNoteName
+          ? `♪ ${playedNoteName} → Esperando ${firstChord}`
+          : `Esperando ${firstChord}`;
+      } else {
+        const curChord = els[seqChordIndex] ? (els[seqChordIndex].dataset.chord || els[seqChordIndex].textContent || '').trim() : '';
+        const nextChord = els[seqChordIndex + 1] ? (els[seqChordIndex + 1].dataset.chord || els[seqChordIndex + 1].textContent || '').trim() : 'Fim';
+        badge.textContent = `♪ ${curChord} → Próx: ${nextChord}`;
+      }
+    }
+
+    function activateSequentialChord(els, targetIdx, playedNoteName, now) {
+      if (!els || targetIdx < 0 || targetIdx >= els.length) return;
+      seqChordIndex = targetIdx;
+      seqWaitingStart = false;
+      seqLastAdvanceTime = now;
+
+      clearActiveNoteHighlights();
+      const targetEl = els[targetIdx];
+      targetEl.classList.add('active-played');
+
+      micTargetScrollTop = getScrollTopForElementCenter(targetEl);
+      if (!micCenterRafId) {
+        micCenterRafId = requestAnimationFrame(smoothCenterStep);
+      }
+      if (!seqGlideRafId) {
+        seqLastGlideFrame = performance.now();
+        seqGlideRafId = requestAnimationFrame(seqGlideLoop);
+      }
+
+      updateSeqBadge(els, playedNoteName);
+    }
+
+    function processSequentialNote(noteIdx, noteName, now) {
       const cifraEl = $('cifra-content');
-      const area = $('reader-scroll-area');
-      if (!cifraEl || !area || noteIdx < 0) return;
+      if (!cifraEl || noteIdx < 0) return;
 
       const els = Array.from(cifraEl.querySelectorAll('.chord-clickable'));
       if (!els.length) return;
 
-      // Prefer matching chord near or slightly below current center so progression moves forward naturally
-      const areaRect = area.getBoundingClientRect();
-      const focusY = areaRect.top + areaRect.height * 0.44;
-
-      let bestEl = null;
-      let bestScore = Infinity;
-
-      for (const el of els) {
-        const chordIdx = extractChordRootIdx(el.dataset.chord || el.textContent);
-        if (chordIdx !== noteIdx) continue;
-        const r = el.getBoundingClientRect();
-        const elCenterY = r.top + r.height * 0.5;
-        const deltaFromCenter = elCenterY - focusY;
-
-        // Slightly favor occurrences ahead or near center over ones far behind
-        let score = Math.abs(deltaFromCenter);
-        if (deltaFromCenter < -60) {
-          score += 240;
+      // 1. At the start of the song: wait strictly for the 1st chord of the cipher
+      if (seqWaitingStart) {
+        const firstIdx = extractChordRootIdx(els[0].dataset.chord || els[0].textContent);
+        if (firstIdx === noteIdx) {
+          activateSequentialChord(els, 0, noteName, now);
+        } else {
+          updateSeqBadge(els, noteName);
         }
-        if (score < bestScore) {
-          bestScore = score;
-          bestEl = el;
+        return;
+      }
+
+      // 2. Already playing: search strictly forward from current chord (lookahead window up to 4 chords)
+      // so repeated chords elsewhere in the song never cause backward jumps or wild skips.
+      const maxLookahead = Math.min(els.length - 1, seqChordIndex + 4);
+      const minStepCooldownMs = 380;
+
+      // Check immediate next chord first (most common line-by-line transition)
+      if (seqChordIndex + 1 < els.length) {
+        const nextRoot = extractChordRootIdx(els[seqChordIndex + 1].dataset.chord || els[seqChordIndex + 1].textContent);
+        if (nextRoot === noteIdx && (now - seqLastAdvanceTime) >= minStepCooldownMs) {
+          activateSequentialChord(els, seqChordIndex + 1, noteName, now);
+          return;
         }
       }
 
+      // If user skipped 1-3 quick passing chords, match the earliest upcoming chord in the window
+      for (let i = seqChordIndex + 2; i <= maxLookahead; i++) {
+        const candRoot = extractChordRootIdx(els[i].dataset.chord || els[i].textContent);
+        if (candRoot === noteIdx && (now - seqLastAdvanceTime) >= 650) {
+          activateSequentialChord(els, i, noteName, now);
+          return;
+        }
+      }
+
+      // If still sustaining/strumming the current chord, keep it lit & centered
+      const curRoot = els[seqChordIndex] ? extractChordRootIdx(els[seqChordIndex].dataset.chord || els[seqChordIndex].textContent) : -1;
+      if (curRoot === noteIdx && els[seqChordIndex]) {
+        els[seqChordIndex].classList.add('active-played');
+      }
+      updateSeqBadge(els, noteName);
+    }
+
+    function resetSequentialTrackingToStart() {
+      const cifraEl = $('cifra-content');
+      const area = $('reader-scroll-area');
+      seqChordIndex = 0;
+      seqWaitingStart = true;
+      seqLastAdvanceTime = 0;
+      micCurrentNote = '';
+      micCurrentNoteIdx = -1;
+      micCandidateNote = '';
+      micCandidateCount = 0;
       clearActiveNoteHighlights();
-      if (!bestEl) return;
 
-      bestEl.classList.add('active-played');
-
-      // Compute scrollTop needed to place bestEl right in the middle of the scroll area
-      const elRect = bestEl.getBoundingClientRect();
-      const desiredCenterY = areaRect.top + areaRect.height * 0.44;
-      const currentCenterY = elRect.top + elRect.height * 0.5;
-      const deltaPx = currentCenterY - desiredCenterY;
-      const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
-      micTargetScrollTop = Math.max(0, Math.min(maxScroll, area.scrollTop + deltaPx));
-
-      if (!micCenterRafId) {
-        micCenterRafId = requestAnimationFrame(smoothCenterStep);
+      if (cifraEl && area) {
+        const els = Array.from(cifraEl.querySelectorAll('.chord-clickable'));
+        if (els.length > 0) {
+          // Pre-highlight the first expected chord gently and place the start of the song in the middle of the screen
+          els[0].classList.add('active-played');
+          const startTop = getScrollTopForElementCenter(els[0]);
+          area.scrollTop = startTop;
+          micTargetScrollTop = null;
+          updateSeqBadge(els, '');
+        }
       }
-
-      const badge = $('mic-cadence-badge');
-      if (badge) badge.textContent = `♪ ${noteName}`;
     }
 
     function stopMicAutoScroll(silent) {
@@ -3181,6 +3292,8 @@ I feel I'm knockin' on heaven's door`
       micCandidateCount = 0;
       micLastNoteTime = 0;
       micTargetScrollTop = null;
+      seqChordIndex = 0;
+      seqWaitingStart = true;
       if (micRafId) {
         cancelAnimationFrame(micRafId);
         micRafId = null;
@@ -3188,6 +3301,10 @@ I feel I'm knockin' on heaven's door`
       if (micCenterRafId) {
         cancelAnimationFrame(micCenterRafId);
         micCenterRafId = null;
+      }
+      if (seqGlideRafId) {
+        cancelAnimationFrame(seqGlideRafId);
+        seqGlideRafId = null;
       }
       if (micStream) {
         micStream.getTracks().forEach(t => t.stop());
@@ -3208,7 +3325,7 @@ I feel I'm knockin' on heaven's door`
         badge.classList.add('view-hidden');
         badge.textContent = '-- BPM';
       }
-      if (!silent) showToast('Detecção de notas desativada.');
+      if (!silent) showToast('Acompanhamento sequencial desativado.');
     }
 
     function analyzeMicFrame(now) {
@@ -3226,22 +3343,14 @@ I feel I'm knockin' on heaven's door`
           micCandidateCount = 1;
         }
 
-        // Confirm note after 2 consistent frames (~35-60ms) so it responds quickly while staying steady
-        if (micCandidateCount >= 2 && (info.note !== micCurrentNote || (now - micLastNoteTime) > 650)) {
+        if (micCandidateCount >= 2 && (info.note !== micCurrentNote || (now - micLastNoteTime) > 500)) {
           micCurrentNote = info.note;
           micCurrentNoteIdx = info.idx;
           micLastNoteTime = now;
-          highlightAndCenterNote(info.idx, info.note);
+          processSequentialNote(info.idx, info.note, now);
         }
       } else {
         micCandidateCount = 0;
-        if (micCurrentNote && (now - micLastNoteTime) > 1800) {
-          micCurrentNote = '';
-          micCurrentNoteIdx = -1;
-          clearActiveNoteHighlights();
-          const badge = $('mic-cadence-badge');
-          if (badge) badge.textContent = '♪ Ouvindo...';
-        }
       }
 
       micRafId = requestAnimationFrame(analyzeMicFrame);
@@ -3257,7 +3366,6 @@ I feel I'm knockin' on heaven's door`
         return;
       }
       try {
-        // Stop manual free-running auto-scroll when note-tracking mode is turned on
         stopAutoScroll();
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         micStream = await navigator.mediaDevices.getUserMedia({
@@ -3277,20 +3385,15 @@ I feel I'm knockin' on heaven's door`
         micDataBuf = new Float32Array(micAnalyser.fftSize);
         source.connect(micAnalyser);
 
-        micCurrentNote = '';
-        micCurrentNoteIdx = -1;
-        micCandidateNote = '';
-        micCandidateCount = 0;
-        micLastNoteTime = 0;
-        micTargetScrollTop = null;
         state.micScrollEnabled = true;
-
         $('btn-mic-scroll').classList.add('active');
         const badge = $('mic-cadence-badge');
-        badge.textContent = '♪ Ouvindo...';
         badge.classList.remove('view-hidden');
 
-        showToast('Detecção de notas ativa: a nota tocada acende e vai para o centro!');
+        // Start from the beginning of the song and position the 1st expected chord in the middle
+        resetSequentialTrackingToStart();
+
+        showToast('Início posicionado no centro: toque o 1º acorde para seguir linha a linha!');
         micRafId = requestAnimationFrame(analyzeMicFrame);
       } catch (err) {
         stopMicAutoScroll(true);
@@ -3497,6 +3600,9 @@ function startAutoScroll(skipCountdown) {
 
       area.addEventListener('touchstart', (e) => {
         state.scrollAccumulator = 0;
+        if (state.micScrollEnabled) {
+          micTargetScrollTop = null;
+        }
         if (e.touches.length === 2) {
           isSwiping = false;
           const dx = e.touches[0].clientX - e.touches[1].clientX;
