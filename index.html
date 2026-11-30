@@ -586,7 +586,26 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: calc(100vw - 74px);
+      max-width: calc(100vw - 155px);
+      pointer-events: auto;
+    }
+    #floating-top-key-badge {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--chord-color);
+      border-radius: 999px;
+      height: 34px;
+      padding: 0 12px;
+      box-shadow: var(--shadow);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      flex-shrink: 0;
       pointer-events: auto;
     }
     #floating-top-song-title.is-overflowing {
@@ -850,20 +869,26 @@
       padding: 6px 10px;
       flex-wrap: wrap;
     }
-    .ctrl-group-capo {
-      flex-wrap: nowrap;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .ctrl-capo-controls {
-      display: inline-flex;
+    .ctrl-key-row {
+      display: flex;
       align-items: center;
-      gap: 5px;
-      flex-wrap: nowrap;
+      gap: 8px;
+    }
+    .ctrl-key-row .ctrl-group {
+      flex: 1;
       min-width: 0;
     }
-    .ctrl-edit-btn {
-      white-space: nowrap;
+    .ctrl-edit-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 12px;
+      min-height: 41px;
+      font-size: 0.95rem;
+      line-height: 1;
       flex-shrink: 0;
     }
     .ctrl-label {
@@ -1241,9 +1266,8 @@
     @media (max-width: 640px) {
       .controls-inner { gap: 6px; }
       .ctrl-group { width: 100%; justify-content: space-between; }
-      .ctrl-group-capo { flex-wrap: nowrap; gap: 10px; }
-      .ctrl-group-capo .ctrl-select { padding: 4px 6px; font-size: 0.8rem; max-width: 108px; }
-      .ctrl-group-capo .btn-sm { padding: 5px 8px; font-size: 0.78rem; }
+      .ctrl-key-row { width: 100%; gap: 6px; }
+      .ctrl-key-row .ctrl-group { width: auto; flex: 1; }
       #scroll-speed { flex: 1; }
     }
   </style>
@@ -1310,6 +1334,7 @@
     <div id="floating-top-dock">
       <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório">←</button>
       <span id="floating-top-song-title"></span>
+      <span id="floating-top-key-badge" title="Tom da música">Tom: C</span>
     </div>
 
     <div id="zoom-badge">Zoom: 16px</div>
@@ -1342,24 +1367,24 @@
 
     <div id="reader-controls">
       <div class="controls-inner">
-        <!-- CAPO + EDITAR -->
-        <div class="ctrl-group ctrl-group-capo">
-          <div class="ctrl-capo-controls">
-            <span class="ctrl-label">Capo</span>
-            <button class="btn-sm" id="btn-capo-down">−</button>
-            <select id="reader-capo-select" class="ctrl-select" aria-label="Capotraste"></select>
-            <button class="btn-sm" id="btn-capo-up">+</button>
-          </div>
-          <button id="btn-edit-current" class="btn-sm ctrl-edit-btn" title="Editar Cifra">✎ Editar</button>
+        <!-- CAPO -->
+        <div class="ctrl-group">
+          <span class="ctrl-label">Capo</span>
+          <button class="btn-sm" id="btn-capo-down">−</button>
+          <select id="reader-capo-select" class="ctrl-select" aria-label="Capotraste"></select>
+          <button class="btn-sm" id="btn-capo-up">+</button>
         </div>
 
-        <!-- TOM / TRANSPOR -->
-        <div class="ctrl-group">
-          <span class="ctrl-label">Tom</span>
-          <button class="btn-sm" id="btn-key-down">−½</button>
-          <select id="reader-key-select" class="ctrl-select" aria-label="Tom"></select>
-          <button class="btn-sm" id="btn-key-up">+½</button>
-          <button class="btn-sm" id="btn-save-live-key" title="Salvar tom e capo na cifra">Salvar</button>
+        <!-- TOM / TRANSPOR + EDITAR -->
+        <div class="ctrl-key-row">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Tom</span>
+            <button class="btn-sm" id="btn-key-down">−½</button>
+            <select id="reader-key-select" class="ctrl-select" aria-label="Tom"></select>
+            <button class="btn-sm" id="btn-key-up">+½</button>
+            <button class="btn-sm" id="btn-save-live-key" title="Salvar tom e capo na cifra">Salvar</button>
+          </div>
+          <button id="btn-edit-current" class="ctrl-edit-pill" title="Editar Cifra" aria-label="Editar Cifra">✎</button>
         </div>
 
         <!-- AUTO-ROLAGEM -->
@@ -2958,6 +2983,11 @@ I feel I'm knockin' on heaven's door`
 
     function syncFloatingTopTitle() {
       const song = state.songs.find(s => s.id === state.currentSongId);
+      const keyBadge = $('floating-top-key-badge');
+      if (keyBadge && song) {
+        const curKey = state.liveKey || song.key || detectKeyFromContent(song.content);
+        keyBadge.textContent = `Tom: ${curKey}`;
+      }
       applyMarqueeIfNeeded($('floating-top-song-title'), formatArtistAndSong(song));
     }
 
