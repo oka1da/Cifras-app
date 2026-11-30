@@ -572,15 +572,55 @@ def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
     return versions[:10]
 
 
+def _clean_text(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "")).strip()
+
+
 def extract_cifraclub(soup: BeautifulSoup, current_url: str = ""):
     title_el = soup.select_one("h1.t1") or soup.select_one("h1")
-    artist_el = soup.select_one("h2.t3 a") or soup.select_one("h2.t3") or soup.select_one("h2")
+    artist_el = (
+        soup.select_one("h2.t3 a")
+        or soup.select_one("h2.t3")
+        or soup.select_one(".t3 a")
+        or soup.select_one("[itemprop='byArtist']")
+    )
     key_el = soup.select_one("#cifra_tom a") or soup.select_one("#cifra_tom")
     pre = soup.select_one(".cifra_cnt pre") or soup.select_one("pre")
 
-    title = title_el.get_text(strip=True) if title_el else ""
-    artist = artist_el.get_text(strip=True) if artist_el else ""
-    key = key_el.get_text(strip=True) if key_el else ""
+    title = _clean_text(title_el.get_text(" ", strip=True)) if title_el else ""
+    artist = _clean_text(artist_el.get_text(" ", strip=True)) if artist_el else ""
+
+    # Ignore generic accessibility/menu headings
+    invalid_artists = {"menu principal", "menu", "navegação", "navegacao", "cifra club", "cifraclub", ""}
+    if artist.lower() in invalid_artists:
+        artist = ""
+
+    # Fallback: parse <title> or og:title ("Música - Artista - Cifra Club")
+    if not artist or not title:
+        meta_title = ""
+        og = soup.select_one("meta[property='og:title']")
+        if og and og.get("content"):
+            meta_title = og["content"]
+        elif soup.title:
+            meta_title = soup.title.get_text(" ", strip=True)
+        meta_title = re.sub(r"\s*[-|–]\s*Cifra\s*Club.*$", "", meta_title, flags=re.IGNORECASE).strip()
+        meta_title = re.sub(r"\s*\(cifra\).*$", "", meta_title, flags=re.IGNORECASE).strip()
+        if " - " in meta_title:
+            parts = meta_title.split(" - ")
+            if not title and parts[0].strip():
+                title = _clean_text(parts[0])
+            if not artist and len(parts) >= 2 and parts[-1].strip():
+                cand = _clean_text(parts[-1])
+                if cand.lower() not in invalid_artists:
+                    artist = cand
+
+    # Final fallback for artist: URL slug (e.g. /bruno-e-marrone/vida-vazia/)
+    if not artist and current_url:
+        parts = [p for p in urlparse(current_url).path.strip("/").split("/") if p]
+        if parts:
+            artist = parts[0].replace("-", " ").title()
+
+    key = _clean_text(key_el.get_text(" ", strip=True)) if key_el else ""
     key = re.sub(r"^Tom:\s*", "", key, flags=re.IGNORECASE).strip()
     content = pre.get_text() if pre else ""
     versions = extract_cifraclub_versions(soup, current_url) if current_url else []
