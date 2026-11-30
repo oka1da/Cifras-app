@@ -111,6 +111,21 @@ async def serve_sw():
         media_type="application/javascript",
     )
 
+@app.get("/launchericon-192x192.png")
+async def serve_icon_192():
+    icon_path = os.path.join(BASE_DIR, "launchericon-192x192.png")
+    if not os.path.isfile(icon_path):
+        raise HTTPException(status_code=404, detail="Ícone 192x192 não encontrado.")
+    return FileResponse(icon_path, media_type="image/png")
+
+
+@app.get("/launchericon-512x512.png")
+async def serve_icon_512():
+    icon_path = os.path.join(BASE_DIR, "launchericon-512x512.png")
+    if not os.path.isfile(icon_path):
+        raise HTTPException(status_code=404, detail="Ícone 512x512 não encontrado.")
+    return FileResponse(icon_path, media_type="image/png")
+
 
 @app.get("/api/health")
 async def health():
