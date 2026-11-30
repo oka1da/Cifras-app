@@ -3180,6 +3180,27 @@ async function toggleMicAutoScroll() {
       }
     }
 
+    function computeTargetDurationSec() {
+      const area = $('reader-scroll-area');
+      const cifraEl = $('cifra-content');
+      const text = cifraEl ? (cifraEl.textContent || '') : '';
+      const linesCount = Math.max(12, text.split('\n').length);
+      const totalDist = Math.max(120, area.scrollHeight - area.clientHeight * 0.52);
+
+      // Base duration scales with cipher length (~78s / 1.3 min for a standard ~60-line song)
+      let baseSec = Math.max(45, Math.min(210, linesCount * 1.25));
+
+      // Adjust subtly by detected BPM (90 BPM is neutral reference)
+      if (state.micScrollEnabled && state.detectedBpm >= 45) {
+        const bpmFactor = Math.max(0.72, Math.min(1.35, 90 / state.detectedBpm));
+        baseSec *= bpmFactor;
+      }
+
+      // Slider speed (1..10, default 3) scales target duration proportionally around 3
+      const speedFactor = 3 / Math.max(1, Math.min(10, state.scrollSpeed || 3));
+      return Math.max(18, (baseSec * speedFactor) * (totalDist / 1600));
+    }
+
     function beginScrollLoop() {
       state.scrollAccumulator = 0;
       state.lastFrameTime = performance.now();
@@ -3188,17 +3209,21 @@ async function toggleMicAutoScroll() {
         if (!state.isScrolling) return;
         const dt = Math.min(100, now - state.lastFrameTime);
         state.lastFrameTime = now;
-        const pxPerFrame = SCROLL_SPEEDS[state.scrollSpeed] || 0.19;
-        state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
 
         const area = $('reader-scroll-area');
+        const effectiveEnd = Math.max(0, area.scrollHeight - area.clientHeight * 0.52);
+        const durationSec = computeTargetDurationSec();
+        const pxPerSec = effectiveEnd > 0 ? (effectiveEnd / durationSec) : (SCROLL_SPEEDS[state.scrollSpeed] || 0.36) * 60;
+        const pxPerFrame = pxPerSec * (dt / 1000);
+
+        state.scrollAccumulator += pxPerFrame;
+
         if (state.scrollAccumulator >= 1) {
           const move = Math.floor(state.scrollAccumulator);
           state.scrollAccumulator -= move;
           area.scrollTop += move;
         }
 
-        const effectiveEnd = Math.max(0, area.scrollHeight - area.clientHeight * 0.52);
         const atBottom = area.scrollTop >= effectiveEnd;
         if (atBottom) {
           if (state.rafId) cancelAnimationFrame(state.rafId);
