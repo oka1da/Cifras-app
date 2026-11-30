@@ -3694,6 +3694,8 @@ function startAutoScroll(skipCountdown) {
 
       const cPad = cClean.padEnd(len, ' ');
       const lPad = lClean.padEnd(len, ' ');
+      const hasLyric = lClean.trim().length > 0;
+      const hasChord = cClean.trim().length > 0;
       const pairs = [];
       let start = 0;
 
@@ -3706,35 +3708,43 @@ function startAutoScroll(skipCountdown) {
           break;
         }
 
-        let splitAt = start + maxCols;
-        // Prefer breaking at a space in lyric or chord line so words/chords don't split mid-token
+        const limit = start + maxCols;
         let breakPos = -1;
-        for (let k = splitAt; k > start + Math.floor(maxCols * 0.55); k--) {
-          if (lPad[k] === ' ' || cPad[k] === ' ') {
-            breakPos = k;
-            break;
-          }
-        }
-        // Avoid splitting right in the middle of a chord token on chordLine
-        if (breakPos !== -1) {
-          let cStart = breakPos;
-          while (cStart > start && cPad[cStart - 1] !== ' ') cStart--;
-          let cEnd = breakPos;
-          while (cEnd < len && cPad[cEnd] !== ' ') cEnd++;
-          if (cEnd > cStart && breakPos > cStart && breakPos < cEnd) {
-            // Move break before the chord if possible
-            if (cStart > start + Math.floor(maxCols * 0.45)) {
-              breakPos = cStart;
+
+        if (hasLyric) {
+          // 1) Melhor caso: espaço na letra E fora de um acorde (não corta palavra nem acorde)
+          for (let k = limit; k > start; k--) {
+            if (lPad[k] === ' ' && (!hasChord || cPad[k] === ' ' || cPad[k - 1] === ' ')) {
+              breakPos = k;
+              break;
             }
           }
-          splitAt = breakPos;
+          // 2) Segundo caso: qualquer espaço na letra para nunca cortar uma palavra ao meio
+          if (breakPos === -1) {
+            for (let k = limit; k > start; k--) {
+              if (lPad[k] === ' ') {
+                breakPos = k;
+                break;
+              }
+            }
+          }
+        } else {
+          // Linha apenas de acordes: quebra apenas entre acordes
+          for (let k = limit; k > start; k--) {
+            if (cPad[k] === ' ') {
+              breakPos = k;
+              break;
+            }
+          }
         }
 
+        const splitAt = breakPos !== -1 ? breakPos : limit;
         const cChunk = cPad.slice(start, splitAt).replace(/\s+$/, '');
         const lChunk = lPad.slice(start, splitAt).replace(/\s+$/, '');
         if (cChunk || lChunk) {
           pairs.push({ chord: cChunk, lyric: lChunk });
         }
+
         start = splitAt;
         while (start < len && cPad[start] === ' ' && lPad[start] === ' ') {
           start++;
