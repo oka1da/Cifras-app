@@ -2566,16 +2566,14 @@ I feel I'm knockin' on heaven's door`
         const atBottom = area.scrollTop + area.clientHeight >= area.scrollHeight - 2;
         if (atBottom) {
           stopAutoScroll();
-          if (state.currentPlaylistId && (state.sequenceEnabled || state.shuffleEnabled)) {
+          if (state.currentPlaylistId && state.sequenceEnabled) {
             const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
             const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
-            const nextIdx = state.shuffleEnabled
-              ? getNextShuffleIndex(validSongs.length)
-              : (state.currentPlaylistIndex + 1 < validSongs.length ? state.currentPlaylistIndex + 1 : -1);
+            const nextIdx = state.currentPlaylistIndex + 1 < validSongs.length ? state.currentPlaylistIndex + 1 : -1;
             if (nextIdx !== -1 && validSongs[nextIdx]) {
               const nextTitle = validSongs[nextIdx].title;
-              showToast(state.shuffleEnabled ? `Aleatório → ${nextTitle}` : `Próxima → ${nextTitle}`);
-              setTimeout(() => goToPlaylistTrack(nextIdx, state.shuffleEnabled), 1200);
+              showToast(`Próxima → ${nextTitle}`);
+              setTimeout(() => goToPlaylistTrack(nextIdx, false), 1200);
             }
           }
           return;
@@ -2685,8 +2683,28 @@ I feel I'm knockin' on heaven's door`
           const dx = e.changedTouches[0].clientX - swipeStartX;
           const dy = e.changedTouches[0].clientY - swipeStartY;
           if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-            if (dx < 0) goToPlaylistTrack(state.currentPlaylistIndex + 1);
-            else goToPlaylistTrack(state.currentPlaylistIndex - 1);
+            const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
+            const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
+            if (dx < 0) {
+              if (state.shuffleEnabled && validSongs.length > 1) {
+                const nextIdx = getNextShuffleIndex(validSongs.length);
+                if (nextIdx !== -1 && validSongs[nextIdx]) {
+                  showToast(`Aleatório → ${validSongs[nextIdx].title}`);
+                  goToPlaylistTrack(nextIdx, true);
+                }
+              } else {
+                goToPlaylistTrack(state.currentPlaylistIndex + 1);
+              }
+            } else {
+              if (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0) {
+                state.shufflePos--;
+                const prevIdx = state.shuffleOrder[state.shufflePos];
+                if (validSongs[prevIdx]) showToast(`Aleatório ← ${validSongs[prevIdx].title}`);
+                goToPlaylistTrack(prevIdx, true);
+              } else {
+                goToPlaylistTrack(state.currentPlaylistIndex - 1);
+              }
+            }
           }
         }
         isSwiping = false;
