@@ -2919,7 +2919,7 @@ I feel I'm knockin' on heaven's door`
             setScrollSpeed(targetSpeed);
           }
           if (!state.isScrolling && !scrollCountdownTimer) {
-            startAutoScroll();
+            startAutoScroll(true);
           }
         }
       }
@@ -3035,7 +3035,7 @@ I feel I'm knockin' on heaven's door`
       state.rafId = requestAnimationFrame(step);
     }
 
-    function startAutoScroll() {
+    function startAutoScroll(skipCountdown) {
       if (state.isScrolling) return;
       state.isScrolling = true;
       $('btn-toggle-scroll').textContent = '⏸ Pausar';
@@ -3043,13 +3043,21 @@ I feel I'm knockin' on heaven's door`
       collapseTopBar();
       collapseControlsBar();
 
-      let remaining = 5;
+      clearInterval(scrollCountdownTimer);
+      scrollCountdownTimer = null;
       const badge = $('scroll-countdown-badge');
+      badge.classList.remove('visible');
+
+      if (skipCountdown) {
+        beginScrollLoop();
+        return;
+      }
+
+      let remaining = 5;
       const numEl = $('countdown-num');
       numEl.textContent = remaining;
       badge.classList.add('visible');
 
-      clearInterval(scrollCountdownTimer);
       scrollCountdownTimer = setInterval(() => {
         if (!state.isScrolling) {
           clearInterval(scrollCountdownTimer);
