@@ -288,9 +288,22 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-top: 6px;
       font-size: 0.78rem;
       color: var(--text-muted);
+    }
+    .song-meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .song-delete-btn {
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      border-radius: 7px;
+      line-height: 1.2;
     }
     .key-badge {
       padding: 2px 8px;
@@ -845,6 +858,22 @@
       padding: 6px 10px;
       flex-wrap: wrap;
     }
+    .ctrl-group-capo {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ctrl-capo-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+    .ctrl-edit-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
     .ctrl-label {
       font-size: 0.72rem;
       text-transform: uppercase;
@@ -1089,12 +1118,25 @@
     .editor-textarea {
       width: 100%;
       min-height: 290px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 0 0 9px 9px;
+      padding: 10px 11px;
       font-family: var(--mono);
       font-size: 14px;
       line-height: 1.5;
       white-space: pre;
       overflow: auto;
       font-variant-ligatures: none;
+      outline: none;
+      resize: vertical;
+    }
+    .editor-textarea:focus {
+      border-color: var(--accent);
+    }
+    .editor-textarea::placeholder {
+      color: var(--text-muted);
     }
     .ruler-bar {
       font-family: var(--mono);
@@ -1207,6 +1249,9 @@
     @media (max-width: 640px) {
       .controls-inner { gap: 6px; }
       .ctrl-group { width: 100%; justify-content: space-between; }
+      .ctrl-group-capo { flex-wrap: nowrap; gap: 10px; }
+      .ctrl-group-capo .ctrl-select { padding: 4px 6px; font-size: 0.8rem; max-width: 108px; }
+      .ctrl-group-capo .btn-sm { padding: 5px 8px; font-size: 0.78rem; }
       #scroll-speed { flex: 1; }
     }
   </style>
@@ -1286,7 +1331,6 @@
           </div>
         </div>
         <div class="reader-header-actions">
-          <button id="btn-edit-current" class="btn-sm">✎ Editar Cifra</button>
           <button id="btn-fullscreen" class="btn-sm">⛶ Tela Cheia</button>
           <button id="btn-collapse-top" class="btn-sm btn-ghost" title="Esconder menu superior">▴</button>
         </div>
@@ -1342,12 +1386,15 @@
 
     <div id="reader-controls">
       <div class="controls-inner">
-        <!-- CAPO -->
-        <div class="ctrl-group">
-          <span class="ctrl-label">Capo</span>
-          <button class="btn-sm" id="btn-capo-down">−</button>
-          <select id="reader-capo-select" class="ctrl-select" aria-label="Capotraste"></select>
-          <button class="btn-sm" id="btn-capo-up">+</button>
+        <!-- CAPO + EDITAR -->
+        <div class="ctrl-group ctrl-group-capo">
+          <div class="ctrl-capo-controls">
+            <span class="ctrl-label">Capo</span>
+            <button class="btn-sm" id="btn-capo-down">−</button>
+            <select id="reader-capo-select" class="ctrl-select" aria-label="Capotraste"></select>
+            <button class="btn-sm" id="btn-capo-up">+</button>
+          </div>
+          <button id="btn-edit-current" class="btn-sm ctrl-edit-btn" title="Editar Cifra">✎ Editar</button>
         </div>
 
         <!-- TOM / TRANSPOR -->
@@ -2471,7 +2518,10 @@ I feel I'm knockin' on heaven's door`
                     </div>
                     <div class="song-meta">
                       <span>${escapeHtml(s.style || 'Outros')}</span>
-                      ${s.capo ? `<span style="color:var(--accent);font-weight:600;">Capo ${s.capo}ª</span>` : ''}
+                      <div class="song-meta-right">
+                        ${s.capo ? `<span style="color:var(--accent);font-weight:600;">Capo ${s.capo}ª</span>` : ''}
+                        <button type="button" class="btn-sm btn-danger song-delete-btn" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra">🗑 Excluir</button>
+                      </div>
                     </div>
                   </article>
                 `).join('')}
@@ -2489,7 +2539,25 @@ I feel I'm knockin' on heaven's door`
       const contentEl = $('home-content');
 
       contentEl.querySelectorAll('[data-open-song]').forEach(el => {
-        el.addEventListener('click', () => openSongReader(el.dataset.openSong, null, 0));
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          openSongReader(el.dataset.openSong, null, 0);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-del-song]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.delSong;
+          const song = state.songs.find(s => s.id === id);
+          if (!song) return;
+          if (!confirm(`Deseja realmente excluir a cifra "${song.title}"?`)) return;
+          state.songs = state.songs.filter(s => s.id !== id);
+          state.playlists.forEach(p => { p.songIds = p.songIds.filter(sid => sid !== id); });
+          saveData();
+          renderHome();
+          showToast('Cifra excluída.');
+        });
       });
 
       contentEl.querySelectorAll('[data-toggle-pl]').forEach(el => {
