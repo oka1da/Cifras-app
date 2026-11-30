@@ -537,32 +537,41 @@
       background: var(--bg) !important;
     }
 
-    #reader-top-chrome {
-      flex-shrink: 0;
-      overflow: hidden;
-      max-height: 380px;
-      opacity: 1;
-      transition: max-height 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-    }
-    #reader-top-chrome.collapsed {
-      max-height: 0;
-      opacity: 0;
-      pointer-events: none;
-    }
-
     #floating-top-dock {
       position: fixed;
       top: calc(12px + env(safe-area-inset-top));
       left: 16px;
       right: 16px;
       z-index: 99999;
-      display: none;
+      display: flex;
       align-items: center;
-      justify-content: flex-end;
+      justify-content: flex-start;
       gap: 8px;
       pointer-events: none;
     }
-    #floating-top-dock.visible { display: flex; }
+
+    #btn-back-home {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      box-shadow: var(--shadow);
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      pointer-events: auto;
+    }
+    #btn-back-home:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
 
     #floating-top-song-title {
       background: var(--bg-elev);
@@ -577,7 +586,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: calc(100vw - 135px);
+      max-width: calc(100vw - 74px);
       pointer-events: auto;
     }
     #floating-top-song-title.is-overflowing {
@@ -587,23 +596,6 @@
       display: inline-flex;
       gap: 28px;
       animation: marquee-loop var(--marquee-dur, 6s) linear infinite;
-    }
-
-    #btn-expand-top {
-      background: var(--bg-elev);
-      border: 1px solid var(--accent);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 8px 14px;
-      box-shadow: var(--shadow);
-      font-size: 0.84rem;
-      font-weight: 700;
-      line-height: 1.2;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-      pointer-events: auto;
     }
 
     #reader-header {
@@ -1320,40 +1312,9 @@
 
   <!-- READER VIEW -->
   <div id="reader-view" class="view-hidden">
-    <div id="reader-top-chrome">
-      <header id="reader-header">
-        <button id="btn-back-home" class="btn-sm">← Voltar</button>
-        <div class="reader-title-group">
-          <div class="reader-song-title marquee-box" id="reader-title"><span class="marquee-track">Título</span></div>
-          <div class="reader-song-sub">
-            <span id="reader-artist" class="marquee-box"><span class="marquee-track">Artista</span></span>
-            <span id="reader-key-info" class="capo-info-badge"></span>
-          </div>
-        </div>
-        <div class="reader-header-actions">
-          <button id="btn-fullscreen" class="btn-sm">⛶ Tela Cheia</button>
-          <button id="btn-collapse-top" class="btn-sm btn-ghost" title="Esconder menu superior">▴</button>
-        </div>
-      </header>
-
-      <div id="playlist-bar" class="view-hidden">
-        <div class="pl-nav-group">
-          <button id="btn-pl-prev" class="btn-sm">← Anterior</button>
-          <select id="pl-track-select" aria-label="Selecionar faixa"></select>
-          <button id="btn-pl-next" class="btn-sm">Próxima →</button>
-        </div>
-        <div class="pl-mode-group">
-          <button id="btn-pl-shuffle" class="pl-mode-btn">🔀 Aleatório</button>
-          <button id="btn-pl-sequence" class="pl-mode-btn">▶ Sequência</button>
-        </div>
-      </div>
-    </div>
-
     <div id="floating-top-dock">
+      <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório">←</button>
       <span id="floating-top-song-title"></span>
-      <button id="btn-expand-top" title="Mostrar menu superior">
-        <span>Menu ▼</span>
-      </button>
     </div>
 
     <div id="zoom-badge">Zoom: 16px</div>
@@ -1615,7 +1576,7 @@
     const FLAT_KEYS = new Set(['F','Bb','Eb','Ab','Db','Gb','Dm','Gm','Cm','Fm','Bbm','Ebm']);
 
     // Regex rigorosa para identificar tokens de acordes
-    const CHORD_TOKEN_RE = /^[A-G](?:#|b)?(?:(?:maj|min|dim|aug|sus|add|m|M|°|º|\+|-)?(?:[0-9]{1,2}|M|°|º)?)*(?:\/(?:[0-9]{1,2}))*(?:\([a-zA-Z0-9#b,+\-\/°º\s]+\))*(?:\/[A-G](?:#|b)?)?$/;
+    const CHORD_TOKEN_RE = /^[A-G](?:#|b)?(?:(?:maj|min|dim|aug|sus|add|m|M|°|º|ø|Δ|∆|\+|-)?(?:[0-9]{1,2}[+\-M°º]?|M|°|º|ø|Δ|∆|\+)?)*(?:\/(?:[#b+\-]?[0-9]{1,2}[+\-M]?))*(?:\([a-zA-Z0-9#b,+\-\/°ºøΔ∆\s]+\))*(?:\/(?:[#b+\-]?[0-9]{1,2}[+\-M]?))*(?:\/[A-G](?:#|b)?)?$/;
 
     const SCROLL_SPEEDS = [0, 0.12, 0.20, 0.30, 0.42, 0.56, 0.72, 0.90, 1.12, 1.38, 1.68];
 
@@ -2044,14 +2005,16 @@ I feel I'm knockin' on heaven's door`
     }
 
     function stripChordWrap(tok) {
-      const m = String(tok || '').match(/^([(\[{]*)(.*?)([)\]}.,;*↓↑~!?]*)$/);
-      return m ? { pre: m[1], core: m[2], post: m[3] } : { pre: '', core: tok || '', post: '' };
+      const clean = String(tok || '').replace(/[\u200b-\u200f\ufeff\u00ad\u2060]/g, '');
+      const m = clean.match(/^([(\[{|]*)(.*?)([)\]}.,;*↓↑~!?|:]*)$/);
+      return m ? { pre: m[1], core: m[2], post: m[3] } : { pre: '', core: clean, post: '' };
     }
 
     function isChordToken(tok) {
-      if (!tok || tok.length > 22) return false;
-      const { core } = stripChordWrap(tok);
-      if (!core || core.length > 18) return false;
+      const clean = String(tok || '').replace(/[\u200b-\u200f\ufeff\u00ad\u2060]/g, '');
+      if (!clean || clean.length > 26) return false;
+      const { core } = stripChordWrap(clean);
+      if (!core || core.length > 22) return false;
       if (/^[A-G]$/.test(core)) return true;
       return CHORD_TOKEN_RE.test(core);
     }
@@ -2104,15 +2067,18 @@ I feel I'm knockin' on heaven's door`
       // Remove leading section tag like "[Intro]" or "Intro:" when evaluating tokens
       const withoutTag = trimmed
         .replace(/^\[[^\]]+\]\s*/, '')
-        .replace(/^(?:Intro|Solo|Refrão|Refrao|Ponte|Final|Base|Riff|Tab|Parte\s*\d*|Pré-Refrão|Pre-Refrao)\s*:\s*/i, '');
-      if (!withoutTag) return false;
+        .replace(/^(?:Intro|Introdução|Introducao|Solo|Refrão|Refrao|Ponte|Final|Base|Riff|Tab|Parte\s*\d*|Pré-Refrão|Pre-Refrao|Verso|Estrofe|Passagem|Interlúdio|Interludio|Coda|Outro)\s*:\s*/i, '')
+        .replace(/\((?:\d+x|x\d+|dedilhado|solo|batida|abafado|parada|repita[^)]*|2x|3x|4x)\)/gi, ' ');
+      if (!withoutTag.trim()) return false;
 
-      const tokens = withoutTag.split(/\s+/);
+      const rawTokens = withoutTag.trim().split(/[\s|]+/).filter(Boolean);
       let chordCount = 0;
       let nonChordCount = 0;
-      for (const t of tokens) {
+      for (const t of rawTokens) {
         if (isChordToken(t)) {
           chordCount++;
+        } else if (t.includes('-') && t.split('-').filter(Boolean).length >= 2 && t.split('-').filter(Boolean).every(p => isChordToken(p))) {
+          chordCount += t.split('-').filter(Boolean).length;
         } else if (/^(\||\/|\\|-|–|—|->|=>|~|\*|:|x\d+|\d+x|\(\d+x\)|\(x\d+\)|\(|\)|↓|↑|\.\.\.|[0-9]+x)$/i.test(t)) {
           // allowed musical separator/annotation
         } else {
@@ -2742,14 +2708,7 @@ I feel I'm knockin' on heaven's door`
       const shapeKey = transposeKeyName(state.liveKey, capoShift);
       const displayContent = transposeContent(song.content, totalShift, shapeKey);
 
-      applyMarqueeIfNeeded($('reader-title'), formatArtistAndSong(song));
-      applyMarqueeIfNeeded($('reader-artist'), song.artist || '');
-
-      if (state.liveCapo > 0) {
-        $('reader-key-info').textContent = `• Capo ${state.liveCapo}ª casa • Formas de ${shapeKey} (Soa em ${state.liveKey})`;
-      } else {
-        $('reader-key-info').textContent = `• Tom: ${state.liveKey}`;
-      }
+      syncFloatingTopTitle();
 
       $('reader-key-select').value = ALL_KEYS.includes(state.liveKey) ? state.liveKey : 'C';
       $('reader-capo-select').value = String(state.liveCapo);
@@ -2852,35 +2811,20 @@ I feel I'm knockin' on heaven's door`
       cifraEl.innerHTML = linesHtml;
       cifraEl.style.fontSize = state.fontSize + 'px';
 
-      // Playlist bar
-      const plBar = $('playlist-bar');
+      // Playlist mini nav controls
       if (state.currentPlaylistId) {
         const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
         if (pl) {
           const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
-          plBar.classList.remove('view-hidden');
-          const sel = $('pl-track-select');
-          sel.innerHTML = validSongs.map((s, i) => `<option value="${i}" ${i === state.currentPlaylistIndex ? 'selected' : ''}>${i + 1}/${validSongs.length} - ${escapeHtml(s.title)}</option>`).join('');
           const canPrev = state.currentPlaylistIndex > 0 || (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0);
           const canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
-          $('btn-pl-prev').disabled = !canPrev;
-          $('btn-pl-next').disabled = !canNext;
           $('mini-pl-nav-group').classList.remove('view-hidden');
           $('btn-mini-pl-prev').disabled = !canPrev;
           $('btn-mini-pl-next').disabled = !canNext;
-          const shufBtn = $('btn-pl-shuffle');
-          shufBtn.textContent = state.shuffleEnabled ? '🔀 Aleatório • ON' : '🔀 Aleatório';
-          shufBtn.classList.toggle('active', state.shuffleEnabled);
-
-          const seqBtn = $('btn-pl-sequence');
-          seqBtn.textContent = state.sequenceEnabled ? '▶ Sequência • ON' : '▶ Sequência';
-          seqBtn.classList.toggle('active', state.sequenceEnabled);
         } else {
-          plBar.classList.add('view-hidden');
           $('mini-pl-nav-group').classList.add('view-hidden');
         }
       } else {
-        plBar.classList.add('view-hidden');
         $('mini-pl-nav-group').classList.add('view-hidden');
       }
     }
@@ -3014,11 +2958,7 @@ I feel I'm knockin' on heaven's door`
     }
 
     function refreshTitleMarquees() {
-      const song = state.songs.find(s => s.id === state.currentSongId);
-      const fullLabel = formatArtistAndSong(song);
-      applyMarqueeIfNeeded($('reader-title'), fullLabel);
-      applyMarqueeIfNeeded($('reader-artist'), song ? (song.artist || '') : '');
-      applyMarqueeIfNeeded($('floating-top-song-title'), fullLabel);
+      syncFloatingTopTitle();
     }
 
     function syncFloatingTopTitle() {
@@ -3029,14 +2969,10 @@ I feel I'm knockin' on heaven's door`
     function collapseTopBar() {
       topBarCollapsed = true;
       syncFloatingTopTitle();
-      $('reader-top-chrome').classList.add('collapsed');
-      $('floating-top-dock').classList.add('visible');
     }
     function expandTopBar() {
       topBarCollapsed = false;
-      topBarLockUntil = performance.now() + 500;
-      $('reader-top-chrome').classList.remove('collapsed');
-      $('floating-top-dock').classList.remove('visible');
+      syncFloatingTopTitle();
     }
     function collapseControlsBar() {
       $('reader-controls').classList.add('collapsed');
@@ -3747,27 +3683,7 @@ function startAutoScroll(skipCountdown) {
     }
 
     // FULLSCREEN
-    function toggleFullscreen() {
-      const rv = $('reader-view');
-      if (!document.fullscreenElement && !rv.classList.contains('is-fullscreen')) {
-        if (rv.requestFullscreen) {
-          rv.requestFullscreen().catch(() => rv.classList.add('is-fullscreen'));
-        } else {
-          rv.classList.add('is-fullscreen');
-        }
-        $('btn-fullscreen').textContent = '✕ Sair Tela Cheia';
-      } else {
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-        rv.classList.remove('is-fullscreen');
-        $('btn-fullscreen').textContent = '⛶ Tela Cheia';
-      }
-    }
-
     document.addEventListener('fullscreenchange', () => {
-      const isFs = !!document.fullscreenElement;
-      $('btn-fullscreen').textContent = isFs ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
       if (!$('reader-view').classList.contains('view-hidden')) {
         fitLyricsToScreen($('cifra-content').textContent);
         refreshTitleMarquees();
@@ -4205,27 +4121,55 @@ function startAutoScroll(skipCountdown) {
     }
 
     function renderVisualAdjuster() {
-      const text = $('ed-content').value || '';
-      const lines = text.split('\n');
+      const rawText = $('ed-content').value || '';
+      const normalizedLines = rawText.replace(/\r\n/g, '\n').split('\n').map(l => normalizeLineChars(l));
+      const normalizedText = normalizedLines.join('\n');
+      if (normalizedText !== rawText) {
+        $('ed-content').value = normalizedText;
+      }
+      const lines = normalizedLines;
       const canvas = $('adj-canvas');
       let html = '';
 
+      function renderChordSpan(lIdx, start, tokText) {
+        const isSel = state.selectedChordRef && state.selectedChordRef.line === lIdx && state.selectedChordRef.start === start;
+        return `<span class="adj-chord-token ${isSel ? 'selected' : ''}" data-line="${lIdx}" data-start="${start}" data-len="${tokText.length}">${escapeHtml(tokText)}</span>`;
+      }
+
       lines.forEach((line, lIdx) => {
         if (isChordLine(line)) {
-          const regex = /\S+/g;
+          const regex = /[^\s|]+/g;
           let m, last = 0, rowHtml = '';
-          let tIdx = 0;
           while ((m = regex.exec(line)) !== null) {
             if (m.index > last) rowHtml += escapeHtml(line.slice(last, m.index));
             const tok = m[0];
             if (isChordToken(tok)) {
-              const isSel = state.selectedChordRef && state.selectedChordRef.line === lIdx && state.selectedChordRef.start === m.index;
-              rowHtml += `<span class="adj-chord-token ${isSel ? 'selected' : ''}" data-line="${lIdx}" data-start="${m.index}" data-len="${tok.length}">${escapeHtml(tok)}</span>`;
+              const { pre, core, post } = stripChordWrap(tok);
+              if (pre) rowHtml += escapeHtml(pre);
+              rowHtml += renderChordSpan(lIdx, m.index + pre.length, core);
+              if (post) rowHtml += escapeHtml(post);
+            } else if (tok.includes('-')) {
+              const parts = tok.split('-');
+              const nonEmpty = parts.filter(Boolean);
+              if (nonEmpty.length >= 2 && nonEmpty.every(p => isChordToken(p))) {
+                let offset = m.index;
+                parts.forEach((part, idx) => {
+                  if (idx > 0) { rowHtml += '-'; offset += 1; }
+                  if (part) {
+                    const { pre, core, post } = stripChordWrap(part);
+                    if (pre) rowHtml += escapeHtml(pre);
+                    rowHtml += renderChordSpan(lIdx, offset + pre.length, core);
+                    if (post) rowHtml += escapeHtml(post);
+                    offset += part.length;
+                  }
+                });
+              } else {
+                rowHtml += escapeHtml(tok);
+              }
             } else {
               rowHtml += escapeHtml(tok);
             }
             last = m.index + tok.length;
-            tIdx++;
           }
           if (last < line.length) rowHtml += escapeHtml(line.slice(last));
           html += `<div class="adj-line-row">${rowHtml || '&nbsp;'}</div>`;
@@ -4802,8 +4746,6 @@ function startAutoScroll(skipCountdown) {
         }
         openSongModal(state.currentSongId);
       });
-      $('btn-fullscreen').addEventListener('click', toggleFullscreen);
-
       function triggerPlaylistPrev() {
         if (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0) {
           state.shufflePos--;
@@ -4825,40 +4767,8 @@ function startAutoScroll(skipCountdown) {
           goToPlaylistTrack(state.currentPlaylistIndex + 1);
         }
       }
-      $('btn-pl-prev').addEventListener('click', triggerPlaylistPrev);
-      $('btn-pl-next').addEventListener('click', triggerPlaylistNext);
       $('btn-mini-pl-prev').addEventListener('click', triggerPlaylistPrev);
       $('btn-mini-pl-next').addEventListener('click', triggerPlaylistNext);
-      $('pl-track-select').addEventListener('change', (e) => goToPlaylistTrack(parseInt(e.target.value, 10)));
-      $('btn-pl-shuffle').addEventListener('click', () => {
-        if (!state.shuffleEnabled) {
-          state.shuffleEnabled = true;
-          state.sequenceEnabled = false;
-          if (state.currentPlaylistId) {
-            buildShuffleQueue(state.currentPlaylistId, state.currentPlaylistIndex);
-          }
-          showToast('Modo aleatório ativado!');
-        } else {
-          state.shuffleEnabled = false;
-          state.shuffleOrder = [];
-          state.shufflePos = 0;
-          showToast('Modo aleatório desativado.');
-        }
-        renderReader();
-      });
-      $('btn-pl-sequence').addEventListener('click', () => {
-        if (!state.sequenceEnabled) {
-          state.sequenceEnabled = true;
-          state.shuffleEnabled = false;
-          state.shuffleOrder = [];
-          state.shufflePos = 0;
-          showToast('Sequência ativada!');
-        } else {
-          state.sequenceEnabled = false;
-          showToast('Sequência desativada.');
-        }
-        renderReader();
-      });
 
       $('btn-capo-down').addEventListener('click', () => {
         if (state.liveCapo > 0) { state.liveCapo--; state.liveModified = true; renderReader(); }
@@ -4910,8 +4820,7 @@ function startAutoScroll(skipCountdown) {
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
-      $('btn-collapse-top').addEventListener('click', collapseTopBar);
-      $('btn-expand-top').addEventListener('click', expandTopBar);
+
       $('btn-collapse-controls').addEventListener('click', collapseControlsBar);
       $('btn-expand-controls').addEventListener('click', expandControlsBar);
 
