@@ -892,7 +892,8 @@
       text-align: center;
     }
 
-    #btn-expand-controls {
+    #btn-expand-controls,
+    .dock-arrow-btn {
       background: var(--bg-elev);
       border: 1px solid var(--accent);
       color: var(--text);
@@ -901,9 +902,16 @@
       box-shadow: var(--shadow);
       font-size: 0.84rem;
       font-weight: 700;
+      line-height: 1.2;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
+    }
+    .dock-arrow-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     #scroll-countdown-badge {
@@ -1264,9 +1272,9 @@
     </div>
 
     <div id="floating-controls-dock">
-      <div class="mini-speed-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
-        <button class="mini-speed-btn" id="btn-mini-pl-prev" aria-label="Música anterior">←</button>
-        <button class="mini-speed-btn" id="btn-mini-pl-next" aria-label="Próxima música">→</button>
+      <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
+        <button class="dock-arrow-btn" id="btn-mini-pl-prev" aria-label="Música anterior">←</button>
+        <button class="dock-arrow-btn" id="btn-mini-pl-next" aria-label="Próxima música">→</button>
       </div>
       <div class="mini-speed-group" title="Velocidade da rolagem">
         <button class="mini-speed-btn" id="btn-mini-speed-down" aria-label="Diminuir velocidade">−</button>
@@ -2502,6 +2510,7 @@ I feel I'm knockin' on heaven's door`
         expandControlsBar();
       }
       renderReader();
+      collapseTopBar();
       fitLyricsToScreen($('cifra-content').textContent);
       const areaEl = $('reader-scroll-area');
       const initialCenterOffset = Math.max(0, Math.round((areaEl.clientHeight || window.innerHeight || 600) * 0.28));
