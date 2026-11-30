@@ -1,15 +1,6 @@
 {
   "songs": [
     {
-      "id": "ex-tempo-perdido",
-      "title": "Tempo Perdido",
-      "artist": "Legião Urbana",
-      "style": "Rock Nacional",
-      "key": "C",
-      "capo": 0,
-      "content": "[Intro] C  Am7  Bm  Em\n\nC               Am7\nTodos os dias quando acordo\nBm                Em\nNão tenho mais o tempo que passou\nC               Am7\nMas tenho muito tempo\nBm                   Em\nTemos todo o tempo do mundo\n\nC               Am7\nTodos os dias antes de dormir\nBm                    Em\nLembro e esqueço como foi o dia\nC               Am7\nSempre em frente\nBm                   Em\nNão temos tempo a perder\n\nC               Am7\nNosso suor sagrado\nBm                      Em\nÉ bem mais belo que esse sangue amargo\nC               Am7\nE tão sério\nBm        Em\nE selvagem"
-    },
-    {
       "id": "ex-evidencias",
       "title": "Evidências",
       "artist": "Chitãozinho & Xororó",
