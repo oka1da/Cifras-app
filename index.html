@@ -1267,20 +1267,15 @@
       <div class="drawer-section-label">Repertório</div>
       <button class="drawer-item" id="drawer-new-song">＋ Nova Cifra</button>
       <button class="drawer-item" id="drawer-new-playlist">♫ Nova Playlist</button>
-      <button class="drawer-item" id="drawer-online-search">🌐 Pesquisar Online</button>
       <button class="drawer-item" id="drawer-import-file">📄 Importar PDF / TXT</button>
 
-      <div class="drawer-section-label">Backup e Dados</div>
-      <button class="drawer-item" id="drawer-save-github">☁ Salvar Agora no GitHub</button>
-      <button class="drawer-item" id="drawer-sync-github">↻ Carregar do GitHub</button>
+      <div class="drawer-section-label">Backup</div>
       <button class="drawer-item" id="drawer-export-json">⬇ Exportar Backup JSON</button>
       <button class="drawer-item" id="drawer-import-json">⬆ Importar Backup JSON</button>
-      <button class="drawer-item" id="drawer-restore-examples">↺ Restaurar Exemplos</button>
 
       <div class="drawer-section-label">Aplicativo</div>
       <button class="drawer-item" id="drawer-toggle-theme">☀ Alternar Tema Claro/Escuro</button>
       <button class="drawer-item" id="drawer-force-update">🔄 Atualizar App (Limpar Cache)</button>
-      <button class="drawer-item highlight" id="drawer-install-pwa">📲 Instalar Aplicativo (PWA)</button>
     </div>
   </aside>
 
@@ -4607,13 +4602,6 @@ function startAutoScroll(skipCountdown) {
 
       $('drawer-new-song').addEventListener('click', () => { closeSideDrawer(true); openSongModal(null); });
       $('drawer-new-playlist').addEventListener('click', () => { closeSideDrawer(true); openPlaylistModal(null); });
-      $('drawer-online-search').addEventListener('click', () => {
-        closeSideDrawer(true);
-        $('online-preview-box').classList.add('view-hidden');
-        renderOnlineResults();
-        $('online-modal').classList.remove('view-hidden');
-        pushNav('online-modal');
-      });
 
       let importIntoEditor = false;
       $('drawer-import-file').addEventListener('click', () => {
@@ -4663,16 +4651,6 @@ function startAutoScroll(skipCountdown) {
         }
       });
 
-      $('drawer-save-github').addEventListener('click', async () => {
-        closeSideDrawer();
-        showToast('Enviando repertório para o GitHub...');
-        await pushToGithubNow(true);
-      });
-      $('drawer-sync-github').addEventListener('click', async () => {
-        closeSideDrawer();
-        await syncFromRepoJson(true);
-      });
-      $('drawer-restore-examples').addEventListener('click', () => { closeSideDrawer(); restoreExamples(); });
       $('drawer-toggle-theme').addEventListener('click', () => { toggleTheme(); });
       $('drawer-force-update').addEventListener('click', async () => {
         closeSideDrawer();
@@ -4688,16 +4666,6 @@ function startAutoScroll(skipCountdown) {
           }
         } catch (e) {}
         location.reload();
-      });
-      $('drawer-install-pwa').addEventListener('click', async () => {
-        closeSideDrawer();
-        if (state.deferredInstallPrompt) {
-          state.deferredInstallPrompt.prompt();
-          await state.deferredInstallPrompt.userChoice;
-          state.deferredInstallPrompt = null;
-        } else {
-          showToast('No Chrome do celular, toque no menu ⋮ e escolha "Instalar aplicativo".');
-        }
       });
 
       // Home search & quick online search trigger
