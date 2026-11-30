@@ -1,15 +1,6 @@
 {
   "songs": [
     {
-      "id": "ex-anna-julia",
-      "title": "Anna Júlia",
-      "artist": "Los Hermanos",
-      "style": "Pop Rock",
-      "key": "C",
-      "capo": 0,
-      "content": "[Primeira Parte]\nC                      Am\nQuem te vê passar assim por mim\nDm                     G7\nNão sabe o que é sofrer"
-    },
-    {
       "id": "ex-anunciacao",
       "title": "Anunciação",
       "artist": "Alceu Valença",
