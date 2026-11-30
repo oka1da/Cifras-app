@@ -539,6 +539,12 @@
       max-width: calc(100vw - 135px);
       pointer-events: auto;
     }
+    #floating-top-song-title.is-overflowing {
+      text-overflow: clip;
+    }
+    #floating-top-song-title.is-overflowing .marquee-track {
+      animation: marquee-scroll var(--marquee-dur, 9s) linear infinite alternate;
+    }
 
     #btn-expand-top {
       background: var(--bg-elev);
@@ -570,12 +576,15 @@
     }
     .reader-title-group {
       flex: 1;
-      min-width: 160px;
+      min-width: 140px;
+      overflow: hidden;
     }
     .reader-song-title {
       font-weight: 800;
       font-size: 1.05rem;
       line-height: 1.2;
+      overflow: hidden;
+      white-space: nowrap;
     }
     .reader-song-sub {
       font-size: 0.82rem;
@@ -584,7 +593,34 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    #reader-artist {
+      overflow: hidden;
+      white-space: nowrap;
+      flex-shrink: 1;
+    }
+    .marquee-box {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .marquee-box.is-overflowing {
+      text-overflow: clip;
+    }
+    .marquee-track {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+    }
+    .marquee-box.is-overflowing .marquee-track {
+      animation: marquee-scroll var(--marquee-dur, 9s) linear infinite alternate;
+    }
+    @keyframes marquee-scroll {
+      0%, 15% { transform: translateX(0); }
+      85%, 100% { transform: translateX(calc(-1 * var(--marquee-shift, 0px))); }
     }
     .capo-info-badge {
       color: var(--accent);
@@ -1127,9 +1163,9 @@
       <header id="reader-header">
         <button id="btn-back-home" class="btn-sm">← Voltar</button>
         <div class="reader-title-group">
-          <div class="reader-song-title" id="reader-title">Título</div>
+          <div class="reader-song-title marquee-box" id="reader-title"><span class="marquee-track">Título</span></div>
           <div class="reader-song-sub">
-            <span id="reader-artist">Artista</span>
+            <span id="reader-artist" class="marquee-box"><span class="marquee-track">Artista</span></span>
             <span id="reader-key-info" class="capo-info-badge"></span>
           </div>
         </div>
@@ -2438,8 +2474,8 @@ I feel I'm knockin' on heaven's door`
       const shapeKey = transposeKeyName(state.liveKey, capoShift);
       const displayContent = transposeContent(song.content, totalShift, shapeKey);
 
-      $('reader-title').textContent = formatArtistAndSong(song);
-      $('reader-artist').textContent = song.artist;
+      applyMarqueeIfNeeded($('reader-title'), formatArtistAndSong(song));
+      applyMarqueeIfNeeded($('reader-artist'), song.artist || '');
 
       if (state.liveCapo > 0) {
         $('reader-key-info').textContent = `• Capo ${state.liveCapo}ª casa • Formas de ${shapeKey} (Soa em ${state.liveKey})`;
@@ -2566,15 +2602,17 @@ I feel I'm knockin' on heaven's door`
       const keepShuffle = state.shuffleEnabled;
       const prevOrder = [...state.shuffleOrder];
       const prevPos = state.shufflePos;
-      const wasScrolling = state.isScrolling || !!scrollCountdownTimer;
+      const wasScrolling = state.isScrolling || !!scrollCountdownTimer || !!state.rafId;
       const wasTopCollapsed = topBarCollapsed;
       const wasCtrlCollapsed = $('reader-controls').classList.contains('collapsed');
       const keepHidden = wasScrolling || (wasTopCollapsed && wasCtrlCollapsed);
+
       stopAutoScroll();
       openSongReader(validIds[newIndex], pl.id, newIndex, {
         keepHidden,
-        resumeScroll: wasScrolling
+        resumeScroll: false
       });
+
       if (keepShuffle) {
         state.shuffleEnabled = true;
         if (fromShuffleStep && prevOrder.length === validIds.length) {
@@ -2590,6 +2628,11 @@ I feel I'm knockin' on heaven's door`
         }
       }
       fitLyricsToScreen($('cifra-content').textContent);
+      refreshTitleMarquees();
+
+      if (wasScrolling) {
+        startAutoScroll();
+      }
     }
 
     // CONTROLS & TOP BAR COLLAPSE / EXPAND
@@ -2605,9 +2648,42 @@ I feel I'm knockin' on heaven's door`
       return title || artist;
     }
 
+    function applyMarqueeIfNeeded(boxEl, text) {
+      if (!boxEl) return;
+      let track = boxEl.querySelector('.marquee-track');
+      if (!track) {
+        track = document.createElement('span');
+        track.className = 'marquee-track';
+        boxEl.innerHTML = '';
+        boxEl.appendChild(track);
+      }
+      track.textContent = text || '';
+      boxEl.classList.remove('is-overflowing');
+      boxEl.style.removeProperty('--marquee-shift');
+      boxEl.style.removeProperty('--marquee-dur');
+
+      requestAnimationFrame(() => {
+        const diff = Math.ceil(track.scrollWidth - boxEl.clientWidth);
+        if (diff > 2) {
+          const dur = Math.max(4, Math.min(16, (diff / 32) + 2.5)).toFixed(1) + 's';
+          boxEl.style.setProperty('--marquee-shift', diff + 'px');
+          boxEl.style.setProperty('--marquee-dur', dur);
+          boxEl.classList.add('is-overflowing');
+        }
+      });
+    }
+
+    function refreshTitleMarquees() {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      const fullLabel = formatArtistAndSong(song);
+      applyMarqueeIfNeeded($('reader-title'), fullLabel);
+      applyMarqueeIfNeeded($('reader-artist'), song ? (song.artist || '') : '');
+      applyMarqueeIfNeeded($('floating-top-song-title'), fullLabel);
+    }
+
     function syncFloatingTopTitle() {
       const song = state.songs.find(s => s.id === state.currentSongId);
-      $('floating-top-song-title').textContent = formatArtistAndSong(song);
+      applyMarqueeIfNeeded($('floating-top-song-title'), formatArtistAndSong(song));
     }
 
     function collapseTopBar() {
@@ -2896,6 +2972,13 @@ I feel I'm knockin' on heaven's door`
       $('btn-fullscreen').textContent = isFs ? '✕ Sair Tela Cheia' : '⛶ Tela Cheia';
       if (!$('reader-view').classList.contains('view-hidden')) {
         fitLyricsToScreen($('cifra-content').textContent);
+        refreshTitleMarquees();
+      }
+    });
+    window.addEventListener('resize', () => {
+      if (!$('reader-view').classList.contains('view-hidden')) {
+        fitLyricsToScreen($('cifra-content').textContent);
+        refreshTitleMarquees();
       }
     });
 
