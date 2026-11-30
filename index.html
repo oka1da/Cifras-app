@@ -1264,6 +1264,10 @@
     </div>
 
     <div id="floating-controls-dock">
+      <div class="mini-speed-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
+        <button class="mini-speed-btn" id="btn-mini-pl-prev" aria-label="Música anterior">←</button>
+        <button class="mini-speed-btn" id="btn-mini-pl-next" aria-label="Próxima música">→</button>
+      </div>
       <div class="mini-speed-group" title="Velocidade da rolagem">
         <button class="mini-speed-btn" id="btn-mini-speed-down" aria-label="Diminuir velocidade">−</button>
         <span class="mini-speed-val" id="mini-speed-val">3</span>
@@ -2491,11 +2495,10 @@ I feel I'm knockin' on heaven's door`
       $('reader-view').classList.remove('view-hidden');
       pushNav('reader');
 
+      collapseTopBar();
       if (keepHidden) {
-        collapseTopBar();
         collapseControlsBar();
       } else {
-        expandTopBar();
         expandControlsBar();
       }
       renderReader();
@@ -2658,8 +2661,13 @@ I feel I'm knockin' on heaven's door`
           plBar.classList.remove('view-hidden');
           const sel = $('pl-track-select');
           sel.innerHTML = validSongs.map((s, i) => `<option value="${i}" ${i === state.currentPlaylistIndex ? 'selected' : ''}>${i + 1}/${validSongs.length} - ${escapeHtml(s.title)}</option>`).join('');
-          $('btn-pl-prev').disabled = state.currentPlaylistIndex <= 0;
-          $('btn-pl-next').disabled = !state.shuffleEnabled && state.currentPlaylistIndex >= validSongs.length - 1;
+          const canPrev = state.currentPlaylistIndex > 0 || (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0);
+          const canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
+          $('btn-pl-prev').disabled = !canPrev;
+          $('btn-pl-next').disabled = !canNext;
+          $('mini-pl-nav-group').classList.remove('view-hidden');
+          $('btn-mini-pl-prev').disabled = !canPrev;
+          $('btn-mini-pl-next').disabled = !canNext;
           const shufBtn = $('btn-pl-shuffle');
           shufBtn.textContent = state.shuffleEnabled ? '🔀 Aleatório • ON' : '🔀 Aleatório';
           shufBtn.classList.toggle('active', state.shuffleEnabled);
@@ -2672,6 +2680,7 @@ I feel I'm knockin' on heaven's door`
         }
       } else {
         plBar.classList.add('view-hidden');
+        $('mini-pl-nav-group').classList.add('view-hidden');
       }
     }
 
@@ -4359,15 +4368,15 @@ I feel I'm knockin' on heaven's door`
       });
       $('btn-fullscreen').addEventListener('click', toggleFullscreen);
 
-      $('btn-pl-prev').addEventListener('click', () => {
+      function triggerPlaylistPrev() {
         if (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0) {
           state.shufflePos--;
           goToPlaylistTrack(state.shuffleOrder[state.shufflePos], true);
         } else {
           goToPlaylistTrack(state.currentPlaylistIndex - 1);
         }
-      });
-      $('btn-pl-next').addEventListener('click', () => {
+      }
+      function triggerPlaylistNext() {
         if (state.shuffleEnabled && state.currentPlaylistId) {
           const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
           const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
@@ -4379,7 +4388,11 @@ I feel I'm knockin' on heaven's door`
         } else {
           goToPlaylistTrack(state.currentPlaylistIndex + 1);
         }
-      });
+      }
+      $('btn-pl-prev').addEventListener('click', triggerPlaylistPrev);
+      $('btn-pl-next').addEventListener('click', triggerPlaylistNext);
+      $('btn-mini-pl-prev').addEventListener('click', triggerPlaylistPrev);
+      $('btn-mini-pl-next').addEventListener('click', triggerPlaylistNext);
       $('pl-track-select').addEventListener('change', (e) => goToPlaylistTrack(parseInt(e.target.value, 10)));
       $('btn-pl-shuffle').addEventListener('click', () => {
         if (!state.shuffleEnabled) {
