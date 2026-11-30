@@ -741,7 +741,8 @@
     }
     .chord-line {
       color: var(--chord-color);
-      font-weight: 400;
+      font-weight: 700;
+      margin-top: 0.55em;
     }
     .chord-clickable {
       cursor: pointer;
@@ -784,6 +785,7 @@
       color: var(--text-muted);
       font-weight: 700;
     }
+    div.section-line { margin-top: 1em; letter-spacing: 0.02em; }
 
     #zoom-badge {
       position: fixed;
@@ -1201,10 +1203,18 @@
       border-radius: 14px;
     }
 
+    /* Telas de toque: alvos maiores (>= 42px) para usar com o violão no colo / suporte */
+    @media (pointer: coarse) {
+      .btn-sm { min-height: 40px; padding: 6px 12px; }
+      .ctrl-select { min-height: 40px; }
+      .mini-speed-btn, .dock-arrow-btn { min-width: 44px; min-height: 44px; }
+    }
+
     @media (max-width: 640px) {
       .controls-inner { gap: 6px; }
-      .ctrl-group { width: 100%; justify-content: space-between; }
-      #scroll-speed { flex: 1; }
+      /* cada grupo numa linha só (o ▾ não quebra para baixo) */
+      .ctrl-group { width: 100%; justify-content: space-between; flex-wrap: nowrap; gap: 5px; }
+      #scroll-speed { flex: 1; min-width: 56px; }
     }
   </style>
 </head>
@@ -1345,6 +1355,7 @@
           <button class="btn-sm" id="btn-capo-down">−</button>
           <select id="reader-capo-select" class="ctrl-select" aria-label="Capotraste"></select>
           <button class="btn-sm" id="btn-capo-up">+</button>
+          <button class="btn-sm" id="btn-capo-suggest" title="Sugerir o capo com menos pestanas" aria-label="Sugerir capo">💡</button>
         </div>
 
         <!-- TOM / TRANSPOR -->
@@ -1994,8 +2005,21 @@ I feel I'm knockin' on heaven's door`
     }
 
     function stripChordWrap(tok) {
-      const m = String(tok || '').match(/^([(\[{]*)(.*?)([)\]}.,;*↓↑~!?]*)$/);
-      return m ? { pre: m[1], core: m[2], post: m[3] } : { pre: '', core: tok || '', post: '' };
+      // Separa pontuação/colchetes em volta do acorde, mas MANTÉM parênteses balanceados
+      // que fazem parte dele (ex.: Am7(9), D7(b9), Dm7(b5)).
+      let s = String(tok || '');
+      let pre = '', post = '';
+      const mPre = s.match(/^[(\[{]+/);
+      if (mPre) { pre = mPre[0]; s = s.slice(pre.length); }
+      const OPENER = { ')': '(', ']': '[', '}': '{' };
+      const countCh = (str, ch) => str.split(ch).length - 1;
+      while (s.length) {
+        const last = s[s.length - 1];
+        if ('.,;*↓↑~!?'.includes(last)) { post = last + post; s = s.slice(0, -1); continue; }
+        if (OPENER[last] && countCh(s, last) > countCh(s, OPENER[last])) { post = last + post; s = s.slice(0, -1); continue; }
+        break;
+      }
+      return { pre, core: s, post };
     }
 
     function isChordToken(tok) {
@@ -2060,9 +2084,18 @@ I feel I'm knockin' on heaven's door`
       const tokens = withoutTag.split(/\s+/);
       let chordCount = 0;
       let nonChordCount = 0;
+      let parenDepth = 0;
       for (const t of tokens) {
-        if (isChordToken(t)) {
+        if (parenDepth > 0) {
+          // dentro de uma anotação entre parênteses, ex.: (toque mais leve)
+          parenDepth += (t.match(/\(/g) || []).length - (t.match(/\)/g) || []).length;
+          if (parenDepth < 0) parenDepth = 0;
+        } else if (isChordToken(t)) {
           chordCount++;
+        } else if (/^\(/.test(t) && !/^\(\s*\)$/.test(t) && !/\)$/.test(t)) {
+          parenDepth = 1;
+        } else if (/^\([^)]*\)$/.test(t) && !/^\((?:x\d+|\d+x)\)$/i.test(t)) {
+          // anotação de uma palavra, ex.: (dedilhado)
         } else if (/^(\||\/|\\|-|–|—|->|=>|~|\*|:|x\d+|\d+x|\(\d+x\)|\(x\d+\)|\(|\)|↓|↑|\.\.\.|[0-9]+x)$/i.test(t)) {
           // allowed musical separator/annotation
         } else {
@@ -2071,8 +2104,9 @@ I feel I'm knockin' on heaven's door`
       }
       if (chordCount === 0) return false;
       if (nonChordCount === 0) return true;
-      // Allow brief annotations (e.g. "C  (dedilhado)" or "Am  D  (2x)") on chord lines
-      return chordCount >= nonChordCount;
+      // Palavras comuns da letra ("E eu", "Em casa", "A gente") parecem acorde.
+      // Só aceita palavras extras se os acordes forem claramente a maioria.
+      return chordCount >= 2 && chordCount >= nonChordCount * 2;
     }
 
     function noteToIndex(note) {
@@ -2093,12 +2127,18 @@ I feel I'm knockin' on heaven's door`
       return { root: m[1], minor: m[2] === 'm', idx: Math.max(0, noteToIndex(m[1])) };
     }
 
+    const KEY_SPELL_MAJOR = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+    const KEY_SPELL_MINOR = ['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+    function keyNameFromIdx(idx, minor) {
+      const n = ((idx % 12) + 12) % 12;
+      return (minor ? KEY_SPELL_MINOR : KEY_SPELL_MAJOR)[n] + (minor ? 'm' : '');
+    }
+
     function transposeKeyName(keyStr, semitones) {
+      // Sem deslocamento: mantém exatamente o tom escolhido (ex.: Bb continua Bb)
+      if (((semitones % 12) + 12) % 12 === 0) return keyStr;
       const { idx, minor } = parseKeyRoot(keyStr);
-      const nextIdx = ((idx + semitones) % 12 + 12) % 12;
-      const preferFlat = FLAT_KEYS.has(keyStr) && semitones !== 0;
-      const note = indexToNote(nextIdx, preferFlat);
-      return note + (minor ? 'm' : '');
+      return keyNameFromIdx(idx + semitones, minor);
     }
 
     function transposeChordToken(token, semitones, useFlats) {
@@ -2143,20 +2183,68 @@ I feel I'm knockin' on heaven's door`
       return content.split('\n').map(line => transposeLinePreserveSpacing(line, semitones, useFlats)).join('\n');
     }
 
-    function detectKeyFromContent(content) {
-      const lines = (content || '').split('\n');
-      for (const line of lines) {
-        if (isChordLine(line)) {
-          const tokens = line.trim().split(/\s+/);
-          for (const t of tokens) {
-            if (isChordToken(t)) {
-              const m = t.match(/^([A-G][#b]?)(m(?![a-z]))?/);
-              if (m) return m[1] + (m[2] || '');
-            }
-          }
+    function collectChordsFromContent(content) {
+      const chords = [];
+      for (const line of String(content || '').split('\n')) {
+        if (!isChordLine(line)) continue;
+        const body = normalizeLineChars(line).trim().replace(/^\[[^\]]+\]\s*/, '');
+        for (const t of body.split(/\s+/)) {
+          if (!isChordToken(t)) continue;
+          const { core } = stripChordWrap(t);
+          const m = core.match(/^([A-G][#b]?)(m(?!aj))?/);
+          if (!m) continue;
+          const root = noteToIndex(m[1]);
+          if (root === -1) continue;
+          chords.push({ root, minor: !!m[2], core });
         }
       }
-      return 'C';
+      return chords;
+    }
+
+    // Detecta o tom pela harmonia (acordes que pertencem ao campo harmônico + primeiro/último acorde)
+    function detectKeyFromContent(content) {
+      const chords = collectChordsFromContent(content);
+      if (!chords.length) return 'C';
+      let best = null;
+      for (let tonic = 0; tonic < 12; tonic++) {
+        for (const minor of [false, true]) {
+          const scale = new Set((minor ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11]).map(i => (i + tonic) % 12));
+          let score = 0;
+          for (const c of chords) {
+            const rel = ((c.root - tonic) % 12 + 12) % 12;
+            let ok;
+            if (!minor) ok = (!c.minor && [0,5,7].includes(rel)) || (c.minor && [2,4,9].includes(rel));
+            else ok = (c.minor && [0,5,7].includes(rel)) || (!c.minor && [3,8,10,7].includes(rel));
+            if (ok) score += 1;
+            else if (scale.has(c.root)) score += 0.3;
+          }
+          const first = chords[0], last = chords[chords.length - 1];
+          if (first.root === tonic && first.minor === minor) score += 2;
+          if (last.root === tonic && last.minor === minor) score += 2;
+          if (!best || score > best.score) best = { score, tonic, minor };
+        }
+      }
+      return keyNameFromIdx(best.tonic, best.minor);
+    }
+
+    // CAPO INTELIGENTE: escolhe a casa do capo que deixa mais acordes "abertos" (sem pestana)
+    const EASY_SHAPES = new Set(['C','D','E','G','A','Am','Dm','Em']);
+    function suggestBestCapo(content, keyShift) {
+      const chords = collectChordsFromContent(content);
+      if (!chords.length) return null;
+      const evaluate = (capo) => {
+        let easy = 0;
+        const hard = new Set();
+        for (const c of chords) {
+          const name = NOTES_SHARP[(((c.root + keyShift - capo) % 12) + 12) % 12] + (c.minor ? 'm' : '');
+          if (EASY_SHAPES.has(name)) easy++; else hard.add(name);
+        }
+        return { capo, easy, total: chords.length, hard: [...hard] };
+      };
+      const all = [];
+      for (let capo = 0; capo <= 9; capo++) all.push(evaluate(capo));
+      all.sort((a, b) => (b.easy - a.easy) || (a.capo - b.capo));
+      return { best: all[0], byCapo: all };
     }
 
     // PERSISTENCE
@@ -2594,6 +2682,25 @@ I feel I'm knockin' on heaven's door`
       $('reader-capo-select').innerHTML = capoHtml;
     }
 
+    // Mantém a tela acesa enquanto a cifra está aberta (evita apagar no meio da música)
+    let wakeLockSentinel = null;
+    async function acquireWakeLock() {
+      try {
+        if (!('wakeLock' in navigator) || wakeLockSentinel) return;
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+      } catch (e) { wakeLockSentinel = null; }
+    }
+    function releaseWakeLock() {
+      try { if (wakeLockSentinel) wakeLockSentinel.release(); } catch (e) {}
+      wakeLockSentinel = null;
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !$('reader-view').classList.contains('view-hidden')) {
+        acquireWakeLock();
+      }
+    });
+
     function openSongReader(songId, playlistId, playlistIdx, opts) {
       const song = state.songs.find(s => s.id === songId);
       if (!song) return;
@@ -2602,6 +2709,7 @@ I feel I'm knockin' on heaven's door`
       const resumeScroll = !!(opts && opts.resumeScroll);
 
       stopAutoScroll();
+      acquireWakeLock();
       state.currentSongId = song.id;
       state.currentPlaylistId = playlistId || null;
       state.currentPlaylistIndex = playlistIdx || 0;
@@ -2645,6 +2753,7 @@ I feel I'm knockin' on heaven's door`
     }
 
     function closeReader(skipHistory) {
+      releaseWakeLock();
       stopMicAutoScroll(true);
       stopAutoScroll();
       if (document.fullscreenElement) {
@@ -2706,13 +2815,16 @@ I feel I'm knockin' on heaven's door`
         return { html: out, nextOcc: occ };
       }
 
-      function renderSingleChordLineHtml(cleanLine, lineIdx) {
+      let lastNextOcc = 0;
+      function renderSingleChordLineHtml(cleanLine, lineIdx, occBase) {
         const mTag = cleanLine.match(/^(\s*\[[^\]]+\])(.*)$/);
         if (mTag) {
-          const segRes = renderClickableChordSegment(mTag[2], lineIdx, 0);
+          const segRes = renderClickableChordSegment(mTag[2], lineIdx, occBase || 0);
+          lastNextOcc = segRes.nextOcc;
           return `<div class="chord-line"><span class="section-line">${escapeHtml(mTag[1])}</span>${segRes.html}</div>`;
         }
-        const segRes = renderClickableChordSegment(cleanLine, lineIdx, 0);
+        const segRes = renderClickableChordSegment(cleanLine, lineIdx, occBase || 0);
+        lastNextOcc = segRes.nextOcc;
         return `<div class="chord-line">${segRes.html}</div>`;
       }
 
@@ -2738,9 +2850,11 @@ I feel I'm knockin' on heaven's door`
 
           if (hasLyricBelow && longerThanScreen) {
             const pairs = wrapPairedLines(cleanLine, nextLine, maxWrapCols);
+            let occCursor = 0;
             for (const p of pairs) {
               if (p.chord.trim()) {
-                renderedBlocks.push(renderSingleChordLineHtml(p.chord, idxLine));
+                renderedBlocks.push(renderSingleChordLineHtml(p.chord, idxLine, occCursor));
+                occCursor = lastNextOcc;
               }
               renderedBlocks.push(`<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`);
             }
@@ -2750,9 +2864,11 @@ I feel I'm knockin' on heaven's door`
 
           if (longerThanScreen) {
             const pairs = wrapPairedLines(cleanLine, '', maxWrapCols);
+            let occCursor = 0;
             for (const p of pairs) {
               if (p.chord.trim()) {
-                renderedBlocks.push(renderSingleChordLineHtml(p.chord, idxLine));
+                renderedBlocks.push(renderSingleChordLineHtml(p.chord, idxLine, occCursor));
+                occCursor = lastNextOcc;
               }
             }
             idxLine++;
@@ -3409,7 +3525,9 @@ function beginScrollLoop() {
         if (!state.isScrolling) return;
         const dt = Math.min(100, now - state.lastFrameTime);
         state.lastFrameTime = now;
-        const pxPerFrame = SCROLL_SPEEDS[state.scrollSpeed] || 0.36;
+        // proporcional ao tamanho da fonte: mesma "linhas por segundo" com zoom maior/menor
+        const fontScale = Math.max(0.75, Math.min(1.5, (state.fontSize || 17) / 17));
+        const pxPerFrame = (SCROLL_SPEEDS[state.scrollSpeed] || 0.36) * fontScale;
         state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
 
         const area = $('reader-scroll-area');
@@ -3722,7 +3840,7 @@ function startAutoScroll(skipCountdown) {
       'C7':     [[-1,3,2,3,1,0]],
       'Cm7':    [[-1,3,5,3,4,3]],
       'C7M':    [[-1,3,2,0,0,0]],
-      'C9':     [[-1,3,2,0,3,0], [-1,3,2,3,3,0]],
+      'C9':     [[-1,3,2,3,3,0]],
       'Cadd9':  [[-1,3,2,0,3,0]],
       'Csus4':  [[-1,3,3,0,1,1]],
       'C/G':    [[3,3,2,0,1,0]],
@@ -3732,8 +3850,8 @@ function startAutoScroll(skipCountdown) {
       'D7':     [[-1,-1,0,2,1,2]],
       'Dm7':    [[-1,-1,0,2,1,1]],
       'D7M':    [[-1,-1,0,2,2,2]],
-      'D9':     [[-1,-1,0,2,3,0]],
-      'Dadd9':  [[-1,-1,0,2,3,0]],
+      'D9':     [[-1,5,4,5,5,5]],
+      'Dadd9':  [[-1,5,4,2,3,0]],
       'Dsus4':  [[-1,-1,0,2,3,3]],
       'Dsus2':  [[-1,-1,0,2,3,0]],
       'D4':     [[-1,-1,0,2,3,3]],
@@ -3762,15 +3880,17 @@ function startAutoScroll(skipCountdown) {
       'Gm7':    [[3,5,3,3,3,3], [3,-1,3,3,3,-1]],
       'G7M':    [[3,2,0,0,0,2], [3,-1,4,4,3,-1]],
       'G6':     [[3,2,0,0,0,0]],
-      'G9':     [[3,0,0,2,0,3]],
+      'G9':     [[3,2,0,2,0,1]],
+      'Gadd9':  [[3,0,0,2,0,3]],
       'G/B':    [[-1,2,0,0,3,3], [-1,2,0,0,0,3]],
       'A':      [[-1,0,2,2,2,0]],
       'Am':     [[-1,0,2,2,1,0]],
       'A7':     [[-1,0,2,0,2,0]],
       'Am7':    [[-1,0,2,0,1,0]],
       'A7M':    [[-1,0,2,1,2,0]],
-      'A9':     [[-1,0,2,2,0,0]],
-      'Aadd9':  [[-1,0,2,2,0,0]],
+      'A9':     [[-1,0,2,4,2,3]],
+      'Aadd9':  [[-1,0,2,4,2,0]],
+      'Asus2':  [[-1,0,2,2,0,0]],
       'Asus4':  [[-1,0,2,2,3,0]],
       'A4':     [[-1,0,2,2,3,0]],
       'A7sus4': [[-1,0,2,0,3,0]],
@@ -3805,7 +3925,9 @@ function startAutoScroll(skipCountdown) {
         'º':      [0,-1,2,0,2,-1],
         'aug':    [0,3,2,1,1,0],
         '6':      [0,-1,2,1,2,-1],
-        'm7(b5)': [0,-1,0,0,-1,-1]
+        'm7(b5)': [0,-1,0,0,-1,-1],
+        '9':      [0,2,0,1,0,2],
+        'add9':   [0,2,2,1,0,2]
       };
       const aMap = {
         '':       [-1,0,2,2,2,0],
@@ -3817,8 +3939,6 @@ function startAutoScroll(skipCountdown) {
         'sus4':   [-1,0,2,2,3,0],
         '4':      [-1,0,2,2,3,0],
         'sus2':   [-1,0,2,2,0,0],
-        '9':      [-1,0,2,0,0,0],
-        'add9':   [-1,0,2,2,0,0],
         'dim':    [-1,0,1,2,1,-1],
         '°':      [-1,0,1,2,1,-1],
         'º':      [-1,0,1,2,1,-1],
@@ -3838,12 +3958,15 @@ function startAutoScroll(skipCountdown) {
         else key = '';
       }
 
-      if (aMap[key] && aFret > 0) {
+      if (aMap[key]) {
         shapes.push(aMap[key].map(v => v < 0 ? -1 : v + aFret));
       }
-      if (eMap[key] && eFret > 0) {
+      if (eMap[key]) {
         shapes.push(eMap[key].map(v => v < 0 ? -1 : v + eFret));
       }
+      // marca quando a forma é uma simplificação do acorde pedido (ex.: Cm9 -> Cm)
+      shapes.approx = key !== s;
+      shapes.usedKey = key;
       return shapes;
     }
 
@@ -3857,8 +3980,10 @@ function startAutoScroll(skipCountdown) {
         if (!seen.has(k)) { seen.add(k); results.push(arr); }
       };
 
+      let exactFound = false;
+      let note = '';
       // Exact match in OPEN_CHORDS
-      if (OPEN_CHORDS[core]) OPEN_CHORDS[core].forEach(add);
+      if (OPEN_CHORDS[core]) { OPEN_CHORDS[core].forEach(add); exactFound = true; }
 
       // Enharmonic / alias normalization
       const m = core.match(/^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/);
@@ -3876,12 +4001,26 @@ function startAutoScroll(skipCountdown) {
             sharpRoot + suffix,
             flatRoot + suffix
           ];
-          for (const c of candidates) {
-            if (OPEN_CHORDS[c]) OPEN_CHORDS[c].forEach(add);
+          candidates.forEach((c, ci) => {
+            // candidatos 2/3 ignoram o baixo: só entram se não houve forma exata com o baixo
+            if (ci >= 2 && bass && exactFound) return;
+            if (OPEN_CHORDS[c]) {
+              OPEN_CHORDS[c].forEach(add);
+              // candidatos 0/1 incluem o baixo; 2/3 ignoram o baixo
+              if (ci < 2 || !bass) exactFound = true;
+            }
+          });
+          const mov = getMovableShapes(rootIdx, suffix);
+          // Acorde com baixo (ex.: G/B) que já tem forma exata: não mistura com formas sem o baixo
+          if (!(bass && exactFound)) mov.forEach(add);
+          if (!exactFound && mov.length && mov.approx) {
+            note = `Forma aproximada de ${root}${mov.usedKey || ''} (sem "${suffix.replace(mov.usedKey || '', '') || suffix}").`;
+          } else if (bass && !exactFound) {
+            note = `Formas sem o baixo ${bass}: toque a nota ${bass} no baixo.`;
           }
-          getMovableShapes(rootIdx, suffix).forEach(add);
         }
       }
+      results.note = note;
       return results;
     }
 
@@ -3974,9 +4113,10 @@ function startAutoScroll(skipCountdown) {
         } else {
           nav.classList.add('view-hidden');
         }
-        $('chord-diagram-note').textContent = state.liveCapo > 0
+        const baseNote = state.liveCapo > 0
           ? `Forma tocada com Capo na ${state.liveCapo}ª casa`
           : 'Afinação padrão (E A D G B e)';
+        $('chord-diagram-note').textContent = voicings.note ? `${baseNote} • ${voicings.note}` : baseNote;
       } else {
         $('chord-svg-container').innerHTML = renderChordSvg(null);
         nav.classList.add('view-hidden');
@@ -4804,6 +4944,27 @@ function startAutoScroll(skipCountdown) {
         state.liveCapo = parseInt(e.target.value, 10) || 0;
         state.liveModified = true;
         renderReader();
+      });
+
+      $('btn-capo-suggest').addEventListener('click', () => {
+        const song = state.songs.find(s => s.id === state.currentSongId);
+        if (!song) return;
+        const baseKey = song.key || detectKeyFromContent(song.content);
+        const keyShift = ((parseKeyRoot(state.liveKey).idx - parseKeyRoot(baseKey).idx) % 12 + 12) % 12;
+        const res = suggestBestCapo(song.content, keyShift);
+        if (!res) { showToast('Nenhum acorde encontrado nesta cifra.'); return; }
+        const cur = res.byCapo.find(r => r.capo === state.liveCapo) || res.byCapo[0];
+        const best = res.best;
+        if (best.easy <= cur.easy) {
+          showToast(`Capo ${state.liveCapo ? state.liveCapo + 'ª' : 'zero'} já é a melhor opção (${cur.easy}/${cur.total} acordes abertos).`);
+          return;
+        }
+        state.liveCapo = best.capo;
+        state.liveModified = true;
+        renderReader();
+        const shape = transposeKeyName(state.liveKey, -best.capo);
+        const hardTxt = best.hard.length ? ` • ainda com pestana: ${best.hard.slice(0, 4).join(', ')}` : ' • sem pestanas!';
+        showToast(`${best.capo ? 'Capo ' + best.capo + 'ª' : 'Sem capo'}: formas de ${shape} (${best.easy}/${best.total} abertos)${hardTxt}`);
       });
 
       $('btn-key-down').addEventListener('click', () => {

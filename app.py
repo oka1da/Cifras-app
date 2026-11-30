@@ -843,6 +843,10 @@ async def fetch_and_parse_url(url: str):
         return None, f"Sem cifra extraível em {host}"
 
     content = content.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+    # Remove caracteres invisíveis (zero-width, soft hyphen) e troca espaços "estranhos" por espaço normal,
+    # senão os acordes perdem o alinhamento e a detecção de linhas de acorde falha.
+    content = re.sub(r"[\u200b-\u200f\u2060\ufeff\u00ad]", "", content)
+    content = re.sub(r"[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]", " ", content)
     return {
         "title": title or "Cifra Online",
         "artist": artist or source,
