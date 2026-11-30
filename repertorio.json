@@ -1,14 +1,4 @@
 {
-  "songs": [
-    {
-      "id": "song-mx3dmbt5-3yzo",
-      "title": "Wonderwall",
-      "artist": "Oasis",
-      "style": "Rock Internacional",
-      "key": "Em",
-      "capo": 0,
-      "content": "[Verse]\nEm7          G\nToday is gonna be the day\n             Dsus4                A7sus4\nThat they're gonna throw it back to you\nEm7          G\nBy now you should've somehow\n     Dsus4            A7sus4\nRealized what you gotta do"
-    }
-  ],
+  "songs": [],
   "playlists": []
 }
