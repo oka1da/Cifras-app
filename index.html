@@ -904,6 +904,7 @@
       color: var(--text);
       border-radius: 999px;
       height: 36px;
+      min-width: 36px;
       padding: 0 12px;
       box-shadow: var(--shadow);
       font-size: 0.84rem;
@@ -913,10 +914,6 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-    }
-    .dock-arrow-btn {
-      min-width: 38px;
-      font-size: 0.95rem;
     }
     .dock-arrow-group {
       display: inline-flex;
@@ -1201,6 +1198,7 @@
       <div class="drawer-section-label">Backup e Dados</div>
       <button class="drawer-item" id="drawer-export-json">⬇ Exportar Backup JSON</button>
       <button class="drawer-item" id="drawer-import-json">⬆ Importar Backup JSON</button>
+      <button class="drawer-item" id="drawer-sync-github">☁ Sincronizar do GitHub</button>
       <button class="drawer-item" id="drawer-restore-examples">↺ Restaurar Exemplos</button>
 
       <div class="drawer-section-label">Aplicativo</div>
@@ -2132,6 +2130,25 @@ I feel I'm knockin' on heaven's door`
       return { songs, playlists };
     }
 
+    async function syncFromRepoJson(showFeedback) {
+      try {
+        const resp = await fetch('./repertorio.json', { cache: 'no-store' });
+        if (!resp.ok) throw new Error('repertorio.json indisponível');
+        const data = await resp.json();
+        if (Array.isArray(data.songs) && data.songs.length > 0) {
+          state.songs = data.songs;
+          state.playlists = Array.isArray(data.playlists) ? data.playlists : [];
+          saveData();
+          renderHome();
+          if (showFeedback) showToast('Repertório carregado do GitHub!');
+          return true;
+        }
+      } catch (e) {
+        if (showFeedback) showToast('Não foi possível ler repertorio.json do repositório.');
+      }
+      return false;
+    }
+
     function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -2140,6 +2157,7 @@ I feel I'm knockin' on heaven's door`
           state.songs = def.songs;
           state.playlists = def.playlists;
           saveData();
+          syncFromRepoJson(false);
           return;
         }
         const parsed = JSON.parse(raw);
@@ -2520,6 +2538,11 @@ I feel I'm knockin' on heaven's door`
       }
       renderReader();
       collapseTopBar();
+      requestAnimationFrame(() => {
+        if (!$('reader-view').classList.contains('view-hidden')) {
+          collapseTopBar();
+        }
+      });
       fitLyricsToScreen($('cifra-content').textContent);
       const areaEl = $('reader-scroll-area');
       const initialCenterOffset = Math.max(0, Math.round((areaEl.clientHeight || window.innerHeight || 600) * 0.28));
@@ -4328,6 +4351,10 @@ I feel I'm knockin' on heaven's door`
         }
       });
 
+      $('drawer-sync-github').addEventListener('click', async () => {
+        closeSideDrawer();
+        await syncFromRepoJson(true);
+      });
       $('drawer-restore-examples').addEventListener('click', () => { closeSideDrawer(); restoreExamples(); });
       $('drawer-toggle-theme').addEventListener('click', () => { toggleTheme(); });
       $('drawer-install-pwa').addEventListener('click', async () => {

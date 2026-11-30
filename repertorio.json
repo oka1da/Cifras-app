@@ -1,0 +1,60 @@
+{
+  "songs": [
+    {
+      "id": "ex-tempo-perdido",
+      "title": "Tempo Perdido",
+      "artist": "Legião Urbana",
+      "style": "Rock Nacional",
+      "key": "C",
+      "capo": 0,
+      "content": "[Intro] C  Am7  Bm  Em\n\nC               Am7\nTodos os dias quando acordo\nBm                Em\nNão tenho mais o tempo que passou\nC               Am7\nMas tenho muito tempo\nBm                   Em\nTemos todo o tempo do mundo"
+    },
+    {
+      "id": "ex-evidencias",
+      "title": "Evidências",
+      "artist": "Chitãozinho & Xororó",
+      "style": "Sertanejo",
+      "key": "E",
+      "capo": 0,
+      "content": "[Primeira Parte]\nE                              B/D#\nQuando eu digo que deixei de te amar\nC#m                           G#m\nÉ porque eu te amo"
+    },
+    {
+      "id": "ex-anna-julia",
+      "title": "Anna Júlia",
+      "artist": "Los Hermanos",
+      "style": "Pop Rock",
+      "key": "C",
+      "capo": 0,
+      "content": "[Primeira Parte]\nC                      Am\nQuem te vê passar assim por mim\nDm                     G7\nNão sabe o que é sofrer"
+    },
+    {
+      "id": "ex-garota-ipanema",
+      "title": "Garota de Ipanema",
+      "artist": "Tom Jobim & Vinícius",
+      "style": "Bossa Nova",
+      "key": "F",
+      "capo": 0,
+      "content": "[Primeira Parte]\nF7M\nOlha que coisa mais linda\nG7(13)\nMais cheia de graça"
+    },
+    {
+      "id": "ex-anunciacao",
+      "title": "Anunciação",
+      "artist": "Alceu Valença",
+      "style": "MPB",
+      "key": "G",
+      "capo": 0,
+      "content": "[Intro] G  Am  C  G\n\nG\nNa bruma leve das paixões que vêm de dentro\nAm\nTu vens chegando pra brincar no meu quintal"
+    }
+  ],
+  "playlists": [
+    {
+      "id": "pl-acustico",
+      "name": "Repertório Acústico",
+      "songIds": [
+        "ex-tempo-perdido",
+        "ex-anna-julia",
+        "ex-anunciacao"
+      ]
+    }
+  ]
+}

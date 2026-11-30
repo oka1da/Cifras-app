@@ -111,6 +111,22 @@ async def serve_sw():
         media_type="application/javascript",
     )
 
+@app.get("/repertorio.json")
+async def serve_repertorio():
+    rep_path = os.path.join(BASE_DIR, "repertorio.json")
+    if not os.path.isfile(rep_path):
+        raise HTTPException(status_code=404, detail="repertorio.json não encontrado.")
+    return FileResponse(rep_path, media_type="application/json")
+
+@app.get("/.well-known/assetlinks.json")
+async def serve_assetlinks():
+    al_path = os.path.join(BASE_DIR, ".well-known", "assetlinks.json")
+    if not os.path.isfile(al_path):
+        al_path = os.path.join(BASE_DIR, "assetlinks.json")
+    if not os.path.isfile(al_path):
+        raise HTTPException(status_code=404, detail="assetlinks.json não encontrado.")
+    return FileResponse(al_path, media_type="application/json")
+
 @app.get("/launchericon-192x192.png")
 async def serve_icon_192():
     icon_path = os.path.join(BASE_DIR, "launchericon-192x192.png")

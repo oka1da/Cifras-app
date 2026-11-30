@@ -1,10 +1,11 @@
-const CACHE_NAME = 'ciframaster-v38';
+const CACHE_NAME = 'ciframaster-v40';
 const ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/launchericon-192x192.png',
-  '/launchericon-512x512.png'
+  '/launchericon-512x512.png',
+  '/repertorio.json'
 ];
 
 self.addEventListener('install', (event) => {
