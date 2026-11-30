@@ -543,7 +543,9 @@
       text-overflow: clip;
     }
     #floating-top-song-title.is-overflowing .marquee-track {
-      animation: marquee-scroll var(--marquee-dur, 9s) linear infinite alternate;
+      display: inline-flex;
+      gap: 28px;
+      animation: marquee-loop var(--marquee-dur, 6s) linear infinite;
     }
 
     #btn-expand-top {
@@ -616,11 +618,17 @@
       will-change: transform;
     }
     .marquee-box.is-overflowing .marquee-track {
-      animation: marquee-scroll var(--marquee-dur, 9s) linear infinite alternate;
+      display: inline-flex;
+      gap: 28px;
+      animation: marquee-loop var(--marquee-dur, 6s) linear infinite;
     }
-    @keyframes marquee-scroll {
-      0%, 15% { transform: translateX(0); }
-      85%, 100% { transform: translateX(calc(-1 * var(--marquee-shift, 0px))); }
+    .marquee-copy {
+      display: inline-block;
+      white-space: nowrap;
+    }
+    @keyframes marquee-loop {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(calc(-1 * var(--marquee-loop-dist, 120px))); }
     }
     .capo-info-badge {
       color: var(--accent);
@@ -2567,7 +2575,14 @@ I feel I'm knockin' on heaven's door`
           continue;
         }
 
-        renderedBlocks.push(`<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
+        if (cleanLine.replace(/\s+$/, '').length > maxWrapCols) {
+          const wrappedLyrics = wrapPairedLines('', cleanLine, maxWrapCols);
+          for (const wl of wrappedLyrics) {
+            renderedBlocks.push(`<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`);
+          }
+        } else {
+          renderedBlocks.push(`<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
+        }
         idxLine++;
       }
 
@@ -2702,6 +2717,7 @@ I feel I'm knockin' on heaven's door`
 
     function applyMarqueeIfNeeded(boxEl, text) {
       if (!boxEl) return;
+      const safeText = text || '';
       let track = boxEl.querySelector('.marquee-track');
       if (!track) {
         track = document.createElement('span');
@@ -2709,16 +2725,21 @@ I feel I'm knockin' on heaven's door`
         boxEl.innerHTML = '';
         boxEl.appendChild(track);
       }
-      track.textContent = text || '';
+      track.innerHTML = `<span class="marquee-copy">${escapeHtml(safeText)}</span>`;
       boxEl.classList.remove('is-overflowing');
-      boxEl.style.removeProperty('--marquee-shift');
+      boxEl.style.removeProperty('--marquee-loop-dist');
       boxEl.style.removeProperty('--marquee-dur');
 
       requestAnimationFrame(() => {
-        const diff = Math.ceil(track.scrollWidth - boxEl.clientWidth);
-        if (diff > 2) {
-          const dur = Math.max(4, Math.min(16, (diff / 32) + 2.5)).toFixed(1) + 's';
-          boxEl.style.setProperty('--marquee-shift', diff + 'px');
+        const firstCopy = track.querySelector('.marquee-copy');
+        if (!firstCopy) return;
+        const singleW = Math.ceil(firstCopy.getBoundingClientRect().width);
+        if (singleW > boxEl.clientWidth + 2) {
+          const gap = 28;
+          const loopDist = singleW + gap;
+          const dur = Math.max(3.2, Math.min(12, loopDist / 55)).toFixed(1) + 's';
+          track.innerHTML = `<span class="marquee-copy">${escapeHtml(safeText)}</span><span class="marquee-copy">${escapeHtml(safeText)}</span>`;
+          boxEl.style.setProperty('--marquee-loop-dist', loopDist + 'px');
           boxEl.style.setProperty('--marquee-dur', dur);
           boxEl.classList.add('is-overflowing');
         }
@@ -2882,31 +2903,10 @@ I feel I'm knockin' on heaven's door`
       if (!area || !cifraEl) return;
 
       const availW = Math.max(240, (area.clientWidth || window.innerWidth || 360) - 36);
-      const probe = document.createElement('span');
-      probe.textContent = 'M';
-      probe.style.position = 'absolute';
-      probe.style.visibility = 'hidden';
-      probe.style.pointerEvents = 'none';
-      probe.style.fontFamily = 'var(--mono)';
-      probe.style.fontSize = '16px';
-      probe.style.fontVariantLigatures = 'none';
-      document.body.appendChild(probe);
-      const charW16 = probe.getBoundingClientRect().width || 9.6;
-      probe.remove();
+      // Use a comfortable, larger default font size (17px..20px) and rely on paired wrapping for long lines
+      const fitted = availW >= 540 ? 19 : 17;
 
-      const charWPerPx = charW16 / 16;
-      // Keep readable font size (13px..18px) and let paired wrapping fit long lines cleanly
-      const targetCols = Math.max(28, Math.floor(availW / (charWPerPx * 15)));
-      const lines = String(contentText || '').split('\n');
-      let maxCols = 24;
-      for (const l of lines) {
-        const clean = normalizeLineChars(l).replace(/\s+$/, '');
-        if (clean.length > maxCols) maxCols = clean.length;
-      }
-      const idealPx = Math.floor(availW / Math.max(1, Math.min(maxCols, targetCols + 10) * charWPerPx));
-      const fitted = Math.max(13, Math.min(18, idealPx));
-
-      state.maxAllowedFontSize = fitted;
+      state.maxAllowedFontSize = 24;
       state.fontSize = fitted;
       cifraEl.style.fontSize = fitted + 'px';
     }
