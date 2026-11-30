@@ -802,6 +802,12 @@
       text-align: center;
       font-size: 0.86rem;
     }
+    .btn-turbo.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
     #scroll-speed {
       width: 90px;
       accent-color: var(--accent);
@@ -1249,6 +1255,7 @@
         <!-- AUTO-ROLAGEM -->
         <div class="ctrl-group">
           <button class="btn-sm btn-primary" id="btn-toggle-scroll">▶ Iniciar</button>
+          <button class="btn-sm btn-turbo" id="btn-turbo-scroll" title="Aumentar velocidade da rolagem">⚡ +Vel</button>
           <input type="range" id="scroll-speed" min="1" max="10" value="3" aria-label="Velocidade da rolagem" />
           <span class="speed-val" id="scroll-speed-val">3</span>
           <button class="btn-sm btn-ghost" id="btn-collapse-controls" title="Esconder controles">▾</button>
@@ -1788,6 +1795,7 @@ I feel I'm knockin' on heaven's door`
       fontSize: 16,
       maxAllowedFontSize: 22,
       isScrolling: false,
+      turboScroll: false,
       scrollSpeed: 3,
       scrollAccumulator: 0,
       lastFrameTime: 0,
@@ -2799,7 +2807,8 @@ I feel I'm knockin' on heaven's door`
         if (!state.isScrolling) return;
         const dt = Math.min(100, now - state.lastFrameTime);
         state.lastFrameTime = now;
-        const pxPerFrame = SCROLL_SPEEDS[state.scrollSpeed] || 0.19;
+        const basePx = SCROLL_SPEEDS[state.scrollSpeed] || 0.19;
+        const pxPerFrame = state.turboScroll ? basePx * 2 : basePx;
         state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
 
         const area = $('reader-scroll-area');
@@ -4179,6 +4188,11 @@ I feel I'm knockin' on heaven's door`
       $('btn-toggle-scroll').addEventListener('click', () => {
         if (state.isScrolling) stopAutoScroll();
         else startAutoScroll();
+      });
+      $('btn-turbo-scroll').addEventListener('click', () => {
+        state.turboScroll = !state.turboScroll;
+        $('btn-turbo-scroll').classList.toggle('active', state.turboScroll);
+        showToast(state.turboScroll ? 'Velocidade aumentada (2x)!' : 'Velocidade normal.');
       });
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
