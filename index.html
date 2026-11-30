@@ -671,9 +671,33 @@
       flex: 1;
       overflow-y: auto;
       overflow-x: auto;
-      padding: 20px 18px 160px;
+      padding: 36vh 18px 42vh;
       position: relative;
       touch-action: pan-x pan-y;
+    }
+    #reader-focus-band {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 44%;
+      height: 12%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      z-index: 45;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(245, 158, 11, 0.06) 35%,
+        rgba(245, 158, 11, 0.09) 50%,
+        rgba(245, 158, 11, 0.06) 65%,
+        transparent 100%
+      );
+      border-top: 1px solid rgba(245, 158, 11, 0.14);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.14);
+      display: none;
+    }
+    #reader-focus-band.active {
+      display: block;
     }
 
     #cifra-content {
@@ -1228,6 +1252,8 @@
 
     <div id="zoom-badge">Zoom: 16px</div>
 
+    <div id="reader-focus-band" aria-hidden="true"></div>
+
     <div id="reader-scroll-area">
       <div id="cifra-content"></div>
     </div>
@@ -1479,7 +1505,7 @@
     // Regex rigorosa para identificar tokens de acordes
     const CHORD_TOKEN_RE = /^[A-G](?:#|b)?(?:(?:maj|min|dim|aug|sus|add|m|M|°|º|\+|-)?(?:[0-9]{1,2}|M|°|º)?)*(?:\/(?:[0-9]{1,2}))*(?:\([a-zA-Z0-9#b,+\-\/°º\s]+\))*(?:\/[A-G](?:#|b)?)?$/;
 
-    const SCROLL_SPEEDS = [0, 0.05, 0.11, 0.19, 0.29, 0.42, 0.56, 0.72, 0.88, 1.04, 1.20];
+    const SCROLL_SPEEDS = [0, 0.03, 0.07, 0.12, 0.18, 0.26, 0.35, 0.45, 0.56, 0.68, 0.82];
 
     const EXAMPLE_SONGS = [
       {
@@ -2474,8 +2500,12 @@ I feel I'm knockin' on heaven's door`
       }
       renderReader();
       fitLyricsToScreen($('cifra-content').textContent);
-      lastReaderScrollTop = 0;
-      $('reader-scroll-area').scrollTop = 0;
+      const areaEl = $('reader-scroll-area');
+      const initialCenterOffset = Math.max(0, Math.round((areaEl.clientHeight || window.innerHeight || 600) * 0.28));
+      lastReaderScrollTop = initialCenterOffset;
+      areaEl.scrollTop = initialCenterOffset;
+      const bandEl = $('reader-focus-band');
+      if (bandEl) bandEl.classList.add('active');
 
       if (resumeScroll) {
         startAutoScroll();
@@ -2829,11 +2859,11 @@ I feel I'm knockin' on heaven's door`
     let micNoiseFloor = 0.015;
 
     function mapBpmToScrollSpeed(bpm) {
-      if (!bpm || bpm < 35) return 2;
-      // Map ~45 BPM -> speed 2 up to ~160 BPM -> speed 9
-      const normalized = (bpm - 45) / (160 - 45);
-      const raw = 2 + normalized * 7;
-      return Math.max(1, Math.min(10, Math.round(raw)));
+      if (!bpm || bpm < 40) return 2;
+      // Gentler cadence mapping: ~50 BPM -> speed 2 up to ~170 BPM -> speed 7
+      const normalized = (bpm - 50) / (170 - 50);
+      const raw = 2 + normalized * 5;
+      return Math.max(1, Math.min(8, Math.round(raw)));
     }
 
     function stopMicAutoScroll(silent) {
@@ -3008,7 +3038,8 @@ I feel I'm knockin' on heaven's door`
           area.scrollTop += move;
         }
 
-        const atBottom = area.scrollTop + area.clientHeight >= area.scrollHeight - 2;
+        const effectiveEnd = Math.max(0, area.scrollHeight - area.clientHeight * 0.52);
+        const atBottom = area.scrollTop >= effectiveEnd;
         if (atBottom) {
           if (state.rafId) cancelAnimationFrame(state.rafId);
           state.rafId = null;
