@@ -1681,7 +1681,7 @@ I feel I'm knockin' on heaven's door`
       currentSongId: null,
       currentPlaylistId: null,
       currentPlaylistIndex: 0,
-      sequenceEnabled: true,
+      sequenceEnabled: false,
       shuffleEnabled: false,
       shuffleOrder: [],
       shufflePos: 0,
@@ -2250,6 +2250,7 @@ I feel I'm knockin' on heaven's door`
           state.sequenceEnabled = true;
           state.shuffleEnabled = false;
           openSongReader(validIds[0], pl.id, 0);
+          showToast('Sequência ativada!');
         });
       });
 
@@ -2259,11 +2260,11 @@ I feel I'm knockin' on heaven's door`
           if (!pl) return;
           const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
           if (!validIds.length) return;
-          state.sequenceEnabled = true;
+          state.sequenceEnabled = false;
           state.shuffleEnabled = true;
           const startIdx = Math.floor(Math.random() * validIds.length);
           openSongReader(validIds[startIdx], pl.id, startIdx);
-          showToast('Modo aleatório iniciado!');
+          showToast('Modo aleatório ativado!');
         });
       });
 
@@ -2274,7 +2275,11 @@ I feel I'm knockin' on heaven's door`
           if (!pl) return;
           const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
           const idx = parseInt(idxStr, 10) || 0;
-          if (validIds[idx]) openSongReader(validIds[idx], pl.id, idx);
+          if (validIds[idx]) {
+            state.sequenceEnabled = false;
+            state.shuffleEnabled = false;
+            openSongReader(validIds[idx], pl.id, idx);
+          }
         });
       });
 
@@ -3767,11 +3772,15 @@ I feel I'm knockin' on heaven's door`
       });
       $('pl-track-select').addEventListener('change', (e) => goToPlaylistTrack(parseInt(e.target.value, 10)));
       $('btn-pl-shuffle').addEventListener('click', () => {
-        state.shuffleEnabled = !state.shuffleEnabled;
-        if (state.shuffleEnabled && state.currentPlaylistId) {
-          buildShuffleQueue(state.currentPlaylistId, state.currentPlaylistIndex);
+        if (!state.shuffleEnabled) {
+          state.shuffleEnabled = true;
+          state.sequenceEnabled = false;
+          if (state.currentPlaylistId) {
+            buildShuffleQueue(state.currentPlaylistId, state.currentPlaylistIndex);
+          }
           showToast('Modo aleatório ativado!');
         } else {
+          state.shuffleEnabled = false;
           state.shuffleOrder = [];
           state.shufflePos = 0;
           showToast('Modo aleatório desativado.');
@@ -3779,7 +3788,16 @@ I feel I'm knockin' on heaven's door`
         renderReader();
       });
       $('btn-pl-sequence').addEventListener('click', () => {
-        state.sequenceEnabled = !state.sequenceEnabled;
+        if (!state.sequenceEnabled) {
+          state.sequenceEnabled = true;
+          state.shuffleEnabled = false;
+          state.shuffleOrder = [];
+          state.shufflePos = 0;
+          showToast('Sequência ativada!');
+        } else {
+          state.sequenceEnabled = false;
+          showToast('Sequência desativada.');
+        }
         renderReader();
       });
 
