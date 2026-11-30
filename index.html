@@ -836,58 +836,96 @@
     /* READER BOTTOM CONTROLS */
     #reader-controls {
       position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      left: 10px;
+      right: 10px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
       z-index: 99999;
-      background: var(--bg-elev);
-      border-top: 1px solid var(--border);
-      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.35);
+      background: transparent;
+      pointer-events: none;
       transform: translateY(0);
       transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #reader-controls.collapsed {
-      transform: translateY(115%);
+      transform: translateY(135%);
       pointer-events: none;
     }
 
     .controls-inner {
-      max-width: 1050px;
+      max-width: 960px;
       margin: 0 auto;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 7px;
+      pointer-events: none;
+    }
+    .ctrl-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      pointer-events: none;
+    }
+    .ctrl-row > * {
+      pointer-events: auto;
     }
 
     .ctrl-group {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 6px 10px;
-      flex-wrap: wrap;
-    }
-    .ctrl-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-      font-weight: 700;
-      margin-right: 2px;
-    }
-    .ctrl-select {
+      gap: 4px;
       background: var(--bg-elev);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 999px;
       padding: 4px 8px;
-      font-size: 0.84rem;
+      box-shadow: var(--shadow);
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+    .ctrl-group .btn-sm {
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 0.76rem;
+      line-height: 1.1;
+      flex-shrink: 0;
+    }
+    .ctrl-pill-btn {
+      border-radius: 999px !important;
+      height: 36px;
+      padding: 0 13px !important;
+      font-size: 0.82rem !important;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ctrl-speed-pill {
+      flex: 1;
+      max-width: 260px;
+      justify-content: space-between;
+      padding: 4px 10px;
+      height: 36px;
+    }
+    .ctrl-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-right: 1px;
+      flex-shrink: 0;
+    }
+    .ctrl-select {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 7px;
+      font-size: 0.78rem;
       font-family: var(--mono);
       font-weight: 600;
+      min-width: 0;
     }
     .speed-val {
       font-family: var(--mono);
@@ -1245,9 +1283,18 @@
     }
 
     @media (max-width: 640px) {
+      #reader-controls { left: 8px; right: 8px; }
       .controls-inner { gap: 6px; }
-      .ctrl-group { width: 100%; justify-content: space-between; }
-      #scroll-speed { flex: 1; }
+      .ctrl-row { gap: 5px; }
+      .ctrl-group { padding: 3px 6px; gap: 3px; }
+      .ctrl-group .btn-sm { padding: 4px 6px; font-size: 0.72rem; }
+      .ctrl-label { font-size: 0.64rem; }
+      .ctrl-select { padding: 3px 5px; font-size: 0.73rem; }
+      #reader-capo-select { max-width: 68px; }
+      #reader-key-select { max-width: 52px; }
+      .ctrl-pill-btn { height: 34px; padding: 0 11px !important; font-size: 0.78rem !important; }
+      .ctrl-speed-pill { height: 34px; padding: 3px 8px; max-width: none; }
+      #scroll-speed { flex: 1; width: auto; min-width: 52px; }
     }
   </style>
 </head>
@@ -1347,31 +1394,34 @@
 
     <div id="reader-controls">
       <div class="controls-inner">
-        <!-- CAPO -->
-        <div class="ctrl-group">
-          <span class="ctrl-label">Capo</span>
-          <button class="btn-sm" id="btn-capo-down">−</button>
-          <select id="reader-capo-select" class="ctrl-select" aria-label="Capotraste"></select>
-          <button class="btn-sm" id="btn-capo-up">+</button>
+        <!-- LINHA 1: CAPO + TOM -->
+        <div class="ctrl-row">
+          <div class="ctrl-group">
+            <span class="ctrl-label">Capo</span>
+            <button class="btn-sm" id="btn-capo-down">−</button>
+            <select id="reader-capo-select" class="ctrl-select" aria-label="Capotraste"></select>
+            <button class="btn-sm" id="btn-capo-up">+</button>
+          </div>
+
+          <div class="ctrl-group">
+            <span class="ctrl-label">Tom</span>
+            <button class="btn-sm" id="btn-key-down">−½</button>
+            <select id="reader-key-select" class="ctrl-select" aria-label="Tom"></select>
+            <button class="btn-sm" id="btn-key-up">+½</button>
+            <button class="btn-sm" id="btn-save-live-key" title="Salvar tom e capo na cifra">Salvar</button>
+          </div>
         </div>
 
-        <!-- TOM / TRANSPOR -->
-        <div class="ctrl-group">
-          <span class="ctrl-label">Tom</span>
-          <button class="btn-sm" id="btn-key-down">−½</button>
-          <select id="reader-key-select" class="ctrl-select" aria-label="Tom"></select>
-          <button class="btn-sm" id="btn-key-up">+½</button>
-          <button class="btn-sm" id="btn-save-live-key" title="Salvar tom e capo na cifra">Salvar</button>
-        </div>
-
-        <!-- AUTO-ROLAGEM -->
-        <div class="ctrl-group">
-          <button class="btn-sm btn-primary" id="btn-toggle-scroll">▶ Iniciar</button>
-          <button class="btn-sm btn-mic" id="btn-mic-scroll" title="Rolar conforme velocidade do violão no microfone">🎤 Mic</button>
+        <!-- LINHA 2: INICIAR + MIC + VELOCIDADE -->
+        <div class="ctrl-row">
+          <button class="btn-sm btn-primary ctrl-pill-btn" id="btn-toggle-scroll">▶ Iniciar</button>
+          <button class="btn-sm btn-mic ctrl-pill-btn" id="btn-mic-scroll" title="Rolar conforme velocidade do violão no microfone">🎤 Mic</button>
           <span class="mic-status-pill view-hidden" id="mic-cadence-badge">-- BPM</span>
-          <input type="range" id="scroll-speed" min="1" max="10" value="3" aria-label="Velocidade da rolagem" />
-          <span class="speed-val" id="scroll-speed-val">3</span>
-          <button class="btn-sm btn-ghost" id="btn-collapse-controls" title="Esconder controles">▾</button>
+          <div class="ctrl-group ctrl-speed-pill">
+            <input type="range" id="scroll-speed" min="1" max="10" value="3" aria-label="Velocidade da rolagem" />
+            <span class="speed-val" id="scroll-speed-val">3</span>
+            <button class="btn-sm btn-ghost" id="btn-collapse-controls" title="Esconder controles">▾</button>
+          </div>
         </div>
       </div>
     </div>
