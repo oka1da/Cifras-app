@@ -326,12 +326,33 @@
     [data-theme="light"] .playlist-body { background: #f8fafc; }
 
     .playlist-play-bar {
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+    }
+    .pl-mode-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pl-mode-btn {
+      padding: 6px 13px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .pl-mode-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
     }
     .playlist-tracks {
       display: flex;
@@ -1096,9 +1117,9 @@
           <select id="pl-track-select" aria-label="Selecionar faixa"></select>
           <button id="btn-pl-next" class="btn-sm">Próxima →</button>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button id="btn-pl-shuffle" class="btn-sm">🔀 Aleatório: DESATIVADO</button>
-          <button id="btn-pl-sequence" class="btn-sm btn-primary">Sequência: ATIVADA</button>
+        <div class="pl-mode-group">
+          <button id="btn-pl-shuffle" class="pl-mode-btn">🔀 Aleatório</button>
+          <button id="btn-pl-sequence" class="pl-mode-btn">▶ Sequência</button>
         </div>
       </div>
     </div>
@@ -2121,9 +2142,9 @@ I feel I'm knockin' on heaven's door`
                 ${isExp ? `
                   <div class="playlist-body">
                     <div class="playlist-play-bar">
-                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                        <button class="btn-primary btn-sm" data-play-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>▶ Reproduzir em sequência</button>
-                        <button class="btn-sm" data-shuffle-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>🔀 Reproduzir aleatório</button>
+                      <div class="pl-mode-group">
+                        <button class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.sequenceEnabled ? 'active' : ''}" data-play-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>▶ Sequência</button>
+                        <button class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.shuffleEnabled ? 'active' : ''}" data-shuffle-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>🔀 Aleatório</button>
                       </div>
                       <span style="font-size:0.78rem;color:var(--text-muted);">Clique na faixa para abrir ou use ↑ ↓ para reordenar</span>
                     </div>
@@ -2437,12 +2458,12 @@ I feel I'm knockin' on heaven's door`
           $('btn-pl-prev').disabled = state.currentPlaylistIndex <= 0;
           $('btn-pl-next').disabled = !state.shuffleEnabled && state.currentPlaylistIndex >= validSongs.length - 1;
           const shufBtn = $('btn-pl-shuffle');
-          shufBtn.textContent = state.shuffleEnabled ? '🔀 Aleatório: ATIVADO' : '🔀 Aleatório: DESATIVADO';
-          shufBtn.classList.toggle('btn-primary', state.shuffleEnabled);
+          shufBtn.textContent = state.shuffleEnabled ? '🔀 Aleatório • ON' : '🔀 Aleatório';
+          shufBtn.classList.toggle('active', state.shuffleEnabled);
 
           const seqBtn = $('btn-pl-sequence');
-          seqBtn.textContent = state.sequenceEnabled ? 'Sequência: ATIVADA' : 'Sequência: DESATIVADA';
-          seqBtn.classList.toggle('btn-primary', state.sequenceEnabled);
+          seqBtn.textContent = state.sequenceEnabled ? '▶ Sequência • ON' : '▶ Sequência';
+          seqBtn.classList.toggle('active', state.sequenceEnabled);
         } else {
           plBar.classList.add('view-hidden');
         }
