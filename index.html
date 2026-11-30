@@ -116,15 +116,32 @@
       max-width: 1100px;
       margin: 0 auto;
       display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .header-brand-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 38px 1fr 38px;
       align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .header-brand-row .brand {
+      justify-content: center;
+    }
+    .header-brand-spacer {
+      width: 38px;
+      height: 38px;
+    }
+    #btn-open-drawer {
+      border-radius: 999px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-weight: 800;
       font-size: 1.15rem;
       letter-spacing: -0.02em;
@@ -134,17 +151,24 @@
       width: 34px;
       height: 34px;
       border-radius: 10px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scale(1.18);
+      display: block;
     }
 
     .search-dual-wrap {
-      flex: 1;
-      min-width: 240px;
+      width: 100%;
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
@@ -157,17 +181,22 @@
     }
     .search-box input {
       width: 100%;
-      padding: 8px 12px 8px 32px;
-      border-radius: 10px;
+      padding: 9px 14px 9px 36px;
+      border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
       font-size: 0.86rem;
+      color: var(--text);
       outline: none;
+    }
+    .search-box input::placeholder {
+      color: var(--text-muted);
+      opacity: 1;
     }
     .search-box input:focus { border-color: var(--accent); }
     .search-box .search-ico {
       position: absolute;
-      left: 10px;
+      left: 13px;
       top: 50%;
       transform: translateY(-50%);
       color: var(--text-muted);
@@ -175,13 +204,13 @@
       pointer-events: none;
     }
     .quick-online-btn {
-      padding: 8px 10px 8px 30px;
-      border-radius: 10px;
+      padding: 9px 14px 9px 36px;
+      border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 400;
+      color: var(--text-muted);
       width: 100%;
       justify-content: flex-start;
       white-space: nowrap;
@@ -190,8 +219,8 @@
     }
     .quick-online-btn:hover {
       border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--bg-elev);
+      color: var(--text);
     }
 
     .tabs-bar {
@@ -300,14 +329,14 @@
       flex-shrink: 0;
     }
     .song-delete-btn {
-      padding: 3px 8px;
+      padding: 4px 10px;
       font-size: 0.74rem;
-      border-radius: 7px;
+      border-radius: 999px;
       line-height: 1.2;
     }
     .key-badge {
-      padding: 2px 8px;
-      border-radius: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
       font-weight: 700;
@@ -358,6 +387,10 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+    }
+    .playlist-actions .btn-sm,
+    .track-controls .btn-sm {
+      border-radius: 999px;
     }
     .playlist-body {
       border-top: 1px solid var(--border);
@@ -1359,7 +1392,7 @@
   <aside id="side-drawer" aria-label="Menu principal">
     <div class="drawer-header">
       <div class="brand">
-        <span class="brand-icon">♫</span>
+        <span class="brand-icon"><img src="./launchericon-192x192.png" alt="Logo CifraMaster" /></span>
         <span>CifraMaster</span>
       </div>
       <button class="btn-icon btn-ghost" id="btn-close-drawer" title="Fechar menu">✕</button>
@@ -1384,10 +1417,13 @@
   <div id="home-view">
     <header class="home-header">
       <div class="header-top">
-        <button class="btn-icon" id="btn-open-drawer" aria-label="Abrir menu">☰</button>
-        <div class="brand">
-          <span class="brand-icon">♫</span>
-          <span>CifraMaster</span>
+        <div class="header-brand-row">
+          <button class="btn-icon" id="btn-open-drawer" aria-label="Abrir menu">☰</button>
+          <div class="brand">
+            <span class="brand-icon"><img src="./launchericon-192x192.png" alt="Logo CifraMaster" /></span>
+            <span>CifraMaster</span>
+          </div>
+          <span class="header-brand-spacer" aria-hidden="true"></span>
         </div>
         <div class="search-dual-wrap">
           <div class="search-box" title="Buscar nas cifras salvas no app">
@@ -1395,7 +1431,7 @@
             <input type="search" id="home-search" placeholder="No repertório..." aria-label="Buscar no repertório" />
           </div>
           <div class="search-box" title="Buscar cifras novas na internet">
-            <span class="search-ico">🌐</span>
+            <span class="search-ico">🔍</span>
             <button type="button" class="quick-online-btn" id="home-open-online" aria-label="Buscar cifra online">Cifras online...</button>
           </div>
         </div>
