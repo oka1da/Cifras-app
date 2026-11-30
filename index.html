@@ -2973,20 +2973,6 @@ I feel I'm knockin' on heaven's door`
       $('mini-speed-val').textContent = clamped;
     }
 
-    // MICROPHONE BPM CADENCE AUTO-SCROLL ENGINE (WEB AUDIO API)
-    let micCtx = null;
-    let micStream = null;
-    let micAnalyser = null;
-    let micDataBuf = null;
-    let micRafId = null;
-    let micLastHitTime = 0;
-    let micPrevRms = 0;
-    let micIntervals = [];
-    let micNoiseFloor = 0.02;
-    let micHitCount = 0;
-    let micBaselineReadyAt = 0;
-    let micSmoothedBpm = 0;
-
         // GUITAR-TUNED CADENCE & ATTACK AUTOSCROLL ENGINE (WEB AUDIO API)
     // Tuned for acoustic/electric guitar fundamentals (~75 Hz - 660 Hz) + beat cadence without rushing or stalling
     let micCtx = null;
