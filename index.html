@@ -1553,7 +1553,7 @@
     // Regex rigorosa para identificar tokens de acordes
     const CHORD_TOKEN_RE = /^[A-G](?:#|b)?(?:(?:maj|min|dim|aug|sus|add|m|M|°|º|\+|-)?(?:[0-9]{1,2}|M|°|º)?)*(?:\/(?:[0-9]{1,2}))*(?:\([a-zA-Z0-9#b,+\-\/°º\s]+\))*(?:\/[A-G](?:#|b)?)?$/;
 
-    const SCROLL_SPEEDS = [0, 0.03, 0.07, 0.12, 0.18, 0.26, 0.35, 0.45, 0.56, 0.68, 0.82];
+    const SCROLL_SPEEDS = [0, 0.02, 0.045, 0.08, 0.13, 0.20, 0.29, 0.39, 0.50, 0.64, 0.80];
 
     const EXAMPLE_SONGS = [
       {
@@ -2997,12 +2997,12 @@ I feel I'm knockin' on heaven's door`
     }
 
     function mapBpmToScrollSpeed(bpm) {
-      if (!bpm || bpm < 45) return 2;
-      // Smooth proportional curve: ~50 BPM -> speed 2 up to ~175 BPM -> speed 7
+      if (!bpm || bpm < 45) return 1;
+      // Calibrated for comfortable lyric/chord reading pace (~1-4 instead of rushing)
       const clampedBpm = Math.max(45, Math.min(185, bpm));
       const ratio = (clampedBpm - 45) / (185 - 45);
-      const raw = 2 + Math.pow(ratio, 0.85) * 5;
-      return Math.max(1, Math.min(8, Math.round(raw)));
+      const raw = 1 + Math.pow(ratio, 0.9) * 3;
+      return Math.max(1, Math.min(4, Math.round(raw)));
     }
 
     function stopMicAutoScroll(silent) {
@@ -3071,34 +3071,34 @@ I feel I'm knockin' on heaven's door`
         now >= micBaselineReadyAt &&
         rms > rmsThreshold &&
         flux > fluxThreshold &&
-        (now - micLastHitTime) > 270;
+        (now - micLastHitTime) > 320;
 
       if (isTransientHit) {
         if (micLastHitTime > 0) {
           const dtMs = now - micLastHitTime;
-          // Ignore double-plucks < 270ms or long pauses > 1800ms
-          if (dtMs >= 270 && dtMs <= 1800) {
-            // Fold subdivision spikes (e.g. eighth-note plucks around 270-360ms) toward quarter-beat cadence
+          // Ignore double-plucks < 320ms or long pauses > 1800ms
+          if (dtMs >= 320 && dtMs <= 1800) {
+            // Fold subdivision spikes (e.g. eighth-note plucks) toward quarter-beat cadence
             let effectiveDt = dtMs;
             const medianNow = computeMedianIntervalMs(micIntervals);
-            if (medianNow > 0 && dtMs < medianNow * 0.62 && dtMs * 2 <= 1800) {
+            if (medianNow > 0 && dtMs < medianNow * 0.68 && dtMs * 2 <= 1800) {
               effectiveDt = dtMs * 2;
             }
             micIntervals.push(effectiveDt);
-            if (micIntervals.length > 10) micIntervals.shift();
+            if (micIntervals.length > 12) micIntervals.shift();
           }
         }
         micHitCount++;
         micLastHitTime = now;
 
-        // Require at least 4 hits (3 intervals) so stray room noises don't start scroll prematurely
-        if (micHitCount >= 4 && micIntervals.length >= 3) {
+        // Require at least 5 hits (4 intervals) so a steady groove is established before scrolling
+        if (micHitCount >= 5 && micIntervals.length >= 4) {
           const medMs = computeMedianIntervalMs(micIntervals);
           const rawBpm = Math.round(60000 / medMs);
-          if (rawBpm >= 45 && rawBpm <= 190) {
+          if (rawBpm >= 45 && rawBpm <= 180) {
             micSmoothedBpm = micSmoothedBpm === 0
               ? rawBpm
-              : Math.round(micSmoothedBpm * 0.65 + rawBpm * 0.35);
+              : Math.round(micSmoothedBpm * 0.82 + rawBpm * 0.18);
             state.detectedBpm = micSmoothedBpm;
 
             const badge = $('mic-cadence-badge');
