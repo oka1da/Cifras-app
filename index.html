@@ -509,11 +509,38 @@
       pointer-events: none;
     }
 
-    #btn-expand-top {
+    #floating-top-dock {
       position: fixed;
       top: calc(12px + env(safe-area-inset-top));
+      left: 16px;
       right: 16px;
       z-index: 99999;
+      display: none;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+    #floating-top-dock.visible { display: flex; }
+
+    #floating-top-song-title {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow);
+      font-size: 0.84rem;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: calc(100vw - 135px);
+      pointer-events: auto;
+    }
+
+    #btn-expand-top {
       background: var(--bg-elev);
       border: 1px solid var(--accent);
       color: var(--text);
@@ -522,11 +549,13 @@
       box-shadow: var(--shadow);
       font-size: 0.84rem;
       font-weight: 700;
-      display: none;
+      line-height: 1.2;
+      display: inline-flex;
       align-items: center;
       gap: 6px;
+      flex-shrink: 0;
+      pointer-events: auto;
     }
-    #btn-expand-top.visible { display: inline-flex; }
 
     #reader-header {
       flex-shrink: 0;
@@ -1124,9 +1153,12 @@
       </div>
     </div>
 
-    <button id="btn-expand-top" title="Mostrar menu superior">
-      <span>Menu ▼</span>
-    </button>
+    <div id="floating-top-dock">
+      <span id="floating-top-song-title"></span>
+      <button id="btn-expand-top" title="Mostrar menu superior">
+        <span>Menu ▼</span>
+      </button>
+    </div>
 
     <div id="zoom-badge">Zoom: 16px</div>
 
@@ -2337,9 +2369,12 @@ I feel I'm knockin' on heaven's door`
       $('reader-capo-select').innerHTML = capoHtml;
     }
 
-    function openSongReader(songId, playlistId, playlistIdx) {
+    function openSongReader(songId, playlistId, playlistIdx, opts) {
       const song = state.songs.find(s => s.id === songId);
       if (!song) return;
+
+      const keepHidden = !!(opts && opts.keepHidden);
+      const resumeScroll = !!(opts && opts.resumeScroll);
 
       stopAutoScroll();
       state.currentSongId = song.id;
@@ -2359,11 +2394,20 @@ I feel I'm knockin' on heaven's door`
       $('reader-view').classList.remove('view-hidden');
       pushNav('reader');
 
-      expandTopBar();
-      expandControlsBar();
+      if (keepHidden) {
+        collapseTopBar();
+        collapseControlsBar();
+      } else {
+        expandTopBar();
+        expandControlsBar();
+      }
       renderReader();
       lastReaderScrollTop = 0;
       $('reader-scroll-area').scrollTop = 0;
+
+      if (resumeScroll) {
+        startAutoScroll();
+      }
     }
 
     function closeReader(skipHistory) {
@@ -2520,8 +2564,15 @@ I feel I'm knockin' on heaven's door`
       const keepShuffle = state.shuffleEnabled;
       const prevOrder = [...state.shuffleOrder];
       const prevPos = state.shufflePos;
+      const wasScrolling = state.isScrolling || !!scrollCountdownTimer;
+      const wasTopCollapsed = topBarCollapsed;
+      const wasCtrlCollapsed = $('reader-controls').classList.contains('collapsed');
+      const keepHidden = wasScrolling || (wasTopCollapsed && wasCtrlCollapsed);
       stopAutoScroll();
-      openSongReader(validIds[newIndex], pl.id, newIndex);
+      openSongReader(validIds[newIndex], pl.id, newIndex, {
+        keepHidden,
+        resumeScroll: wasScrolling
+      });
       if (keepShuffle) {
         state.shuffleEnabled = true;
         if (fromShuffleStep && prevOrder.length === validIds.length) {
@@ -2531,6 +2582,10 @@ I feel I'm knockin' on heaven's door`
           buildShuffleQueue(pl.id, newIndex);
         }
         renderReader();
+        if (keepHidden) {
+          collapseTopBar();
+          collapseControlsBar();
+        }
       }
     }
 
@@ -2539,17 +2594,22 @@ I feel I'm knockin' on heaven's door`
     let topBarLockUntil = 0;
     let lastReaderScrollTop = 0;
 
+    function syncFloatingTopTitle() {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      $('floating-top-song-title').textContent = song ? song.title : '';
+    }
+
     function collapseTopBar() {
-      if (topBarCollapsed) return;
       topBarCollapsed = true;
+      syncFloatingTopTitle();
       $('reader-top-chrome').classList.add('collapsed');
-      $('btn-expand-top').classList.add('visible');
+      $('floating-top-dock').classList.add('visible');
     }
     function expandTopBar() {
       topBarCollapsed = false;
       topBarLockUntil = performance.now() + 500;
       $('reader-top-chrome').classList.remove('collapsed');
-      $('btn-expand-top').classList.remove('visible');
+      $('floating-top-dock').classList.remove('visible');
     }
     function collapseControlsBar() {
       $('reader-controls').classList.add('collapsed');
@@ -2591,7 +2651,9 @@ I feel I'm knockin' on heaven's door`
 
         const atBottom = area.scrollTop + area.clientHeight >= area.scrollHeight - 2;
         if (atBottom) {
-          stopAutoScroll();
+          if (state.rafId) cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+          state.scrollAccumulator = 0;
           if (state.currentPlaylistId && state.sequenceEnabled) {
             const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
             const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
@@ -2599,9 +2661,14 @@ I feel I'm knockin' on heaven's door`
             if (nextIdx !== -1 && validSongs[nextIdx]) {
               const nextTitle = validSongs[nextIdx].title;
               showToast(`Próxima → ${nextTitle}`);
-              setTimeout(() => goToPlaylistTrack(nextIdx, false), 1200);
+              setTimeout(() => {
+                if (!state.isScrolling) return;
+                goToPlaylistTrack(nextIdx, false);
+              }, 1200);
+              return;
             }
           }
+          stopAutoScroll();
           return;
         }
         state.rafId = requestAnimationFrame(step);
