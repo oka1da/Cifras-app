@@ -1,16 +1,24 @@
 {
-  "name": "CifraMaster",
+  "name": "CifraMaster — Organizador de Cifras",
   "short_name": "CifraMaster",
-  "description": "Organizador e leitor de cifras musicais com auto-rolagem, transposição, capotraste inteligente e busca online.",
-  "start_url": "/",
+  "description": "Organizador e leitor de cifras musicais com auto-rolagem, transposição em tempo real, capotraste inteligente e playlists.",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
+  "orientation": "any",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230f172a'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='280' fill='%23f59e0b'%3E%E2%99%AB%3C/text%3E%3C/svg%3E",
+      "src": "./launchericon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./launchericon-512x512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
