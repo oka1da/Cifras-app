@@ -875,21 +875,60 @@
     .ctrl-group {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       background: var(--bg-elev);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 4px 8px;
+      padding: 5px 10px;
       box-shadow: var(--shadow);
       flex-wrap: nowrap;
       min-width: 0;
     }
     .ctrl-group .btn-sm {
       border-radius: 999px;
-      padding: 4px 8px;
-      font-size: 0.76rem;
+      padding: 5px 9px;
+      font-size: 0.8rem;
       line-height: 1.1;
       flex-shrink: 0;
+    }
+    .ctrl-pill-equal {
+      flex: 1;
+      max-width: 240px;
+      height: 42px;
+      justify-content: space-between;
+      padding: 4px 8px 4px 12px;
+    }
+    .ctrl-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .ctrl-step-btn {
+      min-width: 30px;
+      height: 30px;
+      padding: 0 7px !important;
+      font-weight: 700;
+    }
+    .ctrl-val-badge {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      min-width: 38px;
+      height: 30px;
+      padding: 0 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .ctrl-val-key {
+      color: var(--chord-color);
+      min-width: 44px;
     }
     .ctrl-pill-btn {
       border-radius: 999px !important;
@@ -1284,17 +1323,17 @@
 
     @media (max-width: 640px) {
       #reader-controls { left: 8px; right: 8px; }
-      .controls-inner { gap: 6px; }
-      .ctrl-row { gap: 5px; }
-      .ctrl-group { padding: 3px 6px; gap: 3px; }
-      .ctrl-group .btn-sm { padding: 4px 6px; font-size: 0.72rem; }
-      .ctrl-label { font-size: 0.64rem; }
-      .ctrl-select { padding: 3px 5px; font-size: 0.73rem; }
-      #reader-capo-select { max-width: 68px; }
-      #reader-key-select { max-width: 52px; }
-      .ctrl-pill-btn { height: 34px; padding: 0 11px !important; font-size: 0.78rem !important; }
-      .ctrl-speed-pill { height: 34px; padding: 3px 8px; max-width: none; }
-      #scroll-speed { flex: 1; width: auto; min-width: 52px; }
+      .controls-inner { gap: 7px; }
+      .ctrl-row { gap: 7px; }
+      .ctrl-pill-equal { max-width: none; height: 40px; padding: 4px 7px 4px 11px; }
+      .ctrl-label { font-size: 0.7rem; }
+      .ctrl-stepper { gap: 4px; }
+      .ctrl-step-btn { min-width: 28px; height: 28px; font-size: 0.78rem !important; }
+      .ctrl-val-badge { min-width: 34px; height: 28px; padding: 0 7px; font-size: 0.82rem; }
+      .ctrl-val-key { min-width: 40px; }
+      .ctrl-pill-btn { height: 38px; padding: 0 13px !important; font-size: 0.82rem !important; }
+      .ctrl-speed-pill { height: 38px; padding: 4px 10px; max-width: none; }
+      #scroll-speed { flex: 1; width: auto; min-width: 56px; }
     }
   </style>
 </head>
@@ -1394,21 +1433,29 @@
 
     <div id="reader-controls">
       <div class="controls-inner">
+        <!-- PÍLULA DE SALVAR (APARECE APENAS QUANDO ALTERA TOM OU CAPO) -->
+        <div class="ctrl-row view-hidden" id="save-live-key-row">
+          <button class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" title="Salvar tom e capo na cifra">✓ Salvar alteração</button>
+        </div>
+
         <!-- LINHA 1: CAPO + TOM -->
         <div class="ctrl-row">
-          <div class="ctrl-group">
+          <div class="ctrl-group ctrl-pill-equal">
             <span class="ctrl-label">Capo</span>
-            <button class="btn-sm" id="btn-capo-down">−</button>
-            <select id="reader-capo-select" class="ctrl-select" aria-label="Capotraste"></select>
-            <button class="btn-sm" id="btn-capo-up">+</button>
+            <div class="ctrl-stepper">
+              <button class="btn-sm ctrl-step-btn" id="btn-capo-down" aria-label="Diminuir capo">−</button>
+              <span id="reader-capo-val" class="ctrl-val-badge" aria-label="Casa do capotraste">0</span>
+              <button class="btn-sm ctrl-step-btn" id="btn-capo-up" aria-label="Aumentar capo">+</button>
+            </div>
           </div>
 
-          <div class="ctrl-group">
+          <div class="ctrl-group ctrl-pill-equal">
             <span class="ctrl-label">Tom</span>
-            <button class="btn-sm" id="btn-key-down">−½</button>
-            <select id="reader-key-select" class="ctrl-select" aria-label="Tom"></select>
-            <button class="btn-sm" id="btn-key-up">+½</button>
-            <button class="btn-sm" id="btn-save-live-key" title="Salvar tom e capo na cifra">Salvar</button>
+            <div class="ctrl-stepper">
+              <button class="btn-sm ctrl-step-btn" id="btn-key-down" aria-label="Diminuir meio tom">−½</button>
+              <span id="reader-key-val" class="ctrl-val-badge ctrl-val-key" aria-label="Tom atual">C</span>
+              <button class="btn-sm ctrl-step-btn" id="btn-key-up" aria-label="Aumentar meio tom">+½</button>
+            </div>
           </div>
         </div>
 
@@ -2669,13 +2716,8 @@ I feel I'm knockin' on heaven's door`
     // READER LOGIC
     function populateKeyAndCapoSelects() {
       const keyOptions = ALL_KEYS.map(k => `<option value="${k}">${k}</option>`).join('');
-      $('reader-key-select').innerHTML = keyOptions;
       $('ed-key').innerHTML = keyOptions;
       $('ed-trans-select').innerHTML = keyOptions;
-
-      let capoHtml = '<option value="0">Sem Capo</option>';
-      for (let i = 1; i <= 12; i++) capoHtml += `<option value="${i}">${i}ª Casa</option>`;
-      $('reader-capo-select').innerHTML = capoHtml;
     }
 
     function openSongReader(songId, playlistId, playlistIdx, opts) {
@@ -2757,12 +2799,11 @@ I feel I'm knockin' on heaven's door`
 
       syncFloatingTopTitle();
 
-      $('reader-key-select').value = ALL_KEYS.includes(state.liveKey) ? state.liveKey : 'C';
-      $('reader-capo-select').value = String(state.liveCapo);
+      $('reader-key-val').textContent = state.liveKey || 'C';
+      $('reader-capo-val').textContent = state.liveCapo > 0 ? `${state.liveCapo}ª` : '0';
 
-      const saveBtn = $('btn-save-live-key');
-      if (state.liveModified) saveBtn.classList.add('btn-primary');
-      else saveBtn.classList.remove('btn-primary');
+      const saveRow = $('save-live-key-row');
+      if (saveRow) saveRow.classList.toggle('view-hidden', !state.liveModified);
 
       // Render lines with clickable chords & paired wrapping so chords stay aligned
       function renderClickableChordSegment(seg, lineIdx, occOffset) {
@@ -4806,11 +4847,7 @@ function startAutoScroll(skipCountdown) {
       $('btn-capo-up').addEventListener('click', () => {
         if (state.liveCapo < 12) { state.liveCapo++; state.liveModified = true; renderReader(); }
       });
-      $('reader-capo-select').addEventListener('change', (e) => {
-        state.liveCapo = parseInt(e.target.value, 10) || 0;
-        state.liveModified = true;
-        renderReader();
-      });
+
 
       $('btn-key-down').addEventListener('click', () => {
         state.liveKey = transposeKeyName(state.liveKey, -1);
@@ -4822,11 +4859,7 @@ function startAutoScroll(skipCountdown) {
         state.liveModified = true;
         renderReader();
       });
-      $('reader-key-select').addEventListener('change', (e) => {
-        state.liveKey = e.target.value;
-        state.liveModified = true;
-        renderReader();
-      });
+
 
       $('btn-save-live-key').addEventListener('click', () => {
         const song = state.songs.find(s => s.id === state.currentSongId);
