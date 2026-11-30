@@ -2455,7 +2455,9 @@ I feel I'm knockin' on heaven's door`
         const j = Math.floor(Math.random() * (i + 1));
         [indices[i], indices[j]] = [indices[j], indices[i]];
       }
-      state.shuffleOrder = startIndex >= 0 && startIndex < validIds.length ? [startIndex, ...indices] : indices;
+      state.shuffleOrder = (startIndex >= 0 && startIndex < validIds.length)
+        ? [startIndex, ...indices]
+        : indices;
       state.shufflePos = 0;
     }
 
@@ -2468,13 +2470,19 @@ I feel I'm knockin' on heaven's door`
         state.shufflePos++;
         return state.shuffleOrder[state.shufflePos];
       }
-      // Reshuffle queue avoiding immediate repeat of current track
-      buildShuffleQueue(state.currentPlaylistId, -1);
-      if (state.shuffleOrder.length > 1 && state.shuffleOrder[0] === state.currentPlaylistIndex) {
-        [state.shuffleOrder[0], state.shuffleOrder[1]] = [state.shuffleOrder[1], state.shuffleOrder[0]];
+      // Build a fresh shuffle avoiding immediate repetition of the current track
+      const currentIdx = state.currentPlaylistIndex;
+      const others = [];
+      for (let i = 0; i < totalLen; i++) {
+        if (i !== currentIdx) others.push(i);
       }
+      for (let i = others.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [others[i], others[j]] = [others[j], others[i]];
+      }
+      state.shuffleOrder = [...others, currentIdx];
       state.shufflePos = 0;
-      return state.shuffleOrder[0] ?? -1;
+      return state.shuffleOrder[0];
     }
 
     function goToPlaylistTrack(newIndex, fromShuffleStep) {
@@ -2558,14 +2566,15 @@ I feel I'm knockin' on heaven's door`
         const atBottom = area.scrollTop + area.clientHeight >= area.scrollHeight - 2;
         if (atBottom) {
           stopAutoScroll();
-          if (state.currentPlaylistId && state.sequenceEnabled) {
+          if (state.currentPlaylistId && (state.sequenceEnabled || state.shuffleEnabled)) {
             const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
-            const validIds = pl ? pl.songIds.filter(id => state.songs.some(s => s.id === id)) : [];
+            const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
             const nextIdx = state.shuffleEnabled
-              ? getNextShuffleIndex(validIds.length)
-              : (state.currentPlaylistIndex + 1 < validIds.length ? state.currentPlaylistIndex + 1 : -1);
-            if (nextIdx !== -1) {
-              showToast(state.shuffleEnabled ? 'Avançando para cifra aleatória...' : 'Avançando para a próxima cifra...');
+              ? getNextShuffleIndex(validSongs.length)
+              : (state.currentPlaylistIndex + 1 < validSongs.length ? state.currentPlaylistIndex + 1 : -1);
+            if (nextIdx !== -1 && validSongs[nextIdx]) {
+              const nextTitle = validSongs[nextIdx].title;
+              showToast(state.shuffleEnabled ? `Aleatório → ${nextTitle}` : `Próxima → ${nextTitle}`);
               setTimeout(() => goToPlaylistTrack(nextIdx, state.shuffleEnabled), 1200);
             }
           }
@@ -3728,9 +3737,12 @@ I feel I'm knockin' on heaven's door`
       $('btn-pl-next').addEventListener('click', () => {
         if (state.shuffleEnabled && state.currentPlaylistId) {
           const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
-          const validIds = pl ? pl.songIds.filter(id => state.songs.some(s => s.id === id)) : [];
-          const nextIdx = getNextShuffleIndex(validIds.length);
-          if (nextIdx !== -1) goToPlaylistTrack(nextIdx, true);
+          const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
+          const nextIdx = getNextShuffleIndex(validSongs.length);
+          if (nextIdx !== -1 && validSongs[nextIdx]) {
+            showToast(`Aleatório → ${validSongs[nextIdx].title}`);
+            goToPlaylistTrack(nextIdx, true);
+          }
         } else {
           goToPlaylistTrack(state.currentPlaylistIndex + 1);
         }
