@@ -752,6 +752,20 @@
       background: var(--accent-soft);
       text-decoration: underline;
     }
+    .chord-clickable.active-played {
+      background: rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      font-weight: 800;
+      border-radius: 4px;
+      padding: 0 3px;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.65);
+      transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+    }
+    [data-theme="light"] .chord-clickable.active-played {
+      background: rgba(5, 150, 105, 0.16);
+      color: #047857;
+      box-shadow: 0 0 0 1px rgba(5, 150, 105, 0.55);
+    }
     .chord-diagram-wrap {
       display: flex;
       flex-direction: column;
@@ -2973,53 +2987,207 @@ I feel I'm knockin' on heaven's door`
       $('mini-speed-val').textContent = clamped;
     }
 
-        // GUITAR-TUNED CADENCE & ATTACK AUTOSCROLL ENGINE (WEB AUDIO API)
-    // Tuned for acoustic/electric guitar fundamentals (~75 Hz - 660 Hz) + beat cadence without rushing or stalling
+        // REAL-TIME NOTE / PITCH TRACKING & CENTER-LOCK AUTOSCROLL ENGINE (WEB AUDIO API)
+    // Detects fundamental pitch from microphone, highlights matching chord notes in another color,
+    // and smoothly scrolls so the matched chord stays centered in the middle of the screen.
     let micCtx = null;
     let micStream = null;
     let micAnalyser = null;
-    let micHpFilter = null;
-    let micLpFilter = null;
     let micDataBuf = null;
     let micRafId = null;
-    let micLastHitTime = 0;
-    let micPrevRms = 0;
-    let micIntervals = [];
-    let micNoiseFloor = 0.015;
-    let micHitCount = 0;
-    let micBaselineReadyAt = 0;
-    let micSmoothedBpm = 0;
-    let micLastScrollTick = 0;
+    let micLastNoteTime = 0;
+    let micCurrentNote = '';
+    let micCurrentNoteIdx = -1;
+    let micCandidateNote = '';
+    let micCandidateCount = 0;
+    let micTargetScrollTop = null;
+    let micCenterRafId = null;
 
-    function computeMedianIntervalMs(intervals) {
-      if (!intervals || intervals.length === 0) return 0;
-      const sorted = [...intervals].sort((a, b) => a - b);
-      const mid = Math.floor(sorted.length / 2);
-      return sorted.length % 2 !== 0
-        ? sorted[mid]
-        : (sorted[mid - 1] + sorted[mid]) / 2;
+    const NOTE_NAMES_PITCH = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+    function freqToNoteInfo(freq) {
+      if (!freq || freq < 65 || freq > 1350) return null;
+      const midi = 69 + 12 * Math.log2(freq / 440);
+      const rounded = Math.round(midi);
+      const cents = (midi - rounded) * 100;
+      if (Math.abs(cents) > 42) return null;
+      const idx = ((rounded % 12) + 12) % 12;
+      return { note: NOTE_NAMES_PITCH[idx], idx };
     }
 
-    function mapBpmToScrollSpeed(bpm) {
-      if (!bpm || bpm < 50) return 2;
-      const clampedBpm = Math.max(50, Math.min(180, bpm));
-      const ratio = (clampedBpm - 50) / (180 - 50);
-      const raw = 2 + Math.pow(ratio, 0.85) * 4;
-      return Math.max(2, Math.min(6, Math.round(raw)));
+    function detectFundamentalFreq(buf, sampleRate) {
+      let rms = 0;
+      for (let i = 0; i < buf.length; i++) {
+        rms += buf[i] * buf[i];
+      }
+      rms = Math.sqrt(rms / buf.length);
+      if (rms < 0.018) return 0;
+
+      // Autocorrelation lag bounds for ~65 Hz (C2) to ~1350 Hz (F6)
+      const minLag = Math.max(2, Math.floor(sampleRate / 1350));
+      const maxLag = Math.min(buf.length - 1, Math.floor(sampleRate / 65));
+
+      let bestLag = -1;
+      let bestCorr = 0;
+      let prevCorr = 0;
+
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let corr = 0;
+        let normA = 0;
+        let normB = 0;
+        const limit = buf.length - lag;
+        for (let i = 0; i < limit; i++) {
+          const a = buf[i];
+          const b = buf[i + lag];
+          corr += a * b;
+          normA += a * a;
+          normB += b * b;
+        }
+        const denom = Math.sqrt(normA * normB) || 1;
+        const nCorr = corr / denom;
+
+        // Look for strong local peak
+        if (nCorr > bestCorr && nCorr > 0.72) {
+          bestCorr = nCorr;
+          bestLag = lag;
+        } else if (bestLag !== -1 && nCorr < prevCorr * 0.92 && bestCorr > 0.75) {
+          break;
+        }
+        prevCorr = nCorr;
+      }
+
+      if (bestLag === -1) return 0;
+
+      // Parabolic interpolation around bestLag for better pitch accuracy
+      let refinedLag = bestLag;
+      if (bestLag > minLag && bestLag < maxLag) {
+        const calcCorr = (lg) => {
+          let c = 0, na = 0, nb = 0;
+          for (let i = 0; i < buf.length - lg; i++) {
+            c += buf[i] * buf[i + lg];
+            na += buf[i] * buf[i];
+            nb += buf[i + lg] * buf[i + lg];
+          }
+          return c / (Math.sqrt(na * nb) || 1);
+        };
+        const y0 = calcCorr(bestLag - 1);
+        const y1 = calcCorr(bestLag);
+        const y2 = calcCorr(bestLag + 1);
+        const denom = 2 * (y0 - 2 * y1 + y2);
+        if (Math.abs(denom) > 1e-6) {
+          refinedLag = bestLag + (y0 - y2) / denom;
+        }
+      }
+
+      return sampleRate / refinedLag;
+    }
+
+    function extractChordRootIdx(chordText) {
+      const { core } = stripChordWrap(chordText || '');
+      const m = core.match(/^([A-G][#b]?)/);
+      if (!m) return -1;
+      return noteToIndex(m[1]);
+    }
+
+    function clearActiveNoteHighlights() {
+      const cifraEl = $('cifra-content');
+      if (!cifraEl) return;
+      cifraEl.querySelectorAll('.chord-clickable.active-played').forEach(el => {
+        el.classList.remove('active-played');
+      });
+    }
+
+    function smoothCenterStep() {
+      if (!state.micScrollEnabled || micTargetScrollTop === null) {
+        micCenterRafId = null;
+        return;
+      }
+      const area = $('reader-scroll-area');
+      if (!area) {
+        micCenterRafId = null;
+        return;
+      }
+      const diff = micTargetScrollTop - area.scrollTop;
+      if (Math.abs(diff) <= 1.2) {
+        area.scrollTop = micTargetScrollTop;
+        micTargetScrollTop = null;
+        micCenterRafId = null;
+        return;
+      }
+      area.scrollTop += diff * 0.16;
+      micCenterRafId = requestAnimationFrame(smoothCenterStep);
+    }
+
+    function highlightAndCenterNote(noteIdx, noteName) {
+      const cifraEl = $('cifra-content');
+      const area = $('reader-scroll-area');
+      if (!cifraEl || !area || noteIdx < 0) return;
+
+      const els = Array.from(cifraEl.querySelectorAll('.chord-clickable'));
+      if (!els.length) return;
+
+      // Prefer matching chord near or slightly below current center so progression moves forward naturally
+      const areaRect = area.getBoundingClientRect();
+      const focusY = areaRect.top + areaRect.height * 0.44;
+
+      let bestEl = null;
+      let bestScore = Infinity;
+
+      for (const el of els) {
+        const chordIdx = extractChordRootIdx(el.dataset.chord || el.textContent);
+        if (chordIdx !== noteIdx) continue;
+        const r = el.getBoundingClientRect();
+        const elCenterY = r.top + r.height * 0.5;
+        const deltaFromCenter = elCenterY - focusY;
+
+        // Slightly favor occurrences ahead or near center over ones far behind
+        let score = Math.abs(deltaFromCenter);
+        if (deltaFromCenter < -60) {
+          score += 240;
+        }
+        if (score < bestScore) {
+          bestScore = score;
+          bestEl = el;
+        }
+      }
+
+      clearActiveNoteHighlights();
+      if (!bestEl) return;
+
+      bestEl.classList.add('active-played');
+
+      // Compute scrollTop needed to place bestEl right in the middle of the scroll area
+      const elRect = bestEl.getBoundingClientRect();
+      const desiredCenterY = areaRect.top + areaRect.height * 0.44;
+      const currentCenterY = elRect.top + elRect.height * 0.5;
+      const deltaPx = currentCenterY - desiredCenterY;
+      const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
+      micTargetScrollTop = Math.max(0, Math.min(maxScroll, area.scrollTop + deltaPx));
+
+      if (!micCenterRafId) {
+        micCenterRafId = requestAnimationFrame(smoothCenterStep);
+      }
+
+      const badge = $('mic-cadence-badge');
+      if (badge) badge.textContent = `♪ ${noteName}`;
     }
 
     function stopMicAutoScroll(silent) {
       state.micScrollEnabled = false;
       state.detectedBpm = 0;
-      micIntervals = [];
-      micLastHitTime = 0;
-      micPrevRms = 0;
-      micHitCount = 0;
-      micSmoothedBpm = 0;
-      micLastScrollTick = 0;
+      micCurrentNote = '';
+      micCurrentNoteIdx = -1;
+      micCandidateNote = '';
+      micCandidateCount = 0;
+      micLastNoteTime = 0;
+      micTargetScrollTop = null;
       if (micRafId) {
         cancelAnimationFrame(micRafId);
         micRafId = null;
+      }
+      if (micCenterRafId) {
+        cancelAnimationFrame(micCenterRafId);
+        micCenterRafId = null;
       }
       if (micStream) {
         micStream.getTracks().forEach(t => t.stop());
@@ -3030,9 +3198,8 @@ I feel I'm knockin' on heaven's door`
         micCtx = null;
       }
       micAnalyser = null;
-      micHpFilter = null;
-      micLpFilter = null;
       micDataBuf = null;
+      clearActiveNoteHighlights();
 
       const btn = $('btn-mic-scroll');
       const badge = $('mic-cadence-badge');
@@ -3041,109 +3208,39 @@ I feel I'm knockin' on heaven's door`
         badge.classList.add('view-hidden');
         badge.textContent = '-- BPM';
       }
-      stopAutoScroll();
-      if (!silent) showToast('Rolagem por microfone desativada.');
+      if (!silent) showToast('Detecção de notas desativada.');
     }
 
     function analyzeMicFrame(now) {
-      if (!state.micScrollEnabled || !micAnalyser || !micDataBuf) return;
+      if (!state.micScrollEnabled || !micAnalyser || !micDataBuf || !micCtx) return;
       micAnalyser.getFloatTimeDomainData(micDataBuf);
 
-      let sumSq = 0;
-      for (let i = 0; i < micDataBuf.length; i++) {
-        const v = micDataBuf[i];
-        sumSq += v * v;
-      }
-      const rms = Math.sqrt(sumSq / micDataBuf.length);
-      const flux = Math.max(0, rms - micPrevRms);
-      micPrevRms = rms;
+      const freq = detectFundamentalFreq(micDataBuf, micCtx.sampleRate || 44100);
+      const info = freqToNoteInfo(freq);
 
-      // Quick baseline calibration (~400ms) so playing from the top starts smoothly
-      if (micBaselineReadyAt === 0) {
-        micBaselineReadyAt = now + 400;
-        micNoiseFloor = rms;
-        micHitCount = 0;
-      } else if (now < micBaselineReadyAt) {
-        micNoiseFloor = Math.max(micNoiseFloor * 0.7 + rms * 0.3, rms * 1.15);
-      } else if (rms < micNoiseFloor * 1.35) {
-        micNoiseFloor = micNoiseFloor * 0.97 + rms * 0.03;
-      }
-
-      const rmsThreshold = Math.max(0.042, micNoiseFloor * 2.8);
-      const fluxThreshold = Math.max(0.016, micNoiseFloor * 1.25);
-
-      const isTransientHit =
-        now >= micBaselineReadyAt &&
-        rms > rmsThreshold &&
-        flux > fluxThreshold &&
-        (now - micLastHitTime) > 260;
-
-      if (isTransientHit) {
-        if (micLastHitTime > 0) {
-          const dtMs = now - micLastHitTime;
-          if (dtMs >= 260 && dtMs <= 1800) {
-            let effectiveDt = dtMs;
-            const medianNow = computeMedianIntervalMs(micIntervals);
-            if (medianNow > 0 && dtMs < medianNow * 0.65 && dtMs * 2 <= 1800) {
-              effectiveDt = dtMs * 2;
-            }
-            micIntervals.push(effectiveDt);
-            if (micIntervals.length > 12) micIntervals.shift();
-          }
+      if (info) {
+        if (info.note === micCandidateNote) {
+          micCandidateCount++;
+        } else {
+          micCandidateNote = info.note;
+          micCandidateCount = 1;
         }
-        micHitCount++;
-        micLastHitTime = now;
-        micLastScrollTick = now;
 
-        // Start smoothly after 3 guitar plucks/strums (2 intervals)
-        if (micHitCount >= 3 && micIntervals.length >= 2) {
-          const medMs = computeMedianIntervalMs(micIntervals);
-          const rawBpm = Math.round(60000 / medMs);
-          if (rawBpm >= 50 && rawBpm <= 180) {
-            micSmoothedBpm = micSmoothedBpm === 0
-              ? rawBpm
-              : Math.round(micSmoothedBpm * 0.75 + rawBpm * 0.25);
-            state.detectedBpm = micSmoothedBpm;
-
-            const badge = $('mic-cadence-badge');
-            if (badge) badge.textContent = `${micSmoothedBpm} BPM`;
-
-            const targetSpeed = mapBpmToScrollSpeed(micSmoothedBpm);
-            if (targetSpeed !== state.scrollSpeed) {
-              setScrollSpeed(targetSpeed);
-            }
-            if (!state.isScrolling && !scrollCountdownTimer) {
-              startAutoScroll(true);
-            }
-          }
+        // Confirm note after 2 consistent frames (~35-60ms) so it responds quickly while staying steady
+        if (micCandidateCount >= 2 && (info.note !== micCurrentNote || (now - micLastNoteTime) > 650)) {
+          micCurrentNote = info.note;
+          micCurrentNoteIdx = info.idx;
+          micLastNoteTime = now;
+          highlightAndCenterNote(info.idx, info.note);
         }
-      }
-
-      // If you start playing and hit 2 plucks quickly, start gentle reading scroll right away even before BPM locks
-      if (
-        micHitCount >= 2 &&
-        !state.isScrolling &&
-        !scrollCountdownTimer &&
-        micLastHitTime > 0 &&
-        (now - micLastHitTime) < 1200
-      ) {
-        if (state.scrollSpeed < 2) setScrollSpeed(2);
-        startAutoScroll(true);
-      }
-
-      // Pause automatically if no guitar sound is detected for > 2.8s
-      if (micLastScrollTick > 0 && (now - micLastScrollTick) > 2800 && rms < rmsThreshold * 0.85) {
-        micHitCount = 0;
-        micIntervals = [];
-        micSmoothedBpm = 0;
-        if (state.isScrolling) {
-          stopAutoScroll();
-          state.micScrollEnabled = true;
-          if ($('btn-mic-scroll')) $('btn-mic-scroll').classList.add('active');
-          if ($('mic-cadence-badge')) {
-            $('mic-cadence-badge').classList.remove('view-hidden');
-            $('mic-cadence-badge').textContent = 'Ouvindo...';
-          }
+      } else {
+        micCandidateCount = 0;
+        if (micCurrentNote && (now - micLastNoteTime) > 1800) {
+          micCurrentNote = '';
+          micCurrentNoteIdx = -1;
+          clearActiveNoteHighlights();
+          const badge = $('mic-cadence-badge');
+          if (badge) badge.textContent = '♪ Ouvindo...';
         }
       }
 
@@ -3160,6 +3257,8 @@ I feel I'm knockin' on heaven's door`
         return;
       }
       try {
+        // Stop manual free-running auto-scroll when note-tracking mode is turned on
+        stopAutoScroll();
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         micStream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -3173,40 +3272,25 @@ I feel I'm knockin' on heaven's door`
           await micCtx.resume();
         }
         const source = micCtx.createMediaStreamSource(micStream);
-
-        // Band-focus filters around guitar fundamentals & pick/strum transient band (~75 Hz to ~1800 Hz)
-        micHpFilter = micCtx.createBiquadFilter();
-        micHpFilter.type = 'highpass';
-        micHpFilter.frequency.value = 75;
-
-        micLpFilter = micCtx.createBiquadFilter();
-        micLpFilter.type = 'lowpass';
-        micLpFilter.frequency.value = 1800;
-
         micAnalyser = micCtx.createAnalyser();
-        micAnalyser.fftSize = 1024;
+        micAnalyser.fftSize = 2048;
         micDataBuf = new Float32Array(micAnalyser.fftSize);
+        source.connect(micAnalyser);
 
-        source.connect(micHpFilter);
-        micHpFilter.connect(micLpFilter);
-        micLpFilter.connect(micAnalyser);
-
-        micIntervals = [];
-        micLastHitTime = 0;
-        micPrevRms = 0;
-        micHitCount = 0;
-        micBaselineReadyAt = 0;
-        micSmoothedBpm = 0;
-        micLastScrollTick = 0;
-        micNoiseFloor = 0.015;
+        micCurrentNote = '';
+        micCurrentNoteIdx = -1;
+        micCandidateNote = '';
+        micCandidateCount = 0;
+        micLastNoteTime = 0;
+        micTargetScrollTop = null;
         state.micScrollEnabled = true;
 
         $('btn-mic-scroll').classList.add('active');
         const badge = $('mic-cadence-badge');
-        badge.textContent = 'Ouvindo...';
+        badge.textContent = '♪ Ouvindo...';
         badge.classList.remove('view-hidden');
 
-        showToast('Microfone ativo: toque no violão para rolar no ritmo!');
+        showToast('Detecção de notas ativa: a nota tocada acende e vai para o centro!');
         micRafId = requestAnimationFrame(analyzeMicFrame);
       } catch (err) {
         stopMicAutoScroll(true);
