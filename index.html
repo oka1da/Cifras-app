@@ -2867,6 +2867,9 @@ I feel I'm knockin' on heaven's door`
       if (!silent) showToast('Rolagem por microfone desativada.');
     }
 
+    let micHitCount = 0;
+    let micBaselineReadyAt = 0;
+
     function analyzeMicFrame(now) {
       if (!state.micScrollEnabled || !micAnalyser || !micDataBuf) return;
       micAnalyser.getFloatTimeDomainData(micDataBuf);
@@ -2878,45 +2881,62 @@ I feel I'm knockin' on heaven's door`
       }
       const rms = Math.sqrt(sumSq / micDataBuf.length);
 
-      // Adapt noise floor slowly when quiet
-      if (rms < micNoiseFloor * 1.4) {
-        micNoiseFloor = micNoiseFloor * 0.96 + rms * 0.04;
+      // Calibrate ambient noise floor during the first ~700ms so room noise doesn't trigger false hits
+      if (micBaselineReadyAt === 0) {
+        micBaselineReadyAt = now + 700;
+        micNoiseFloor = rms;
+        micHitCount = 0;
+      } else if (now < micBaselineReadyAt) {
+        micNoiseFloor = Math.max(micNoiseFloor * 0.7 + rms * 0.3, rms * 1.15);
+      } else if (rms < micNoiseFloor * 1.35) {
+        micNoiseFloor = micNoiseFloor * 0.97 + rms * 0.03;
       }
-      const threshold = Math.max(0.022, micNoiseFloor * 2.4);
 
-      // Detect strum/pluck transient with minimum debounce (220ms -> max ~270 BPM)
-      if (rms > threshold && (now - micLastHitTime) > 220) {
+      const threshold = Math.max(0.055, micNoiseFloor * 3.2);
+
+      if (now >= micBaselineReadyAt && rms > threshold && (now - micLastHitTime) > 250) {
         if (micLastHitTime > 0) {
           const dtMs = now - micLastHitTime;
           if (dtMs >= 260 && dtMs <= 1800) {
             micIntervals.push(dtMs);
             if (micIntervals.length > 8) micIntervals.shift();
-
-            const avgMs = micIntervals.reduce((a, b) => a + b, 0) / micIntervals.length;
-            const bpm = Math.round(60000 / avgMs);
-            state.detectedBpm = bpm;
-
-            const badge = $('mic-cadence-badge');
-            if (badge) badge.textContent = `${bpm} BPM`;
-
-            const targetSpeed = mapBpmToScrollSpeed(bpm);
-            if (targetSpeed !== state.scrollSpeed) {
-              setScrollSpeed(targetSpeed);
-            }
-            if (!state.isScrolling && !scrollCountdownTimer) {
-              startAutoScroll();
-            }
           }
         }
+        micHitCount++;
         micLastHitTime = now;
+
+        // Require at least 3 consistent plucks/beats before starting scroll
+        if (micHitCount >= 3 && micIntervals.length >= 2) {
+          const avgMs = micIntervals.reduce((a, b) => a + b, 0) / micIntervals.length;
+          const bpm = Math.round(60000 / avgMs);
+          state.detectedBpm = bpm;
+
+          const badge = $('mic-cadence-badge');
+          if (badge) badge.textContent = `${bpm} BPM`;
+
+          const targetSpeed = mapBpmToScrollSpeed(bpm);
+          if (targetSpeed !== state.scrollSpeed) {
+            setScrollSpeed(targetSpeed);
+          }
+          if (!state.isScrolling && !scrollCountdownTimer) {
+            startAutoScroll();
+          }
+        }
       }
 
-      // If no pluck/strum for > 3.2s, pause scroll gently until playing resumes
-      if (micLastHitTime > 0 && (now - micLastHitTime) > 3200 && state.isScrolling) {
-        stopAutoScroll();
-        state.micScrollEnabled = true;
-        if ($('btn-mic-scroll')) $('btn-mic-scroll').classList.add('active');
-        if ($('mic-cadence-badge')) $('mic-cadence-badge').classList.remove('view-hidden');
+      // If no pluck/strum for > 2.4s, pause scroll and reset hit counter until playing resumes
+      if (micLastHitTime > 0 && (now - micLastHitTime) > 2400) {
+        micHitCount = 0;
+        micIntervals = [];
+        if (state.isScrolling) {
+          stopAutoScroll();
+          state.micScrollEnabled = true;
+          if ($('btn-mic-scroll')) $('btn-mic-scroll').classList.add('active');
+          if ($('mic-cadence-badge')) {
+            $('mic-cadence-badge').classList.remove('view-hidden');
+            $('mic-cadence-badge').textContent = 'Ouvindo...';
+          }
+        }
       }
 
       micRafId = requestAnimationFrame(analyzeMicFrame);
@@ -2952,7 +2972,9 @@ I feel I'm knockin' on heaven's door`
 
         micIntervals = [];
         micLastHitTime = 0;
-        micNoiseFloor = 0.015;
+        micHitCount = 0;
+        micBaselineReadyAt = 0;
+        micNoiseFloor = 0.02;
         state.micScrollEnabled = true;
 
         $('btn-mic-scroll').classList.add('active');
