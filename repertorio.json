@@ -1,15 +1,6 @@
 {
   "songs": [
     {
-      "id": "song-mx3wwjku-zkwh",
-      "title": "Knockin On Heavens Door",
-      "artist": "Bob Dylan",
-      "style": "Rock Internacional",
-      "key": "G",
-      "capo": 0,
-      "content": "[Verse]\nG        D              Am7\nMama, take this badge off of me\nG        D              C\nI can't use it anymore\nG        D              Am7\nIt's getting dark, too dark to see\nG        D              C\nI feel I'm knockin' on heaven's door"
-    },
-    {
       "id": "song-mx3x9zux-ac1w",
       "title": "Além do horizonte",
       "artist": "Jota Quest",
