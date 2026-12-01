@@ -325,14 +325,26 @@
     .song-meta-right {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
-    .song-delete-btn {
-      padding: 4px 10px;
-      font-size: 0.74rem;
+    .song-action-pill {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
       border-radius: 999px;
-      line-height: 1.2;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .song-action-icon {
+      width: 28px;
+      padding: 0;
+      font-size: 0.86rem;
+      font-weight: 700;
     }
     .key-badge {
       padding: 3px 10px;
@@ -1626,6 +1638,24 @@
     </div>
   </div>
 
+  <!-- MOVE SONG TO PLAYLIST MODAL -->
+  <div id="move-pl-modal" class="modal-overlay view-hidden">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 id="move-pl-modal-title">Mover para Playlist</h3>
+        <button class="btn-icon btn-ghost" id="btn-close-move-pl-modal">✕</button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div id="move-pl-song-label" style="font-size:0.86rem;color:var(--text-muted);"></div>
+        <div id="move-pl-list" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;gap:8px;align-items:center;">
+          <input type="text" id="move-pl-new-name" placeholder="Ou criar nova playlist..." style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:8px 12px;font-size:0.86rem;outline:none;" />
+          <button type="button" class="btn-sm btn-primary" id="btn-move-pl-create" style="border-radius:999px;height:34px;padding:0 12px;">＋ Criar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ONLINE SEARCH MODAL -->
   <div id="online-modal" class="modal-overlay view-hidden">
     <div class="modal-box">
@@ -2133,6 +2163,7 @@ I feel I'm knockin' on heaven's door`
         if (top === 'drawer') closeSideDrawer(true);
         else if (top === 'song-modal') closeSongModal(true);
         else if (top === 'playlist-modal') closePlaylistModal(true);
+        else if (top === 'move-pl-modal') closeMoveToPlaylistModal(true);
         else if (top === 'online-modal') closeOnlineModal(true);
         else if (top === 'chord-modal') closeChordModal(true);
         else if (top === 'reader') closeReader(true);
@@ -2631,7 +2662,9 @@ I feel I'm knockin' on heaven's door`
                       <span>${escapeHtml(s.style || 'Outros')}</span>
                       <div class="song-meta-right">
                         ${s.capo ? `<span style="color:var(--accent);font-weight:600;">Capo ${s.capo}ª</span>` : ''}
-                        <button type="button" class="btn-sm btn-danger song-delete-btn" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra">🗑 Excluir</button>
+                        <button type="button" class="btn-sm song-action-pill song-action-icon" data-edit-song="${escapeHtml(s.id)}" title="Editar cifra" aria-label="Editar cifra">✎</button>
+                        <button type="button" class="btn-sm song-action-pill" data-move-song-pl="${escapeHtml(s.id)}" title="Mover para playlist" aria-label="Mover para playlist">♫ Playlist</button>
+                        <button type="button" class="btn-sm btn-danger song-action-pill song-action-icon" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra">✕</button>
                       </div>
                     </div>
                   </article>
@@ -2653,6 +2686,20 @@ I feel I'm knockin' on heaven's door`
         el.addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
           openSongReader(el.dataset.openSong, null, 0);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-edit-song]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openSongModal(btn.dataset.editSong);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-move-song-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openMoveToPlaylistModal(btn.dataset.moveSongPl);
         });
       });
 
@@ -4511,6 +4558,48 @@ function startAutoScroll(skipCountdown) {
       if (!skipHistory) popNav('playlist-modal');
     }
 
+    let movingSongId = null;
+
+    function openMoveToPlaylistModal(songId) {
+      const song = state.songs.find(s => s.id === songId);
+      if (!song) return;
+      movingSongId = songId;
+      $('move-pl-song-label').textContent = `Cifra: ${song.title} — ${song.artist}`;
+      $('move-pl-new-name').value = '';
+      const listEl = $('move-pl-list');
+      if (state.playlists.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">Nenhuma playlist criada ainda. Crie uma abaixo.</div>`;
+      } else {
+        listEl.innerHTML = state.playlists.map(pl => `
+          <button type="button" class="playlist-track-row" data-pick-move-pl="${escapeHtml(pl.id)}" style="width:100%;justify-content:space-between;text-align:left;">
+            <span class="track-title">♫ ${escapeHtml(pl.name)}</span>
+            <span style="font-size:0.78rem;color:var(--accent);font-weight:700;">Mover →</span>
+          </button>
+        `).join('');
+        listEl.querySelectorAll('[data-pick-move-pl]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pl = state.playlists.find(p => p.id === btn.dataset.pickMovePl);
+            if (!pl || !movingSongId) return;
+            if (!pl.songIds.includes(movingSongId)) {
+              pl.songIds.push(movingSongId);
+            }
+            saveData();
+            closeMoveToPlaylistModal();
+            renderHome();
+            showToast(`Movida para "${pl.name}"!`);
+          });
+        });
+      }
+      $('move-pl-modal').classList.remove('view-hidden');
+      pushNav('move-pl-modal');
+    }
+
+    function closeMoveToPlaylistModal(skipHistory) {
+      $('move-pl-modal').classList.add('view-hidden');
+      movingSongId = null;
+      if (!skipHistory) popNav('move-pl-modal');
+    }
+
     function closeOnlineModal(skipHistory) {
       $('online-modal').classList.add('view-hidden');
       if (!skipHistory) popNav('online-modal');
@@ -5052,6 +5141,19 @@ function startAutoScroll(skipCountdown) {
         if (state.currentSongId === state.editingSongId) closeReader();
         else renderHome();
         showToast('Cifra excluída.');
+      });
+
+      // Move song to playlist modal
+      $('btn-close-move-pl-modal').addEventListener('click', () => closeMoveToPlaylistModal());
+      $('btn-move-pl-create').addEventListener('click', () => {
+        const name = ($('move-pl-new-name').value || '').trim();
+        if (!name) { showToast('Digite o nome da nova playlist.'); $('move-pl-new-name').focus(); return; }
+        if (!movingSongId) return;
+        state.playlists.push({ id: uid('pl'), name, songIds: [movingSongId] });
+        saveData();
+        closeMoveToPlaylistModal();
+        renderHome();
+        showToast(`Movida para nova playlist "${name}"!`);
       });
 
       // Playlist modal
