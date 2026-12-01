@@ -810,8 +810,8 @@
     .inline-direct-editable {
       outline: none;
       caret-color: var(--accent);
-      background: rgba(245, 158, 11, 0.1);
-      border-radius: 4px;
+      background: transparent;
+      border: none;
       min-height: 1.4em;
       cursor: text;
       white-space: pre;
@@ -3530,10 +3530,13 @@ I feel I'm knockin' on heaven's door`
 
       const renderedBlocks = [];
       let idxLine = 0;
+      const pushBlock = (rawIdx, kind, innerHtml) => {
+        renderedBlocks.push(`<div class="cifra-row-block" data-raw-line="${rawIdx}" data-line-kind="${kind}">${innerHtml}</div>`);
+      };
       while (idxLine < rawLines.length) {
         const cleanLine = normalizeLineChars(rawLines[idxLine]);
         if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
-          renderedBlocks.push(`<div class="section-line">${escapeHtml(cleanLine)}</div>`);
+          pushBlock(idxLine, 'section', `<div class="section-line">${escapeHtml(cleanLine)}</div>`);
           idxLine++;
           continue;
         }
@@ -3547,9 +3550,9 @@ I feel I'm knockin' on heaven's door`
             const pairs = wrapPairedLines(cleanLine, nextLine, maxWrapCols);
             for (const p of pairs) {
               if (p.chord.trim()) {
-                renderedBlocks.push(renderSingleChordLineHtml(p.chord, idxLine));
+                pushBlock(idxLine, 'chord', renderSingleChordLineHtml(p.chord, idxLine));
               }
-              renderedBlocks.push(`<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`);
+              pushBlock(idxLine + 1, 'lyric', `<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`);
             }
             idxLine += 2;
             continue;
@@ -3559,35 +3562,31 @@ I feel I'm knockin' on heaven's door`
             const pairs = wrapPairedLines(cleanLine, '', maxWrapCols);
             for (const p of pairs) {
               if (p.chord.trim()) {
-                renderedBlocks.push(renderSingleChordLineHtml(p.chord, idxLine));
+                pushBlock(idxLine, 'chord', renderSingleChordLineHtml(p.chord, idxLine));
               }
             }
             idxLine++;
             continue;
           }
 
-          renderedBlocks.push(renderSingleChordLineHtml(cleanLine, idxLine));
+          pushBlock(idxLine, 'chord', renderSingleChordLineHtml(cleanLine, idxLine));
           idxLine++;
           continue;
         }
 
+        const kind = cleanLine.trim() === '' ? 'empty' : 'lyric';
         if (cleanLine.replace(/\s+$/, '').length > maxWrapCols) {
           const wrappedLyrics = wrapPairedLines('', cleanLine, maxWrapCols);
           for (const wl of wrappedLyrics) {
-            renderedBlocks.push(`<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`);
+            pushBlock(idxLine, kind, `<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`);
           }
         } else {
-          renderedBlocks.push(`<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
+          pushBlock(idxLine, kind, `<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
         }
         idxLine++;
       }
 
-      const taggedBlocks = renderedBlocks.map((blk, bIdx) => {
-        const lineMatch = blk.match(/data-line="(\d+)"/);
-        const rLine = lineMatch ? lineMatch[1] : String(bIdx);
-        return `<div class="cifra-row-block" data-raw-line="${rLine}">${blk}</div>`;
-      });
-      const linesHtml = taggedBlocks.join('');
+      const linesHtml = renderedBlocks.join('');
 
       const cifraEl = $('cifra-content');
       cifraEl.innerHTML = linesHtml;
@@ -6339,11 +6338,11 @@ function beginScrollLoop() {
         if (!state.directEditMode) return;
         if (e.target.closest('.inline-line-editor-box') || e.target.closest('.inline-direct-editable')) return;
 
-        // If user tapped an existing chord in direct edit mode, show pill + 2 arrow pills to move it
+        // If user tapped an existing chord in direct edit mode, hide circle/pills and show mover arrows
         const chordEl = e.target.closest('.chord-clickable');
         if (chordEl) {
           e.stopPropagation();
-          $('inline-tap-pills').classList.add('view-hidden');
+          hideInlineTapUI();
           state.activeDirectChord = {
             lineIdx: parseInt(chordEl.dataset.line, 10) || 0,
             occ: parseInt(chordEl.dataset.occ, 10) || 0
@@ -6361,32 +6360,37 @@ function beginScrollLoop() {
           renderReader();
         }
         const rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
+        const lineKind = block.dataset.lineKind || 'lyric';
         const freshBlock = $('cifra-content').querySelector(`.cifra-row-block[data-raw-line="${rawLineIdx}"]`) || block;
-        pendingInlineTap = { rawLineIdx, clientX: e.clientX, block: freshBlock };
+        pendingInlineTap = { rawLineIdx, clientX: e.clientX, block: freshBlock, lineKind };
 
-        // Position circular marker in the chord area of the clicked block (or right above lyric line)
-        const chordRow = freshBlock.querySelector('.chord-line');
-        const prevBlock = freshBlock.previousElementSibling;
-        const prevChordRow = prevBlock && prevBlock.querySelector('.chord-line');
-        const targetRect = chordRow
-          ? chordRow.getBoundingClientRect()
-          : (prevChordRow ? prevChordRow.getBoundingClientRect() : freshBlock.getBoundingClientRect());
-        const markerY = chordRow || prevChordRow
-          ? (targetRect.top + targetRect.height / 2)
-          : Math.max(48, targetRect.top - 8);
-        const markerX = Math.max(20, Math.min(window.innerWidth - 20, e.clientX));
-
+        const isChordArea = (lineKind === 'chord' || lineKind === 'empty');
         const marker = $('inline-tap-marker');
-        if (marker) {
-          marker.style.left = markerX + 'px';
-          marker.style.top = markerY + 'px';
-          marker.classList.remove('view-hidden');
-        }
-
+        const addBtn = $('btn-inline-add-chord');
         const pills = $('inline-tap-pills');
-        pills.style.left = Math.max(90, Math.min(window.innerWidth - 90, markerX)) + 'px';
-        pills.style.top = Math.max(64, markerY - 16) + 'px';
-        pills.classList.remove('view-hidden');
+        const tapX = Math.max(20, Math.min(window.innerWidth - 20, e.clientX));
+
+        if (isChordArea) {
+          const chordRow = freshBlock.querySelector('.chord-line') || freshBlock;
+          const targetRect = chordRow.getBoundingClientRect();
+          const markerY = targetRect.top + targetRect.height / 2;
+          if (marker) {
+            marker.style.left = tapX + 'px';
+            marker.style.top = markerY + 'px';
+            marker.classList.remove('view-hidden');
+          }
+          if (addBtn) addBtn.classList.remove('view-hidden');
+          pills.style.left = Math.max(90, Math.min(window.innerWidth - 90, tapX)) + 'px';
+          pills.style.top = Math.max(64, markerY - 16) + 'px';
+          pills.classList.remove('view-hidden');
+        } else {
+          // Lyric or section area: never show circular marker; show Editar pill to place cursor on the lyric line
+          if (marker) marker.classList.add('view-hidden');
+          if (addBtn) addBtn.classList.add('view-hidden');
+          pills.style.left = Math.max(70, Math.min(window.innerWidth - 70, tapX)) + 'px';
+          pills.style.top = Math.max(64, e.clientY - 10) + 'px';
+          pills.classList.remove('view-hidden');
+        }
       }, true);
 
       $('btn-direct-chord-left').addEventListener('click', (e) => {
