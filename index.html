@@ -5172,7 +5172,52 @@ function beginScrollLoop() {
       mover.classList.remove('view-hidden');
     }
 
-    function openInlineLineEditor(rawLineIdx, blockEl, clientX) {
+    let activeInlineCommit = null;
+    let suppressNextInlineBlur = false;
+
+    function positionAddChordPillAtCaret(editableEl, rawLineIdx, fallbackX) {
+      if (!editableEl) return;
+      let caretX = typeof fallbackX === 'number' ? fallbackX : null;
+      let caretTop = null;
+      try {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && editableEl.contains(sel.anchorNode)) {
+          const r = sel.getRangeAt(0).cloneRange();
+          r.collapse(true);
+          const rects = r.getClientRects();
+          if (rects && rects.length > 0 && rects[0].height > 0) {
+            caretX = rects[0].left;
+            caretTop = rects[0].top;
+          } else {
+            const rect = editableEl.getBoundingClientRect();
+            const charW = Math.max(6.5, (state.fontSize || 16) * 0.6);
+            caretX = rect.left + (sel.anchorOffset || 0) * charW;
+            caretTop = rect.top;
+          }
+        }
+      } catch (e) {}
+
+      const fallbackRect = editableEl.getBoundingClientRect();
+      if (caretX === null || Number.isNaN(caretX)) caretX = fallbackRect.left + 20;
+      if (caretTop === null || Number.isNaN(caretTop)) caretTop = fallbackRect.top;
+
+      const clampedX = Math.max(36, Math.min(window.innerWidth - 36, caretX));
+      const pills = $('inline-tap-pills');
+      const addBtn = $('btn-inline-add-chord');
+      const editBtn = $('btn-inline-edit-line');
+      const marker = $('inline-tap-marker');
+      if (marker) marker.classList.add('view-hidden');
+      if (addBtn) addBtn.classList.remove('view-hidden');
+      if (editBtn) editBtn.classList.add('view-hidden');
+      if (pills) {
+        pills.style.left = clampedX + 'px';
+        pills.style.top = Math.max(58, caretTop - 8) + 'px';
+        pills.classList.remove('view-hidden');
+      }
+      return caretX;
+    }
+
+    function openInlineLineEditor(rawLineIdx, blockEl, clientX, isChordArea, onCaretMove) {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song || !blockEl) return;
       state.activeDirectChord = null;
@@ -5226,10 +5271,23 @@ function beginScrollLoop() {
         }
       } catch (e) {}
 
+      const syncCaretPill = (evX) => {
+        if (!isChordArea) return;
+        const cx = positionAddChordPillAtCaret(editable, idx, evX);
+        if (typeof onCaretMove === 'function' && typeof cx === 'number') {
+          onCaretMove(cx);
+        }
+      };
+
+      if (isChordArea) {
+        requestAnimationFrame(() => syncCaretPill(clientX));
+      }
+
       let committed = false;
-      const commitLine = () => {
+      const commitLine = (skipRender) => {
         if (committed) return;
         committed = true;
+        activeInlineCommit = null;
         const newSeg = (editable.textContent || '').replace(/\u00a0/g, ' ');
         const updatedLine = buildUpdatedLine(newSeg);
         if (updatedLine !== lines[idx]) {
@@ -5242,8 +5300,11 @@ function beginScrollLoop() {
           if (cancelBtn) cancelBtn.classList.remove('view-hidden');
         }
         state.inlineEditingLineIdx = null;
-        renderReader();
+        if (!skipRender) {
+          renderReader();
+        }
       };
+      activeInlineCommit = commitLine;
 
       editable.addEventListener('input', () => {
         const newSeg = (editable.textContent || '').replace(/\u00a0/g, ' ');
@@ -5254,10 +5315,27 @@ function beginScrollLoop() {
         const cancelBtn = $('btn-cancel-direct-edit');
         if (saveRow) saveRow.classList.remove('view-hidden');
         if (cancelBtn) cancelBtn.classList.remove('view-hidden');
+        syncCaretPill();
       });
 
+      // Follow cursor when user taps/clicks elsewhere on the same line or moves with keys
+      editable.addEventListener('click', (ev) => {
+        syncCaretPill(ev.clientX);
+      });
+      editable.addEventListener('keyup', () => {
+        syncCaretPill();
+      });
+      editable.addEventListener('touchend', (ev) => {
+        const touchX = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX : undefined;
+        setTimeout(() => syncCaretPill(touchX), 20);
+      }, { passive: true });
+
       editable.addEventListener('blur', () => {
-        commitLine();
+        if (suppressNextInlineBlur) {
+          suppressNextInlineBlur = false;
+          return;
+        }
+        commitLine(false);
       });
 
       editable.addEventListener('keydown', (ev) => {
@@ -5267,6 +5345,7 @@ function beginScrollLoop() {
         } else if (ev.key === 'Escape') {
           ev.preventDefault();
           committed = true;
+          activeInlineCommit = null;
           state.inlineEditingLineIdx = null;
           renderReader();
         }
@@ -6371,6 +6450,24 @@ function beginScrollLoop() {
         openSongModal(state.currentSongId);
       });
 
+      // Prevent premature blur/DOM-rebuild when tapping another line so the keyboard & cursor stay active
+      $('cifra-content').addEventListener('mousedown', (e) => {
+        if (!state.directEditMode || !activeInlineCommit) return;
+        if (e.target.closest('.inline-direct-editable')) return;
+        if (e.target.closest('.cifra-row-block')) {
+          e.preventDefault();
+          suppressNextInlineBlur = true;
+        }
+      }, true);
+
+      $('cifra-content').addEventListener('touchstart', (e) => {
+        if (!state.directEditMode || !activeInlineCommit) return;
+        if (e.target.closest('.inline-direct-editable')) return;
+        if (e.target.closest('.cifra-row-block')) {
+          suppressNextInlineBlur = true;
+        }
+      }, { capture: true, passive: true });
+
       $('cifra-content').addEventListener('click', (e) => {
         if (!state.directEditMode) return;
         if (e.target.closest('.inline-line-editor-box') || e.target.closest('.inline-direct-editable')) return;
@@ -6379,6 +6476,8 @@ function beginScrollLoop() {
         const chordEl = e.target.closest('.chord-clickable');
         if (chordEl) {
           e.stopPropagation();
+          if (activeInlineCommit) activeInlineCommit(true);
+          suppressNextInlineBlur = false;
           hideInlineTapUI();
           state.activeDirectChord = {
             lineIdx: parseInt(chordEl.dataset.line, 10) || 0,
@@ -6392,39 +6491,47 @@ function beginScrollLoop() {
         if (!block) return;
         e.stopPropagation();
 
+        const rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
+        const lineKind = block.dataset.lineKind || 'lyric';
+        const sliceStart = block.dataset.sliceStart;
+        const sliceEnd = block.dataset.sliceEnd;
+
+        // If another line was being edited, commit it cleanly and re-render before focusing the new line
+        let needsRerender = false;
+        if (activeInlineCommit) {
+          activeInlineCommit(true);
+          suppressNextInlineBlur = false;
+          needsRerender = true;
+        }
         if (state.activeDirectChord) {
           state.activeDirectChord = null;
           $('direct-chord-mover').classList.add('view-hidden');
+          needsRerender = true;
+        }
+        if (needsRerender) {
           renderReader();
         }
 
-        const rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
-        const lineKind = block.dataset.lineKind || 'lyric';
-        const freshBlock = $('cifra-content').querySelector(`.cifra-row-block[data-raw-line="${rawLineIdx}"]`) || block;
+        // Re-locate the exact clicked block (matching slice if wrapped)
+        let selector = `.cifra-row-block[data-raw-line="${rawLineIdx}"]`;
+        if (sliceStart !== undefined && sliceEnd !== undefined) {
+          selector += `[data-slice-start="${sliceStart}"][data-slice-end="${sliceEnd}"]`;
+        }
+        const freshBlock = $('cifra-content').querySelector(selector) ||
+          $('cifra-content').querySelector(`.cifra-row-block[data-raw-line="${rawLineIdx}"]`) || block;
         const isChordArea = (lineKind === 'chord' || lineKind === 'empty');
 
-        // Open inline cursor directly on the clicked line
-        openInlineLineEditor(rawLineIdx, freshBlock, e.clientX);
-
         if (isChordArea) {
-          // In chord area: also show the floating "+" pill above to add a chord
           pendingInlineTap = { rawLineIdx, clientX: e.clientX, block: freshBlock, lineKind };
-          const targetRect = freshBlock.getBoundingClientRect();
-          const tapX = Math.max(36, Math.min(window.innerWidth - 36, e.clientX));
-          const pills = $('inline-tap-pills');
-          const addBtn = $('btn-inline-add-chord');
-          const editBtn = $('btn-inline-edit-line');
-          const marker = $('inline-tap-marker');
-          if (marker) marker.classList.add('view-hidden');
-          if (addBtn) addBtn.classList.remove('view-hidden');
-          if (editBtn) editBtn.classList.add('view-hidden');
-          pills.style.left = tapX + 'px';
-          pills.style.top = Math.max(58, targetRect.top - 8) + 'px';
-          pills.classList.remove('view-hidden');
         } else {
-          // Lyric or section area: cursor only, no pop-up pill
+          pendingInlineTap = null;
           hideInlineTapUI();
         }
+
+        // Open inline cursor synchronously inside the click gesture so mobile keyboard stays open
+        openInlineLineEditor(rawLineIdx, freshBlock, e.clientX, isChordArea, (newX) => {
+          if (pendingInlineTap) pendingInlineTap.clientX = newX;
+        });
       }, true);
 
       $('btn-direct-chord-left').addEventListener('click', (e) => {
