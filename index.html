@@ -2276,13 +2276,6 @@
 
     <div id="reader-controls">
       <div class="controls-inner">
-        <!-- PÍLULA DE SALVAR / RESTAURAR LADO A LADO COM MESMO TAMANHO -->
-        <div class="ctrl-row view-hidden" id="save-live-key-row" style="gap:8px;justify-content:center;max-width:380px;margin:0 auto;">
-          <button class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" style="flex:1;justify-content:center;" title="Salvar alterações na cifra">✓ Salvar</button>
-          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-bottom-restore-live" style="flex:1;justify-content:center;" title="Restaurar tom e capo originais">↺ Restaurar</button>
-          <button class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" style="flex:1;justify-content:center;" title="Cancelar edição">✕ Cancelar</button>
-        </div>
-
         <!-- DOCK: TOM · ROLAGEM · CAPO · EDITAR -->
         <div class="ctrl-row">
           <div class="reader-dock" role="toolbar" aria-label="Controles da cifra">
@@ -2303,6 +2296,13 @@
               <span class="dock-label">Editar</span>
             </button>
           </div>
+        </div>
+
+        <!-- PÍLULA DE SALVAR / RESTAURAR ABAIXO DO DOCK, LADO A LADO COM MESMO TAMANHO -->
+        <div class="ctrl-row view-hidden" id="save-live-key-row" style="gap:8px;justify-content:center;max-width:380px;margin:0 auto;">
+          <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" style="flex:1;justify-content:center;" title="Salvar alterações na cifra">✓ Salvar</button>
+          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-bottom-restore-live" style="flex:1;justify-content:center;" title="Restaurar tom e capo originais">↺ Restaurar</button>
+          <button type="button" class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" style="flex:1;justify-content:center;" title="Cancelar edição">✕ Cancelar</button>
         </div>
 
       </div>
@@ -5717,10 +5717,10 @@ function beginScrollLoop() {
       const btn = $(CTRL_POP_BTNS[which]);
       if (btn) btn.classList.add('active');
       // ancora o pop-up logo acima da barra de controles (perto do polegar)
-      const ctrls = $('reader-controls');
-      if (ctrls) {
-        const top = ctrls.getBoundingClientRect().top;
-        pop.style.bottom = Math.max(12, Math.round(window.innerHeight - top + 8)) + 'px';
+      const dock = document.querySelector('.reader-dock') || $('reader-controls');
+      if (dock) {
+        const top = dock.getBoundingClientRect().top;
+        pop.style.bottom = Math.max(12, Math.round(window.innerHeight - top + 10)) + 'px';
       }
     }
 
@@ -7338,7 +7338,11 @@ function beginScrollLoop() {
       });
 
       // Reader controls
-      $('btn-back-home').addEventListener('click', () => closeReader(false));
+      $('btn-back-home').addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeReader(true);
+      });
       $('cifra-content').addEventListener('click', (e) => {
         const el = e.target.closest('.chord-clickable');
         if (!el) return;
