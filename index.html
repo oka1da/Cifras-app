@@ -814,7 +814,9 @@
       border: none;
       min-height: 1.4em;
       cursor: text;
-      white-space: pre;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      word-break: break-word;
     }
 
     .inline-line-editor-box {
@@ -1965,7 +1967,8 @@
       <div class="controls-inner">
         <!-- PÍLULA DE SALVAR (APARECE APENAS QUANDO ALTERA TOM OU CAPO) -->
         <div class="ctrl-row view-hidden" id="save-live-key-row">
-          <button class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" title="Salvar tom e capo na cifra">✓ Salvar alteração</button>
+          <button class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" title="Salvar alterações na cifra">✓ Salvar alteração</button>
+          <button class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" title="Cancelar edição">✕ Cancelar</button>
         </div>
 
         <!-- LINHA 1: CAPO + TOM -->
@@ -3501,7 +3504,10 @@ I feel I'm knockin' on heaven's door`
       $('reader-capo-val').textContent = state.liveCapo > 0 ? `${state.liveCapo}ª` : '0';
 
       const saveRow = $('save-live-key-row');
-      if (saveRow) saveRow.classList.toggle('view-hidden', !(state.liveModified || state.directDirty));
+      const cancelBtn = $('btn-cancel-direct-edit');
+      const showActionRow = !!(state.liveModified || state.directDirty || state.directEditMode);
+      if (saveRow) saveRow.classList.toggle('view-hidden', !showActionRow);
+      if (cancelBtn) cancelBtn.classList.toggle('view-hidden', !(state.directEditMode || state.directDirty));
 
       // Render lines with clickable chords & paired wrapping so chords stay aligned
       function renderClickableChordSegment(seg, lineIdx, occOffset) {
@@ -3541,8 +3547,11 @@ I feel I'm knockin' on heaven's door`
 
       const renderedBlocks = [];
       let idxLine = 0;
-      const pushBlock = (rawIdx, kind, innerHtml) => {
-        renderedBlocks.push(`<div class="cifra-row-block" data-raw-line="${rawIdx}" data-line-kind="${kind}">${innerHtml}</div>`);
+      const pushBlock = (rawIdx, kind, innerHtml, sStart, sEnd) => {
+        const sliceAttrs = (typeof sStart === 'number' && typeof sEnd === 'number')
+          ? ` data-slice-start="${sStart}" data-slice-end="${sEnd}"`
+          : '';
+        renderedBlocks.push(`<div class="cifra-row-block" data-raw-line="${rawIdx}" data-line-kind="${kind}"${sliceAttrs}>${innerHtml}</div>`);
       };
       while (idxLine < rawLines.length) {
         const cleanLine = normalizeLineChars(rawLines[idxLine]);
@@ -3561,9 +3570,9 @@ I feel I'm knockin' on heaven's door`
             const pairs = wrapPairedLines(cleanLine, nextLine, maxWrapCols);
             for (const p of pairs) {
               if (p.chord.trim()) {
-                pushBlock(idxLine, 'chord', renderSingleChordLineHtml(p.chord, idxLine));
+                pushBlock(idxLine, 'chord', renderSingleChordLineHtml(p.chord, idxLine), p.start, p.end);
               }
-              pushBlock(idxLine + 1, 'lyric', `<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`);
+              pushBlock(idxLine + 1, 'lyric', `<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`, p.start, p.end);
             }
             idxLine += 2;
             continue;
@@ -3573,7 +3582,7 @@ I feel I'm knockin' on heaven's door`
             const pairs = wrapPairedLines(cleanLine, '', maxWrapCols);
             for (const p of pairs) {
               if (p.chord.trim()) {
-                pushBlock(idxLine, 'chord', renderSingleChordLineHtml(p.chord, idxLine));
+                pushBlock(idxLine, 'chord', renderSingleChordLineHtml(p.chord, idxLine), p.start, p.end);
               }
             }
             idxLine++;
@@ -3589,7 +3598,7 @@ I feel I'm knockin' on heaven's door`
         if (cleanLine.replace(/\s+$/, '').length > maxWrapCols) {
           const wrappedLyrics = wrapPairedLines('', cleanLine, maxWrapCols);
           for (const wl of wrappedLyrics) {
-            pushBlock(idxLine, kind, `<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`);
+            pushBlock(idxLine, kind, `<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`, wl.start, wl.end);
           }
         } else {
           pushBlock(idxLine, kind, `<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
@@ -4375,7 +4384,7 @@ function beginScrollLoop() {
       const lClean = normalizeLineChars(lyricLine || '').replace(/\s+$/, '');
       const len = Math.max(cClean.length, lClean.length);
       if (len <= maxCols) {
-        return [{ chord: cClean, lyric: lClean }];
+        return [{ chord: cClean, lyric: lClean, start: 0, end: len }];
       }
 
       const cPad = cClean.padEnd(len, ' ');
@@ -4389,7 +4398,9 @@ function beginScrollLoop() {
         if (len - start <= maxCols) {
           pairs.push({
             chord: cPad.slice(start).replace(/\s+$/, ''),
-            lyric: lPad.slice(start).replace(/\s+$/, '')
+            lyric: lPad.slice(start).replace(/\s+$/, ''),
+            start,
+            end: len
           });
           break;
         }
@@ -4428,7 +4439,7 @@ function beginScrollLoop() {
         const cChunk = cPad.slice(start, splitAt).replace(/\s+$/, '');
         const lChunk = lPad.slice(start, splitAt).replace(/\s+$/, '');
         if (cChunk || lChunk) {
-          pairs.push({ chord: cChunk, lyric: lChunk });
+          pairs.push({ chord: cChunk, lyric: lChunk, start, end: splitAt });
         }
 
         start = splitAt;
@@ -4436,7 +4447,7 @@ function beginScrollLoop() {
           start++;
         }
       }
-      return pairs.length ? pairs : [{ chord: cClean, lyric: lClean }];
+      return pairs.length ? pairs : [{ chord: cClean, lyric: lClean, start: 0, end: len }];
     }
 
     function setupReaderGestures() {
@@ -4951,17 +4962,10 @@ function beginScrollLoop() {
     function syncEditButtonAppearance() {
       const btn = $('btn-edit-current');
       if (!btn) return;
-      if (state.directEditMode) {
-        btn.textContent = '✕';
-        btn.title = 'Cancelar edição direta';
-        btn.setAttribute('aria-label', 'Cancelar edição direta');
-        btn.classList.add('cancel-direct-pill');
-      } else {
-        btn.textContent = '✎';
-        btn.title = 'Editar Cifra';
-        btn.setAttribute('aria-label', 'Editar Cifra');
-        btn.classList.remove('cancel-direct-pill');
-      }
+      btn.textContent = '✎';
+      btn.title = 'Editar Cifra';
+      btn.setAttribute('aria-label', 'Editar Cifra');
+      btn.classList.remove('cancel-direct-pill');
     }
 
     function setDirectEditMode(mode, cancelChanges) {
@@ -5185,17 +5189,31 @@ function beginScrollLoop() {
       const idx = Math.max(0, Math.min(lines.length - 1, rawLineIdx));
       state.inlineEditingLineIdx = idx;
 
+      const fullLine = normalizeLineChars(lines[idx] || '');
+      const hasSlice = blockEl.dataset.sliceStart !== undefined && blockEl.dataset.sliceEnd !== undefined;
+      const sStart = hasSlice ? Math.max(0, Math.min(fullLine.length, parseInt(blockEl.dataset.sliceStart, 10) || 0)) : 0;
+      const sEnd = hasSlice ? Math.max(sStart, Math.min(fullLine.length, parseInt(blockEl.dataset.sliceEnd, 10) || fullLine.length)) : fullLine.length;
+      const initialSegment = hasSlice ? fullLine.slice(sStart, sEnd).replace(/\s+$/, '') : fullLine;
+
+      const buildUpdatedLine = (editedSeg) => {
+        if (!hasSlice) return editedSeg;
+        const prefix = fullLine.slice(0, sStart);
+        const suffix = fullLine.slice(sEnd);
+        const needSpaceAfter = suffix.length > 0 && !suffix.startsWith(' ') && editedSeg.length > 0 && !editedSeg.endsWith(' ');
+        return prefix + editedSeg + (needSpaceAfter ? ' ' : '') + suffix;
+      };
+
       const editable = document.createElement('div');
       editable.className = 'inline-direct-editable';
       editable.contentEditable = 'true';
       editable.spellcheck = false;
-      editable.textContent = lines[idx] || '';
+      editable.textContent = initialSegment;
 
       blockEl.innerHTML = '';
       blockEl.appendChild(editable);
       editable.focus();
 
-      // Position cursor directly near the tapped spot (or end of line)
+      // Position cursor directly near the tapped spot (or end of segment)
       try {
         const textNode = editable.firstChild;
         if (textNode && textNode.nodeType === 3) {
@@ -5217,24 +5235,30 @@ function beginScrollLoop() {
       const commitLine = () => {
         if (committed) return;
         committed = true;
-        const newText = (editable.textContent || '').replace(/\u00a0/g, ' ');
-        if (newText !== lines[idx]) {
-          lines[idx] = newText;
+        const newSeg = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        const updatedLine = buildUpdatedLine(newSeg);
+        if (updatedLine !== lines[idx]) {
+          lines[idx] = updatedLine;
           state.directDraftContent = lines.join('\n');
           state.directDirty = true;
           const saveRow = $('save-live-key-row');
+          const cancelBtn = $('btn-cancel-direct-edit');
           if (saveRow) saveRow.classList.remove('view-hidden');
+          if (cancelBtn) cancelBtn.classList.remove('view-hidden');
         }
         state.inlineEditingLineIdx = null;
         renderReader();
       };
 
       editable.addEventListener('input', () => {
-        lines[idx] = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        const newSeg = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        lines[idx] = buildUpdatedLine(newSeg);
         state.directDraftContent = lines.join('\n');
         state.directDirty = true;
         const saveRow = $('save-live-key-row');
+        const cancelBtn = $('btn-cancel-direct-edit');
         if (saveRow) saveRow.classList.remove('view-hidden');
+        if (cancelBtn) cancelBtn.classList.remove('view-hidden');
       });
 
       editable.addEventListener('blur', () => {
@@ -6330,13 +6354,13 @@ function beginScrollLoop() {
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
-        if (state.directEditMode) {
-          setDirectEditMode(null, true);
-          return;
-        }
         const menu = $('pencil-menu-popover');
-        $('inline-tap-pills').classList.add('view-hidden');
+        hideInlineTapUI();
         menu.classList.toggle('view-hidden');
+      });
+
+      $('btn-cancel-direct-edit').addEventListener('click', () => {
+        setDirectEditMode(null, true);
       });
 
       $('btn-pencil-chords').addEventListener('click', (e) => {
