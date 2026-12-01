@@ -26,6 +26,15 @@
       "key": "A",
       "capo": 0,
       "content": "[Intro] A  E  G  D\n        A  E  G  D\n\n[Primeira Parte]\n\nA\nEi, dor\n             E\nEu não te escuto mais\n   G                  D\nVocê não me leva a nada\nA\nEi, medo\n             E\nEu não te escuto mais\n   G                  D\nVocê não me leva a nada\n\n[Refrão]\n\nA\n  E se quiser saber\n    E\nPra onde eu vou\n    D\nPra onde tenha Sol\nA\nÉ pra lá que eu vou\n\nA\n  E se quiser saber\n    E\nPra onde eu vou\n    D\nPra onde tenha Sol\nA\nÉ pra lá que eu vou\n\n[Interlúdio] A  E  G  D\n\n[Primeira Parte]\n\nA\nEi, dor\n             E\nEu não te escuto mais\n   G                  D\nVocê não me leva a nada\nA\nEi, medo\n             E\nEu não te escuto mais\n   G                  D\nVocê não me leva a nada\n\n[Refrão]\n\nA\n  E se quiser saber\n    E\nPra onde eu vou\n    D\nPra onde tenha Sol\nA\nÉ pra lá que eu vou\n\nA\n  E se quiser saber\n    E\nPra onde eu vou\n    D\nPra onde tenha Sol\nA\nÉ pra lá que eu vou\n\n[Solo] G  A  G  A\n       G  A  G  A\n\n[Refrão Final]\n\nA\n  E se quiser saber\n    E\nPra onde eu vou\n    D\nPra onde tenha Sol\nA\nÉ pra lá que eu vou\n\nA\n  E se quiser saber\n    E\nPra onde eu vou\n    D\nPra onde tenha Sol\nA\nÉ pra lá que eu vou"
+    },
+    {
+      "id": "song-mx3yelrx-ui29",
+      "title": "Boate Azul",
+      "artist": "Bruno & Marrone",
+      "style": "Online",
+      "key": "Dm",
+      "capo": 0,
+      "content": "[Intro] Dm  G  C  F\n        Dm  E  Am  A7\n        Dm  G  C  F\n        Dm  E  Am\n\n[Tab - Solo Intro]\n\n[Primeira Parte]\n\n            Am\nDoente de amor procurei remédio\n           G\nNa vida noturna\n               F\nCom a flor da noite\n                           E\nEm uma boate aqui na zona sul\n\n           Dm\nA dor do amor é com outro amor\n             Am\nQue a gente cura\n             E\nVim curar a dor desse mal de amor\n           Am  A7\nNa boate azul\n            Dm\nE quando a noite vai se agonizando\n                Am\nNo clarão da aurora\n      E\nOs integrantes da vida noturna\n             Am  A7\nSe foram dormir\n             Dm\nE a dama da noite que estava comigo\n              Am\nTambém foi embora\n                F\nFecharam-se as portas\n            E\nSozinho de novo\n          A\nTive que sair\n\n[Refrão]\n\nA              E\n  Sair de que jeito\n              D              A\nSe nem sei o rumo para onde vou\n                                 E\nMuito vagamente me lembro que estou\n         D                 A\nEm uma boate aqui na zona sul\n           E\nEu bebi demais\n          D                  A\nE não consigo me lembrar sequer\n                            E\nQual era o nome daquela mulher\n           D        E      A  A7\nA flor da noite na boate azul\n\n[Solo] Dm  G  C  F\n       Dm  E  Am  A7\n\n[Segunda Parte]\n\n            Dm\nE quando a noite vai se agonizando\n                Am\nNo clarão da aurora\n      E\nOs integrantes da vida noturna\n             Am  A7\nSe foram dormir\n             Dm\nE a dama da noite que estava comigo\n              Am\nTambém foi embora\n                F\nFecharam-se as portas\n            E\nSozinho de novo\n          A\nTive que sair\n\n[Refrão Final]\n\nA              E\n  Sair de que jeito\n              D              A\nSe nem sei o rumo para onde vou\n                                 E\nMuito vagamente me lembro que estou\n         D                 A\nEm uma boate aqui na zona sul\n           E\nEu bebi demais\n          D                  A\nE não consigo me lembrar sequer\n                            E\nQual era o nome daquela mulher\n           D        E      A  A7\nA flor da noite na boate azul\n\n             E\nSair de que jeito\n              D              A\nSe nem sei o rumo para onde vou\n                                 E\nMuito vagamente me lembro que estou\n         D                 A\nEm uma boate aqui na zona sul\n           E\nEu bebi demais\n          D                  A\nE não consigo me lembrar sequer\n                            E\nQual era o nome daquela mulher\n           D        E      A\nA flor da noite na boate azul"
     }
   ],
   "playlists": [
@@ -36,6 +45,13 @@
         "song-mx3x9zux-ac1w",
         "song-mx3xjlx6-w01r",
         "song-mx3ybj5r-l8yk"
+      ]
+    },
+    {
+      "id": "pl-mx3yelry-d9s1",
+      "name": "Sertanejo",
+      "songIds": [
+        "song-mx3yelrx-ui29"
       ]
     }
   ]
