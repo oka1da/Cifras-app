@@ -739,6 +739,48 @@
       background: var(--accent);
       color: #0f172a;
     }
+    .direct-close-pill {
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 999px;
+      min-width: 34px;
+      height: 32px;
+      padding: 0 10px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      line-height: 1;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .direct-close-pill:hover,
+    .direct-close-pill:active {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+    }
+    #btn-edit-current.cancel-direct-pill {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: var(--bg-elev);
+    }
+    #btn-edit-current.cancel-direct-pill:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .inline-direct-editable {
+      outline: none;
+      caret-color: var(--accent);
+      background: rgba(245, 158, 11, 0.1);
+      border-radius: 4px;
+      min-height: 1.4em;
+      cursor: text;
+      white-space: pre;
+    }
 
     .inline-line-editor-box {
       display: flex;
@@ -1840,6 +1882,7 @@
     <div id="direct-chord-mover" class="view-hidden" role="group" aria-label="Mover acorde selecionado">
       <button type="button" class="direct-arrow-pill" id="btn-direct-chord-left" aria-label="Mover acorde para esquerda">‹</button>
       <button type="button" class="direct-arrow-pill" id="btn-direct-chord-right" aria-label="Mover acorde para direita">›</button>
+      <button type="button" class="direct-close-pill" id="btn-direct-chord-close" aria-label="Fechar controle do acorde" title="Fechar">✕</button>
     </div>
 
 
@@ -3342,6 +3385,7 @@ I feel I'm knockin' on heaven's door`
       state.activeDirectChord = null;
       state.inlineEditingLineIdx = null;
       hidePencilPopups();
+      syncEditButtonAppearance();
 
       $('home-view').classList.add('view-hidden');
       $('reader-view').classList.remove('view-hidden');
@@ -4849,7 +4893,23 @@ function beginScrollLoop() {
       if (mover) mover.classList.add('view-hidden');
     }
 
-    function setDirectEditMode(enabled) {
+    function syncEditButtonAppearance() {
+      const btn = $('btn-edit-current');
+      if (!btn) return;
+      if (state.directEditMode) {
+        btn.textContent = '✕';
+        btn.title = 'Cancelar edição direta';
+        btn.setAttribute('aria-label', 'Cancelar edição direta');
+        btn.classList.add('cancel-direct-pill');
+      } else {
+        btn.textContent = '✎';
+        btn.title = 'Editar Cifra';
+        btn.setAttribute('aria-label', 'Editar Cifra');
+        btn.classList.remove('cancel-direct-pill');
+      }
+    }
+
+    function setDirectEditMode(enabled, cancelChanges) {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
       state.directEditMode = !!enabled;
@@ -4862,8 +4922,14 @@ function beginScrollLoop() {
       } else {
         state.inlineEditingLineIdx = null;
         state.activeDirectChord = null;
+        if (cancelChanges) {
+          state.directDraftContent = null;
+          state.directDirty = false;
+          showToast('Edição direta cancelada.');
+        }
         hidePencilPopups();
       }
+      syncEditButtonAppearance();
       renderReader();
     }
 
@@ -5017,7 +5083,7 @@ function beginScrollLoop() {
       mover.classList.remove('view-hidden');
     }
 
-    function openInlineLineEditor(rawLineIdx, blockEl) {
+    function openInlineLineEditor(rawLineIdx, blockEl, clientX) {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song || !blockEl) return;
       state.activeDirectChord = null;
@@ -5029,43 +5095,69 @@ function beginScrollLoop() {
       const idx = Math.max(0, Math.min(lines.length - 1, rawLineIdx));
       state.inlineEditingLineIdx = idx;
 
-      const box = document.createElement('div');
-      box.className = 'inline-line-editor-box';
-      box.innerHTML = `<input type="text" class="inline-line-input" value="${escapeHtml(lines[idx] || '')}" aria-label="Editar linha" />` +
-        `<button type="button" class="btn-sm btn-primary inline-line-act-btn" data-inline-ok="1">OK</button>` +
-        `<button type="button" class="btn-sm inline-line-act-btn" data-inline-cancel="1">✕</button>`;
+      const editable = document.createElement('div');
+      editable.className = 'inline-direct-editable';
+      editable.contentEditable = 'true';
+      editable.spellcheck = false;
+      editable.textContent = lines[idx] || '';
 
       blockEl.innerHTML = '';
-      blockEl.appendChild(box);
-      const inp = box.querySelector('.inline-line-input');
-      inp.focus();
-      inp.setSelectionRange(inp.value.length, inp.value.length);
+      blockEl.appendChild(editable);
+      editable.focus();
 
+      // Position cursor directly near the tapped spot (or end of line)
+      try {
+        const textNode = editable.firstChild;
+        if (textNode && textNode.nodeType === 3) {
+          const rect = editable.getBoundingClientRect();
+          const charW = Math.max(6.5, (state.fontSize || 16) * 0.6);
+          const pos = (typeof clientX === 'number')
+            ? Math.max(0, Math.min(textNode.length, Math.round((clientX - rect.left) / charW)))
+            : textNode.length;
+          const range = document.createRange();
+          const sel = window.getSelection();
+          range.setStart(textNode, pos);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      } catch (e) {}
+
+      let committed = false;
       const commitLine = () => {
-        lines[idx] = inp.value;
-        state.directDraftContent = lines.join('\n');
-        state.directDirty = true;
+        if (committed) return;
+        committed = true;
+        const newText = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        if (newText !== lines[idx]) {
+          lines[idx] = newText;
+          state.directDraftContent = lines.join('\n');
+          state.directDirty = true;
+          const saveRow = $('save-live-key-row');
+          if (saveRow) saveRow.classList.remove('view-hidden');
+        }
         state.inlineEditingLineIdx = null;
-        const saveRow = $('save-live-key-row');
-        if (saveRow) saveRow.classList.remove('view-hidden');
         renderReader();
       };
 
-      box.querySelector('[data-inline-ok]').addEventListener('click', (ev) => {
-        ev.stopPropagation();
+      editable.addEventListener('input', () => {
+        lines[idx] = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        state.directDraftContent = lines.join('\n');
+        state.directDirty = true;
+        const saveRow = $('save-live-key-row');
+        if (saveRow) saveRow.classList.remove('view-hidden');
+      });
+
+      editable.addEventListener('blur', () => {
         commitLine();
       });
-      box.querySelector('[data-inline-cancel]').addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        state.inlineEditingLineIdx = null;
-        renderReader();
-      });
-      inp.addEventListener('keydown', (ev) => {
+
+      editable.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter') {
           ev.preventDefault();
-          commitLine();
+          editable.blur();
         } else if (ev.key === 'Escape') {
           ev.preventDefault();
+          committed = true;
           state.inlineEditingLineIdx = null;
           renderReader();
         }
@@ -6148,6 +6240,10 @@ function beginScrollLoop() {
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
+        if (state.directEditMode) {
+          setDirectEditMode(false, true);
+          return;
+        }
         const menu = $('pencil-menu-popover');
         $('inline-tap-pills').classList.add('view-hidden');
         menu.classList.toggle('view-hidden');
@@ -6168,7 +6264,7 @@ function beginScrollLoop() {
 
       $('cifra-content').addEventListener('click', (e) => {
         if (!state.directEditMode) return;
-        if (e.target.closest('.inline-line-editor-box')) return;
+        if (e.target.closest('.inline-line-editor-box') || e.target.closest('.inline-direct-editable')) return;
 
         // If user tapped an existing chord in direct edit mode, show pill + 2 arrow pills to move it
         const chordEl = e.target.closest('.chord-clickable');
@@ -6187,7 +6283,9 @@ function beginScrollLoop() {
         if (!block) return;
         e.stopPropagation();
         state.activeDirectChord = null;
-        $('direct-chord-mover').classList.add('view-hidden');
+        state.directEditMode = false;
+        hidePencilPopups();
+        syncEditButtonAppearance();
         renderReader();
         const rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
         pendingInlineTap = { rawLineIdx, clientX: e.clientX, block };
@@ -6204,6 +6302,12 @@ function beginScrollLoop() {
       $('btn-direct-chord-right').addEventListener('click', (e) => {
         e.stopPropagation();
         shiftActiveDirectChord(1);
+      });
+      $('btn-direct-chord-close').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.activeDirectChord = null;
+        $('direct-chord-mover').classList.add('view-hidden');
+        renderReader();
       });
       $('reader-scroll-area').addEventListener('scroll', () => {
         if (state.directEditMode && state.activeDirectChord) {
@@ -6222,7 +6326,7 @@ function beginScrollLoop() {
         e.stopPropagation();
         $('inline-tap-pills').classList.add('view-hidden');
         if (!pendingInlineTap) return;
-        openInlineLineEditor(pendingInlineTap.rawLineIdx, pendingInlineTap.block);
+        openInlineLineEditor(pendingInlineTap.rawLineIdx, pendingInlineTap.block, pendingInlineTap.clientX);
       });
 
       document.addEventListener('click', (e) => {
