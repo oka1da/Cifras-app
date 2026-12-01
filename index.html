@@ -1205,54 +1205,27 @@
     }
 
     #cifra-content {
-      box-sizing: border-box;
       width: 100%;
       max-width: 960px;
       margin: 0 auto;
-      padding: 8px 14px 36px;
       font-family: var(--mono);
       font-size: 16px;
-      line-height: 1.68;
+      line-height: 1.85;
       white-space: pre;
       font-variant-ligatures: none;
       font-feature-settings: "liga" 0, "calt" 0;
       user-select: text;
-      -webkit-text-size-adjust: 100%;
     }
-    /* Leitura estilo Cifra Club: acordes destacados e versos mais compactos,
-       mantendo a grade monoespaçada necessária para editar/alinha-los. */
-    #cifra-content .chord-line {
+    .chord-line {
       color: var(--chord-color);
-      font-weight: 700;
-      line-height: 1.18;
-      margin-top: 7px;
-      margin-bottom: 0;
-      min-height: 1.18em;
+      font-weight: 400;
+      line-height: 1.25;
+      margin-top: 10px;
+      margin-bottom: 1px;
     }
-    #cifra-content .cifra-row-block[data-line-kind="lyric"] {
-      line-height: 1.68;
-      min-height: 1.45em;
-    }
-    #cifra-content .cifra-row-block[data-line-kind="section"] {
-      margin-top: 16px;
-      margin-bottom: 8px;
-      line-height: 1.45;
-    }
-    #cifra-content .cifra-row-block[data-line-kind="empty"] {
-      min-height: 0.8em;
-    }
-    @media (max-width: 480px) {
-      #cifra-content {
-        padding: 6px 10px 30px;
-        line-height: 1.58;
-      }
-      #cifra-content .chord-line {
-        margin-top: 5px;
-        line-height: 1.12;
-      }
-      #cifra-content .cifra-row-block[data-line-kind="lyric"] {
-        line-height: 1.58;
-      }
+    .cifra-row-block[data-line-kind="section"] {
+      margin-top: 14px;
+      margin-bottom: 2px;
     }
     .chord-clickable {
       cursor: pointer;
@@ -4179,11 +4152,7 @@ I feel I'm knockin' on heaven's door`
       }
 
       const rawLines = displayContent.split('\n');
-      const scrollAreaW = Math.max(240, ($('reader-scroll-area').clientWidth || window.innerWidth || 360) - 36);
-      // A largura é calculada pela fonte monoespaçada real usada na cifra.
-      // O mínimo menor evita que zoom/fonte grande force overflow em celulares estreitos.
-      const approxCharW = Math.max(6, (state.fontSize || 15) * 0.602);
-      const maxWrapCols = Math.max(12, Math.floor(scrollAreaW / approxCharW));
+      const maxWrapCols = getScreenChordCols(state.fontSize || 16);
 
       const renderedBlocks = [];
       let idxLine = 0;
@@ -4206,7 +4175,9 @@ I feel I'm knockin' on heaven's door`
         if (isChordLine(cleanLine)) {
           const nextLine = idxLine + 1 < rawLines.length ? normalizeLineChars(rawLines[idxLine + 1]) : '';
           const hasLyricBelow = nextLine.trim() !== '' && !isChordLine(nextLine) && !/^\s*\[[^\]]+\]\s*$/.test(nextLine);
-          const longerThanScreen = cleanLine.replace(/\s+$/, '').length > maxWrapCols || (hasLyricBelow && nextLine.replace(/\s+$/, '').length > maxWrapCols);
+          const chordLen = cleanLine.replace(/\s+$/, '').length;
+          const lyricLen = hasLyricBelow ? nextLine.replace(/\s+$/, '').length : 0;
+          const longerThanScreen = chordLen > maxWrapCols || lyricLen > maxWrapCols;
 
           if (hasLyricBelow && longerThanScreen) {
             const pairs = wrapPairedLines(cleanLine, nextLine, maxWrapCols);
@@ -4225,7 +4196,7 @@ I feel I'm knockin' on heaven's door`
             continue;
           }
 
-          if (longerThanScreen) {
+          if (chordLen > maxWrapCols) {
             const pairs = wrapPairedLines(cleanLine, '', maxWrapCols);
             let chordOcc = 0;
             for (const p of pairs) {
@@ -5028,14 +4999,21 @@ function beginScrollLoop() {
       zoomTimer = setTimeout(() => badge.classList.remove('visible'), 1000);
     }
 
+    function getScreenChordCols(fontSizePx) {
+      const area = $('reader-scroll-area');
+      const availW = Math.max(240, (area && area.clientWidth ? area.clientWidth : (window.innerWidth || 360)) - 36);
+      const charW = Math.max(6.2, (fontSizePx || 16) * 0.605);
+      // Slightly conservative column count so chord lines wrap cleanly into natural blocks like the reference
+      return Math.max(24, Math.floor(availW / charW) - 2);
+    }
+
     function fitLyricsToScreen(contentText) {
       const area = $('reader-scroll-area');
       const cifraEl = $('cifra-content');
       if (!area || !cifraEl) return;
 
       const availW = Math.max(240, (area.clientWidth || window.innerWidth || 360) - 36);
-      // Use a comfortable, larger default font size (17px..20px) and rely on paired wrapping for long lines
-      const fitted = availW >= 540 ? 19 : 17;
+      const fitted = availW >= 540 ? 18 : 16;
 
       state.maxAllowedFontSize = 24;
       state.fontSize = fitted;
@@ -5089,10 +5067,19 @@ function beginScrollLoop() {
               }
             }
           }
+          // 3) Terceiro caso: se a linha de letra não tem espaços (ex.: linha só de acordes longa), quebra entre acordes
+          if (breakPos === -1 && hasChord) {
+            for (let k = limit; k > start; k--) {
+              if (cPad[k] === ' ' && cPad[k - 1] !== ' ') {
+                breakPos = k;
+                break;
+              }
+            }
+          }
         } else {
-          // Linha apenas de acordes: quebra apenas entre acordes
+          // Linha apenas de acordes: quebra apenas entre acordes (após um token de acorde completo)
           for (let k = limit; k > start; k--) {
-            if (cPad[k] === ' ') {
+            if (cPad[k] === ' ' && cPad[k - 1] !== ' ') {
               breakPos = k;
               break;
             }
@@ -6731,7 +6718,7 @@ function beginScrollLoop() {
       const container = $('online-prev-content');
       const availW = Math.max(240, (container.clientWidth || Math.min(window.innerWidth - 56, 700)) - 24);
       const approxCharW = 14 * 0.6;
-      const maxWrapCols = Math.max(12, Math.floor(availW / approxCharW));
+      const maxWrapCols = Math.max(26, Math.floor(availW / approxCharW));
 
       const rawLines = String(item.content || '').split('\n');
       const blocks = [];
