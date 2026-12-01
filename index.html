@@ -904,6 +904,7 @@
     .inline-direct-editable {
       display: block;
       width: 100%;
+      min-width: 100%;
       outline: none;
       caret-color: var(--accent);
       background: transparent;
@@ -913,6 +914,11 @@
       white-space: pre-wrap;
       overflow-wrap: break-word;
       word-break: break-word;
+    }
+    .inline-direct-editable.is-chord-editable {
+      white-space: pre;
+      overflow-wrap: normal;
+      word-break: normal;
     }
 
     .inline-line-editor-box {
@@ -5527,7 +5533,7 @@ function beginScrollLoop() {
       };
 
       const editable = document.createElement('div');
-      editable.className = 'inline-direct-editable';
+      editable.className = 'inline-direct-editable' + (isChordArea ? ' is-chord-editable' : '');
       editable.contentEditable = 'true';
       editable.spellcheck = false;
 
@@ -5610,8 +5616,32 @@ function beginScrollLoop() {
         syncCaretPill();
       });
 
-      // Follow cursor when user taps/clicks elsewhere on the same line or moves with keys
+      // Follow cursor when user taps/clicks elsewhere on the same line (including far right corner)
+      const placeCaretAtClientX = (cx) => {
+        if (!isChordArea || typeof cx !== 'number') return;
+        const r = editable.getBoundingClientRect();
+        const col = Math.max(0, Math.round((cx - r.left) / charW));
+        let txt = (editable.textContent || '').replace(/ /g, ' ');
+        if (col > txt.length) {
+          txt = txt.padEnd(Math.min(col, 180), ' ');
+          editable.textContent = txt;
+        }
+        try {
+          const tn = editable.firstChild;
+          if (tn && tn.nodeType === 3) {
+            const pos = Math.max(0, Math.min(tn.length, col));
+            const rng = document.createRange();
+            const sel = window.getSelection();
+            rng.setStart(tn, pos);
+            rng.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(rng);
+          }
+        } catch (e) {}
+      };
+
       editable.addEventListener('click', (ev) => {
+        placeCaretAtClientX(ev.clientX);
         syncCaretPill(ev.clientX);
       });
       editable.addEventListener('keyup', () => {
@@ -5619,7 +5649,10 @@ function beginScrollLoop() {
       });
       editable.addEventListener('touchend', (ev) => {
         const touchX = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX : undefined;
-        setTimeout(() => syncCaretPill(touchX), 20);
+        setTimeout(() => {
+          placeCaretAtClientX(touchX);
+          syncCaretPill(touchX);
+        }, 15);
       }, { passive: true });
 
       editable.addEventListener('blur', () => {
@@ -6785,7 +6818,11 @@ function beginScrollLoop() {
         const block = e.target.closest('.cifra-row-block');
         if (!block) return;
         e.stopPropagation();
+        handleDirectEditBlockTap(block, e.clientX, e.clientY);
+      }, true);
 
+      function handleDirectEditBlockTap(block, clientX, clientY) {
+        if (!block) return;
         let rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
         let lineKind = block.dataset.lineKind || 'lyric';
         const sliceStart = block.dataset.sliceStart;
@@ -6839,17 +6876,17 @@ function beginScrollLoop() {
         const isChordArea = (lineKind === 'chord' || lineKind === 'empty' || lineKind === 'chord-slot');
 
         if (isChordArea) {
-          pendingInlineTap = { rawLineIdx, clientX: e.clientX, clientY: e.clientY, block: freshBlock, lineKind, sliceOffset };
+          pendingInlineTap = { rawLineIdx, clientX, clientY, block: freshBlock, lineKind, sliceOffset };
         } else {
           pendingInlineTap = null;
           hideInlineTapUI();
         }
 
         // Open inline cursor synchronously inside the click gesture so mobile keyboard stays open
-        openInlineLineEditor(rawLineIdx, freshBlock, e.clientX, isChordArea, (newX) => {
+        openInlineLineEditor(rawLineIdx, freshBlock, clientX, isChordArea, (newX) => {
           if (pendingInlineTap) pendingInlineTap.clientX = newX;
         });
-      }, true);
+      }
 
       $('btn-direct-chord-left').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -6897,14 +6934,9 @@ function beginScrollLoop() {
             best = b;
           }
         }
-        if (best && bestDist < 42) {
+        if (best && bestDist < 80) {
           e.stopPropagation();
-          best.dispatchEvent(new MouseEvent('click', {
-            bubbles: true,
-            cancelable: true,
-            clientX: e.clientX,
-            clientY: e.clientY
-          }));
+          handleDirectEditBlockTap(best, e.clientX, e.clientY);
         }
       });
 
