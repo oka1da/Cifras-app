@@ -2002,9 +2002,8 @@
           <button type="button" class="btn-sm btn-primary" id="drawer-google-connect" style="flex:1;">☁ Conectar Google</button>
           <button type="button" class="btn-sm view-hidden" id="drawer-google-sync" style="flex:1;">↻ Sincronizar</button>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-sm btn-ghost" id="drawer-google-config" style="font-size:0.76rem;padding:4px 8px;">⚙ Configurar Client ID</button>
-          <button type="button" class="btn-sm btn-danger view-hidden" id="drawer-google-disconnect" style="font-size:0.76rem;padding:4px 8px;">Sair</button>
+        <div id="drawer-google-subrow" class="view-hidden" style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-sm btn-danger" id="drawer-google-disconnect" style="font-size:0.76rem;padding:4px 10px;width:100%;">Sair da conta Google</button>
         </div>
       </div>
 
@@ -2379,32 +2378,6 @@
       <div class="modal-footer">
         <button type="button" id="btn-cancel-online-preview">Voltar à Pesquisa</button>
         <button type="button" class="btn-primary" id="btn-save-online-song">Salvar Cifra</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- GOOGLE DRIVE CONFIG MODAL -->
-  <div id="google-config-modal" class="modal-overlay view-hidden" style="z-index:100030;">
-    <div class="modal-box" style="max-width:460px;">
-      <div class="modal-header">
-        <h3>Conectar ao Google Drive</h3>
-        <button type="button" class="btn-icon btn-ghost" id="btn-close-google-modal">✕</button>
-      </div>
-      <div class="modal-body" style="gap:12px;">
-        <p style="font-size:0.84rem;color:var(--text-muted);line-height:1.45;">
-          Suas cifras e playlists serão salvas automaticamente no arquivo <strong>ciframaster-repertorio.json</strong> dentro do seu Google Drive.
-        </p>
-        <div class="field">
-          <label for="google-client-id-input">Google OAuth Client ID (Web)</label>
-          <input type="text" id="google-client-id-input" placeholder="Ex: 123456789-abc...apps.googleusercontent.com" autocomplete="off" spellcheck="false" />
-        </div>
-        <div style="font-size:0.76rem;color:var(--text-muted);line-height:1.4;background:var(--bg);padding:9px 11px;border-radius:10px;border:1px solid var(--border);">
-          <strong>Dica:</strong> Você também pode definir a variável <code>GOOGLE_CLIENT_ID</code> no Render para não precisar colar manualmente. No Google Cloud Console, adicione a URL deste app em <em>Origens JavaScript autorizadas</em> e ative a <em>Google Drive API</em>.
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="btn-cancel-google-modal">Cancelar</button>
-        <button type="button" class="btn-primary" id="btn-save-google-client-id">Salvar e Conectar</button>
       </div>
     </div>
   </div>
@@ -3193,7 +3166,7 @@ I feel I'm knockin' on heaven's door`
       const statusEl = $('drawer-google-status');
       const btnConnect = $('drawer-google-connect');
       const btnSync = $('drawer-google-sync');
-      const btnDisconnect = $('drawer-google-disconnect');
+      const subRow = $('drawer-google-subrow');
       if (!statusEl || !btnConnect) return;
 
       const hasToken = !!(gdriveState.accessToken && Date.now() < gdriveState.expiresAt - 15000);
@@ -3205,30 +3178,93 @@ I feel I'm knockin' on heaven's door`
         btnConnect.textContent = '☁ Conta Conectada';
         btnConnect.classList.remove('btn-primary');
         if (btnSync) btnSync.classList.remove('view-hidden');
-        if (btnDisconnect) btnDisconnect.classList.remove('view-hidden');
+        if (subRow) subRow.classList.remove('view-hidden');
       } else if (hasAccount) {
         statusEl.innerHTML = `<span style="color:var(--accent);font-weight:700;">● Sessão expirada</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(gdriveState.userEmail)}</span>`;
         btnConnect.textContent = '☁ Reconectar';
         btnConnect.classList.add('btn-primary');
         if (btnSync) btnSync.classList.add('view-hidden');
-        if (btnDisconnect) btnDisconnect.classList.remove('view-hidden');
+        if (subRow) subRow.classList.remove('view-hidden');
       } else {
         statusEl.textContent = 'Conecte sua conta Google para salvar e sincronizar suas cifras no Drive.';
         btnConnect.textContent = '☁ Conectar Google';
         btnConnect.classList.add('btn-primary');
         if (btnSync) btnSync.classList.add('view-hidden');
-        if (btnDisconnect) btnDisconnect.classList.add('view-hidden');
+        if (subRow) subRow.classList.add('view-hidden');
       }
     }
 
-    function openGoogleConfigModal() {
-      const inp = $('google-client-id-input');
-      if (inp) inp.value = gdriveState.clientId || '';
-      $('google-config-modal').classList.remove('view-hidden');
+    async function handleTokenResponse(tokenResp) {
+      if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
+        showToast('Não foi possível autenticar com o Google.');
+        return;
+      }
+      const expiresIn = parseInt(tokenResp.expires_in, 10) || 3500;
+      gdriveState.accessToken = tokenResp.access_token;
+      gdriveState.expiresAt = Date.now() + expiresIn * 1000;
+      localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({
+        accessToken: gdriveState.accessToken,
+        expiresAt: gdriveState.expiresAt
+      }));
+      await fetchGoogleUserInfo();
+      updateGoogleDriveUI();
+      const pulled = await syncFromGoogleDrive(false);
+      if (!pulled) {
+        await pushToGoogleDriveNow(true);
+      } else {
+        showToast('Conectado e sincronizado com o Google Drive!');
+      }
     }
 
-    function closeGoogleConfigModal() {
-      $('google-config-modal').classList.add('view-hidden');
+    function openDirectGooglePopupLogin() {
+      const cid = gdriveState.clientId;
+      if (!cid) {
+        showToast('Configure o Client ID OAuth no Google Cloud para login direto.');
+        return;
+      }
+      const stateNonce = 'cm_' + Math.random().toString(36).slice(2);
+      const redirectUri = location.origin + location.pathname;
+      const authUrl =
+        'https://accounts.google.com/o/oauth2/v2/auth' +
+        '?client_id=' + encodeURIComponent(cid) +
+        '&redirect_uri=' + encodeURIComponent(redirectUri) +
+        '&response_type=token' +
+        '&scope=' + encodeURIComponent(GDRIVE_SCOPES) +
+        '&state=' + encodeURIComponent(stateNonce) +
+        '&prompt=' + encodeURIComponent(gdriveState.userEmail ? '' : 'select_account');
+
+      const w = 480, h = 620;
+      const left = Math.max(0, Math.round((window.screen.width - w) / 2));
+      const top = Math.max(0, Math.round((window.screen.height - h) / 2));
+      const popup = window.open(authUrl, 'google_drive_login', `width=${w},height=${h},left=${left},top=${top},scrollbars=yes,resizable=yes`);
+      if (!popup) {
+        location.href = authUrl;
+        return;
+      }
+      const timer = setInterval(() => {
+        try {
+          if (popup.closed) {
+            clearInterval(timer);
+            return;
+          }
+          if (popup.location && popup.location.origin === location.origin) {
+            const hash = popup.location.hash || '';
+            popup.close();
+            clearInterval(timer);
+            const params = new URLSearchParams(hash.replace(/^#/, ''));
+            const accessToken = params.get('access_token');
+            const expiresIn = params.get('expires_in');
+            const error = params.get('error');
+            if (error) {
+              showToast('Login Google cancelado.');
+              return;
+            }
+            if (accessToken) {
+              handleTokenResponse({ access_token: accessToken, expires_in: expiresIn });
+            }
+          }
+        } catch (e) {}
+      }, 250);
     }
 
     function ensureGoogleTokenClient() {
@@ -3241,27 +3277,7 @@ I feel I'm knockin' on heaven's door`
         gdriveState.tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: gdriveState.clientId,
           scope: GDRIVE_SCOPES,
-          callback: async (tokenResp) => {
-            if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
-              showToast('Não foi possível autenticar com o Google.');
-              return;
-            }
-            const expiresIn = parseInt(tokenResp.expires_in, 10) || 3500;
-            gdriveState.accessToken = tokenResp.access_token;
-            gdriveState.expiresAt = Date.now() + expiresIn * 1000;
-            localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({
-              accessToken: gdriveState.accessToken,
-              expiresAt: gdriveState.expiresAt
-            }));
-            await fetchGoogleUserInfo();
-            updateGoogleDriveUI();
-            const pulled = await syncFromGoogleDrive(false);
-            if (!pulled) {
-              await pushToGoogleDriveNow(true);
-            } else {
-              showToast('Conectado e sincronizado com o Google Drive!');
-            }
-          }
+          callback: handleTokenResponse
         });
       }
       return gdriveState.tokenClient;
@@ -3270,24 +3286,18 @@ I feel I'm knockin' on heaven's door`
     async function connectGoogleDrive(silent) {
       await fetchServerGoogleClientId();
       if (!gdriveState.clientId) {
-        if (!silent) {
-          closeSideDrawer(true);
-          openGoogleConfigModal();
-        }
+        if (!silent) showToast('Login Google indisponível no momento.');
         return false;
       }
       const tc = ensureGoogleTokenClient();
-      if (!tc) {
-        if (!silent) showToast('Aguarde o carregamento do Google Login e tente novamente.');
-        return false;
+      if (tc) {
+        try {
+          tc.requestAccessToken({ prompt: silent ? '' : (gdriveState.userEmail ? '' : 'select_account') });
+          return true;
+        } catch (e) {}
       }
-      try {
-        tc.requestAccessToken({ prompt: silent ? '' : (gdriveState.userEmail ? '' : 'select_account') });
-        return true;
-      } catch (e) {
-        if (!silent) showToast('Erro ao abrir login do Google.');
-        return false;
-      }
+      if (!silent) openDirectGooglePopupLogin();
+      return true;
     }
 
     function disconnectGoogleDrive() {
@@ -6980,26 +6990,8 @@ function beginScrollLoop() {
           await syncFromGoogleDrive(true);
         }
       });
-      $('drawer-google-config').addEventListener('click', () => {
-        closeSideDrawer(true);
-        openGoogleConfigModal();
-      });
       $('drawer-google-disconnect').addEventListener('click', () => {
         disconnectGoogleDrive();
-      });
-      $('btn-close-google-modal').addEventListener('click', closeGoogleConfigModal);
-      $('btn-cancel-google-modal').addEventListener('click', closeGoogleConfigModal);
-      $('btn-save-google-client-id').addEventListener('click', () => {
-        const val = ($('google-client-id-input').value || '').trim();
-        if (!val) {
-          showToast('Cole o Google OAuth Client ID.');
-          return;
-        }
-        gdriveState.clientId = val;
-        localStorage.setItem(GDRIVE_CLIENT_ID_KEY, val);
-        closeGoogleConfigModal();
-        updateGoogleDriveUI();
-        connectGoogleDrive(false);
       });
 
       $('drawer-toggle-theme').addEventListener('click', () => { toggleTheme(); });
