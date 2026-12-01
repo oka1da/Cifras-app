@@ -1205,23 +1205,54 @@
     }
 
     #cifra-content {
+      box-sizing: border-box;
       width: 100%;
       max-width: 960px;
       margin: 0 auto;
+      padding: 8px 14px 36px;
       font-family: var(--mono);
       font-size: 16px;
-      line-height: 1.85;
+      line-height: 1.68;
       white-space: pre;
       font-variant-ligatures: none;
       font-feature-settings: "liga" 0, "calt" 0;
       user-select: text;
+      -webkit-text-size-adjust: 100%;
     }
-    .chord-line {
+    /* Leitura estilo Cifra Club: acordes destacados e versos mais compactos,
+       mantendo a grade monoespaçada necessária para editar/alinha-los. */
+    #cifra-content .chord-line {
       color: var(--chord-color);
-      font-weight: 400;
-      line-height: 1.2;
-      margin-top: 10px;
-      margin-bottom: -2px;
+      font-weight: 700;
+      line-height: 1.18;
+      margin-top: 7px;
+      margin-bottom: 0;
+      min-height: 1.18em;
+    }
+    #cifra-content .cifra-row-block[data-line-kind="lyric"] {
+      line-height: 1.68;
+      min-height: 1.45em;
+    }
+    #cifra-content .cifra-row-block[data-line-kind="section"] {
+      margin-top: 16px;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+    #cifra-content .cifra-row-block[data-line-kind="empty"] {
+      min-height: 0.8em;
+    }
+    @media (max-width: 480px) {
+      #cifra-content {
+        padding: 6px 10px 30px;
+        line-height: 1.58;
+      }
+      #cifra-content .chord-line {
+        margin-top: 5px;
+        line-height: 1.12;
+      }
+      #cifra-content .cifra-row-block[data-line-kind="lyric"] {
+        line-height: 1.58;
+      }
     }
     .chord-clickable {
       cursor: pointer;
@@ -4149,8 +4180,10 @@ I feel I'm knockin' on heaven's door`
 
       const rawLines = displayContent.split('\n');
       const scrollAreaW = Math.max(240, ($('reader-scroll-area').clientWidth || window.innerWidth || 360) - 36);
-      const approxCharW = Math.max(6, (state.fontSize || 15) * 0.6);
-      const maxWrapCols = Math.max(26, Math.floor(scrollAreaW / approxCharW));
+      // A largura é calculada pela fonte monoespaçada real usada na cifra.
+      // O mínimo menor evita que zoom/fonte grande force overflow em celulares estreitos.
+      const approxCharW = Math.max(6, (state.fontSize || 15) * 0.602);
+      const maxWrapCols = Math.max(12, Math.floor(scrollAreaW / approxCharW));
 
       const renderedBlocks = [];
       let idxLine = 0;
@@ -6698,7 +6731,7 @@ function beginScrollLoop() {
       const container = $('online-prev-content');
       const availW = Math.max(240, (container.clientWidth || Math.min(window.innerWidth - 56, 700)) - 24);
       const approxCharW = 14 * 0.6;
-      const maxWrapCols = Math.max(26, Math.floor(availW / approxCharW));
+      const maxWrapCols = Math.max(12, Math.floor(availW / approxCharW));
 
       const rawLines = String(item.content || '').split('\n');
       const blocks = [];
