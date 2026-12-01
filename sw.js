@@ -1,10 +1,14 @@
-const CACHE_NAME = 'ciframaster-v56';
+const CACHE_NAME = 'ciframaster-v57';
 const ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/launchericon-192x192.png',
   '/launchericon-512x512.png',
+  '/icon-maskable-192x192.png',
+  '/icon-maskable-512x512.png',
+  '/apple-touch-icon.png',
+  '/favicon-32.png',
 ];
 
 self.addEventListener('install', (event) => {
