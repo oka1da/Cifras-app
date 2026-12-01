@@ -638,9 +638,9 @@
 
     /* PENCIL MENU POP-UPS & INLINE DIRECT EDITING */
     #pencil-menu-popover {
-      position: fixed;
-      top: calc(52px + env(safe-area-inset-top));
-      right: 12px;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      right: 0;
       z-index: 99999;
       display: flex;
       flex-direction: column;
@@ -1195,16 +1195,8 @@
       transform: translateY(-50%);
       pointer-events: none;
       z-index: 45;
-      background: linear-gradient(
-        to bottom,
-        transparent 0%,
-        rgba(245, 158, 11, 0.06) 35%,
-        rgba(245, 158, 11, 0.09) 50%,
-        rgba(245, 158, 11, 0.06) 65%,
-        transparent 100%
-      );
-      border-top: 1px solid rgba(245, 158, 11, 0.14);
-      border-bottom: 1px solid rgba(245, 158, 11, 0.14);
+      background: transparent;
+      border: 0;
       display: none;
     }
     #reader-focus-band.active {
@@ -1354,9 +1346,28 @@
     .ctrl-pill-equal {
       flex: 1;
       max-width: 240px;
-      height: 42px;
-      justify-content: space-between;
-      padding: 4px 8px 4px 12px;
+      min-height: 66px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      padding: 7px 10px;
+    }
+    .ctrl-pill-equal .ctrl-label {
+      margin-right: 0;
+      line-height: 1;
+    }
+    .ctrl-edit-wrap {
+      position: relative;
+      display: inline-flex;
+      align-self: stretch;
+      flex-shrink: 0;
+    }
+    .ctrl-edit-wrap #btn-edit-current {
+      width: 48px;
+      height: 100%;
+      min-height: 66px;
+      border-radius: 999px;
+      font-size: 1.15rem;
     }
     .ctrl-stepper {
       display: inline-flex;
@@ -1962,7 +1973,8 @@
       #reader-controls { left: 8px; right: 8px; }
       .controls-inner { gap: 7px; }
       .ctrl-row { gap: 7px; }
-      .ctrl-pill-equal { max-width: none; height: 40px; padding: 4px 7px 4px 11px; }
+      .ctrl-pill-equal { max-width: none; min-height: 64px; padding: 6px 8px; }
+      .ctrl-edit-wrap #btn-edit-current { width: 44px; min-height: 64px; }
       .ctrl-label { font-size: 0.7rem; }
       .ctrl-stepper { gap: 4px; }
       .ctrl-step-btn { min-width: 28px; height: 28px; font-size: 0.78rem !important; }
@@ -2052,15 +2064,9 @@
       <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório">←</button>
       <span id="floating-top-song-title"></span>
       <span id="floating-top-key-badge" title="Tom da música">Tom: C</span>
-      <button id="btn-edit-current" title="Editar Cifra" aria-label="Editar Cifra">✎</button>
     </div>
 
     <div id="zoom-badge">Zoom: 16px</div>
-
-    <div id="pencil-menu-popover" class="view-hidden" role="menu" aria-label="Opções de edição">
-      <button type="button" class="pencil-menu-pill" id="btn-pencil-lyrics">✎ Editar letra</button>
-      <button type="button" class="pencil-menu-pill" id="btn-pencil-full">☰ Edição completa</button>
-    </div>
 
     <div id="inline-tap-pills" class="view-hidden" role="group" aria-label="Adicionar acorde">
       <button type="button" class="inline-mini-pill" id="btn-inline-add-chord" title="Adicionar acorde" aria-label="Adicionar acorde">＋</button>
@@ -2119,7 +2125,7 @@
           <button class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" title="Cancelar edição">✕ Cancelar</button>
         </div>
 
-        <!-- LINHA 1: CAPO + TOM -->
+        <!-- LINHA 1: CAPO + TOM + LÁPIS -->
         <div class="ctrl-row">
           <div class="ctrl-group ctrl-pill-equal">
             <span class="ctrl-label">Capo</span>
@@ -2137,6 +2143,14 @@
               <span id="reader-key-val" class="ctrl-val-badge ctrl-val-key" aria-label="Tom atual">C</span>
               <button class="btn-sm ctrl-step-btn" id="btn-key-up" aria-label="Aumentar meio tom">+½</button>
             </div>
+          </div>
+
+          <div class="ctrl-edit-wrap">
+            <div id="pencil-menu-popover" class="view-hidden" role="menu" aria-label="Opções de edição">
+              <button type="button" class="pencil-menu-pill" id="btn-pencil-lyrics">✎ Editar letra</button>
+              <button type="button" class="pencil-menu-pill" id="btn-pencil-full">☰ Edição completa</button>
+            </div>
+            <button id="btn-edit-current" title="Editar Cifra" aria-label="Editar Cifra">✎</button>
           </div>
         </div>
 
