@@ -120,105 +120,13 @@ async def serve_repertorio():
     return FileResponse(rep_path, media_type="application/json")
 
 
-def _github_config():
-    token = (os.getenv("GITHUB_TOKEN") or "").strip()
-    repo = (os.getenv("GITHUB_REPO") or "").strip().strip("/")
-    path = (os.getenv("GITHUB_FILE_PATH") or "repertorio.json").strip().lstrip("/")
-    branch = (os.getenv("GITHUB_BRANCH") or "").strip()
-    return token, repo, path, branch
-
-
-@app.get("/api/github/status")
-async def github_status():
-    token, repo, path, branch = _github_config()
+@app.get("/api/google/config")
+async def google_config():
+    client_id = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
     return {
-        "configured": bool(token and repo),
-        "repo": repo if repo else None,
-        "path": path,
-        "branch": branch or "default",
+        "configured": bool(client_id),
+        "client_id": client_id,
     }
-
-
-@app.get("/api/github/load")
-async def github_load():
-    token, repo, path, branch = _github_config()
-    if not token or not repo:
-        raise HTTPException(status_code=400, detail="GITHUB_TOKEN ou GITHUB_REPO não configurado no Render.")
-    api_url = f"https://api.github.com/repos/{repo}/contents/{path}"
-    params = {"ref": branch} if branch else {}
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "CifraMaster-App",
-    }
-    async with httpx.AsyncClient(timeout=12.0) as client:
-        resp = await client.get(api_url, headers=headers, params=params)
-        if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=f"Erro GitHub ({resp.status_code}): {resp.text[:200]}")
-        payload = resp.json()
-        raw_b64 = payload.get("content", "")
-        decoded = base64.b64decode(raw_b64).decode("utf-8")
-        data = json.loads(decoded)
-        try:
-            with open(os.path.join(BASE_DIR, "repertorio.json"), "w", encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-        except Exception:
-            pass
-        return JSONResponse(data)
-
-
-@app.post("/api/github/save")
-async def github_save(body: dict = Body(...)):
-    token, repo, path, branch = _github_config()
-    if not token or not repo:
-        return JSONResponse({"saved": False, "reason": "not_configured"}, status_code=200)
-
-    songs = body.get("songs")
-    playlists = body.get("playlists")
-    if not isinstance(songs, list) or not isinstance(playlists, list):
-        raise HTTPException(status_code=400, detail="Formato inválido: esperado songs e playlists.")
-
-    clean_data = {"songs": songs, "playlists": playlists}
-    serialized = json.dumps(clean_data, ensure_ascii=False, indent=2)
-
-    try:
-        with open(os.path.join(BASE_DIR, "repertorio.json"), "w", encoding="utf-8") as f:
-            f.write(serialized)
-    except Exception:
-        pass
-
-    api_url = f"https://api.github.com/repos/{repo}/contents/{path}"
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "CifraMaster-App",
-    }
-    params = {"ref": branch} if branch else {}
-
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        sha = None
-        get_resp = await client.get(api_url, headers=headers, params=params)
-        if get_resp.status_code == 200:
-            sha = get_resp.json().get("sha")
-        elif get_resp.status_code != 404:
-            raise HTTPException(status_code=get_resp.status_code, detail=f"Erro ao ler SHA no GitHub: {get_resp.text[:200]}")
-
-        put_body = {
-            "message": "chore: atualizar repertorio.json via CifraMaster",
-            "content": base64.b64encode(serialized.encode("utf-8")).decode("ascii"),
-        }
-        if sha:
-            put_body["sha"] = sha
-        if branch:
-            put_body["branch"] = branch
-
-        put_resp = await client.put(api_url, headers=headers, json=put_body)
-        if put_resp.status_code not in (200, 201):
-            raise HTTPException(status_code=put_resp.status_code, detail=f"Erro ao salvar no GitHub: {put_resp.text[:200]}")
-
-    return {"saved": True, "path": path}
 
 @app.get("/.well-known/assetlinks.json")
 async def serve_assetlinks():
