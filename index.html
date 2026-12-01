@@ -1465,6 +1465,10 @@
       background: var(--accent-soft);
       color: var(--accent);
     }
+    #btn-capo-reset-icon:not(:disabled),
+    #btn-key-reset-icon:not(:disabled) {
+      color: var(--accent);
+    }
     #capo-pop .ctrl-pop-icon:hover:not(:disabled),
     #key-pop .ctrl-pop-icon:hover:not(:disabled) {
       color: var(--accent);
@@ -2239,8 +2243,8 @@
         <div class="ctrl-pop-grid cols-7" id="capo-pop-grid" role="group" aria-label="Casa do capotraste"></div>
       </div>
       <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
-        <button type="button" class="ctrl-pop-restore ctrl-pop-save" id="btn-capo-save" style="flex:1;">✓ Salvar</button>
-        <button type="button" class="ctrl-pop-restore" id="btn-capo-restore" style="flex:1;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Restaurar</button>
+        <button type="button" class="ctrl-pop-restore ctrl-pop-save view-hidden" id="btn-capo-save" style="flex:1;">✓ Salvar</button>
+        <button type="button" class="ctrl-pop-restore" id="btn-capo-cancel" style="flex:1;">✕ Cancelar</button>
       </div>
     </div>
 
@@ -2255,8 +2259,8 @@
         <div class="ctrl-pop-grid cols-6" id="key-pop-grid" role="group" aria-label="Escolher tom"></div>
       </div>
       <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
-        <button type="button" class="ctrl-pop-restore ctrl-pop-save" id="btn-key-save" style="flex:1;">✓ Salvar</button>
-        <button type="button" class="ctrl-pop-restore" id="btn-key-restore" style="flex:1;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Restaurar</button>
+        <button type="button" class="ctrl-pop-restore ctrl-pop-save view-hidden" id="btn-key-save" style="flex:1;">✓ Salvar</button>
+        <button type="button" class="ctrl-pop-restore" id="btn-key-cancel" style="flex:1;">✕ Cancelar</button>
       </div>
     </div>
 
@@ -3249,8 +3253,19 @@ I feel I'm knockin' on heaven's door`
     }
 
     // PERSISTENCE
+    function ensureSongOriginals(song) {
+      if (!song) return song;
+      if (!song.originalKey) {
+        song.originalKey = song.key || detectKeyFromContent(song.content);
+      }
+      if (typeof song.originalCapo !== 'number') {
+        song.originalCapo = Number(song.capo || 0);
+      }
+      return song;
+    }
+
     function createDefaultData() {
-      const songs = EXAMPLE_SONGS.map(s => ({ ...s }));
+      const songs = EXAMPLE_SONGS.map(s => ensureSongOriginals({ ...s }));
       const playlists = [
         {
           id: 'pl-acustico',
@@ -3644,7 +3659,7 @@ I feel I'm knockin' on heaven's door`
         }
         const data = await resp.json();
         if (Array.isArray(data.songs) && data.songs.length > 0) {
-          state.songs = data.songs;
+          state.songs = data.songs.map(ensureSongOriginals);
           state.playlists = Array.isArray(data.playlists) ? data.playlists : [];
           saveData(true);
           renderHome();
@@ -3672,7 +3687,7 @@ I feel I'm knockin' on heaven's door`
           return;
         }
         const parsed = JSON.parse(raw);
-        state.songs = Array.isArray(parsed.songs) && parsed.songs.length > 0 ? parsed.songs : EXAMPLE_SONGS.map(s => ({ ...s }));
+        state.songs = (Array.isArray(parsed.songs) && parsed.songs.length > 0 ? parsed.songs : EXAMPLE_SONGS.map(s => ({ ...s }))).map(ensureSongOriginals);
         state.playlists = Array.isArray(parsed.playlists) ? parsed.playlists : [];
       } catch (e) {
         const def = createDefaultData();
@@ -5691,36 +5706,89 @@ function beginScrollLoop() {
           c.classList.toggle('active', Number(c.dataset.capo) === state.liveCapo);
         });
       }
-      // botões de salvar e restaurar dentro do pop-up
-      const keyChanged = live.idx !== orig.idx || live.minor !== orig.minor || (state.liveKey !== baseKey);
-      const capoChanged = Number(state.liveCapo || 0) !== Number(song.capo || 0);
-      const anyChanged = keyChanged || capoChanged || !!state.liveModified;
-      ['btn-key-restore', 'btn-key-reset-icon', 'btn-key-save'].forEach(id => { const b = $(id); if (b) b.disabled = !keyChanged; });
-      ['btn-capo-restore', 'btn-capo-reset-icon', 'btn-capo-save'].forEach(id => { const b = $(id); if (b) b.disabled = !capoChanged; });
+      // botões de salvar (só aparecem quando alterar algo) e ícone de restaurar (volta ao tom/capo original de quando baixou)
+      ensureSongOriginals(song);
+      const downloadedKey = song.originalKey || baseKey;
+      const downloadedCapo = Number(song.originalCapo || 0);
+      const dlKeyParsed = parseKeyRoot(downloadedKey);
+
+      const keyChangedFromSaved = live.idx !== orig.idx || live.minor !== orig.minor || (state.liveKey !== baseKey);
+      const capoChangedFromSaved = Number(state.liveCapo || 0) !== Number(song.capo || 0);
+      const anyPendingChange = keyChangedFromSaved || capoChangedFromSaved || !!state.liveModified;
+
+      const canRestoreOrigKey = live.idx !== dlKeyParsed.idx || live.minor !== dlKeyParsed.minor || (state.liveKey !== downloadedKey);
+      const canRestoreOrigCapo = Number(state.liveCapo || 0) !== downloadedCapo;
+
+      const keySaveBtn = $('btn-key-save');
+      if (keySaveBtn) {
+        keySaveBtn.classList.toggle('view-hidden', !anyPendingChange);
+        keySaveBtn.disabled = !anyPendingChange;
+      }
+      const capoSaveBtn = $('btn-capo-save');
+      if (capoSaveBtn) {
+        capoSaveBtn.classList.toggle('view-hidden', !anyPendingChange);
+        capoSaveBtn.disabled = !anyPendingChange;
+      }
+
+      const keyResetIcon = $('btn-key-reset-icon');
+      if (keyResetIcon) {
+        keyResetIcon.disabled = !canRestoreOrigKey;
+        keyResetIcon.title = `Restaurar tom original (${downloadedKey})`;
+      }
+      const capoResetIcon = $('btn-capo-reset-icon');
+      if (capoResetIcon) {
+        capoResetIcon.disabled = !canRestoreOrigCapo;
+        capoResetIcon.title = downloadedCapo > 0 ? `Restaurar capo original (${downloadedCapo}ª)` : 'Restaurar capo original (sem capo)';
+      }
+
       const bBotSave = $('btn-save-live-key');
       const bBotRest = $('btn-bottom-restore-live');
-      if (bBotSave) bBotSave.disabled = !anyChanged && !state.directDirty;
-      if (bBotRest) bBotRest.disabled = !anyChanged && !state.directDirty;
+      if (bBotSave) bBotSave.disabled = !anyPendingChange && !state.directDirty;
+      if (bBotRest) bBotRest.disabled = !canRestoreOrigKey && !canRestoreOrigCapo && !anyPendingChange && !state.directDirty;
     }
 
     function restoreLiveKey() {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
-      state.liveKey = song.key || detectKeyFromContent(song.content);
-      state.liveModified = Number(state.liveCapo || 0) !== Number(song.capo || 0);
+      ensureSongOriginals(song);
+      const downloadedKey = song.originalKey || song.key || detectKeyFromContent(song.content);
+      const savedKey = song.key || detectKeyFromContent(song.content);
+      state.liveKey = downloadedKey;
+      const savedParsed = parseKeyRoot(savedKey);
+      const dlParsed = parseKeyRoot(downloadedKey);
+      const keyDiffersFromSaved = dlParsed.idx !== savedParsed.idx || dlParsed.minor !== savedParsed.minor || downloadedKey !== savedKey;
+      const capoDiffersFromSaved = Number(state.liveCapo || 0) !== Number(song.capo || 0);
+      state.liveModified = keyDiffersFromSaved || capoDiffersFromSaved;
       renderReader();
-      showToast(`Tom restaurado para ${state.liveKey}`);
+      showToast(`Tom original restaurado: ${downloadedKey}`);
     }
 
     function restoreLiveCapo() {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
-      state.liveCapo = Number(song.capo || 0);
-      const orig = parseKeyRoot(song.key || detectKeyFromContent(song.content));
-      const live = parseKeyRoot(state.liveKey);
-      state.liveModified = live.idx !== orig.idx || live.minor !== orig.minor;
+      ensureSongOriginals(song);
+      const downloadedCapo = Number(song.originalCapo || 0);
+      state.liveCapo = downloadedCapo;
+      const savedKey = song.key || detectKeyFromContent(song.content);
+      const savedParsed = parseKeyRoot(savedKey);
+      const liveParsed = parseKeyRoot(state.liveKey);
+      const keyDiffersFromSaved = liveParsed.idx !== savedParsed.idx || liveParsed.minor !== savedParsed.minor || state.liveKey !== savedKey;
+      const capoDiffersFromSaved = Number(state.liveCapo || 0) !== Number(song.capo || 0);
+      state.liveModified = keyDiffersFromSaved || capoDiffersFromSaved;
       renderReader();
-      showToast(state.liveCapo > 0 ? `Capo restaurado para ${state.liveCapo}ª casa` : 'Capo restaurado (sem capo)');
+      showToast(downloadedCapo > 0 ? `Capo original restaurado (${downloadedCapo}ª casa)` : 'Capo original restaurado (sem capo)');
+    }
+
+    function cancelCtrlPopChanges(e) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (song) {
+        state.liveKey = song.key || detectKeyFromContent(song.content);
+        state.liveCapo = Number(song.capo || 0);
+        state.liveModified = false;
+      }
+      closeCtrlPops();
+      renderReader();
     }
 
     const CTRL_POPS = { capo: 'capo-pop', key: 'key-pop', scroll: 'scroll-pop', edit: 'pencil-menu-popover' };
@@ -7083,6 +7151,7 @@ function beginScrollLoop() {
           artist: data.artist || (fallbackMeta && fallbackMeta.artist) || data.source,
           style: (fallbackMeta && fallbackMeta.style) || 'Online',
           key: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
+          originalKey: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
           source: data.source || 'Online',
           content: data.content
         };
@@ -7421,9 +7490,9 @@ function beginScrollLoop() {
         $('btn-close-capo-pop').addEventListener('click', closeCtrlPops);
         $('btn-close-key-pop').addEventListener('click', closeCtrlPops);
         $('ctrl-pop-backdrop').addEventListener('click', closeCtrlPops);
-        $('btn-key-restore').addEventListener('click', restoreLiveKey);
+        $('btn-key-cancel').addEventListener('click', cancelCtrlPopChanges);
         $('btn-key-reset-icon').addEventListener('click', restoreLiveKey);
-        $('btn-capo-restore').addEventListener('click', restoreLiveCapo);
+        $('btn-capo-cancel').addEventListener('click', cancelCtrlPopChanges);
         $('btn-capo-reset-icon').addEventListener('click', restoreLiveCapo);
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCtrlPops(); });
       }
@@ -7735,17 +7804,19 @@ function beginScrollLoop() {
         if (e) { e.preventDefault(); e.stopPropagation(); }
         const song = state.songs.find(s => s.id === state.currentSongId);
         if (!song) return;
-        const origKey = song.key || detectKeyFromContent(song.content);
-        const origCapo = Number(song.capo || 0);
+        ensureSongOriginals(song);
+        const origKey = song.originalKey || song.key || detectKeyFromContent(song.content);
+        const origCapo = Number(song.originalCapo || 0);
+        const savedKey = song.key || detectKeyFromContent(song.content);
         state.liveKey = origKey;
         state.liveCapo = origCapo;
-        state.liveModified = false;
+        state.liveModified = (origKey !== savedKey) || (origCapo !== Number(song.capo || 0));
         if (state.directDirty) {
           state.directDraftContent = song.content;
           state.directDirty = false;
         }
         renderReader();
-        showToast(`Restaurado para Tom ${origKey}${origCapo > 0 ? ' • Capo ' + origCapo + 'ª' : ''}`);
+        showToast(`Restaurado para original: Tom ${origKey}${origCapo > 0 ? ' • Capo ' + origCapo + 'ª' : ''}`);
       }
       $('btn-bottom-restore-live').addEventListener('click', handleBottomRestore);
 
@@ -7880,7 +7951,7 @@ function beginScrollLoop() {
             renderReader();
           }
         } else {
-          state.songs.push({ id: uid('song'), title, artist, style, key, capo: 0, content });
+          state.songs.push({ id: uid('song'), title, artist, style, key, originalKey: key, capo: 0, originalCapo: 0, content });
         }
         saveData();
         renderHome();
@@ -8070,7 +8141,9 @@ function beginScrollLoop() {
           artist: item.artist,
           style: folder,
           key: item.key,
+          originalKey: item.originalKey || item.key || detectKeyFromContent(item.content),
           capo: 0,
+          originalCapo: 0,
           content: item.content
         });
 
