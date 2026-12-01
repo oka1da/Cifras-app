@@ -128,6 +128,74 @@ async def google_config():
         "client_id": client_id,
     }
 
+
+@app.get("/privacidade")
+async def serve_privacidade():
+    html_page = """<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidade — Cifras app</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #1e293b; background: #f8fafc; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; }
+    h1 { font-size: 1.6rem; margin-bottom: 8px; }
+    h2 { font-size: 1.15rem; margin-top: 22px; margin-bottom: 8px; }
+    p, li { font-size: 0.96rem; color: #334155; }
+    .muted { color: #64748b; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Política de Privacidade</h1>
+    <p class="muted">Aplicativo: Cifras app (https://cifras-app2.onrender.com)</p>
+    <h2>1. Dados armazenados</h2>
+    <p>O Cifras app permite organizar cifras musicais, tons, capotraste e playlists. Os dados podem ser mantidos localmente no seu navegador e sincronizados no seu próprio Google Drive no arquivo <strong>ciframaster-repertorio.json</strong>.</p>
+    <h2>2. Uso da conta Google e do Google Drive</h2>
+    <p>Quando você conecta sua conta Google, o aplicativo utiliza o escopo restrito <strong>drive.file</strong> para criar, ler e atualizar exclusivamente o arquivo de repertório gerenciado pelo aplicativo no seu Google Drive. Não vendemos, compartilhamos nem enviamos seus dados pessoais ou repertório para terceiros.</p>
+    <h2>3. Revogação e contato</h2>
+    <p>Você pode desconectar sua conta Google a qualquer momento dentro do aplicativo ou revogar o acesso em <em>myaccount.google.com/permissions</em>. Para dúvidas ou suporte, entre em contato pelo e-mail: <strong>giacomini1991@gmail.com</strong>.</p>
+  </div>
+</body>
+</html>"""
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(content=html_page)
+
+
+@app.get("/termos")
+async def serve_termos():
+    html_page = """<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Termos de Serviço — Cifras app</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #1e293b; background: #f8fafc; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; }
+    h1 { font-size: 1.6rem; margin-bottom: 8px; }
+    h2 { font-size: 1.15rem; margin-top: 22px; margin-bottom: 8px; }
+    p, li { font-size: 0.96rem; color: #334155; }
+    .muted { color: #64748b; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Termos de Serviço</h1>
+    <p class="muted">Aplicativo: Cifras app (https://cifras-app2.onrender.com)</p>
+    <h2>1. Aceitação</h2>
+    <p>Ao utilizar o Cifras app, você concorda em usar a ferramenta de forma lícita e pessoal para organização de cifras, tablaturas e repertórios musicais.</p>
+    <h2>2. Responsabilidade pelo conteúdo e backup</h2>
+    <p>Você é responsável pelas cifras, importações e playlists criadas ou editadas no aplicativo. Recomenda-se manter cópias de segurança periódicas quando desejar.</p>
+    <h2>3. Disponibilidade e suporte</h2>
+    <p>O serviço é fornecido conforme disponibilidade da hospedagem e das APIs externas utilizadas para busca/sincronização. Suporte: <strong>giacomini1991@gmail.com</strong>.</p>
+  </div>
+</body>
+</html>"""
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(content=html_page)
+
 @app.get("/.well-known/assetlinks.json")
 async def serve_assetlinks():
     al_path = os.path.join(BASE_DIR, ".well-known", "assetlinks.json")

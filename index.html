@@ -3231,7 +3231,7 @@ I feel I'm knockin' on heaven's door`
         '&response_type=token' +
         '&scope=' + encodeURIComponent(GDRIVE_SCOPES) +
         '&state=' + encodeURIComponent(stateNonce) +
-        '&prompt=' + encodeURIComponent(gdriveState.userEmail ? '' : 'select_account');
+        '&prompt=' + encodeURIComponent('consent');
 
       const w = 480, h = 620;
       const left = Math.max(0, Math.round((window.screen.width - w) / 2));
@@ -3292,7 +3292,7 @@ I feel I'm knockin' on heaven's door`
       const tc = ensureGoogleTokenClient();
       if (tc) {
         try {
-          tc.requestAccessToken({ prompt: silent ? '' : (gdriveState.userEmail ? '' : 'select_account') });
+          tc.requestAccessToken({ prompt: 'consent' });
           return true;
         } catch (e) {}
       }
