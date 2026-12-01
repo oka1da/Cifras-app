@@ -1469,7 +1469,18 @@
     #key-pop .ctrl-pop-icon:hover:not(:disabled) {
       color: var(--accent);
     }
-    .ctrl-pop-restore:disabled { color: var(--text-muted); }
+    .ctrl-pop-save:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0f172a;
+      font-weight: 800;
+    }
+    .ctrl-pop-save:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: #0f172a;
+    }
+    .ctrl-pop-restore:disabled { color: var(--text-muted); opacity: 0.5; }
     .ctrl-pop-restore:disabled svg { opacity: 0.5; }
     .ctrl-stepper {
       display: inline-flex;
@@ -2227,6 +2238,10 @@
         </div>
         <div class="ctrl-pop-grid cols-7" id="capo-pop-grid" role="group" aria-label="Casa do capotraste"></div>
       </div>
+      <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
+        <button type="button" class="ctrl-pop-restore ctrl-pop-save" id="btn-capo-save" style="flex:1;">✓ Salvar</button>
+        <button type="button" class="ctrl-pop-restore" id="btn-capo-restore" style="flex:1;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Restaurar</button>
+      </div>
     </div>
 
     <div id="key-pop" class="ctrl-pop view-hidden" role="dialog" aria-label="Tom">
@@ -2238,6 +2253,10 @@
           <button type="button" class="ctrl-pop-icon" id="btn-close-key-pop" aria-label="Fechar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
         <div class="ctrl-pop-grid cols-6" id="key-pop-grid" role="group" aria-label="Escolher tom"></div>
+      </div>
+      <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
+        <button type="button" class="ctrl-pop-restore ctrl-pop-save" id="btn-key-save" style="flex:1;">✓ Salvar</button>
+        <button type="button" class="ctrl-pop-restore" id="btn-key-restore" style="flex:1;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Restaurar</button>
       </div>
     </div>
 
@@ -2276,6 +2295,13 @@
 
     <div id="reader-controls">
       <div class="controls-inner">
+        <!-- PÍLULA DE SALVAR / RESTAURAR FLUTUANTE QUANDO POP-UP ESTÁ FECHADO -->
+        <div class="ctrl-row view-hidden" id="save-live-key-row" style="gap:8px;justify-content:center;max-width:316px;margin:0 auto;pointer-events:auto;">
+          <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" style="flex:1;justify-content:center;" title="Salvar alterações na cifra">✓ Salvar</button>
+          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-bottom-restore-live" style="flex:1;justify-content:center;" title="Restaurar tom e capo originais">↺ Restaurar</button>
+          <button type="button" class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" style="flex:1;justify-content:center;" title="Cancelar edição">✕ Cancelar</button>
+        </div>
+
         <!-- DOCK: TOM · ROLAGEM · CAPO · EDITAR -->
         <div class="ctrl-row">
           <div class="reader-dock" role="toolbar" aria-label="Controles da cifra">
@@ -2296,13 +2322,6 @@
               <span class="dock-label">Editar</span>
             </button>
           </div>
-        </div>
-
-        <!-- PÍLULA DE SALVAR / RESTAURAR ABAIXO DO DOCK, LADO A LADO COM MESMO TAMANHO -->
-        <div class="ctrl-row view-hidden" id="save-live-key-row" style="gap:8px;justify-content:center;max-width:380px;margin:0 auto;">
-          <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" style="flex:1;justify-content:center;" title="Salvar alterações na cifra">✓ Salvar</button>
-          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-bottom-restore-live" style="flex:1;justify-content:center;" title="Restaurar tom e capo originais">↺ Restaurar</button>
-          <button type="button" class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" style="flex:1;justify-content:center;" title="Cancelar edição">✕ Cancelar</button>
         </div>
 
       </div>
@@ -4130,7 +4149,9 @@ I feel I'm knockin' on heaven's door`
 
       const saveRow = $('save-live-key-row');
       const cancelBtn = $('btn-cancel-direct-edit');
-      const showActionRow = !!(state.liveModified || state.directDirty || state.directEditMode);
+      const isKeyOrCapoPopOpen = ($('key-pop') && !$('key-pop').classList.contains('view-hidden')) ||
+                                 ($('capo-pop') && !$('capo-pop').classList.contains('view-hidden'));
+      const showActionRow = !isKeyOrCapoPopOpen && !!(state.liveModified || state.directDirty || state.directEditMode);
       if (saveRow) saveRow.classList.toggle('view-hidden', !showActionRow);
       if (cancelBtn) cancelBtn.classList.toggle('view-hidden', !(state.directEditMode || state.directDirty));
 
@@ -5670,33 +5691,49 @@ function beginScrollLoop() {
           c.classList.toggle('active', Number(c.dataset.capo) === state.liveCapo);
         });
       }
-      // botões de restaurar só ficam ativos quando algo mudou
-      const keyChanged = live.idx !== orig.idx || live.minor !== orig.minor;
-      const capoChanged = (state.liveCapo || 0) !== (song.capo || 0);
-      ['btn-key-restore', 'btn-key-reset-icon'].forEach(id => { const b = $(id); if (b) b.disabled = !keyChanged; });
-      ['btn-capo-restore', 'btn-capo-reset-icon'].forEach(id => { const b = $(id); if (b) b.disabled = !capoChanged; });
+      // botões de salvar e restaurar dentro do pop-up
+      const keyChanged = live.idx !== orig.idx || live.minor !== orig.minor || (state.liveKey !== baseKey);
+      const capoChanged = Number(state.liveCapo || 0) !== Number(song.capo || 0);
+      const anyChanged = keyChanged || capoChanged || !!state.liveModified;
+      ['btn-key-restore', 'btn-key-reset-icon', 'btn-key-save'].forEach(id => { const b = $(id); if (b) b.disabled = !keyChanged; });
+      ['btn-capo-restore', 'btn-capo-reset-icon', 'btn-capo-save'].forEach(id => { const b = $(id); if (b) b.disabled = !capoChanged; });
+      const bBotSave = $('btn-save-live-key');
+      const bBotRest = $('btn-bottom-restore-live');
+      if (bBotSave) bBotSave.disabled = !anyChanged && !state.directDirty;
+      if (bBotRest) bBotRest.disabled = !anyChanged && !state.directDirty;
     }
 
     function restoreLiveKey() {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
       state.liveKey = song.key || detectKeyFromContent(song.content);
-      state.liveModified = (state.liveCapo || 0) !== (song.capo || 0);
+      state.liveModified = Number(state.liveCapo || 0) !== Number(song.capo || 0);
       renderReader();
+      showToast(`Tom restaurado para ${state.liveKey}`);
     }
 
     function restoreLiveCapo() {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
-      state.liveCapo = song.capo || 0;
+      state.liveCapo = Number(song.capo || 0);
       const orig = parseKeyRoot(song.key || detectKeyFromContent(song.content));
       const live = parseKeyRoot(state.liveKey);
       state.liveModified = live.idx !== orig.idx || live.minor !== orig.minor;
       renderReader();
+      showToast(state.liveCapo > 0 ? `Capo restaurado para ${state.liveCapo}ª casa` : 'Capo restaurado (sem capo)');
     }
 
     const CTRL_POPS = { capo: 'capo-pop', key: 'key-pop', scroll: 'scroll-pop', edit: 'pencil-menu-popover' };
     const CTRL_POP_BTNS = { capo: 'btn-open-capo-pop', key: 'btn-open-key-pop', scroll: 'btn-open-scroll-pop', edit: 'btn-edit-current' };
+
+    function updateFloatingActionRowVisibility() {
+      const saveRow = $('save-live-key-row');
+      if (!saveRow) return;
+      const isKeyOrCapoPopOpen = ($('key-pop') && !$('key-pop').classList.contains('view-hidden')) ||
+                                 ($('capo-pop') && !$('capo-pop').classList.contains('view-hidden'));
+      const showActionRow = !isKeyOrCapoPopOpen && !!(state.liveModified || state.directDirty || state.directEditMode);
+      saveRow.classList.toggle('view-hidden', !showActionRow);
+    }
 
     function closeCtrlPops() {
       ['ctrl-pop-backdrop'].concat(Object.values(CTRL_POPS)).forEach(id => {
@@ -5707,6 +5744,7 @@ function beginScrollLoop() {
         const el = $(id);
         if (el) el.classList.remove('active');
       });
+      updateFloatingActionRowVisibility();
     }
 
     function openCtrlPop(which) {
@@ -5722,6 +5760,7 @@ function beginScrollLoop() {
         const top = dock.getBoundingClientRect().top;
         pop.style.bottom = Math.max(12, Math.round(window.innerHeight - top + 10)) + 'px';
       }
+      updateFloatingActionRowVisibility();
     }
 
     function toggleCtrlPop(which) {
@@ -7692,17 +7731,26 @@ function beginScrollLoop() {
       });
 
 
-      $('btn-bottom-restore-live').addEventListener('click', () => {
+      function handleBottomRestore(e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
         const song = state.songs.find(s => s.id === state.currentSongId);
         if (!song) return;
-        state.liveKey = song.key || detectKeyFromContent(song.content);
-        state.liveCapo = song.capo || 0;
+        const origKey = song.key || detectKeyFromContent(song.content);
+        const origCapo = Number(song.capo || 0);
+        state.liveKey = origKey;
+        state.liveCapo = origCapo;
         state.liveModified = false;
+        if (state.directDirty) {
+          state.directDraftContent = song.content;
+          state.directDirty = false;
+        }
         renderReader();
-        showToast('Tom e capo restaurados!');
-      });
+        showToast(`Restaurado para Tom ${origKey}${origCapo > 0 ? ' • Capo ' + origCapo + 'ª' : ''}`);
+      }
+      $('btn-bottom-restore-live').addEventListener('click', handleBottomRestore);
 
-      $('btn-save-live-key').addEventListener('click', () => {
+      function handleBottomSave(e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
         const song = state.songs.find(s => s.id === state.currentSongId);
         if (!song) return;
         if (state.directDirty && state.directDraftContent !== null) {
@@ -7710,9 +7758,11 @@ function beginScrollLoop() {
         }
         const baseKey = song.key || detectKeyFromContent(song.content);
         const shift = ((parseKeyRoot(state.liveKey).idx - parseKeyRoot(baseKey).idx) % 12 + 12) % 12;
-        if (shift !== 0) song.content = transposeContent(song.content, shift, state.liveKey);
+        if (shift !== 0) {
+          song.content = transposeContent(song.content, shift, state.liveKey);
+        }
         song.key = state.liveKey;
-        song.capo = state.liveCapo;
+        song.capo = Number(state.liveCapo || 0);
         state.liveModified = false;
         state.directDirty = false;
         state.directDraftContent = null;
@@ -7722,8 +7772,11 @@ function beginScrollLoop() {
         syncEditButtonAppearance();
         saveData();
         renderReader();
-        showToast(`Alterações salvas em "${song.title}"!`);
-      });
+        showToast(`Salvo: "${song.title}" em ${song.key}${song.capo > 0 ? ' (Capo ' + song.capo + 'ª)' : ''}`);
+      }
+      $('btn-save-live-key').addEventListener('click', handleBottomSave);
+      $('btn-key-save').addEventListener('click', handleBottomSave);
+      $('btn-capo-save').addEventListener('click', handleBottomSave);
 
       $('btn-toggle-scroll').addEventListener('click', () => {
         const isAutoMode = $('btn-mode-auto') && $('btn-mode-auto').classList.contains('active');
