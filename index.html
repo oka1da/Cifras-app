@@ -1213,7 +1213,7 @@
       margin: 0 auto;
       font-family: var(--mono);
       font-size: 18px;
-      font-weight: 700;
+      font-weight: 600;
       line-height: 1.85;
       white-space: pre;
       font-variant-ligatures: none;
@@ -2143,7 +2143,7 @@
     <div id="floating-top-dock">
       <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório">←</button>
       <span id="floating-top-song-title"></span>
-      <span id="floating-top-key-badge" title="Tom da música">Tom: C</span>
+      <span id="floating-top-key-badge" title="Tom da música"><span style="color:#ffffff;">Tom:</span> <span style="color:var(--chord-color);">C</span></span>
     </div>
 
     <div id="inline-tap-pills" class="view-hidden" role="group" aria-label="Adicionar acorde">
@@ -4411,7 +4411,7 @@ I feel I'm knockin' on heaven's door`
       const keyBadge = $('floating-top-key-badge');
       if (keyBadge && song) {
         const curKey = state.liveKey || song.key || detectKeyFromContent(song.content);
-        keyBadge.textContent = `Tom ${curKey}`;
+        keyBadge.innerHTML = `<span style="color:#ffffff;">Tom:</span> <span style="color:var(--chord-color);">${escapeHtml(curKey)}</span>`;
       }
       applyMarqueeIfNeeded($('floating-top-song-title'), formatArtistAndSong(song));
     }
