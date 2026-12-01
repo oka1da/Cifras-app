@@ -762,6 +762,41 @@
       color: var(--danger);
       background: rgba(239, 68, 68, 0.12);
     }
+    .direct-delete-pill {
+      background: var(--bg-elev);
+      border: 1.5px solid rgba(239, 68, 68, 0.55);
+      color: var(--danger);
+      border-radius: 999px;
+      min-width: 36px;
+      height: 32px;
+      padding: 0 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      line-height: 1;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .direct-delete-pill:hover,
+    .direct-delete-pill:active {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+    #inline-tap-marker {
+      position: fixed;
+      z-index: 99998;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: rgba(245, 158, 11, 0.22);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
     #btn-edit-current.cancel-direct-pill {
       border-color: var(--danger);
       color: var(--danger);
@@ -1879,9 +1914,12 @@
       <button type="button" class="inline-mini-pill" id="btn-inline-edit-line">✎ Editar</button>
     </div>
 
+    <div id="inline-tap-marker" class="view-hidden" aria-hidden="true"></div>
+
     <div id="direct-chord-mover" class="view-hidden" role="group" aria-label="Mover acorde selecionado">
       <button type="button" class="direct-arrow-pill" id="btn-direct-chord-left" aria-label="Mover acorde para esquerda">‹</button>
       <button type="button" class="direct-arrow-pill" id="btn-direct-chord-right" aria-label="Mover acorde para direita">›</button>
+      <button type="button" class="direct-delete-pill" id="btn-direct-chord-delete" aria-label="Deletar acorde" title="Deletar acorde">🗑</button>
       <button type="button" class="direct-close-pill" id="btn-direct-chord-close" aria-label="Fechar controle do acorde" title="Fechar">✕</button>
     </div>
 
@@ -4884,13 +4922,19 @@ function beginScrollLoop() {
     }
 
 
+    function hideInlineTapUI() {
+      const pills = $('inline-tap-pills');
+      const marker = $('inline-tap-marker');
+      if (pills) pills.classList.add('view-hidden');
+      if (marker) marker.classList.add('view-hidden');
+    }
+
     function hidePencilPopups() {
       const menu = $('pencil-menu-popover');
-      const pills = $('inline-tap-pills');
       const mover = $('direct-chord-mover');
       if (menu) menu.classList.add('view-hidden');
-      if (pills) pills.classList.add('view-hidden');
       if (mover) mover.classList.add('view-hidden');
+      hideInlineTapUI();
     }
 
     function syncEditButtonAppearance() {
@@ -5059,6 +5103,35 @@ function beginScrollLoop() {
       lines[lineIdx] = line;
       state.directDraftContent = lines.join('\n');
       state.directDirty = true;
+      const saveRow = $('save-live-key-row');
+      if (saveRow) saveRow.classList.remove('view-hidden');
+      renderReader();
+    }
+
+    function deleteActiveDirectChord() {
+      if (!state.activeDirectChord) return;
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (!song) return;
+      if (state.directDraftContent === null) state.directDraftContent = song.content || '';
+
+      const lines = state.directDraftContent.replace(/\r\n/g, '\n').split('\n');
+      const { lineIdx, occ } = state.activeDirectChord;
+      if (lineIdx < 0 || lineIdx >= lines.length) return;
+
+      let line = normalizeLineChars(lines[lineIdx] || '');
+      const tokens = findChordTokensInLine(line);
+      const target = tokens.find(t => t.occ === occ);
+      if (!target) return;
+
+      const { start, len } = target;
+      const updated = (line.slice(0, start) + ' '.repeat(len) + line.slice(start + len)).replace(/\s+$/, '');
+      lines[lineIdx] = updated;
+
+      state.directDraftContent = lines.join('\n');
+      state.directDirty = true;
+      state.activeDirectChord = null;
+      const mover = $('direct-chord-mover');
+      if (mover) mover.classList.add('view-hidden');
       const saveRow = $('save-live-key-row');
       if (saveRow) saveRow.classList.remove('view-hidden');
       renderReader();
@@ -6282,16 +6355,37 @@ function beginScrollLoop() {
         const block = e.target.closest('.cifra-row-block');
         if (!block) return;
         e.stopPropagation();
-        state.activeDirectChord = null;
-        state.directEditMode = false;
-        hidePencilPopups();
-        syncEditButtonAppearance();
-        renderReader();
+        if (state.activeDirectChord) {
+          state.activeDirectChord = null;
+          $('direct-chord-mover').classList.add('view-hidden');
+          renderReader();
+        }
         const rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
-        pendingInlineTap = { rawLineIdx, clientX: e.clientX, block };
+        const freshBlock = $('cifra-content').querySelector(`.cifra-row-block[data-raw-line="${rawLineIdx}"]`) || block;
+        pendingInlineTap = { rawLineIdx, clientX: e.clientX, block: freshBlock };
+
+        // Position circular marker in the chord area of the clicked block (or right above lyric line)
+        const chordRow = freshBlock.querySelector('.chord-line');
+        const prevBlock = freshBlock.previousElementSibling;
+        const prevChordRow = prevBlock && prevBlock.querySelector('.chord-line');
+        const targetRect = chordRow
+          ? chordRow.getBoundingClientRect()
+          : (prevChordRow ? prevChordRow.getBoundingClientRect() : freshBlock.getBoundingClientRect());
+        const markerY = chordRow || prevChordRow
+          ? (targetRect.top + targetRect.height / 2)
+          : Math.max(48, targetRect.top - 8);
+        const markerX = Math.max(20, Math.min(window.innerWidth - 20, e.clientX));
+
+        const marker = $('inline-tap-marker');
+        if (marker) {
+          marker.style.left = markerX + 'px';
+          marker.style.top = markerY + 'px';
+          marker.classList.remove('view-hidden');
+        }
+
         const pills = $('inline-tap-pills');
-        pills.style.left = Math.max(90, Math.min(window.innerWidth - 90, e.clientX)) + 'px';
-        pills.style.top = Math.max(64, e.clientY - 10) + 'px';
+        pills.style.left = Math.max(90, Math.min(window.innerWidth - 90, markerX)) + 'px';
+        pills.style.top = Math.max(64, markerY - 16) + 'px';
         pills.classList.remove('view-hidden');
       }, true);
 
@@ -6303,6 +6397,10 @@ function beginScrollLoop() {
         e.stopPropagation();
         shiftActiveDirectChord(1);
       });
+      $('btn-direct-chord-delete').addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteActiveDirectChord();
+      });
       $('btn-direct-chord-close').addEventListener('click', (e) => {
         e.stopPropagation();
         state.activeDirectChord = null;
@@ -6313,18 +6411,19 @@ function beginScrollLoop() {
         if (state.directEditMode && state.activeDirectChord) {
           renderPlacedChordsOnReader();
         }
+        hideInlineTapUI();
       }, { passive: true });
 
       $('btn-inline-add-chord').addEventListener('click', (e) => {
         e.stopPropagation();
-        $('inline-tap-pills').classList.add('view-hidden');
+        hideInlineTapUI();
         if (!pendingInlineTap) return;
         addInlineChordAtClick(pendingInlineTap.rawLineIdx, pendingInlineTap.clientX);
       });
 
       $('btn-inline-edit-line').addEventListener('click', (e) => {
         e.stopPropagation();
-        $('inline-tap-pills').classList.add('view-hidden');
+        hideInlineTapUI();
         if (!pendingInlineTap) return;
         openInlineLineEditor(pendingInlineTap.rawLineIdx, pendingInlineTap.block, pendingInlineTap.clientX);
       });
@@ -6335,8 +6434,7 @@ function beginScrollLoop() {
           if (menu && !menu.classList.contains('view-hidden')) menu.classList.add('view-hidden');
         }
         if (!e.target.closest('#inline-tap-pills') && !e.target.closest('.cifra-row-block')) {
-          const pills = $('inline-tap-pills');
-          if (pills && !pills.classList.contains('view-hidden')) pills.classList.add('view-hidden');
+          hideInlineTapUI();
         }
         if (!e.target.closest('#direct-chord-mover') && !e.target.closest('.chord-clickable')) {
           const mover = $('direct-chord-mover');
@@ -6406,7 +6504,9 @@ function beginScrollLoop() {
         state.directDirty = false;
         state.directDraftContent = null;
         state.activeDirectChord = null;
-        $('direct-chord-mover').classList.add('view-hidden');
+        state.directEditMode = false;
+        hidePencilPopups();
+        syncEditButtonAppearance();
         saveData();
         renderReader();
         showToast(`Alterações salvas em "${song.title}"!`);
