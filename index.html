@@ -1917,14 +1917,13 @@
     <div id="zoom-badge">Zoom: 16px</div>
 
     <div id="pencil-menu-popover" class="view-hidden" role="menu" aria-label="Opções de edição">
-      <button type="button" class="pencil-menu-pill" id="btn-pencil-chords">🎸 Editar acordes</button>
       <button type="button" class="pencil-menu-pill" id="btn-pencil-lyrics">✎ Editar letra</button>
       <button type="button" class="pencil-menu-pill" id="btn-pencil-full">☰ Edição completa</button>
     </div>
 
-    <div id="inline-tap-pills" class="view-hidden" role="group" aria-label="Ações no local clicado">
-      <button type="button" class="inline-mini-pill" id="btn-inline-add-chord">＋ Acorde</button>
-      <button type="button" class="inline-mini-pill" id="btn-inline-edit-line">✎ Editar</button>
+    <div id="inline-tap-pills" class="view-hidden" role="group" aria-label="Adicionar acorde">
+      <button type="button" class="inline-mini-pill" id="btn-inline-add-chord" title="Adicionar acorde" aria-label="Adicionar acorde">＋</button>
+      <button type="button" class="inline-mini-pill view-hidden" id="btn-inline-edit-line">✎ Editar</button>
     </div>
 
     <div id="inline-tap-marker" class="view-hidden" aria-hidden="true"></div>
@@ -3517,7 +3516,7 @@ I feel I'm knockin' on heaven's door`
           if (m.index > last) out += escapeHtml(seg.slice(last, m.index));
           const tok = m[0];
           if (isChordToken(tok)) {
-            const isSelDirect = state.directEditMode === 'chords' && state.activeDirectChord &&
+            const isSelDirect = !!state.directEditMode && state.activeDirectChord &&
               state.activeDirectChord.lineIdx === lineIdx && state.activeDirectChord.occ === occ;
             out += `<span class="chord-clickable${isSelDirect ? ' direct-chord-selected' : ''}" data-line="${lineIdx}" data-occ="${occ}" data-chord="${escapeHtml(tok)}">${escapeHtml(tok)}</span>`;
             occ++;
@@ -4979,11 +4978,7 @@ function beginScrollLoop() {
         state.inlineEditingLineIdx = null;
         state.activeDirectChord = null;
         hidePencilPopups();
-        if (state.directEditMode === 'chords') {
-          showToast('Editar acordes: toque em um acorde para mover/deletar ou na área de acordes para adicionar.');
-        } else if (state.directEditMode === 'lyrics') {
-          showToast('Editar letra: toque em qualquer linha (letra ou acorde) para editar com o cursor.');
-        }
+        showToast('Edição direta ativada: toque na letra para digitar, na área de acordes para digitar ou adicionar (＋), ou em um acorde para mover/deletar.');
       } else {
         state.inlineEditingLineIdx = null;
         state.activeDirectChord = null;
@@ -5161,7 +5156,7 @@ function beginScrollLoop() {
     function renderPlacedChordsOnReader() {
       const mover = $('direct-chord-mover');
       if (!mover) return;
-      if (state.directEditMode !== 'chords' || !state.activeDirectChord) {
+      if (!state.directEditMode || !state.activeDirectChord) {
         mover.classList.add('view-hidden');
         return;
       }
@@ -6363,12 +6358,6 @@ function beginScrollLoop() {
         setDirectEditMode(null, true);
       });
 
-      $('btn-pencil-chords').addEventListener('click', (e) => {
-        e.stopPropagation();
-        hidePencilPopups();
-        setDirectEditMode('chords');
-      });
-
       $('btn-pencil-lyrics').addEventListener('click', (e) => {
         e.stopPropagation();
         hidePencilPopups();
@@ -6386,18 +6375,7 @@ function beginScrollLoop() {
         if (!state.directEditMode) return;
         if (e.target.closest('.inline-line-editor-box') || e.target.closest('.inline-direct-editable')) return;
 
-        // MODE 1: EDITAR LETRA — all areas (lyrics, chords, sections, empty) open inline cursor directly
-        if (state.directEditMode === 'lyrics') {
-          const block = e.target.closest('.cifra-row-block');
-          if (!block) return;
-          e.stopPropagation();
-          hideInlineTapUI();
-          const rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
-          openInlineLineEditor(rawLineIdx, block, e.clientX);
-          return;
-        }
-
-        // MODE 2: EDITAR ACORDES — only chord areas & existing chords are clickable
+        // 1. Clicking an existing chord shows the mover/delete/close pill controls
         const chordEl = e.target.closest('.chord-clickable');
         if (chordEl) {
           e.stopPropagation();
@@ -6412,39 +6390,41 @@ function beginScrollLoop() {
 
         const block = e.target.closest('.cifra-row-block');
         if (!block) return;
-        const lineKind = block.dataset.lineKind || 'lyric';
-        const isChordArea = (lineKind === 'chord' || lineKind === 'empty');
-        if (!isChordArea) return;
-
         e.stopPropagation();
+
         if (state.activeDirectChord) {
           state.activeDirectChord = null;
           $('direct-chord-mover').classList.add('view-hidden');
           renderReader();
         }
+
         const rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
+        const lineKind = block.dataset.lineKind || 'lyric';
         const freshBlock = $('cifra-content').querySelector(`.cifra-row-block[data-raw-line="${rawLineIdx}"]`) || block;
-        pendingInlineTap = { rawLineIdx, clientX: e.clientX, block: freshBlock, lineKind };
+        const isChordArea = (lineKind === 'chord' || lineKind === 'empty');
 
-        const marker = $('inline-tap-marker');
-        const addBtn = $('btn-inline-add-chord');
-        const editBtn = $('btn-inline-edit-line');
-        const pills = $('inline-tap-pills');
-        const tapX = Math.max(20, Math.min(window.innerWidth - 20, e.clientX));
+        // Open inline cursor directly on the clicked line
+        openInlineLineEditor(rawLineIdx, freshBlock, e.clientX);
 
-        const chordRow = freshBlock.querySelector('.chord-line') || freshBlock;
-        const targetRect = chordRow.getBoundingClientRect();
-        const markerY = targetRect.top + targetRect.height / 2;
-        if (marker) {
-          marker.style.left = tapX + 'px';
-          marker.style.top = markerY + 'px';
-          marker.classList.remove('view-hidden');
+        if (isChordArea) {
+          // In chord area: also show the floating "+" pill above to add a chord
+          pendingInlineTap = { rawLineIdx, clientX: e.clientX, block: freshBlock, lineKind };
+          const targetRect = freshBlock.getBoundingClientRect();
+          const tapX = Math.max(36, Math.min(window.innerWidth - 36, e.clientX));
+          const pills = $('inline-tap-pills');
+          const addBtn = $('btn-inline-add-chord');
+          const editBtn = $('btn-inline-edit-line');
+          const marker = $('inline-tap-marker');
+          if (marker) marker.classList.add('view-hidden');
+          if (addBtn) addBtn.classList.remove('view-hidden');
+          if (editBtn) editBtn.classList.add('view-hidden');
+          pills.style.left = tapX + 'px';
+          pills.style.top = Math.max(58, targetRect.top - 8) + 'px';
+          pills.classList.remove('view-hidden');
+        } else {
+          // Lyric or section area: cursor only, no pop-up pill
+          hideInlineTapUI();
         }
-        if (addBtn) addBtn.classList.remove('view-hidden');
-        if (editBtn) editBtn.classList.add('view-hidden');
-        pills.style.left = Math.max(70, Math.min(window.innerWidth - 70, tapX)) + 'px';
-        pills.style.top = Math.max(64, markerY - 16) + 'px';
-        pills.classList.remove('view-hidden');
       }, true);
 
       $('btn-direct-chord-left').addEventListener('click', (e) => {
@@ -6472,11 +6452,17 @@ function beginScrollLoop() {
         hideInlineTapUI();
       }, { passive: true });
 
+      $('btn-inline-add-chord').addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
       $('btn-inline-add-chord').addEventListener('click', (e) => {
         e.stopPropagation();
         hideInlineTapUI();
         if (!pendingInlineTap) return;
-        addInlineChordAtClick(pendingInlineTap.rawLineIdx, pendingInlineTap.clientX);
+        const tap = pendingInlineTap;
+        pendingInlineTap = null;
+        addInlineChordAtClick(tap.rawLineIdx, tap.clientX);
       });
 
       $('btn-inline-edit-line').addEventListener('click', (e) => {
