@@ -638,12 +638,13 @@
 
     /* PENCIL MENU POP-UPS & INLINE DIRECT EDITING */
     #pencil-menu-popover {
-      position: absolute;
-      bottom: calc(100% + 8px);
-      right: 0;
-      z-index: 99999;
+      position: fixed;
+      bottom: 110px;
+      right: 12px;
+      z-index: 100001;
       display: flex;
       flex-direction: column;
+      align-items: flex-end;
       gap: 6px;
       pointer-events: auto;
     }
@@ -1291,7 +1292,7 @@
       left: 10px;
       right: 10px;
       bottom: calc(10px + env(safe-area-inset-bottom));
-      z-index: 99999;
+      z-index: 100002;
       background: transparent;
       pointer-events: none;
       transform: translateY(0);
@@ -1343,32 +1344,105 @@
       line-height: 1.1;
       flex-shrink: 0;
     }
-    .ctrl-pill-equal {
+    .reader-dock {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-around;
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 10px 6px 9px;
+      box-shadow: var(--shadow);
+    }
+    .dock-item {
       flex: 1;
-      max-width: 240px;
-      min-height: 66px;
+      min-width: 0;
+      display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 4px;
-      padding: 7px 10px;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: var(--text);
+      cursor: pointer;
     }
-    .ctrl-pill-equal .ctrl-label {
-      margin-right: 0;
-      line-height: 1;
+    .dock-item svg { width: 30px; height: 30px; flex-shrink: 0; }
+    .dock-label { font-size: 0.74rem; font-weight: 600; line-height: 1; white-space: nowrap; }
+    .dock-val { color: var(--accent); font-weight: 700; margin-left: 4px; }
+    .dock-item:active,
+    .dock-item.active { color: var(--accent); }
+    .dock-item#btn-edit-current,
+    .dock-item#btn-edit-current:hover {
+      width: auto; height: auto; flex: 1; padding: 0; border: 0; border-radius: 0;
+      background: transparent; box-shadow: none; color: var(--text);
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      font-size: inherit; font-weight: inherit;
     }
-    .ctrl-edit-wrap {
-      position: relative;
-      display: inline-flex;
-      align-self: stretch;
-      flex-shrink: 0;
+    .dock-item#btn-edit-current:active,
+    .dock-item#btn-edit-current.active { color: var(--accent); }
+
+    /* POP-UPS DE CAPO E TOM */
+    #ctrl-pop-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      background: rgba(0, 0, 0, 0.25);
     }
-    .ctrl-edit-wrap #btn-edit-current {
-      width: 48px;
-      height: 100%;
-      min-height: 66px;
-      border-radius: 999px;
-      font-size: 1.15rem;
+    .ctrl-pop {
+      position: fixed;
+      left: 50%;
+      bottom: 150px;
+      transform: translateX(-50%);
+      width: min(90vw, 316px);
+      z-index: 100001;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
+    .ctrl-pop-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 10px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ctrl-pop-top { display: flex; align-items: center; gap: 8px; }
+    .ctrl-pop-icon {
+      width: 38px; height: 44px; flex-shrink: 0;
+      background: transparent; border: 0; color: var(--text-muted);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .ctrl-pop-icon:disabled { opacity: 0.4; }
+    .ctrl-pop-act {
+      flex: 1; height: 44px; border: 0; border-radius: 14px;
+      background: var(--bg-card); color: var(--text);
+      font-size: 0.86rem; font-weight: 700; white-space: nowrap;
+    }
+    .ctrl-pop-act:active { background: var(--border); }
+    .ctrl-pop-wide { width: min(94vw, 400px); }
+    .ctrl-pop-grid { display: grid; gap: 6px; }
+    .ctrl-pop-grid.cols-6 { grid-template-columns: repeat(6, 1fr); }
+    .ctrl-pop-grid.cols-7 { grid-template-columns: repeat(7, 1fr); }
+    .ctrl-pop-chip {
+      height: 40px; padding: 0; border: 0; border-radius: 12px;
+      background: var(--bg-card); color: var(--text-muted);
+      font-size: 0.8rem; font-weight: 600;
+    }
+    .ctrl-pop-chip.active { background: var(--text); color: var(--bg); font-weight: 800; }
+    .ctrl-pop-restore {
+      height: 44px; border-radius: 18px;
+      background: var(--bg-elev); border: 1px solid var(--border); color: var(--text);
+      font-size: 0.86rem; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .ctrl-pop-restore:disabled { color: var(--text-muted); }
+    .ctrl-pop-restore:disabled svg { opacity: 0.5; }
     .ctrl-stepper {
       display: inline-flex;
       align-items: center;
@@ -1973,8 +2047,6 @@
       #reader-controls { left: 8px; right: 8px; }
       .controls-inner { gap: 7px; }
       .ctrl-row { gap: 7px; }
-      .ctrl-pill-equal { max-width: none; min-height: 64px; padding: 6px 8px; }
-      .ctrl-edit-wrap #btn-edit-current { width: 44px; min-height: 64px; }
       .ctrl-label { font-size: 0.7rem; }
       .ctrl-stepper { gap: 4px; }
       .ctrl-step-btn { min-width: 28px; height: 28px; font-size: 0.78rem !important; }
@@ -2117,46 +2189,36 @@
       </button>
     </div>
 
-    <div id="reader-controls">
-      <div class="controls-inner">
-        <!-- PÍLULA DE SALVAR (APARECE APENAS QUANDO ALTERA TOM OU CAPO) -->
-        <div class="ctrl-row view-hidden" id="save-live-key-row">
-          <button class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" title="Salvar alterações na cifra">✓ Salvar alteração</button>
-          <button class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" title="Cancelar edição">✕ Cancelar</button>
+    <div id="ctrl-pop-backdrop" class="view-hidden" aria-hidden="true"></div>
+
+    <div id="capo-pop" class="ctrl-pop view-hidden" role="dialog" aria-label="Capotraste">
+      <div class="ctrl-pop-card">
+        <div class="ctrl-pop-top">
+          <button type="button" class="ctrl-pop-icon" id="btn-capo-reset-icon" aria-label="Restaurar capo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+          <button type="button" class="ctrl-pop-act" id="btn-capo-down" aria-label="Diminuir capo">-1 casa</button>
+          <button type="button" class="ctrl-pop-act" id="btn-capo-up" aria-label="Aumentar capo">+1 casa</button>
+          <button type="button" class="ctrl-pop-icon" id="btn-close-capo-pop" aria-label="Fechar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
+        <div class="ctrl-pop-grid cols-7" id="capo-pop-grid" role="group" aria-label="Casa do capotraste"></div>
+      </div>
+      <button type="button" class="ctrl-pop-restore" id="btn-capo-restore"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Restaurar</button>
+    </div>
 
-        <!-- LINHA 1: CAPO + TOM + LÁPIS -->
-        <div class="ctrl-row">
-          <div class="ctrl-group ctrl-pill-equal">
-            <span class="ctrl-label">Capo</span>
-            <div class="ctrl-stepper">
-              <button class="btn-sm ctrl-step-btn" id="btn-capo-down" aria-label="Diminuir capo">−</button>
-              <span id="reader-capo-val" class="ctrl-val-badge" aria-label="Casa do capotraste">0</span>
-              <button class="btn-sm ctrl-step-btn" id="btn-capo-up" aria-label="Aumentar capo">+</button>
-            </div>
-          </div>
-
-          <div class="ctrl-group ctrl-pill-equal">
-            <span class="ctrl-label">Tom</span>
-            <div class="ctrl-stepper">
-              <button class="btn-sm ctrl-step-btn" id="btn-key-down" aria-label="Diminuir meio tom">−½</button>
-              <span id="reader-key-val" class="ctrl-val-badge ctrl-val-key" aria-label="Tom atual">C</span>
-              <button class="btn-sm ctrl-step-btn" id="btn-key-up" aria-label="Aumentar meio tom">+½</button>
-            </div>
-          </div>
-
-          <div class="ctrl-edit-wrap">
-            <div id="pencil-menu-popover" class="view-hidden" role="menu" aria-label="Opções de edição">
-              <button type="button" class="pencil-menu-pill" id="btn-pencil-lyrics">✎ Editar letra</button>
-              <button type="button" class="pencil-menu-pill" id="btn-pencil-full">☰ Edição completa</button>
-            </div>
-            <button id="btn-edit-current" title="Editar Cifra" aria-label="Editar Cifra">✎</button>
-          </div>
+    <div id="key-pop" class="ctrl-pop view-hidden" role="dialog" aria-label="Tom">
+      <div class="ctrl-pop-card">
+        <div class="ctrl-pop-top">
+          <button type="button" class="ctrl-pop-icon" id="btn-key-reset-icon" aria-label="Restaurar tom"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+          <button type="button" class="ctrl-pop-act" id="btn-key-down" aria-label="Diminuir meio tom">-1/2 tom</button>
+          <button type="button" class="ctrl-pop-act" id="btn-key-up" aria-label="Aumentar meio tom">+1/2 tom</button>
+          <button type="button" class="ctrl-pop-icon" id="btn-close-key-pop" aria-label="Fechar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
+        <div class="ctrl-pop-grid cols-6" id="key-pop-grid" role="group" aria-label="Escolher tom"></div>
+      </div>
+      <button type="button" class="ctrl-pop-restore" id="btn-key-restore"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Restaurar</button>
+    </div>
 
-        <!-- LINHA 2: PÍLULA PADRÃO / AUTO -->
-        <div class="ctrl-row">
-          <div class="scroll-deck-pill" id="scroll-deck-pill">
+    <div id="scroll-pop" class="ctrl-pop ctrl-pop-wide view-hidden" role="dialog" aria-label="Rolagem">
+      <div class="scroll-deck-pill" id="scroll-deck-pill">
             <div class="scroll-deck-top">
               <button type="button" class="scroll-deck-play" id="btn-toggle-scroll" aria-label="Iniciar rolagem" title="Iniciar rolagem">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style="margin-left: 2px;"><path d="M8 5v14l11-7z"/></svg>
@@ -2181,7 +2243,43 @@
               <button type="button" class="mode-pill-btn" id="btn-mode-auto" title="Rolar automaticamente acompanhando o violão no microfone">✦ Inteligente</button>
             </div>
           </div>
+    </div>
+
+    <div id="pencil-menu-popover" class="view-hidden" role="menu" aria-label="Opções de edição">
+      <button type="button" class="pencil-menu-pill" id="btn-pencil-lyrics">✎ Editar letra</button>
+      <button type="button" class="pencil-menu-pill" id="btn-pencil-full">☰ Edição completa</button>
+    </div>
+
+    <div id="reader-controls">
+      <div class="controls-inner">
+        <!-- PÍLULA DE SALVAR (APARECE APENAS QUANDO ALTERA TOM OU CAPO) -->
+        <div class="ctrl-row view-hidden" id="save-live-key-row">
+          <button class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" title="Salvar alterações na cifra">✓ Salvar alteração</button>
+          <button class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" title="Cancelar edição">✕ Cancelar</button>
         </div>
+
+        <!-- DOCK: TOM · ROLAGEM · CAPO · EDITAR -->
+        <div class="ctrl-row">
+          <div class="reader-dock" role="toolbar" aria-label="Controles da cifra">
+            <button type="button" class="dock-item" id="btn-open-key-pop" aria-haspopup="dialog" title="Ajustar tom">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><path d="M12 7v5M9.5 9.5h5M9.5 15.5h5"/></svg>
+              <span class="dock-label">Tom<span id="reader-key-val" class="dock-val view-hidden">C</span></span>
+            </button>
+            <button type="button" class="dock-item" id="btn-open-scroll-pop" aria-haspopup="dialog" title="Rolagem automática">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><path d="M8.5 8.5l3.5 3 3.5-3M8.5 12.5l3.5 3 3.5-3"/></svg>
+              <span class="dock-label">Rolagem</span>
+            </button>
+            <button type="button" class="dock-item" id="btn-open-capo-pop" aria-haspopup="dialog" title="Ajustar capotraste">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><path d="M9 6.5v11M15 6.5v11"/><rect x="6.5" y="10.5" width="11" height="3.2" rx="1.6" fill="currentColor" stroke="none"/></svg>
+              <span class="dock-label">Capo<span id="reader-capo-val" class="dock-val view-hidden">0</span></span>
+            </button>
+            <button type="button" class="dock-item" id="btn-edit-current" aria-haspopup="menu" title="Editar Cifra" aria-label="Editar Cifra">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><path d="M9 15l.7-2.7 5-5a1.4 1.4 0 0 1 2 2l-5 5z"/></svg>
+              <span class="dock-label">Editar</span>
+            </button>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>
@@ -3968,6 +4066,7 @@ I feel I'm knockin' on heaven's door`
     }
 
     function closeReader(skipHistory) {
+      closeCtrlPops();
       stopMicAutoScroll(true);
       stopAutoScroll();
       if (document.fullscreenElement) {
@@ -4001,6 +4100,8 @@ I feel I'm knockin' on heaven's door`
 
       $('reader-key-val').textContent = state.liveKey || 'C';
       $('reader-capo-val').textContent = state.liveCapo > 0 ? `${state.liveCapo}ª` : '0';
+      $('reader-capo-val').classList.toggle('view-hidden', !(state.liveCapo > 0));
+      syncCtrlPops(song, baseKey);
 
       const saveRow = $('save-live-key-row');
       const cancelBtn = $('btn-cancel-direct-edit');
@@ -4318,6 +4419,7 @@ I feel I'm knockin' on heaven's door`
       syncFloatingTopTitle();
     }
     function collapseControlsBar() {
+      closeCtrlPops();
       $('reader-controls').classList.add('collapsed');
       $('floating-controls-dock').classList.add('visible');
     }
@@ -5488,7 +5590,121 @@ function beginScrollLoop() {
       hideInlineChordPicker();
     }
 
+    const POP_KEY_ROOTS = ['A', 'Bb', 'B', 'C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#'];
+
+    function syncCtrlPops(song, baseKey) {
+      const live = parseKeyRoot(state.liveKey);
+      const orig = parseKeyRoot(baseKey);
+      // grade de tons (maiores ou menores, conforme a cifra)
+      const kg = $('key-pop-grid');
+      if (kg) {
+        const mode = live.minor ? 'm' : 'M';
+        if (kg.dataset.mode !== mode) {
+          kg.dataset.mode = mode;
+          kg.innerHTML = '';
+          POP_KEY_ROOTS.forEach(r => {
+            const name = r + (live.minor ? 'm' : '');
+            const c = document.createElement('button');
+            c.type = 'button';
+            c.className = 'ctrl-pop-chip';
+            c.dataset.key = name;
+            c.textContent = name;
+            c.addEventListener('click', () => {
+              state.liveKey = name;
+              state.liveModified = true;
+              renderReader();
+            });
+            kg.appendChild(c);
+          });
+        }
+        kg.querySelectorAll('.ctrl-pop-chip').forEach(c => {
+          c.classList.toggle('active', parseKeyRoot(c.dataset.key).idx === live.idx);
+        });
+      }
+      // grade de casas do capo (0 a 12)
+      const cg = $('capo-pop-grid');
+      if (cg) {
+        if (!cg.children.length) {
+          for (let n = 0; n <= 12; n++) {
+            const c = document.createElement('button');
+            c.type = 'button';
+            c.className = 'ctrl-pop-chip';
+            c.dataset.capo = String(n);
+            c.textContent = String(n);
+            c.addEventListener('click', () => {
+              state.liveCapo = n;
+              state.liveModified = true;
+              renderReader();
+            });
+            cg.appendChild(c);
+          }
+        }
+        cg.querySelectorAll('.ctrl-pop-chip').forEach(c => {
+          c.classList.toggle('active', Number(c.dataset.capo) === state.liveCapo);
+        });
+      }
+      // botões de restaurar só ficam ativos quando algo mudou
+      const keyChanged = live.idx !== orig.idx || live.minor !== orig.minor;
+      const capoChanged = (state.liveCapo || 0) !== (song.capo || 0);
+      ['btn-key-restore', 'btn-key-reset-icon'].forEach(id => { const b = $(id); if (b) b.disabled = !keyChanged; });
+      ['btn-capo-restore', 'btn-capo-reset-icon'].forEach(id => { const b = $(id); if (b) b.disabled = !capoChanged; });
+    }
+
+    function restoreLiveKey() {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (!song) return;
+      state.liveKey = song.key || detectKeyFromContent(song.content);
+      state.liveModified = (state.liveCapo || 0) !== (song.capo || 0);
+      renderReader();
+    }
+
+    function restoreLiveCapo() {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (!song) return;
+      state.liveCapo = song.capo || 0;
+      const orig = parseKeyRoot(song.key || detectKeyFromContent(song.content));
+      const live = parseKeyRoot(state.liveKey);
+      state.liveModified = live.idx !== orig.idx || live.minor !== orig.minor;
+      renderReader();
+    }
+
+    const CTRL_POPS = { capo: 'capo-pop', key: 'key-pop', scroll: 'scroll-pop', edit: 'pencil-menu-popover' };
+    const CTRL_POP_BTNS = { capo: 'btn-open-capo-pop', key: 'btn-open-key-pop', scroll: 'btn-open-scroll-pop', edit: 'btn-edit-current' };
+
+    function closeCtrlPops() {
+      ['ctrl-pop-backdrop'].concat(Object.values(CTRL_POPS)).forEach(id => {
+        const el = $(id);
+        if (el) el.classList.add('view-hidden');
+      });
+      Object.values(CTRL_POP_BTNS).forEach(id => {
+        const el = $(id);
+        if (el) el.classList.remove('active');
+      });
+    }
+
+    function openCtrlPop(which) {
+      closeCtrlPops();
+      $('ctrl-pop-backdrop').classList.remove('view-hidden');
+      const pop = $(CTRL_POPS[which]);
+      pop.classList.remove('view-hidden');
+      const btn = $(CTRL_POP_BTNS[which]);
+      if (btn) btn.classList.add('active');
+      // ancora o pop-up logo acima da barra de controles (perto do polegar)
+      const ctrls = $('reader-controls');
+      if (ctrls) {
+        const top = ctrls.getBoundingClientRect().top;
+        pop.style.bottom = Math.max(12, Math.round(window.innerHeight - top + 8)) + 'px';
+      }
+    }
+
+    function toggleCtrlPop(which) {
+      const pop = $(CTRL_POPS[which]);
+      if (pop && !pop.classList.contains('view-hidden')) closeCtrlPops();
+      else openCtrlPop(which);
+    }
+
     function hidePencilPopups() {
+      closeCtrlPops();
       const menu = $('pencil-menu-popover');
       const mover = $('direct-chord-mover');
       if (menu) menu.classList.add('view-hidden');
@@ -5499,7 +5715,6 @@ function beginScrollLoop() {
     function syncEditButtonAppearance() {
       const btn = $('btn-edit-current');
       if (!btn) return;
-      btn.textContent = '✎';
       btn.title = 'Editar Cifra';
       btn.setAttribute('aria-label', 'Editar Cifra');
       btn.classList.remove('cancel-direct-pill');
@@ -7129,15 +7344,28 @@ function beginScrollLoop() {
       $('btn-chord-replace-all').addEventListener('click', () => applyChordReplacement(true));
       let pendingInlineTap = null;
 
+      {
+        $('btn-open-capo-pop').addEventListener('click', (e) => { e.stopPropagation(); toggleCtrlPop('capo'); });
+        $('btn-open-key-pop').addEventListener('click', (e) => { e.stopPropagation(); toggleCtrlPop('key'); });
+        $('btn-open-scroll-pop').addEventListener('click', (e) => { e.stopPropagation(); toggleCtrlPop('scroll'); });
+        $('btn-close-capo-pop').addEventListener('click', closeCtrlPops);
+        $('btn-close-key-pop').addEventListener('click', closeCtrlPops);
+        $('ctrl-pop-backdrop').addEventListener('click', closeCtrlPops);
+        $('btn-key-restore').addEventListener('click', restoreLiveKey);
+        $('btn-key-reset-icon').addEventListener('click', restoreLiveKey);
+        $('btn-capo-restore').addEventListener('click', restoreLiveCapo);
+        $('btn-capo-reset-icon').addEventListener('click', restoreLiveCapo);
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCtrlPops(); });
+      }
+
       $('btn-edit-current').addEventListener('click', (e) => {
         e.stopPropagation();
         stopAutoScroll();
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
-        const menu = $('pencil-menu-popover');
         hideInlineTapUI();
-        menu.classList.toggle('view-hidden');
+        toggleCtrlPop('edit');
       });
 
       $('btn-cancel-direct-edit').addEventListener('click', () => {
