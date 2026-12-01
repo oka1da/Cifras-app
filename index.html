@@ -223,6 +223,46 @@
       color: var(--text);
     }
 
+    .repertoire-search-popup {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      width: min(92vw, 460px);
+      max-height: 60vh;
+      overflow-y: auto;
+      background: var(--bg-elev);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      z-index: 120;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rep-popup-item {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--bg-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+    .rep-popup-item:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .rep-popup-empty {
+      padding: 14px 10px;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
     .tabs-bar {
       max-width: 1100px;
       margin: 10px auto 0;
@@ -1457,9 +1497,10 @@
           <span class="header-brand-spacer" aria-hidden="true"></span>
         </div>
         <div class="search-dual-wrap">
-          <div class="search-box" title="Buscar nas cifras salvas no app">
+          <div class="search-box" id="home-search-wrap" title="Buscar nas cifras salvas no app">
             <span class="search-ico">🔍</span>
-            <input type="search" id="home-search" placeholder="No repertório..." aria-label="Buscar no repertório" />
+            <input type="search" id="home-search" placeholder="No repertório..." aria-label="Buscar no repertório" autocomplete="off" />
+            <div id="home-search-popup" class="repertoire-search-popup view-hidden" role="listbox" aria-label="Resultados no repertório"></div>
           </div>
           <div class="search-box" title="Buscar cifras novas na internet">
             <span class="search-ico">🔍</span>
@@ -1710,6 +1751,7 @@
               </select>
               <input type="text" id="online-new-playlist-name" class="view-hidden" placeholder="Nome da nova playlist..." style="flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
               <button type="button" class="btn-sm" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">✂ Remover Tabs</button>
+              <button type="button" class="btn-sm" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">✂ Remover Intro/Solo</button>
               <button type="button" class="btn-primary btn-sm" id="btn-save-online-song">Salvar Cifra</button>
             </div>
           </div>
@@ -2246,6 +2288,62 @@ I feel I'm knockin' on heaven's door`
       }
 
       // Collapse 3+ consecutive blank lines into 2
+      const cleaned = kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      return { text: cleaned, removed };
+    }
+
+    function stripIntroAndSolos(content) {
+      const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+      const kept = [];
+      let removed = 0;
+      let skippingBlock = false;
+
+      const isIntroOrSoloHeader = (trimmed) => {
+        if (/^\[\s*(?:intro|introdu[çc][ãa]o|solo|riff|interl[úu]dio|tab\s*-?\s*(?:intro|solo))\b[^\]]*\]/i.test(trimmed)) return true;
+        if (/^(?:intro|introdu[çc][ãa]o|solo|riff|interl[úu]dio)(?:\s*\d*)?\s*:/i.test(trimmed)) return true;
+        return false;
+      };
+
+      const isOtherSectionHeader = (trimmed) => {
+        if (/^\[[^\]]+\]/.test(trimmed) && !isIntroOrSoloHeader(trimmed)) return true;
+        if (/^(?:primeira|segunda|terceira|quarta|parte|verso|estrofe|refr[ãa]o|pr[ée]-refr[ãa]o|ponte|final|coda|outro|base)\b[^:]*:/i.test(trimmed)) return true;
+        return false;
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = normalizeLineChars(line).trim();
+
+        if (isIntroOrSoloHeader(trimmed)) {
+          removed++;
+          // If it's a single-line inline intro like "[Intro] G D Em C", only skip subsequent chord/tab lines
+          skippingBlock = true;
+          continue;
+        }
+
+        if (skippingBlock) {
+          if (trimmed === '') {
+            // Blank line ends the intro/solo block
+            skippingBlock = false;
+            kept.push(line);
+            continue;
+          }
+          if (isOtherSectionHeader(trimmed)) {
+            skippingBlock = false;
+            kept.push(line);
+            continue;
+          }
+          if (isChordLine(line) || isTabLine(line) || /^\(?\s*(?:\d+x|x\d+|dedilhado|batida|abafado|base|repita)[^)]*\)?$/i.test(trimmed)) {
+            removed++;
+            continue;
+          }
+          // Hit actual lyrics -> stop skipping
+          skippingBlock = false;
+        }
+
+        kept.push(line);
+      }
+
       const cleaned = kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
       return { text: cleaned, removed };
     }
@@ -5061,10 +5159,68 @@ function startAutoScroll(skipCountdown) {
         location.reload();
       });
 
-      // Home search & quick online search trigger
+      // Home search pop-up (searches ALL songs, including inside playlists)
+      function renderRepertoireSearchPopup() {
+        const popup = $('home-search-popup');
+        const q = ($('home-search').value || '').trim().toLowerCase();
+        if (!q) {
+          popup.classList.add('view-hidden');
+          popup.innerHTML = '';
+          return;
+        }
+
+        const matches = state.songs.filter(s =>
+          (s.title || '').toLowerCase().includes(q) ||
+          (s.artist || '').toLowerCase().includes(q) ||
+          (s.style || '').toLowerCase().includes(q)
+        ).slice(0, 30);
+
+        if (!matches.length) {
+          popup.innerHTML = `<div class="rep-popup-empty">Nenhuma música encontrada no repertório para "${escapeHtml($('home-search').value.trim())}".</div>`;
+        } else {
+          popup.innerHTML = matches.map(s => {
+            const pl = state.playlists.find(p => (p.songIds || []).includes(s.id));
+            const sub = pl ? `${s.artist} • ♫ ${pl.name}` : `${s.artist} • ${s.style || 'Outros'}`;
+            return `
+              <button type="button" class="rep-popup-item" data-rep-open="${escapeHtml(s.id)}">
+                <div style="min-width:0;">
+                  <div class="track-title">${escapeHtml(s.title)}</div>
+                  <div class="track-artist">${escapeHtml(sub)}</div>
+                </div>
+                <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+              </button>
+            `;
+          }).join('');
+
+          popup.querySelectorAll('[data-rep-open]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const sid = btn.dataset.repOpen;
+              popup.classList.add('view-hidden');
+              const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
+              if (pl) {
+                const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
+                const idx = Math.max(0, validIds.indexOf(sid));
+                openSongReader(sid, pl.id, idx);
+              } else {
+                openSongReader(sid, null, 0);
+              }
+            });
+          });
+        }
+        popup.classList.remove('view-hidden');
+      }
+
       $('home-search').addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
-        renderHome();
+        renderRepertoireSearchPopup();
+      });
+      $('home-search').addEventListener('focus', () => {
+        if (($('home-search').value || '').trim()) renderRepertoireSearchPopup();
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#home-search-wrap')) {
+          $('home-search-popup').classList.add('view-hidden');
+        }
       });
       $('home-open-online').addEventListener('click', () => {
         $('online-preview-box').classList.add('view-hidden');
@@ -5335,6 +5491,19 @@ function startAutoScroll(skipCountdown) {
         item.content = res.text;
         $('online-prev-content').textContent = item.content;
         showToast(`${res.removed} linha(s) de tablatura removida(s)!`);
+      });
+
+      $('btn-online-strip-intro').addEventListener('click', () => {
+        const item = state.selectedOnlineSong;
+        if (!item) return;
+        const res = stripIntroAndSolos(item.content);
+        if (res.removed === 0) {
+          showToast('Nenhuma seção de Intro ou Solo encontrada nesta cifra.');
+          return;
+        }
+        item.content = res.text;
+        $('online-prev-content').textContent = item.content;
+        showToast(`${res.removed} linha(s) de Intro/Solo removida(s)!`);
       });
 
       $('btn-save-online-song').addEventListener('click', () => {

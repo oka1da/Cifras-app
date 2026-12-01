@@ -375,7 +375,7 @@ async def search_ultimate_guitar(q: str):
                 "source": "Ultimate Guitar",
                 "url": tab_url,
             })
-            if len(results) >= 25:
+            if len(results) >= 50:
                 break
         return results, f"ug_ok_{len(results)}"
     except Exception as e:
@@ -412,7 +412,7 @@ async def search_echords(q: str):
                 "source": "E-Chords",
                 "url": href,
             })
-            if len(results) >= 25:
+            if len(results) >= 50:
                 break
         return results, f"ec_ok_{len(results)}"
     except Exception as e:
@@ -507,7 +507,7 @@ async def search_deezer_artist_top(client: httpx.AsyncClient, q: str, target_sou
         artist_id = matched.get("id")
         artist_name = (matched.get("name") or "").strip()
         top_resp = await client.get(
-            f"https://api.deezer.com/artist/{artist_id}/top?limit=25",
+            f"https://api.deezer.com/artist/{artist_id}/top?limit=50",
             headers=HEADERS,
             timeout=8.0,
         )
@@ -524,7 +524,7 @@ async def search_deezer_artist_top(client: httpx.AsyncClient, q: str, target_sou
                 continue
             seen.add(key)
             results.append(obj)
-            if len(results) >= 25:
+            if len(results) >= 50:
                 break
         return results, f"dz_top_ok_{len(results)}"
     except Exception as e:
@@ -533,7 +533,7 @@ async def search_deezer_artist_top(client: httpx.AsyncClient, q: str, target_sou
 
 async def search_deezer_catalog(client: httpx.AsyncClient, q: str, target_source: str = "Cifras.com.br"):
     results = []
-    url = f"https://api.deezer.com/search?q={quote_plus(q)}&limit=25&order=RANKING"
+    url = f"https://api.deezer.com/search?q={quote_plus(q)}&limit=50&order=RANKING"
     try:
         resp = await client.get(url, headers=HEADERS, timeout=8.0)
         if resp.status_code != 200:
@@ -550,7 +550,7 @@ async def search_deezer_catalog(client: httpx.AsyncClient, q: str, target_source
                 continue
             seen.add(key)
             results.append(obj)
-            if len(results) >= 25:
+            if len(results) >= 50:
                 break
         return results, f"dz_ok_{len(results)}"
     except Exception as e:
@@ -586,7 +586,7 @@ async def api_search(
                 add_unique(cc_res)
             else:
                 add_unique(cc_res)
-            if len(results) < 25:
+            if len(results) < 50:
                 dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifra Club")
                 diag.append(dz_diag)
                 add_unique(dz_res)
@@ -610,7 +610,7 @@ async def api_search(
             top_res, top_diag = await search_deezer_artist_top(client, q, "Cifras.com.br")
             diag.append(top_diag)
             add_unique(top_res)
-            if len(results) < 25:
+            if len(results) < 50:
                 dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifras.com.br")
                 diag.append(dz_diag)
                 add_unique(dz_res)
@@ -624,20 +624,20 @@ async def api_search(
             )
             diag.extend([top_diag, cc_diag, ug_diag, ec_diag])
             if top_res:
-                add_unique(top_res[:25])
+                add_unique(top_res[:50])
                 add_unique(cc_res)
-                add_unique(ug_res[:8])
-                add_unique(ec_res[:8])
+                add_unique(ug_res[:15])
+                add_unique(ec_res[:15])
             else:
-                add_unique(cc_res[:15])
-                add_unique(ug_res[:8])
-                add_unique(ec_res[:8])
-                if len(results) < 25:
+                add_unique(cc_res[:30])
+                add_unique(ug_res[:15])
+                add_unique(ec_res[:15])
+                if len(results) < 50:
                     dz_res, dz_diag = await search_deezer_catalog(client, q, "Cifra Club")
                     diag.append(dz_diag)
                     add_unique(dz_res)
 
-    return JSONResponse({"results": results[:25], "diag": diag})
+    return JSONResponse({"results": results[:50], "diag": diag})
 
 
 # ---- CHORD EXTRACTION ----
