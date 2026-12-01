@@ -35,6 +35,15 @@
       "key": "Dm",
       "capo": 0,
       "content": "[Intro] Dm  G  C  F\n        Dm  E  Am  A7\n        Dm  G  C  F\n        Dm  E  Am\n\n\n[Primeira Parte]\n\n            Am\nDoente de amor procurei remédio\n           G\nNa vida noturna\n               F\nCom a flor da noite\n                           E\nEm uma boate aqui na zona sul\n\n           Dm\nA dor do amor é com outro amor\n             Am\nQue a gente cura\n             E\nVim curar a dor desse mal de amor\n           Am  A7\nNa boate azul\n            Dm\nE quando a noite vai se agonizando\n                Am\nNo clarão da aurora\n      E\nOs integrantes da vida noturna\n             Am  A7\nSe foram dormir\n             Dm\nE a dama da noite que estava comigo\n              Am\nTambém foi embora\n                F\nFecharam-se as portas\n            E\nSozinho de novo\n          A\nTive que sair\n\n[Refrão]\n\nA              E\n  Sair de que jeito\n              D              A\nSe nem sei o rumo para onde vou\n                                 E\nMuito vagamente me lembro que estou\n         D                 A\nEm uma boate aqui na zona sul\n           E\nEu bebi demais\n          D                  A\nE não consigo me lembrar sequer\n                            E\nQual era o nome daquela mulher\n           D        E      A  A7\nA flor da noite na boate azul\n\n[Segunda Parte]\n\n            Dm\nE quando a noite vai se agonizando\n                Am\nNo clarão da aurora\n      E\nOs integrantes da vida noturna\n             Am  A7\nSe foram dormir\n             Dm\nE a dama da noite que estava comigo\n              Am\nTambém foi embora\n                F\nFecharam-se as portas\n            E\nSozinho de novo\n          A\nTive que sair\n\n[Refrão Final]\n\nA              E\n  Sair de que jeito\n              D              A\nSe nem sei o rumo para onde vou\n                                 E\nMuito vagamente me lembro que estou\n         D                 A\nEm uma boate aqui na zona sul\n           E\nEu bebi demais\n          D                  A\nE não consigo me lembrar sequer\n                            E\nQual era o nome daquela mulher\n           D        E      A  A7\nA flor da noite na boate azul\n\n             E\nSair de que jeito\n              D              A\nSe nem sei o rumo para onde vou\n                                 E\nMuito vagamente me lembro que estou\n         D                 A\nEm uma boate aqui na zona sul\n           E\nEu bebi demais\n          D                  A\nE não consigo me lembrar sequer\n                            E\nQual era o nome daquela mulher\n           D        E      A\nA flor da noite na boate azul"
+    },
+    {
+      "id": "song-mx3yjm24-lqoj",
+      "title": "Vida Vazia",
+      "artist": "Bruno & Marrone",
+      "style": "Online",
+      "key": "G",
+      "capo": 0,
+      "content": "[Intro] G  D  G  D\n        G  D  G  D\n        Am  D  G\n        D  G  D\n\n[Primeira Parte]\n\n   G\nDepois que você foi embora\n\nA solidão entrou, trancou a porta\n          Am\nE não me deixa mais\n    D\nEu já tentei sair\n\nTentei fugir, não consegui\n           G\nEu já não tenho paz\n\n[Pré-Refrão]\n\n  Em\nAté o meu sorriso é tão sem graça\n\nNão há nada que desfaça\n          Bm\nEssa tristeza em meu olhar\n\nC\n  O que é que eu vou fazer\n             Am\nPra te esquecer?\nD\n  O que é que eu vou fazer\n\nPra não sofrer?\nAm                                D\n    O que é que eu faço pra você voltar\nG\n  Pra minha vida?\n\n[Refrão]\n\n        Am  D          G  Em\nVida vazia,   saudade sua\n        D             C\nDia nublado, vento gelado\n       G\nNoite sem lua\n\n        Am  D     G         Em\nVida vazia    de sentimento\n           D            C\nNoite sem sono, no abandono\nG\nEu não aguento\n\n( G  D  G  D )\n( G  D  G  D )\n( Am  D  G )\n( D  G  D )\n\n[Pré-Refrão]\n\n  Em\nAté o meu sorriso é tão sem graça\n\nNão há nada que desfaça\n          Bm\nEssa tristeza em meu olhar\nC\n  O que é que eu vou fazer\n             Am\nPra te esquecer?\nD\n  O que é que eu vou fazer\n\nPra não sofrer?\nAm                               D\n   O que é que eu faço pra você voltar\nG\n  Pra minha vida?\n\n[Refrão]\n\n        Am  D          G  Em\nVida vazia,   saudade sua\n        D             C\nDia nublado, vento gelado\n       G\nNoite sem lua\n\n        Am  D     G         Em\nVida vazia    de sentimento\n           D            C\nNoite sem sono, no abandono\nG\nEu não aguento\n\n        Am  D        G  Em\nVida vazi___a, oh oh oh\n        D             C\nDia nublado, vento gelado\n       G\nNoite sem lua\n\n        Am  D     G         Em\nVida vazia    de sentimento\n           D            C\nNoite sem sono, no abandono\n    G\nEu não aguento"
     }
   ],
   "playlists": [
@@ -51,7 +60,8 @@
       "id": "pl-mx3yelry-d9s1",
       "name": "Sertanejo",
       "songIds": [
-        "song-mx3yelrx-ui29"
+        "song-mx3yelrx-ui29",
+        "song-mx3yjm24-lqoj"
       ]
     }
   ]
