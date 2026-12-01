@@ -1040,12 +1040,134 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .ctrl-speed-pill {
+    .scroll-deck-pill {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 492px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .scroll-deck-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      min-height: 44px;
+    }
+    .scroll-deck-play {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-size: 0.84rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .scroll-deck-play:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .scroll-deck-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      flex-shrink: 0;
+    }
+    .scroll-speed-box {
+      display: flex;
+      align-items: center;
+      gap: 7px;
       flex: 1;
-      max-width: 260px;
-      justify-content: space-between;
-      padding: 4px 10px;
-      height: 36px;
+      min-width: 0;
+    }
+    .scroll-speed-ico {
+      font-size: 0.86rem;
+      line-height: 1;
+      opacity: 0.78;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .speed-val {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 18px;
+      text-align: center;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+    #scroll-speed {
+      flex: 1;
+      width: 100%;
+      min-width: 52px;
+      height: 4px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .scroll-auto-status {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .scroll-auto-status.hearing {
+      color: var(--accent);
+    }
+    .scroll-deck-hide {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      flex-shrink: 0;
+    }
+    .scroll-deck-modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 0 8px 8px;
+    }
+    .mode-pill-btn {
+      height: 34px;
+      border-radius: 999px;
+      padding: 0 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .mode-pill-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .auto-pill-badge {
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      line-height: 1.1;
+      text-transform: uppercase;
     }
     .ctrl-label {
       font-size: 0.68rem;
@@ -1065,41 +1187,6 @@
       font-family: var(--mono);
       font-weight: 600;
       min-width: 0;
-    }
-    .speed-val {
-      font-family: var(--mono);
-      font-weight: 700;
-      color: var(--accent);
-      min-width: 22px;
-      text-align: center;
-      font-size: 0.86rem;
-    }
-    .btn-turbo.active {
-      background: var(--accent);
-      color: #0f172a;
-      border-color: var(--accent);
-      font-weight: 700;
-    }
-    .btn-mic.active {
-      background: var(--accent);
-      color: #0f172a;
-      border-color: var(--accent);
-      font-weight: 700;
-    }
-    .mic-status-pill.hearing { box-shadow: 0 0 0 2px var(--accent-soft); }
-    .mic-status-pill {
-      font-family: var(--mono);
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      color: var(--accent);
-    }
-    #scroll-speed {
-      width: 90px;
-      accent-color: var(--accent);
     }
 
     #floating-controls-dock {
@@ -1503,8 +1590,7 @@
       .ctrl-val-badge { min-width: 34px; height: 28px; padding: 0 7px; font-size: 0.82rem; }
       .ctrl-val-key { min-width: 40px; }
       .ctrl-pill-btn { height: 38px; padding: 0 13px !important; font-size: 0.82rem !important; }
-      .ctrl-speed-pill { height: 38px; padding: 4px 10px; max-width: none; }
-      #scroll-speed { flex: 1; width: auto; min-width: 56px; }
+
     }
   </style>
 </head>
@@ -1634,15 +1720,32 @@
           </div>
         </div>
 
-        <!-- LINHA 2: INICIAR + MIC + VELOCIDADE -->
+        <!-- LINHA 2: PÍLULA PADRÃO / AUTO -->
         <div class="ctrl-row">
-          <button class="btn-sm btn-primary ctrl-pill-btn" id="btn-toggle-scroll">▶ Iniciar</button>
-          <button class="btn-sm btn-mic ctrl-pill-btn" id="btn-mic-scroll" title="Rolar conforme velocidade do violão no microfone">🎤 Mic</button>
-          <span class="mic-status-pill view-hidden" id="mic-cadence-badge">-- BPM</span>
-          <div class="ctrl-group ctrl-speed-pill">
-            <input type="range" id="scroll-speed" min="1" max="10" value="3" aria-label="Velocidade da rolagem" />
-            <span class="speed-val" id="scroll-speed-val">3</span>
-            <button class="btn-sm btn-ghost" id="btn-collapse-controls" title="Esconder controles">▾</button>
+          <div class="scroll-deck-pill" id="scroll-deck-pill">
+            <div class="scroll-deck-top">
+              <button type="button" class="scroll-deck-play" id="btn-toggle-scroll" aria-label="Iniciar ou pausar rolagem">▶</button>
+              <span class="scroll-deck-divider" aria-hidden="true"></span>
+
+              <div class="scroll-speed-box" id="scroll-speed-box" title="Velocidade da rolagem (Modo Padrão)">
+                <span class="scroll-speed-ico" aria-hidden="true">🐢</span>
+                <input type="range" id="scroll-speed" min="1" max="10" value="3" aria-label="Velocidade da rolagem" />
+                <span class="scroll-speed-ico" aria-hidden="true">🐇</span>
+                <span class="speed-val" id="scroll-speed-val">3</span>
+              </div>
+
+              <div class="scroll-auto-status view-hidden" id="mic-cadence-badge">
+                <span id="mic-cadence-text">🎤 Auto</span>
+              </div>
+
+              <span class="scroll-deck-divider" aria-hidden="true"></span>
+              <button type="button" class="btn-sm btn-ghost scroll-deck-hide" id="btn-collapse-controls" title="Esconder controles" aria-label="Esconder controles">✕</button>
+            </div>
+
+            <div class="scroll-deck-modes" role="group" aria-label="Modo de rolagem">
+              <button type="button" class="mode-pill-btn active" id="btn-mode-padrao">⌄ Padrão</button>
+              <button type="button" class="mode-pill-btn" id="btn-mode-auto" title="Rolar automaticamente acompanhando o violão no microfone">✦ Auto <span class="auto-pill-badge">AUTO</span></button>
+            </div>
           </div>
         </div>
       </div>
@@ -3597,18 +3700,30 @@ I feel I'm knockin' on heaven's door`
       seqGlideRafId = requestAnimationFrame(seqGlideLoop);
     }
 
+    function setScrollModeUI(isAuto) {
+      const btnPadrao = $('btn-mode-padrao');
+      const btnAuto = $('btn-mode-auto');
+      const speedBox = $('scroll-speed-box');
+      const autoBadge = $('mic-cadence-badge');
+      if (btnPadrao) btnPadrao.classList.toggle('active', !isAuto);
+      if (btnAuto) btnAuto.classList.toggle('active', !!isAuto);
+      if (speedBox) speedBox.classList.toggle('view-hidden', !!isAuto);
+      if (autoBadge) autoBadge.classList.toggle('view-hidden', !isAuto);
+    }
+
     function updateSeqBadge(heard) {
       const badge = $('mic-cadence-badge');
-      if (!badge) return;
+      const txtEl = $('mic-cadence-text');
+      if (!badge || !txtEl) return;
       const name = (i) => (micChordEls[i] ? (micChordEls[i].dataset.chord || micChordEls[i].textContent || '').trim() : '');
-      if (!micChordEls.length) { badge.textContent = '🎤 Sem acordes'; return; }
+      if (!micChordEls.length) { txtEl.textContent = '🎤 Sem acordes'; return; }
       const calibrating = performance.now() - micStartedAt < 900;
-      if (calibrating) { badge.textContent = '🎤 Calibrando...'; return; }
+      if (calibrating) { txtEl.textContent = '🎤 Calibrando...'; return; }
       if (seqWaitingStart) {
-        badge.textContent = `🎤 Toque ${name(0)}`;
+        txtEl.textContent = `🎤 Toque ${name(0)}`;
       } else {
         const n = nextDistinctIdx(seqChordIndex);
-        badge.textContent = `🎤 ${name(seqChordIndex)} → ${n >= 0 ? name(n) : 'Fim'}`;
+        txtEl.textContent = `🎤 ${name(seqChordIndex)} → ${n >= 0 ? name(n) : 'Fim'}`;
       }
       badge.classList.toggle('hearing', !!heard);
     }
@@ -3757,10 +3872,10 @@ I feel I'm knockin' on heaven's door`
       micChordEls = [];
       micChordInfo = [];
       clearActiveNoteHighlights();
-      const btn = $('btn-mic-scroll');
       const badge = $('mic-cadence-badge');
-      if (btn) btn.classList.remove('active');
-      if (badge) { badge.classList.add('view-hidden'); badge.classList.remove('hearing'); }
+      if (badge) { badge.classList.remove('hearing'); }
+      setScrollModeUI(false);
+      if ($('btn-toggle-scroll') && !state.isScrolling) $('btn-toggle-scroll').textContent = '▶';
       const dot = $('scroll-pulse-dot');
       if (dot && !state.isScrolling) dot.classList.remove('active');
       if (!silent && wasOn) showToast('Rolagem pelo microfone desligada.');
@@ -3798,8 +3913,8 @@ I feel I'm knockin' on heaven's door`
         micLastAnalysis = 0;
         micNoiseFloor = 0.004;
         micUserScrollUntil = 0;
-        $('btn-mic-scroll').classList.add('active');
-        $('mic-cadence-badge').classList.remove('view-hidden');
+        setScrollModeUI(true);
+        $('btn-toggle-scroll').textContent = '⏸';
         resetSequentialTrackingToStart();
         if (!micChordEls.length) {
           stopMicAutoScroll(true);
@@ -3866,7 +3981,7 @@ function beginScrollLoop() {
 function startAutoScroll(skipCountdown) {
       if (state.isScrolling) return;
       state.isScrolling = true;
-      $('btn-toggle-scroll').textContent = '⏸ Pausar';
+      $('btn-toggle-scroll').textContent = '⏸';
       $('scroll-pulse-dot').classList.add('active');
       collapseTopBar();
       collapseControlsBar();
@@ -3915,7 +4030,7 @@ function startAutoScroll(skipCountdown) {
       $('scroll-countdown-badge').classList.remove('visible');
       if (state.rafId) cancelAnimationFrame(state.rafId);
       state.rafId = null;
-      $('btn-toggle-scroll').textContent = '▶ Iniciar';
+      $('btn-toggle-scroll').textContent = '▶';
       $('scroll-pulse-dot').classList.remove('active');
     }
 
@@ -5643,10 +5758,23 @@ function startAutoScroll(skipCountdown) {
       });
 
       $('btn-toggle-scroll').addEventListener('click', () => {
+        const isAutoMode = $('btn-mode-auto') && $('btn-mode-auto').classList.contains('active');
+        if (isAutoMode) {
+          if (state.micScrollEnabled) stopMicAutoScroll(false);
+          else toggleMicAutoScroll();
+          return;
+        }
         if (state.isScrolling) stopAutoScroll();
         else startAutoScroll();
       });
-      $('btn-mic-scroll').addEventListener('click', () => toggleMicAutoScroll());
+            $('btn-mode-padrao').addEventListener('click', () => {
+        if (state.micScrollEnabled) stopMicAutoScroll(false);
+        setScrollModeUI(false);
+      });
+      $('btn-mode-auto').addEventListener('click', () => {
+        setScrollModeUI(true);
+        if (!state.micScrollEnabled) toggleMicAutoScroll();
+      });
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
