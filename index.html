@@ -3115,7 +3115,7 @@ I feel I'm knockin' on heaven's door`
     const GDRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
 
     let gdriveState = {
-      clientId: '',
+      clientId: '500095451824-536fp1g3f5f8f62og16t5lg0oom9lncd.apps.googleusercontent.com',
       accessToken: '',
       expiresAt: 0,
       userEmail: '',
@@ -3384,21 +3384,14 @@ I feel I'm knockin' on heaven's door`
           mimeType: 'application/json'
         };
         const boundary = '-------ciframaster_boundary_' + Date.now();
+        const CRLF = '\r\n';
         const multipartBody =
-          `--${boundary}
-` +
-          `Content-Type: application/json; charset=UTF-8
-
-` +
-          `${JSON.stringify(metadata)}
-` +
-          `--${boundary}
-` +
-          `Content-Type: application/json; charset=UTF-8
-
-` +
-          `${payload}
-` +
+          `--${boundary}${CRLF}` +
+          `Content-Type: application/json; charset=UTF-8${CRLF}${CRLF}` +
+          `${JSON.stringify(metadata)}${CRLF}` +
+          `--${boundary}${CRLF}` +
+          `Content-Type: application/json; charset=UTF-8${CRLF}${CRLF}` +
+          `${payload}${CRLF}` +
           `--${boundary}--`;
 
         const uploadUrl = fileId
@@ -3438,7 +3431,15 @@ I feel I'm knockin' on heaven's door`
           return false;
         }
         if (!resp.ok) {
-          if (showFeedback) showToast('Erro ao salvar no Google Drive.');
+          const errTxt = await resp.text().catch(() => '');
+          let detailMsg = '';
+          try {
+            const errJson = JSON.parse(errTxt);
+            detailMsg = (errJson && errJson.error && (errJson.error.message || errJson.error.status)) || '';
+          } catch (e) {}
+          if (showFeedback) {
+            showToast(detailMsg ? `Drive (${resp.status}): ${detailMsg.slice(0, 90)}` : `Erro ao salvar no Google Drive (${resp.status}).`);
+          }
           return false;
         }
         const resData = await resp.json().catch(() => ({}));
