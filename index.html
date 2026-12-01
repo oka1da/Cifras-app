@@ -1735,28 +1735,42 @@
         </form>
         <div id="online-status-msg" style="font-size:0.82rem;color:var(--text-muted);"></div>
 
-        <div id="online-results-list" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;"></div>
+        <div id="online-results-list" style="display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
 
-        <div id="online-preview-box" class="view-hidden" style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div>
-              <strong id="online-prev-title"></strong>
-              <span id="online-prev-artist" style="color:var(--text-muted);font-size:0.86rem;margin-left:6px;"></span>
-            </div>
-            <div id="online-versions-bar" class="view-hidden" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;"></div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:4px;">
-              <input type="text" id="online-save-folder" list="styles-datalist" placeholder="Estilo / Pasta" style="flex:1;min-width:130px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
-              <select id="online-save-playlist" class="ctrl-select" style="flex:1;min-width:160px;padding:6px 10px;">
-                <option value="">Sem Playlist</option>
-              </select>
-              <input type="text" id="online-new-playlist-name" class="view-hidden" placeholder="Nome da nova playlist..." style="flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
-              <button type="button" class="btn-sm" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">✂ Remover Tabs</button>
-              <button type="button" class="btn-sm" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">✂ Remover Intro/Solo</button>
-              <button type="button" class="btn-primary btn-sm" id="btn-save-online-song">Salvar Cifra</button>
-            </div>
+  <!-- ONLINE CIFRA PREVIEW POP-UP MODAL -->
+  <div id="online-preview-modal" class="modal-overlay view-hidden" style="z-index:100020;">
+    <div class="modal-box" style="max-width:760px;">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+          <button type="button" class="btn-sm" id="btn-back-online-preview" style="border-radius:999px;flex-shrink:0;" title="Voltar para a pesquisa">← Voltar</button>
+          <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            <strong id="online-prev-title"></strong>
+            <span id="online-prev-artist" style="color:var(--text-muted);font-size:0.84rem;margin-left:6px;"></span>
           </div>
-          <pre id="online-prev-content" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;max-height:220px;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.5;font-variant-ligatures:none;"></pre>
         </div>
+        <button type="button" class="btn-icon btn-ghost" id="btn-close-online-preview" title="Fechar prévia">✕</button>
+      </div>
+      <div class="modal-body" style="gap:10px;">
+        <div id="online-versions-bar" class="view-hidden" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input type="text" id="online-save-folder" list="styles-datalist" placeholder="Estilo / Pasta" style="flex:1;min-width:130px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
+          <select id="online-save-playlist" class="ctrl-select" style="flex:1;min-width:160px;padding:6px 10px;">
+            <option value="">Sem Playlist</option>
+          </select>
+          <input type="text" id="online-new-playlist-name" class="view-hidden" placeholder="Nome da nova playlist..." style="flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-sm" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">✂ Remover Tabs</button>
+          <button type="button" class="btn-sm" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">✂ Remover Intro/Solo</button>
+        </div>
+        <pre id="online-prev-content" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;max-height:46vh;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.5;font-variant-ligatures:none;"></pre>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-cancel-online-preview">Voltar à Pesquisa</button>
+        <button type="button" class="btn-primary" id="btn-save-online-song">Salvar Cifra</button>
       </div>
     </div>
   </div>
@@ -2223,6 +2237,7 @@ I feel I'm knockin' on heaven's door`
         else if (top === 'song-modal') closeSongModal(true);
         else if (top === 'playlist-modal') closePlaylistModal(true);
         else if (top === 'move-pl-modal') closeMoveToPlaylistModal(true);
+        else if (top === 'online-preview-modal') closeOnlinePreviewModal(true);
         else if (top === 'online-modal') closeOnlineModal(true);
         else if (top === 'chord-modal') closeChordModal(true);
         else if (top === 'reader') closeReader(true);
@@ -4838,7 +4853,18 @@ function startAutoScroll(skipCountdown) {
       if (!skipHistory) popNav('move-pl-modal');
     }
 
+    function openOnlinePreviewModal() {
+      $('online-preview-modal').classList.remove('view-hidden');
+      pushNav('online-preview-modal');
+    }
+
+    function closeOnlinePreviewModal(skipHistory) {
+      $('online-preview-modal').classList.add('view-hidden');
+      if (!skipHistory) popNav('online-preview-modal');
+    }
+
     function closeOnlineModal(skipHistory) {
+      $('online-preview-modal').classList.add('view-hidden');
       $('online-modal').classList.add('view-hidden');
       if (!skipHistory) popNav('online-modal');
     }
@@ -4961,8 +4987,7 @@ function startAutoScroll(skipCountdown) {
         populateOnlinePlaylistSelect();
         renderOnlineVersions(Array.isArray(data.versions) ? data.versions : [], item);
         $('online-prev-content').textContent = item.content;
-        $('online-preview-box').classList.remove('view-hidden');
-        $('online-preview-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        openOnlinePreviewModal();
         statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a versão, pasta/playlist e clique em Salvar.`;
       } catch (err) {
         statusEl.textContent = 'Erro: ' + (err.message || 'Não foi possível baixar a cifra.');
@@ -5001,7 +5026,7 @@ function startAutoScroll(skipCountdown) {
             populateOnlinePlaylistSelect();
             renderOnlineVersions([], item);
             $('online-prev-content').textContent = item.content;
-            $('online-preview-box').classList.remove('view-hidden');
+            openOnlinePreviewModal();
           }
         });
       });
@@ -5011,7 +5036,7 @@ function startAutoScroll(skipCountdown) {
       const q = ($('online-search-input').value || '').trim();
       const src = $('online-source-filter').value;
       const statusEl = $('online-status-msg');
-      $('online-preview-box').classList.add('view-hidden');
+      $('online-preview-modal').classList.add('view-hidden');
 
       if (!q) {
         statusEl.textContent = 'Digite o nome da música/artista e clique em Buscar, ou escolha uma sugestão abaixo:';
@@ -5223,7 +5248,7 @@ function startAutoScroll(skipCountdown) {
         }
       });
       $('home-open-online').addEventListener('click', () => {
-        $('online-preview-box').classList.add('view-hidden');
+        $('online-preview-modal').classList.add('view-hidden');
         renderOnlineResults();
         $('online-modal').classList.remove('view-hidden');
         pushNav('online-modal');
@@ -5467,8 +5492,14 @@ function startAutoScroll(skipCountdown) {
         showToast('Playlist salva!');
       });
 
-      // Online search modal
+      // Online search modal & preview pop-up
       $('btn-close-online-modal').addEventListener('click', () => closeOnlineModal());
+      $('btn-close-online-preview').addEventListener('click', () => closeOnlinePreviewModal());
+      $('btn-back-online-preview').addEventListener('click', () => closeOnlinePreviewModal());
+      $('btn-cancel-online-preview').addEventListener('click', () => closeOnlinePreviewModal());
+      $('online-preview-modal').addEventListener('click', (e) => {
+        if (e.target === $('online-preview-modal')) closeOnlinePreviewModal();
+      });
       $('online-search-form').addEventListener('submit', (e) => { e.preventDefault(); performOnlineSearch(); });
       $('online-source-filter').addEventListener('change', () => {
         if (($('online-search-input').value || '').trim()) performOnlineSearch();
@@ -5550,7 +5581,7 @@ function startAutoScroll(skipCountdown) {
 
         saveData();
         renderHome();
-        closeOnlineModal();
+        closeOnlinePreviewModal();
         showToast(msg);
       });
     });
