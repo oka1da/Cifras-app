@@ -1393,6 +1393,61 @@
       cursor: pointer;
     }
     .online-item:hover { border-color: var(--accent); }
+    .online-pill-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .online-pill-btn {
+      border-radius: 999px !important;
+      height: 30px;
+      padding: 0 11px !important;
+      font-size: 0.78rem !important;
+      font-weight: 600;
+    }
+    .online-key-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 30px;
+      padding: 0 4px 0 9px;
+      font-size: 0.76rem;
+    }
+    .online-key-pill .btn-sm {
+      border-radius: 999px;
+      height: 22px;
+      min-width: 24px;
+      padding: 0 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .online-key-val {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--chord-color);
+      min-width: 24px;
+      text-align: center;
+      font-size: 0.8rem;
+    }
+    .online-prev-reader {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      max-height: 46vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.85;
+      white-space: pre;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
     .source-tag {
       font-size: 0.72rem;
       padding: 2px 8px;
@@ -1762,11 +1817,39 @@
           </select>
           <input type="text" id="online-new-playlist-name" class="view-hidden" placeholder="Nome da nova playlist..." style="flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
         </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-sm" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">✂ Remover Tabs</button>
-          <button type="button" class="btn-sm" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">✂ Remover Intro/Solo</button>
+        <div class="online-pill-bar">
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">✂ Remover Tabs</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">✂ Remover Intro/Solo</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-edit" title="Editar texto da cifra">✎ Editar Cifra</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-adj" title="Ajuste fino de acordes">🎯 Ajuste Acordes</button>
+          <div class="online-key-pill" title="Transpor tom antes de salvar">
+            <span style="color:var(--text-muted);font-weight:700;font-size:0.7rem;text-transform:uppercase;">Tom</span>
+            <button type="button" class="btn-sm" id="btn-online-key-down" aria-label="Diminuir meio tom">−½</button>
+            <span class="online-key-val" id="online-key-val">C</span>
+            <button type="button" class="btn-sm" id="btn-online-key-up" aria-label="Aumentar meio tom">+½</button>
+          </div>
         </div>
-        <pre id="online-prev-content" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;max-height:46vh;overflow:auto;font-family:var(--mono);font-size:13px;line-height:1.5;font-variant-ligatures:none;"></pre>
+
+        <!-- PANE 1: PRÉVIA COM QUEBRA DE LINHA IGUAL AO LEITOR -->
+        <div id="online-prev-content" class="online-prev-reader"></div>
+
+        <!-- PANE 2: EDITAR TEXTO COMPLETO -->
+        <div id="online-prev-edit-pane" class="view-hidden">
+          <textarea id="online-prev-textarea" class="editor-textarea" style="min-height:260px;border-radius:10px;" spellcheck="false"></textarea>
+        </div>
+
+        <!-- PANE 3: AJUSTE FINO DE ACORDES -->
+        <div id="online-prev-adj-pane" class="view-hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="adjuster-toolbar">
+            <span id="online-adj-label" style="font-size:0.8rem;color:var(--text-muted);">Clique em um acorde para mover ou em qualquer lugar para adicionar</span>
+            <button type="button" class="btn-sm" id="online-adj-left" disabled>←</button>
+            <button type="button" class="btn-sm" id="online-adj-right" disabled>→</button>
+            <button type="button" class="btn-sm" id="online-adj-rename" disabled>Renomear</button>
+            <button type="button" class="btn-sm btn-danger" id="online-adj-remove" disabled>Remover</button>
+            <button type="button" class="btn-sm" id="online-adj-add">＋ Add Acorde</button>
+          </div>
+          <div class="adjuster-canvas" id="online-adj-canvas" style="max-height:38vh;"></div>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" id="btn-cancel-online-preview">Voltar à Pesquisa</button>
@@ -4853,8 +4936,216 @@ function startAutoScroll(skipCountdown) {
       if (!skipHistory) popNav('move-pl-modal');
     }
 
+    let onlinePrevMode = 'preview'; // 'preview' | 'edit' | 'adj'
+    let onlineAdjRef = null;
+    let onlineAdjCursor = null;
+
+    function renderOnlinePreviewContent() {
+      const item = state.selectedOnlineSong;
+      if (!item) return;
+      $('online-key-val').textContent = item.key || 'C';
+      $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key || 'C'})`;
+
+      const container = $('online-prev-content');
+      const availW = Math.max(240, (container.clientWidth || Math.min(window.innerWidth - 56, 700)) - 24);
+      const approxCharW = 14 * 0.6;
+      const maxWrapCols = Math.max(26, Math.floor(availW / approxCharW));
+
+      const rawLines = String(item.content || '').split('\n');
+      const blocks = [];
+      let idxLine = 0;
+      while (idxLine < rawLines.length) {
+        const cleanLine = normalizeLineChars(rawLines[idxLine]);
+        if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
+          blocks.push(`<div class="section-line">${escapeHtml(cleanLine)}</div>`);
+          idxLine++;
+          continue;
+        }
+        if (isChordLine(cleanLine)) {
+          const nextLine = idxLine + 1 < rawLines.length ? normalizeLineChars(rawLines[idxLine + 1]) : '';
+          const hasLyricBelow = nextLine.trim() !== '' && !isChordLine(nextLine) && !/^\s*\[[^\]]+\]\s*$/.test(nextLine);
+          const longer = cleanLine.replace(/\s+$/, '').length > maxWrapCols || (hasLyricBelow && nextLine.replace(/\s+$/, '').length > maxWrapCols);
+          if (hasLyricBelow && longer) {
+            const pairs = wrapPairedLines(cleanLine, nextLine, maxWrapCols);
+            for (const p of pairs) {
+              if (p.chord.trim()) blocks.push(`<div class="chord-line">${escapeHtml(p.chord)}</div>`);
+              blocks.push(`<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`);
+            }
+            idxLine += 2;
+            continue;
+          }
+          if (longer) {
+            const pairs = wrapPairedLines(cleanLine, '', maxWrapCols);
+            for (const p of pairs) {
+              if (p.chord.trim()) blocks.push(`<div class="chord-line">${escapeHtml(p.chord)}</div>`);
+            }
+            idxLine++;
+            continue;
+          }
+          blocks.push(`<div class="chord-line">${escapeHtml(cleanLine)}</div>`);
+          idxLine++;
+          continue;
+        }
+        if (cleanLine.replace(/\s+$/, '').length > maxWrapCols) {
+          const wrapped = wrapPairedLines('', cleanLine, maxWrapCols);
+          for (const wl of wrapped) {
+            blocks.push(`<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`);
+          }
+        } else {
+          blocks.push(`<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
+        }
+        idxLine++;
+      }
+      container.innerHTML = blocks.join('');
+    }
+
+    function updateOnlineAdjButtons() {
+      const has = !!onlineAdjRef;
+      $('online-adj-left').disabled = !has;
+      $('online-adj-right').disabled = !has;
+      $('online-adj-rename').disabled = !has;
+      $('online-adj-remove').disabled = !has;
+      if (has && state.selectedOnlineSong) {
+        const lines = (state.selectedOnlineSong.content || '').split('\n');
+        const tok = (lines[onlineAdjRef.line] || '').slice(onlineAdjRef.start, onlineAdjRef.start + onlineAdjRef.len);
+        $('online-adj-label').textContent = `Selecionado: ${tok} (L${onlineAdjRef.line + 1}, C${onlineAdjRef.start + 1})`;
+      } else if (onlineAdjCursor) {
+        $('online-adj-label').textContent = `Posição: L${onlineAdjCursor.line + 1}, C${onlineAdjCursor.col + 1} — clique ＋ Add Acorde`;
+      } else {
+        $('online-adj-label').textContent = 'Clique em um acorde para mover ou em qualquer lugar para adicionar';
+      }
+    }
+
+    function renderOnlineVisualAdjuster() {
+      const item = state.selectedOnlineSong;
+      if (!item) return;
+      const lines = (item.content || '').replace(/\r\n/g, '\n').split('\n').map(l => normalizeLineChars(l));
+      item.content = lines.join('\n');
+      const canvas = $('online-adj-canvas');
+      let html = '';
+
+      const renderChordSpan = (lIdx, start, tokText) => {
+        const isSel = onlineAdjRef && onlineAdjRef.line === lIdx && onlineAdjRef.start === start;
+        return `<span class="adj-chord-token ${isSel ? 'selected' : ''}" data-line="${lIdx}" data-start="${start}" data-len="${tokText.length}">${escapeHtml(tokText)}</span>`;
+      };
+
+      const renderPlainWithCaret = (text, caretCol) => {
+        if (caretCol === null || caretCol === undefined) return text === '' ? '&nbsp;' : escapeHtml(text);
+        const padded = caretCol > text.length ? text.padEnd(caretCol, ' ') : text;
+        return escapeHtml(padded.slice(0, caretCol)) + '<span class="adj-cursor-caret"></span>' + escapeHtml(padded.slice(caretCol));
+      };
+
+      lines.forEach((line, lIdx) => {
+        const isCur = onlineAdjCursor && onlineAdjCursor.line === lIdx;
+        const caretCol = isCur ? onlineAdjCursor.col : null;
+        if (isChordLine(line)) {
+          const regex = /[^\s|]+/g;
+          let m, last = 0, rowHtml = '', caretPlaced = false;
+          const placeCaret = (segStart, segText) => {
+            if (caretCol !== null && !caretPlaced && caretCol >= segStart && caretCol <= segStart + segText.length) {
+              const rel = caretCol - segStart;
+              caretPlaced = true;
+              return escapeHtml(segText.slice(0, rel)) + '<span class="adj-cursor-caret"></span>' + escapeHtml(segText.slice(rel));
+            }
+            return escapeHtml(segText);
+          };
+          while ((m = regex.exec(line)) !== null) {
+            if (m.index > last) rowHtml += placeCaret(last, line.slice(last, m.index));
+            const tok = m[0];
+            if (isChordToken(tok)) {
+              const { pre, core, post } = stripChordWrap(tok);
+              if (pre) rowHtml += escapeHtml(pre);
+              rowHtml += renderChordSpan(lIdx, m.index + pre.length, core);
+              if (post) rowHtml += escapeHtml(post);
+            } else {
+              rowHtml += escapeHtml(tok);
+            }
+            last = m.index + tok.length;
+          }
+          if (last < line.length) rowHtml += placeCaret(last, line.slice(last));
+          if (caretCol !== null && !caretPlaced) {
+            rowHtml += ' '.repeat(Math.max(0, caretCol - line.length)) + '<span class="adj-cursor-caret"></span>';
+          }
+          html += `<div class="adj-line-row ${isCur ? 'cursor-line' : ''}" data-line="${lIdx}">${rowHtml || '&nbsp;'}</div>`;
+        } else {
+          html += `<div class="adj-line-row ${isCur ? 'cursor-line' : ''}" data-line="${lIdx}">${renderPlainWithCaret(line, caretCol)}</div>`;
+        }
+      });
+
+      canvas.innerHTML = html;
+      canvas.querySelectorAll('.adj-chord-token').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onlineAdjCursor = null;
+          onlineAdjRef = { line: parseInt(el.dataset.line, 10), start: parseInt(el.dataset.start, 10), len: parseInt(el.dataset.len, 10) };
+          updateOnlineAdjButtons();
+          renderOnlineVisualAdjuster();
+        });
+      });
+      canvas.querySelectorAll('.adj-line-row').forEach(rowEl => {
+        rowEl.addEventListener('click', (e) => {
+          if (e.target.closest('.adj-chord-token')) return;
+          const lIdx = parseInt(rowEl.dataset.line, 10);
+          const rect = rowEl.getBoundingClientRect();
+          const col = Math.max(0, Math.round(Math.max(0, e.clientX - rect.left) / measureAdjCharWidth(canvas)));
+          onlineAdjRef = null;
+          onlineAdjCursor = { line: lIdx, col };
+          updateOnlineAdjButtons();
+          renderOnlineVisualAdjuster();
+        });
+      });
+      updateOnlineAdjButtons();
+    }
+
+    function shiftOnlineChord(delta) {
+      const item = state.selectedOnlineSong;
+      if (!item || !onlineAdjRef) return;
+      const lines = (item.content || '').split('\n');
+      let line = lines[onlineAdjRef.line] || '';
+      const tok = line.slice(onlineAdjRef.start, onlineAdjRef.start + onlineAdjRef.len);
+      if (delta < 0) {
+        if (onlineAdjRef.start <= 0 || line[onlineAdjRef.start - 1] !== ' ') return;
+        line = line.slice(0, onlineAdjRef.start - 1) + tok + ' ' + line.slice(onlineAdjRef.start + onlineAdjRef.len);
+        onlineAdjRef.start -= 1;
+      } else {
+        const after = line.slice(onlineAdjRef.start + onlineAdjRef.len);
+        line = line.slice(0, onlineAdjRef.start) + ' ' + tok + (after.startsWith(' ') ? after.slice(1) : after);
+        onlineAdjRef.start += 1;
+      }
+      lines[onlineAdjRef.line] = line;
+      item.content = lines.join('\n');
+      renderOnlineVisualAdjuster();
+    }
+
+    function setOnlinePrevMode(mode) {
+      if (onlinePrevMode === 'edit' && state.selectedOnlineSong) {
+        state.selectedOnlineSong.content = $('online-prev-textarea').value;
+      }
+      onlinePrevMode = mode;
+      $('online-prev-content').classList.toggle('view-hidden', mode !== 'preview');
+      $('online-prev-edit-pane').classList.toggle('view-hidden', mode !== 'edit');
+      $('online-prev-adj-pane').classList.toggle('view-hidden', mode !== 'adj');
+      $('btn-online-mode-edit').classList.toggle('btn-primary', mode === 'edit');
+      $('btn-online-mode-adj').classList.toggle('btn-primary', mode === 'adj');
+
+      if (mode === 'preview') {
+        renderOnlinePreviewContent();
+      } else if (mode === 'edit' && state.selectedOnlineSong) {
+        $('online-prev-textarea').value = state.selectedOnlineSong.content || '';
+      } else if (mode === 'adj') {
+        onlineAdjRef = null;
+        onlineAdjCursor = null;
+        renderOnlineVisualAdjuster();
+      }
+    }
+
     function openOnlinePreviewModal() {
+      onlinePrevMode = 'preview';
+      onlineAdjRef = null;
+      onlineAdjCursor = null;
       $('online-preview-modal').classList.remove('view-hidden');
+      setOnlinePrevMode('preview');
+      requestAnimationFrame(() => renderOnlinePreviewContent());
       pushNav('online-preview-modal');
     }
 
@@ -4986,7 +5277,7 @@ function startAutoScroll(skipCountdown) {
         $('online-save-folder').value = item.style;
         populateOnlinePlaylistSelect();
         renderOnlineVersions(Array.isArray(data.versions) ? data.versions : [], item);
-        $('online-prev-content').textContent = item.content;
+        renderOnlinePreviewContent();
         openOnlinePreviewModal();
         statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a versão, pasta/playlist e clique em Salvar.`;
       } catch (err) {
@@ -5025,7 +5316,7 @@ function startAutoScroll(skipCountdown) {
             $('online-save-folder').value = item.style || 'Online';
             populateOnlinePlaylistSelect();
             renderOnlineVersions([], item);
-            $('online-prev-content').textContent = item.content;
+            renderOnlinePreviewContent();
             openOnlinePreviewModal();
           }
         });
@@ -5520,7 +5811,7 @@ function startAutoScroll(skipCountdown) {
           return;
         }
         item.content = res.text;
-        $('online-prev-content').textContent = item.content;
+        renderOnlinePreviewContent();
         showToast(`${res.removed} linha(s) de tablatura removida(s)!`);
       });
 
@@ -5533,13 +5824,84 @@ function startAutoScroll(skipCountdown) {
           return;
         }
         item.content = res.text;
-        $('online-prev-content').textContent = item.content;
+        renderOnlinePreviewContent();
         showToast(`${res.removed} linha(s) de Intro/Solo removida(s)!`);
+      });
+
+      $('btn-online-mode-edit').addEventListener('click', () => {
+        setOnlinePrevMode(onlinePrevMode === 'edit' ? 'preview' : 'edit');
+      });
+      $('btn-online-mode-adj').addEventListener('click', () => {
+        setOnlinePrevMode(onlinePrevMode === 'adj' ? 'preview' : 'adj');
+      });
+      $('online-prev-textarea').addEventListener('input', (e) => {
+        if (state.selectedOnlineSong) state.selectedOnlineSong.content = e.target.value;
+      });
+
+      function transposeOnlineSong(semitones) {
+        const item = state.selectedOnlineSong;
+        if (!item) return;
+        if (onlinePrevMode === 'edit') item.content = $('online-prev-textarea').value;
+        const curKey = item.key || detectKeyFromContent(item.content);
+        const nextKey = transposeKeyName(curKey, semitones);
+        item.content = transposeContent(item.content, semitones, nextKey);
+        item.key = nextKey;
+        onlineAdjRef = null;
+        if (onlinePrevMode === 'edit') $('online-prev-textarea').value = item.content;
+        else if (onlinePrevMode === 'adj') renderOnlineVisualAdjuster();
+        renderOnlinePreviewContent();
+      }
+      $('btn-online-key-down').addEventListener('click', () => transposeOnlineSong(-1));
+      $('btn-online-key-up').addEventListener('click', () => transposeOnlineSong(1));
+
+      $('online-adj-left').addEventListener('click', () => shiftOnlineChord(-1));
+      $('online-adj-right').addEventListener('click', () => shiftOnlineChord(1));
+      $('online-adj-rename').addEventListener('click', () => {
+        const item = state.selectedOnlineSong;
+        if (!item || !onlineAdjRef) return;
+        const lines = (item.content || '').split('\n');
+        const oldTok = lines[onlineAdjRef.line].slice(onlineAdjRef.start, onlineAdjRef.start + onlineAdjRef.len);
+        const nextTok = prompt('Novo acorde:', oldTok);
+        if (!nextTok) return;
+        lines[onlineAdjRef.line] = lines[onlineAdjRef.line].slice(0, onlineAdjRef.start) + nextTok.trim() + lines[onlineAdjRef.line].slice(onlineAdjRef.start + onlineAdjRef.len);
+        onlineAdjRef.len = nextTok.trim().length;
+        item.content = lines.join('\n');
+        renderOnlineVisualAdjuster();
+      });
+      $('online-adj-remove').addEventListener('click', () => {
+        const item = state.selectedOnlineSong;
+        if (!item || !onlineAdjRef) return;
+        const lines = (item.content || '').split('\n');
+        lines[onlineAdjRef.line] = lines[onlineAdjRef.line].slice(0, onlineAdjRef.start) + ' '.repeat(onlineAdjRef.len) + lines[onlineAdjRef.line].slice(onlineAdjRef.start + onlineAdjRef.len);
+        onlineAdjRef = null;
+        item.content = lines.join('\n');
+        renderOnlineVisualAdjuster();
+      });
+      $('online-adj-add').addEventListener('click', () => {
+        const item = state.selectedOnlineSong;
+        if (!item) return;
+        const targetLine = onlineAdjCursor ? onlineAdjCursor.line : (onlineAdjRef ? onlineAdjRef.line : 0);
+        const targetCol = onlineAdjCursor ? onlineAdjCursor.col : (onlineAdjRef ? onlineAdjRef.start + onlineAdjRef.len + 2 : 0);
+        const chord = prompt(`Qual acorde deseja adicionar (L${targetLine + 1}, C${targetCol + 1})?`, 'G');
+        if (!chord) return;
+        const prevEd = $('ed-content').value;
+        $('ed-content').value = item.content || '';
+        const prevRef = state.selectedChordRef;
+        const prevCur = state.selectedCursor;
+        insertChordAtPosition(targetLine, targetCol, chord);
+        item.content = $('ed-content').value;
+        onlineAdjRef = state.selectedChordRef;
+        onlineAdjCursor = null;
+        $('ed-content').value = prevEd;
+        state.selectedChordRef = prevRef;
+        state.selectedCursor = prevCur;
+        renderOnlineVisualAdjuster();
       });
 
       $('btn-save-online-song').addEventListener('click', () => {
         const item = state.selectedOnlineSong;
         if (!item) return;
+        if (onlinePrevMode === 'edit') item.content = $('online-prev-textarea').value;
         const folder = $('online-save-folder').value.trim() || item.style || 'Online';
         const plChoice = $('online-save-playlist').value;
         let newPlName = '';
