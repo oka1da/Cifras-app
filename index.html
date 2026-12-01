@@ -1209,8 +1209,8 @@
       max-width: 960px;
       margin: 0 auto;
       font-family: var(--mono);
-      font-size: 17px;
-      font-weight: 600;
+      font-size: 18px;
+      font-weight: 700;
       line-height: 1.85;
       white-space: pre;
       font-variant-ligatures: none;
@@ -1219,7 +1219,7 @@
     }
     .chord-line {
       color: var(--chord-color);
-      font-weight: 700;
+      font-weight: 800;
       line-height: 1.25;
       margin-top: 10px;
       margin-bottom: 1px;
@@ -2876,8 +2876,8 @@ I feel I'm knockin' on heaven's door`
       liveKey: 'C',
       liveCapo: 0,
       liveModified: false,
-      fontSize: 17,
-      maxAllowedFontSize: 17,
+      fontSize: 18,
+      maxAllowedFontSize: 18,
       isScrolling: false,
       micScrollEnabled: false,
       detectedBpm: 0,
@@ -4985,19 +4985,19 @@ function beginScrollLoop() {
       $('scroll-pulse-dot').classList.remove('active');
     }
 
-    // SWIPE & FIXED 17PX FONT
+    // SWIPE & FIXED 18PX FONT
     function applyFontSize(size) {
-      state.fontSize = 17;
-      state.maxAllowedFontSize = 17;
-      $('cifra-content').style.fontSize = '17px';
+      state.fontSize = 18;
+      state.maxAllowedFontSize = 18;
+      $('cifra-content').style.fontSize = '18px';
     }
 
     function getScreenChordCols(fontSizePx) {
       const area = $('reader-scroll-area');
       const availW = Math.max(240, (area && area.clientWidth ? area.clientWidth : (window.innerWidth || 360)) - 36);
-      const charW = Math.max(6.5, (fontSizePx || 17) * 0.61);
-      // Slightly conservative column count for 17px monospace so chord lines wrap cleanly into natural blocks
-      return Math.max(22, Math.floor(availW / charW) - 2);
+      const charW = Math.max(6.8, (fontSizePx || 18) * 0.615);
+      // Slightly conservative column count for 18px bold monospace so chord lines wrap cleanly into natural blocks
+      return Math.max(20, Math.floor(availW / charW) - 2);
     }
 
     function fitLyricsToScreen(contentText) {
@@ -5005,8 +5005,8 @@ function beginScrollLoop() {
       const cifraEl = $('cifra-content');
       if (!area || !cifraEl) return;
 
-      const fitted = 17;
-      state.maxAllowedFontSize = 17;
+      const fitted = 18;
+      state.maxAllowedFontSize = 18;
       state.fontSize = fitted;
       cifraEl.style.fontSize = fitted + 'px';
     }
