@@ -1209,8 +1209,8 @@
       max-width: 960px;
       margin: 0 auto;
       font-family: var(--mono);
-      font-size: 16px;
-      font-weight: 500;
+      font-size: 17px;
+      font-weight: 600;
       line-height: 1.85;
       white-space: pre;
       font-variant-ligatures: none;
@@ -1219,7 +1219,7 @@
     }
     .chord-line {
       color: var(--chord-color);
-      font-weight: 600;
+      font-weight: 700;
       line-height: 1.25;
       margin-top: 10px;
       margin-bottom: 1px;
@@ -2143,8 +2143,6 @@
       <span id="floating-top-key-badge" title="Tom da música">Tom: C</span>
     </div>
 
-    <div id="zoom-badge">Zoom: 16px</div>
-
     <div id="inline-tap-pills" class="view-hidden" role="group" aria-label="Adicionar acorde">
       <button type="button" class="inline-mini-pill" id="btn-inline-add-chord" title="Adicionar acorde" aria-label="Adicionar acorde">＋</button>
       <button type="button" class="inline-mini-pill view-hidden" id="btn-inline-edit-line">✎ Editar</button>
@@ -2878,8 +2876,8 @@ I feel I'm knockin' on heaven's door`
       liveKey: 'C',
       liveCapo: 0,
       liveModified: false,
-      fontSize: 16,
-      maxAllowedFontSize: 22,
+      fontSize: 17,
+      maxAllowedFontSize: 17,
       isScrolling: false,
       micScrollEnabled: false,
       detectedBpm: 0,
@@ -4987,25 +4985,19 @@ function beginScrollLoop() {
       $('scroll-pulse-dot').classList.remove('active');
     }
 
-    // PINCH ZOOM & SWIPE
-    let zoomTimer = null;
+    // SWIPE & FIXED 17PX FONT
     function applyFontSize(size) {
-      const ceiling = state.maxAllowedFontSize || 24;
-      state.fontSize = Math.max(10, Math.min(ceiling, Math.round(size)));
-      $('cifra-content').style.fontSize = state.fontSize + 'px';
-      const badge = $('zoom-badge');
-      badge.textContent = `Zoom: ${state.fontSize}px`;
-      badge.classList.add('visible');
-      clearTimeout(zoomTimer);
-      zoomTimer = setTimeout(() => badge.classList.remove('visible'), 1000);
+      state.fontSize = 17;
+      state.maxAllowedFontSize = 17;
+      $('cifra-content').style.fontSize = '17px';
     }
 
     function getScreenChordCols(fontSizePx) {
       const area = $('reader-scroll-area');
       const availW = Math.max(240, (area && area.clientWidth ? area.clientWidth : (window.innerWidth || 360)) - 36);
-      const charW = Math.max(6.2, (fontSizePx || 16) * 0.605);
-      // Slightly conservative column count so chord lines wrap cleanly into natural blocks like the reference
-      return Math.max(24, Math.floor(availW / charW) - 2);
+      const charW = Math.max(6.5, (fontSizePx || 17) * 0.61);
+      // Slightly conservative column count for 17px monospace so chord lines wrap cleanly into natural blocks
+      return Math.max(22, Math.floor(availW / charW) - 2);
     }
 
     function fitLyricsToScreen(contentText) {
@@ -5013,10 +5005,8 @@ function beginScrollLoop() {
       const cifraEl = $('cifra-content');
       if (!area || !cifraEl) return;
 
-      const availW = Math.max(240, (area.clientWidth || window.innerWidth || 360) - 36);
-      const fitted = availW >= 540 ? 18 : 16;
-
-      state.maxAllowedFontSize = 24;
+      const fitted = 17;
+      state.maxAllowedFontSize = 17;
       state.fontSize = fitted;
       cifraEl.style.fontSize = fitted + 'px';
     }
@@ -5129,11 +5119,6 @@ function beginScrollLoop() {
       area.addEventListener('touchmove', (e) => {
         if (e.touches.length === 2 && pinchStartDist > 0) {
           e.preventDefault();
-          const dx = e.touches[0].clientX - e.touches[1].clientX;
-          const dy = e.touches[0].clientY - e.touches[1].clientY;
-          const dist = Math.hypot(dx, dy);
-          const scale = dist / pinchStartDist;
-          applyFontSize(pinchStartFont * scale);
         }
       }, { passive: false });
 
@@ -5173,11 +5158,10 @@ function beginScrollLoop() {
       area.addEventListener('wheel', (e) => {
         if (e.ctrlKey) {
           e.preventDefault();
-          applyFontSize(state.fontSize + (e.deltaY < 0 ? 1 : -1));
-        } else {
-          state.scrollAccumulator = 0;
-          pauseMicForUserScroll();
+          return;
         }
+        state.scrollAccumulator = 0;
+        pauseMicForUserScroll();
       }, { passive: false });
 
       area.addEventListener('scroll', () => {
