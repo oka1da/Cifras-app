@@ -1045,59 +1045,61 @@
       flex-direction: column;
       width: 100%;
       max-width: 492px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
+      background: #1c1d20;
+      border: 1px solid #2e3035;
       border-radius: 22px;
-      box-shadow: var(--shadow);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
       overflow: hidden;
+      color: #e4e6eb;
     }
     .scroll-deck-top {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 7px 10px;
-      min-height: 44px;
+      gap: 10px;
+      padding: 8px 12px;
+      min-height: 46px;
     }
     .scroll-deck-play {
       width: 32px;
       height: 32px;
       padding: 0;
       border-radius: 999px;
-      background: var(--accent);
-      color: #0f172a;
-      border-color: var(--accent);
-      font-size: 0.84rem;
-      font-weight: 800;
+      background: transparent;
+      color: #e4e6eb;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 700;
       flex-shrink: 0;
     }
     .scroll-deck-play:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #ffffff;
     }
     .scroll-deck-divider {
       width: 1px;
       height: 20px;
-      background: var(--border);
+      background: #32343a;
       flex-shrink: 0;
     }
     .scroll-speed-box {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       flex: 1;
       min-width: 0;
     }
     .scroll-speed-ico {
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       line-height: 1;
-      opacity: 0.78;
+      color: #8c9099;
       flex-shrink: 0;
       user-select: none;
     }
     .speed-val {
       font-family: var(--mono);
       font-weight: 700;
-      color: var(--accent);
+      color: #d4d7dd;
       min-width: 18px;
       text-align: center;
       font-size: 0.8rem;
@@ -1108,7 +1110,7 @@
       width: 100%;
       min-width: 52px;
       height: 4px;
-      accent-color: var(--accent);
+      accent-color: #e4e6eb;
       cursor: pointer;
     }
     .scroll-auto-status {
@@ -1117,57 +1119,58 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 600;
-      color: var(--text-muted);
+      color: #9da2ad;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .scroll-auto-status.hearing {
-      color: var(--accent);
+      color: #e4e6eb;
     }
     .scroll-deck-hide {
       width: 28px;
       height: 28px;
       padding: 0;
       border-radius: 999px;
-      font-size: 0.86rem;
+      background: transparent;
+      border: none;
+      color: #cfd2d8;
+      font-size: 0.9rem;
       flex-shrink: 0;
+    }
+    .scroll-deck-hide:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #ffffff;
     }
     .scroll-deck-modes {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      padding: 0 8px 8px;
+      gap: 8px;
+      padding: 0 10px 10px;
     }
     .mode-pill-btn {
-      height: 34px;
-      border-radius: 999px;
+      height: 36px;
+      border-radius: 12px;
       padding: 0 12px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       font-weight: 600;
-      background: var(--bg-card);
-      color: var(--text-muted);
-      border: 1px solid var(--border);
+      background: #25272b;
+      color: #d0d3da;
+      border: 1px solid #303238;
       white-space: nowrap;
     }
-    .mode-pill-btn.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: var(--accent);
-      font-weight: 700;
+    .mode-pill-btn:hover {
+      background: #2b2d32;
+      border-color: #464952;
     }
-    .auto-pill-badge {
-      background: var(--accent);
-      color: #0f172a;
-      font-size: 0.64rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      padding: 2px 6px;
-      border-radius: 999px;
-      line-height: 1.1;
-      text-transform: uppercase;
+    .mode-pill-btn.active {
+      background: #2f3137;
+      color: #f3f4f6;
+      border-color: #4c5059;
+      font-weight: 700;
     }
     .ctrl-label {
       font-size: 0.68rem;
@@ -1744,7 +1747,7 @@
 
             <div class="scroll-deck-modes" role="group" aria-label="Modo de rolagem">
               <button type="button" class="mode-pill-btn active" id="btn-mode-padrao">⌄ Padrão</button>
-              <button type="button" class="mode-pill-btn" id="btn-mode-auto" title="Rolar automaticamente acompanhando o violão no microfone">✦ Auto <span class="auto-pill-badge">AUTO</span></button>
+              <button type="button" class="mode-pill-btn" id="btn-mode-auto" title="Rolar automaticamente acompanhando o violão no microfone">✦ Inteligente</button>
             </div>
           </div>
         </div>
