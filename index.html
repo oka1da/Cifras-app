@@ -861,9 +861,27 @@
       cursor: text;
       border-radius: 6px;
       transition: background 0.12s;
+      width: 100%;
+      min-height: 1.35em;
     }
     .reader-direct-lyrics .cifra-row-block:hover {
       background: rgba(245, 158, 11, 0.06);
+    }
+    .reader-direct-lyrics .cifra-row-block[data-line-kind="chord"],
+    .reader-direct-lyrics .cifra-row-block[data-line-kind="chord-slot"] {
+      min-height: 1.45em;
+      padding-top: 6px;
+      margin-top: 4px;
+    }
+    .reader-direct-lyrics .cifra-row-block[data-line-kind="chord"] .chord-line,
+    .reader-direct-lyrics .cifra-row-block[data-line-kind="chord-slot"] .chord-line {
+      margin-top: 0;
+      margin-bottom: 0;
+      min-height: 1.3em;
+      width: 100%;
+    }
+    .reader-direct-lyrics .cifra-row-block[data-line-kind="chord-slot"]:hover {
+      background: rgba(245, 158, 11, 0.09);
     }
 
     #btn-back-home,
@@ -3546,11 +3564,13 @@ I feel I'm knockin' on heaven's door`
 
       const renderedBlocks = [];
       let idxLine = 0;
-      const pushBlock = (rawIdx, kind, innerHtml, sStart, sEnd) => {
+      const inDirectEdit = !!state.directEditMode;
+      const pushBlock = (rawIdx, kind, innerHtml, sStart, sEnd, extraAttrs) => {
         const sliceAttrs = (typeof sStart === 'number' && typeof sEnd === 'number')
           ? ` data-slice-start="${sStart}" data-slice-end="${sEnd}"`
           : '';
-        renderedBlocks.push(`<div class="cifra-row-block" data-raw-line="${rawIdx}" data-line-kind="${kind}"${sliceAttrs}>${innerHtml}</div>`);
+        const extra = extraAttrs ? ` ${extraAttrs}` : '';
+        renderedBlocks.push(`<div class="cifra-row-block" data-raw-line="${rawIdx}" data-line-kind="${kind}"${sliceAttrs}${extra}>${innerHtml}</div>`);
       };
       while (idxLine < rawLines.length) {
         const cleanLine = normalizeLineChars(rawLines[idxLine]);
@@ -3570,6 +3590,8 @@ I feel I'm knockin' on heaven's door`
             for (const p of pairs) {
               if (p.chord.trim()) {
                 pushBlock(idxLine, 'chord', renderSingleChordLineHtml(p.chord, idxLine), p.start, p.end);
+              } else if (inDirectEdit) {
+                pushBlock(idxLine, 'chord', `<div class="chord-line">&nbsp;</div>`, p.start, p.end);
               }
               pushBlock(idxLine + 1, 'lyric', `<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`, p.start, p.end);
             }
@@ -3580,8 +3602,9 @@ I feel I'm knockin' on heaven's door`
           if (longerThanScreen) {
             const pairs = wrapPairedLines(cleanLine, '', maxWrapCols);
             for (const p of pairs) {
-              if (p.chord.trim()) {
-                pushBlock(idxLine, 'chord', renderSingleChordLineHtml(p.chord, idxLine), p.start, p.end);
+              if (p.chord.trim() || inDirectEdit) {
+                const cHtml = p.chord.trim() ? renderSingleChordLineHtml(p.chord, idxLine) : `<div class="chord-line">&nbsp;</div>`;
+                pushBlock(idxLine, 'chord', cHtml, p.start, p.end);
               }
             }
             idxLine++;
@@ -3597,9 +3620,15 @@ I feel I'm knockin' on heaven's door`
         if (cleanLine.replace(/\s+$/, '').length > maxWrapCols) {
           const wrappedLyrics = wrapPairedLines('', cleanLine, maxWrapCols);
           for (const wl of wrappedLyrics) {
+            if (inDirectEdit && kind === 'lyric') {
+              pushBlock(idxLine, 'chord-slot', `<div class="chord-line">&nbsp;</div>`, wl.start, wl.end, `data-for-lyric-line="${idxLine}"`);
+            }
             pushBlock(idxLine, kind, `<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`, wl.start, wl.end);
           }
         } else {
+          if (inDirectEdit && kind === 'lyric') {
+            pushBlock(idxLine, 'chord-slot', `<div class="chord-line">&nbsp;</div>`, undefined, undefined, `data-for-lyric-line="${idxLine}"`);
+          }
           pushBlock(idxLine, kind, `<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
         }
         idxLine++;
@@ -5026,7 +5055,7 @@ function beginScrollLoop() {
       return tokens;
     }
 
-    function addInlineChordAtClick(rawLineIdx, clientX) {
+    function addInlineChordAtClick(rawLineIdx, clientX, sliceOffset) {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
       const chordName = prompt('Digite o acorde para adicionar:', 'G');
@@ -5041,7 +5070,8 @@ function beginScrollLoop() {
       const cifraEl = $('cifra-content');
       const rect = cifraEl ? cifraEl.getBoundingClientRect() : { left: 18 };
       const charW = Math.max(6.5, (state.fontSize || 16) * 0.6);
-      let col = Math.max(0, Math.round((clientX - rect.left) / charW));
+      const baseOffset = (typeof sliceOffset === 'number' && !Number.isNaN(sliceOffset)) ? sliceOffset : 0;
+      let col = Math.max(0, baseOffset + Math.round((clientX - rect.left) / charW));
 
       let line = normalizeLineChars(baseLines[targetLineIdx] || '');
       if (col >= line.length) {
@@ -6491,12 +6521,13 @@ function beginScrollLoop() {
         if (!block) return;
         e.stopPropagation();
 
-        const rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
-        const lineKind = block.dataset.lineKind || 'lyric';
+        let rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
+        let lineKind = block.dataset.lineKind || 'lyric';
         const sliceStart = block.dataset.sliceStart;
         const sliceEnd = block.dataset.sliceEnd;
+        const sliceOffset = sliceStart !== undefined ? (parseInt(sliceStart, 10) || 0) : 0;
 
-        // If another line was being edited, commit it cleanly and re-render before focusing the new line
+        // If another line was being edited, commit it cleanly before switching
         let needsRerender = false;
         if (activeInlineCommit) {
           activeInlineCommit(true);
@@ -6508,6 +6539,27 @@ function beginScrollLoop() {
           $('direct-chord-mover').classList.add('view-hidden');
           needsRerender = true;
         }
+
+        // If user clicked a virtual chord slot above a lyric line that has no chord line yet,
+        // insert a real chord line above that lyric line so they can type or add chords freely
+        if (lineKind === 'chord-slot') {
+          const song = state.songs.find(s => s.id === state.currentSongId);
+          if (song) {
+            const draftLines = (state.directDraftContent !== null ? state.directDraftContent : song.content || '')
+              .replace(/\r\n/g, '\n').split('\n');
+            const lyricIdx = Math.max(0, Math.min(draftLines.length, rawLineIdx));
+            if (lyricIdx > 0 && draftLines[lyricIdx - 1].trim() === '') {
+              rawLineIdx = lyricIdx - 1;
+            } else {
+              draftLines.splice(lyricIdx, 0, '');
+              state.directDraftContent = draftLines.join('\n');
+              rawLineIdx = lyricIdx;
+            }
+            lineKind = 'chord';
+            needsRerender = true;
+          }
+        }
+
         if (needsRerender) {
           renderReader();
         }
@@ -6519,10 +6571,10 @@ function beginScrollLoop() {
         }
         const freshBlock = $('cifra-content').querySelector(selector) ||
           $('cifra-content').querySelector(`.cifra-row-block[data-raw-line="${rawLineIdx}"]`) || block;
-        const isChordArea = (lineKind === 'chord' || lineKind === 'empty');
+        const isChordArea = (lineKind === 'chord' || lineKind === 'empty' || lineKind === 'chord-slot');
 
         if (isChordArea) {
-          pendingInlineTap = { rawLineIdx, clientX: e.clientX, block: freshBlock, lineKind };
+          pendingInlineTap = { rawLineIdx, clientX: e.clientX, block: freshBlock, lineKind, sliceOffset };
         } else {
           pendingInlineTap = null;
           hideInlineTapUI();
@@ -6569,7 +6621,7 @@ function beginScrollLoop() {
         if (!pendingInlineTap) return;
         const tap = pendingInlineTap;
         pendingInlineTap = null;
-        addInlineChordAtClick(tap.rawLineIdx, tap.clientX);
+        addInlineChordAtClick(tap.rawLineIdx, tap.clientX, tap.sliceOffset);
       });
 
       $('btn-inline-edit-line').addEventListener('click', (e) => {
