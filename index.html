@@ -808,6 +808,8 @@
       color: var(--danger);
     }
     .inline-direct-editable {
+      display: block;
+      width: 100%;
       outline: none;
       caret-color: var(--accent);
       background: transparent;
@@ -3548,14 +3550,21 @@ I feel I'm knockin' on heaven's door`
         return { html: out, nextOcc: occ };
       }
 
-      function renderSingleChordLineHtml(cleanLine, lineIdx) {
+      function renderSingleChordLineHtml(cleanLine, lineIdx, occOffset) {
+        const startOcc = occOffset || 0;
         const mTag = cleanLine.match(/^(\s*\[[^\]]+\])(.*)$/);
         if (mTag) {
-          const segRes = renderClickableChordSegment(mTag[2], lineIdx, 0);
-          return `<div class="chord-line"><span class="section-line">${escapeHtml(mTag[1])}</span>${segRes.html}</div>`;
+          const segRes = renderClickableChordSegment(mTag[2], lineIdx, startOcc);
+          return {
+            html: `<div class="chord-line"><span class="section-line">${escapeHtml(mTag[1])}</span>${segRes.html}</div>`,
+            nextOcc: segRes.nextOcc
+          };
         }
-        const segRes = renderClickableChordSegment(cleanLine, lineIdx, 0);
-        return `<div class="chord-line">${segRes.html}</div>`;
+        const segRes = renderClickableChordSegment(cleanLine, lineIdx, startOcc);
+        return {
+          html: `<div class="chord-line">${segRes.html}</div>`,
+          nextOcc: segRes.nextOcc
+        };
       }
 
       const rawLines = displayContent.split('\n');
@@ -3588,9 +3597,12 @@ I feel I'm knockin' on heaven's door`
 
           if (hasLyricBelow && longerThanScreen) {
             const pairs = wrapPairedLines(cleanLine, nextLine, maxWrapCols);
+            let chordOcc = 0;
             for (const p of pairs) {
               if (p.chord.trim()) {
-                pushBlock(idxLine, 'chord', renderSingleChordLineHtml(p.chord, idxLine), p.start, p.end);
+                const res = renderSingleChordLineHtml(p.chord, idxLine, chordOcc);
+                chordOcc = res.nextOcc;
+                pushBlock(idxLine, 'chord', res.html, p.start, p.end);
               } else if (inDirectEdit) {
                 pushBlock(idxLine, 'chord', `<div class="chord-line">&nbsp;</div>`, p.start, p.end);
               }
@@ -3602,9 +3614,15 @@ I feel I'm knockin' on heaven's door`
 
           if (longerThanScreen) {
             const pairs = wrapPairedLines(cleanLine, '', maxWrapCols);
+            let chordOcc = 0;
             for (const p of pairs) {
               if (p.chord.trim() || inDirectEdit) {
-                const cHtml = p.chord.trim() ? renderSingleChordLineHtml(p.chord, idxLine) : `<div class="chord-line">&nbsp;</div>`;
+                let cHtml = `<div class="chord-line">&nbsp;</div>`;
+                if (p.chord.trim()) {
+                  const res = renderSingleChordLineHtml(p.chord, idxLine, chordOcc);
+                  chordOcc = res.nextOcc;
+                  cHtml = res.html;
+                }
                 pushBlock(idxLine, 'chord', cHtml, p.start, p.end);
               }
             }
@@ -3612,7 +3630,7 @@ I feel I'm knockin' on heaven's door`
             continue;
           }
 
-          pushBlock(idxLine, 'chord', renderSingleChordLineHtml(cleanLine, idxLine));
+          pushBlock(idxLine, 'chord', renderSingleChordLineHtml(cleanLine, idxLine, 0).html);
           idxLine++;
           continue;
         }
