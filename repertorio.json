@@ -53,6 +53,15 @@
       "key": "G",
       "capo": 0,
       "content": "G               D \nFico sozinho pensando em você  \n G                Bm         A  \nVejo imagens, retratos de nós  \nG                          D \nOlho pro espelho sinto o meu coração  \nG                Bm              A      D  \nOuço baixinho o som da sua voz  \n\n   G  \nDizendo pra mim que é sobrenatural  \n       Bm             A     D  \nEsse amor fora do normal  \n   G  \nDizendo pra mim que sou o seu astral  \n           A                         A  \nQue esse amor que está em mim é tão real  \n\n  \nG                             G  A   Bm  \n  Eu viajei no seu olhar, no teu sorriso  \n             A  \nNos teus segredos  \nG  \n  Eu descobri o que é amar  \nG  A   Bm             A  \nPe-lo toque dos seus beijos"
+    },
+    {
+      "id": "song-mx3z13ea-f8eo",
+      "title": "Amo Noite E Dia",
+      "artist": "Jorge e Mateus",
+      "style": "Online",
+      "key": "C#m",
+      "capo": 0,
+      "content": "Intro: C#m A9 E5 B5      \n\n C#m                   A9      \nTem um pedaço do meu peito bem colado ao teu      \nC#m                    A9      \nAlguma chave, algum segredo que me prende ao seu      \n C#m           A9                E      \nUm jeito perigoso de me conquistar      \n                  B      \nTeu jeito tão gostoso de me abraçar      \nC#m                    A9      \nTudo se perde se transforma se ninguém te ve      \nC#m                     A9      \nEu busco as vezes nos detalhes encontrar voce      \nC#m             A9                E      \nO tempo ja não passa só anda pra trás      \n                  B                 A B     \nMe perco nessa estrada não aguento mais      \n\n\n[Refrão]  B      \nIêe iêeee      \n\n C#m                  A              E9      \nPasso o dia, passo a noite to apaixonado      \n                  B9                         \nCoração no peito sofre sem voce do lado      \nC#m                A                E9      \nDessa vez tudo é real nada de fantasia      \n                   B9               (C#m A9 E5 B5)        \nSaiba que eu te amo, amo noite e dia..........."
     }
   ],
   "playlists": [
@@ -71,7 +80,8 @@
       "songIds": [
         "song-mx3yelrx-ui29",
         "song-mx3yjm24-lqoj",
-        "song-mx3yq1vx-ii4y"
+        "song-mx3yq1vx-ii4y",
+        "song-mx3z13ea-f8eo"
       ]
     }
   ]
