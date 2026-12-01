@@ -11,6 +11,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CifraMaster" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -29,7 +32,7 @@
       --success: #10b981;
       --chord-color: #fbbf24;
       --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-      --mono: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, "Courier New", monospace;
+      --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
@@ -4995,7 +4998,7 @@ function beginScrollLoop() {
     function getScreenChordCols(fontSizePx) {
       const area = $('reader-scroll-area');
       const availW = Math.max(240, (area && area.clientWidth ? area.clientWidth : (window.innerWidth || 360)) - 36);
-      const charW = Math.max(6.8, (fontSizePx || 18) * 0.615);
+      const charW = Math.max(6.8, (fontSizePx || 18) * 0.60);
       // Slightly conservative column count for 18px bold monospace so chord lines wrap cleanly into natural blocks
       return Math.max(20, Math.floor(availW / charW) - 2);
     }
