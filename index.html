@@ -3657,6 +3657,7 @@ I feel I'm knockin' on heaven's door`
 
       const linesHtml = renderedBlocks.join('');
 
+      activeInlineCommit = null;
       const cifraEl = $('cifra-content');
       cifraEl.innerHTML = linesHtml;
       cifraEl.classList.toggle('reader-direct-chords', state.directEditMode === 'chords');
@@ -5224,7 +5225,7 @@ function beginScrollLoop() {
     }
 
     let activeInlineCommit = null;
-    let suppressNextInlineBlur = false;
+    let suppressBlurUntil = 0;
 
     function positionAddChordPillAtCaret(editableEl, rawLineIdx, fallbackX) {
       if (!editableEl) return;
@@ -5391,8 +5392,11 @@ function beginScrollLoop() {
       }, { passive: true });
 
       editable.addEventListener('blur', () => {
-        if (suppressNextInlineBlur) {
-          suppressNextInlineBlur = false;
+        if (!editable.isConnected) {
+          activeInlineCommit = null;
+          return;
+        }
+        if (performance.now() < suppressBlurUntil) {
           return;
         }
         commitLine(false);
@@ -6516,7 +6520,7 @@ function beginScrollLoop() {
         if (e.target.closest('.inline-direct-editable')) return;
         if (e.target.closest('.cifra-row-block')) {
           e.preventDefault();
-          suppressNextInlineBlur = true;
+          suppressBlurUntil = performance.now() + 450;
         }
       }, true);
 
@@ -6524,7 +6528,7 @@ function beginScrollLoop() {
         if (!state.directEditMode || !activeInlineCommit) return;
         if (e.target.closest('.inline-direct-editable')) return;
         if (e.target.closest('.cifra-row-block')) {
-          suppressNextInlineBlur = true;
+          suppressBlurUntil = performance.now() + 450;
         }
       }, { capture: true, passive: true });
 
@@ -6537,7 +6541,7 @@ function beginScrollLoop() {
         if (chordEl) {
           e.stopPropagation();
           if (activeInlineCommit) activeInlineCommit(true);
-          suppressNextInlineBlur = false;
+          suppressBlurUntil = 0;
           hideInlineTapUI();
           state.activeDirectChord = {
             lineIdx: parseInt(chordEl.dataset.line, 10) || 0,
@@ -6561,7 +6565,7 @@ function beginScrollLoop() {
         let needsRerender = false;
         if (activeInlineCommit) {
           activeInlineCommit(true);
-          suppressNextInlineBlur = false;
+          suppressBlurUntil = 0;
           needsRerender = true;
         }
         if (state.activeDirectChord) {
