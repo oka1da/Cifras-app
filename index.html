@@ -1102,6 +1102,7 @@
     }
 
     #cifra-content {
+      width: 100%;
       max-width: 960px;
       margin: 0 auto;
       font-family: var(--mono);
@@ -3617,16 +3618,18 @@ I feel I'm knockin' on heaven's door`
         }
 
         const kind = cleanLine.trim() === '' ? 'empty' : 'lyric';
+        const prevRawLine = idxLine > 0 ? normalizeLineChars(rawLines[idxLine - 1]) : '';
+        const prevIsChord = idxLine > 0 && isChordLine(prevRawLine);
         if (cleanLine.replace(/\s+$/, '').length > maxWrapCols) {
           const wrappedLyrics = wrapPairedLines('', cleanLine, maxWrapCols);
-          for (const wl of wrappedLyrics) {
-            if (inDirectEdit && kind === 'lyric') {
+          wrappedLyrics.forEach((wl, wIdx) => {
+            if (inDirectEdit && kind === 'lyric' && (wIdx > 0 || !prevIsChord)) {
               pushBlock(idxLine, 'chord-slot', `<div class="chord-line">&nbsp;</div>`, wl.start, wl.end, `data-for-lyric-line="${idxLine}"`);
             }
             pushBlock(idxLine, kind, `<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`, wl.start, wl.end);
-          }
+          });
         } else {
-          if (inDirectEdit && kind === 'lyric') {
+          if (inDirectEdit && kind === 'lyric' && !prevIsChord) {
             pushBlock(idxLine, 'chord-slot', `<div class="chord-line">&nbsp;</div>`, undefined, undefined, `data-for-lyric-line="${idxLine}"`);
           }
           pushBlock(idxLine, kind, `<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
@@ -5277,21 +5280,29 @@ function beginScrollLoop() {
       editable.className = 'inline-direct-editable';
       editable.contentEditable = 'true';
       editable.spellcheck = false;
-      editable.textContent = initialSegment;
 
       blockEl.innerHTML = '';
       blockEl.appendChild(editable);
+
+      const rect = editable.getBoundingClientRect();
+      const charW = Math.max(6.5, (state.fontSize || 16) * 0.6);
+      const tappedCol = (typeof clientX === 'number')
+        ? Math.max(0, Math.round((clientX - rect.left) / charW))
+        : initialSegment.length;
+
+      let displaySegment = initialSegment;
+      if (isChordArea && tappedCol > displaySegment.length) {
+        const maxPad = Math.max(tappedCol, 1);
+        displaySegment = displaySegment.padEnd(Math.min(maxPad, 120), ' ');
+      }
+      editable.textContent = displaySegment;
       editable.focus();
 
-      // Position cursor directly near the tapped spot (or end of segment)
+      // Position cursor directly at the tapped spot (even in the right corner)
       try {
         const textNode = editable.firstChild;
         if (textNode && textNode.nodeType === 3) {
-          const rect = editable.getBoundingClientRect();
-          const charW = Math.max(6.5, (state.fontSize || 16) * 0.6);
-          const pos = (typeof clientX === 'number')
-            ? Math.max(0, Math.min(textNode.length, Math.round((clientX - rect.left) / charW)))
-            : textNode.length;
+          const pos = Math.max(0, Math.min(textNode.length, tappedCol));
           const range = document.createRange();
           const sel = window.getSelection();
           range.setStart(textNode, pos);
@@ -5318,7 +5329,8 @@ function beginScrollLoop() {
         if (committed) return;
         committed = true;
         activeInlineCommit = null;
-        const newSeg = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        let newSeg = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        if (isChordArea) newSeg = newSeg.replace(/\s+$/, '');
         const updatedLine = buildUpdatedLine(newSeg);
         if (updatedLine !== lines[idx]) {
           lines[idx] = updatedLine;
@@ -6610,6 +6622,37 @@ function beginScrollLoop() {
         }
         hideInlineTapUI();
       }, { passive: true });
+
+      // Forward clicks in the side margins of #reader-scroll-area to the nearest row block
+      $('reader-scroll-area').addEventListener('click', (e) => {
+        if (!state.directEditMode) return;
+        if (e.target.closest('#cifra-content')) return;
+        const blocks = Array.from($('cifra-content').querySelectorAll('.cifra-row-block'));
+        if (!blocks.length) return;
+        let best = null;
+        let bestDist = Infinity;
+        for (const b of blocks) {
+          const r = b.getBoundingClientRect();
+          if (e.clientY >= r.top && e.clientY <= r.bottom) {
+            best = b;
+            break;
+          }
+          const cy = (r.top + r.bottom) / 2;
+          const d = Math.abs(e.clientY - cy);
+          if (d < bestDist) {
+            bestDist = d;
+            best = b;
+          }
+        }
+        if (best && bestDist < 36) {
+          best.dispatchEvent(new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            clientX: e.clientX,
+            clientY: e.clientY
+          }));
+        }
+      });
 
       $('btn-inline-add-chord').addEventListener('mousedown', (e) => {
         e.preventDefault();
