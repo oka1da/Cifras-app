@@ -133,6 +133,33 @@
     }
     .header-brand-row .brand {
       justify-content: center;
+      gap: 10px;
+    }
+    .btn-header-theme {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.12s;
+    }
+    .btn-header-theme:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .btn-header-theme svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      display: block;
     }
     .header-brand-spacer {
       width: 38px;
@@ -140,6 +167,17 @@
     }
     #btn-open-drawer {
       border-radius: 999px;
+    }
+    .search-ico-svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: block;
     }
 
     .brand {
@@ -620,19 +658,20 @@
       border-color: var(--accent);
     }
     .playlists-hub-main {
-      padding: 10px;
+      padding: 11px 10px 10px;
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 10px;
     }
     .playlists-hub-top-label {
-      font-size: 0.65rem;
+      font-size: 0.72rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.07em;
+      letter-spacing: 0.08em;
       color: var(--text-muted);
-      line-height: 1.2;
+      line-height: 1.25;
+      padding: 0 2px;
     }
     .playlists-hub-right {
       display: flex;
@@ -2887,19 +2926,19 @@
         <div class="header-brand-row">
           <button class="btn-icon" id="btn-open-drawer" aria-label="Abrir menu">☰</button>
           <div class="brand">
-            <span class="brand-icon"><img src="./launchericon-192x192.png" alt="Logo CifraMaster" /></span>
             <span>CifraMaster</span>
+            <button type="button" class="btn-header-theme" id="btn-header-toggle-theme" title="Alternar modo escuro/claro" aria-label="Alternar modo escuro/claro"></button>
           </div>
           <span class="header-brand-spacer" aria-hidden="true"></span>
         </div>
         <div class="search-dual-wrap">
           <div class="search-box" id="home-search-wrap" title="Buscar nas cifras salvas no app">
-            <span class="search-ico">🔍</span>
+            <svg class="search-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
             <input type="search" id="home-search" placeholder="No repertório..." aria-label="Buscar no repertório" autocomplete="off" />
             <div id="home-search-popup" class="repertoire-search-popup view-hidden" role="listbox" aria-label="Resultados no repertório"></div>
           </div>
           <div class="search-box" title="Buscar cifras novas na internet">
-            <span class="search-ico">🔍</span>
+            <svg class="search-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
             <button type="button" class="quick-online-btn" id="home-open-online" aria-label="Buscar cifra online">Cifras online...</button>
           </div>
         </div>
@@ -4466,10 +4505,25 @@ Eu já escuto os teus sinais`
       if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#000000');
     }
 
+    function syncThemeIcon(theme) {
+      const btn = $('btn-header-toggle-theme');
+      if (!btn) return;
+      const isDark = (theme || document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+      if (isDark) {
+        btn.innerHTML = '<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+        btn.title = 'Mudar para modo claro';
+        btn.setAttribute('aria-label', 'Mudar para modo claro');
+      } else {
+        btn.innerHTML = '<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+        btn.title = 'Mudar para modo escuro';
+        btn.setAttribute('aria-label', 'Mudar para modo escuro');
+      }
+    }
     function initTheme() {
       const saved = localStorage.getItem(THEME_KEY) || 'dark';
       document.documentElement.setAttribute('data-theme', saved);
       updateThemeColorMeta(saved);
+      syncThemeIcon(saved);
       loadFontPrefs();
       loadRecentSongs();
     }
@@ -4478,6 +4532,7 @@ Eu já escuto os teus sinais`
       const next = cur === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
       updateThemeColorMeta(next);
+      syncThemeIcon(next);
       localStorage.setItem(THEME_KEY, next);
       showToast(next === 'dark' ? 'Tema Preto AMOLED ativado' : 'Tema Branco ativado');
     }
@@ -4512,12 +4567,16 @@ Eu já escuto os teus sinais`
       const looseStyles = Array.from(new Set(looseSongs.map(s => (s.style || 'Outros').trim()))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
       const tabsEl = $('style-tabs');
-      const allTabs = ['Todos', ...looseStyles];
-      if (!allTabs.includes(state.activeTab)) state.activeTab = 'Todos';
-
-      tabsEl.innerHTML = allTabs.map(tab => `
-        <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
-      `).join('');
+      const allTabs = [...looseStyles];
+      if (allTabs.length === 0) {
+        state.activeTab = 'Todos';
+        tabsEl.innerHTML = '';
+      } else {
+        if (!allTabs.includes(state.activeTab)) state.activeTab = allTabs[0];
+        tabsEl.innerHTML = allTabs.map(tab => `
+          <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
+        `).join('');
+      }
 
       tabsEl.querySelectorAll('.tab-pill').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -4538,7 +4597,7 @@ Eu já escuto os teus sinais`
       let html = '';
 
       // 1. ÚLTIMAS TOCADAS — Cards lado a lado (até 10 músicas), acima da pílula de Playlists
-      if (state.activeTab === 'Todos' && !q) {
+      if ((state.activeTab === 'Todos' || state.activeTab === allTabs[0]) && !q) {
         let recentSongs = state.recentSongIds
           .map(id => state.songs.find(s => s.id === id))
           .filter(Boolean)
@@ -4572,7 +4631,7 @@ Eu já escuto os teus sinais`
       }
 
       // 2. SEÇÃO E CARD DE PLAYLISTS — "Últimas tocadas" no topo do card, até 4 mini-cards, "Ver mais" mostra apenas o restante no mesmo padrão
-      if (state.activeTab === 'Todos') {
+      if (state.activeTab === 'Todos' || state.activeTab === allTabs[0]) {
         const filteredPls = state.playlists.filter(pl => {
           if (!q) return true;
           if ((pl.name || '').toLowerCase().includes(q)) return true;
@@ -9143,6 +9202,9 @@ function beginScrollLoop() {
       });
 
       $('drawer-toggle-theme').addEventListener('click', () => { toggleTheme(); });
+      if ($('btn-header-toggle-theme')) {
+        $('btn-header-toggle-theme').addEventListener('click', (e) => { e.stopPropagation(); toggleTheme(); });
+      }
       $('drawer-force-update').addEventListener('click', async () => {
         closeSideDrawer();
         showToast('Atualizando aplicativo...');
