@@ -4954,12 +4954,7 @@ Eu já escuto os teus sinais`
         closeAllMiniPlayPops(null);
         state.sequenceEnabled = !!seq;
         state.shuffleEnabled = !!shuf;
-        openSongReader(validIds[idx], pl.id, idx, { resumeScroll: true, keepScrollMenuOpen: true });
-        const pop = $('scroll-pop');
-        if (pop) {
-          pop.classList.remove('view-hidden');
-          pop.style.bottom = '18px';
-        }
+        openSongAsPlayer(validIds[idx], pl.id, idx);
       };
 
       contentEl.querySelectorAll('[data-mini-seq-pl]').forEach(btn => {
@@ -5024,9 +5019,9 @@ Eu já escuto os teus sinais`
           if (pl) {
             const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
             const idx = Math.max(0, validIds.indexOf(sid));
-            openSongReader(sid, pl.id, idx);
+            openSongAsPlayer(sid, pl.id, idx);
           } else {
-            openSongReader(sid, null, 0);
+            openSongAsPlayer(sid, null, 0);
           }
         });
       });
@@ -5034,7 +5029,7 @@ Eu já escuto os teus sinais`
       contentEl.querySelectorAll('[data-open-song]').forEach(el => {
         el.addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
-          openSongReader(el.dataset.openSong, null, 0);
+          openSongAsPlayer(el.dataset.openSong, null, 0);
         });
       });
 
@@ -5109,7 +5104,7 @@ Eu já escuto os teus sinais`
           if (!validIds.length) return;
           state.sequenceEnabled = true;
           state.shuffleEnabled = false;
-          openSongReader(validIds[0], pl.id, 0);
+          openSongAsPlayer(validIds[0], pl.id, 0);
           showToast('Sequência ativada!');
         });
       });
@@ -5123,7 +5118,7 @@ Eu já escuto os teus sinais`
           state.sequenceEnabled = false;
           state.shuffleEnabled = true;
           const startIdx = Math.floor(Math.random() * validIds.length);
-          openSongReader(validIds[startIdx], pl.id, startIdx);
+          openSongAsPlayer(validIds[startIdx], pl.id, startIdx);
           showToast('Modo aleatório ativado!');
         });
       });
@@ -5138,7 +5133,7 @@ Eu já escuto os teus sinais`
           if (validIds[idx]) {
             state.sequenceEnabled = false;
             state.shuffleEnabled = false;
-            openSongReader(validIds[idx], pl.id, idx);
+            openSongAsPlayer(validIds[idx], pl.id, idx);
           }
         });
       });
@@ -5171,12 +5166,22 @@ Eu já escuto os teus sinais`
       $('ed-trans-select').innerHTML = keyOptions;
     }
 
+    // PONTO ÚNICO DE ENTRADA DO REPRODUTOR.
+    // Toda abertura de cifra (música solta, música dentro da playlist, ▶ Sequência,
+    // 🔀 Aleatório, próxima/anterior e restauração do card) passa por aqui, então o
+    // reprodutor sempre abre com: autorolagem rodando + card de rolagem aberto +
+    // botões próxima/anterior apenas quando a origem é uma playlist.
+    function openSongAsPlayer(songId, playlistId, playlistIdx) {
+      openSongReader(songId, playlistId, playlistIdx, { autoscroll: true, keepScrollMenuOpen: true });
+    }
+
     function openSongReader(songId, playlistId, playlistIdx, opts) {
       const song = state.songs.find(s => s.id === songId);
       if (!song) return;
 
       const keepHidden = !!(opts && opts.keepHidden);
-      const resumeScroll = !!(opts && opts.resumeScroll);
+      const wantScroll = !(opts && opts.autoscroll === false);
+      const cardOpen = !(opts && opts.keepScrollMenuOpen === false);
 
       stopAutoScroll();
       recordRecentSong(song.id);
@@ -5207,9 +5212,7 @@ Eu já escuto os teus sinais`
       $('reader-view').classList.remove('view-hidden');
       pushNav('reader');
 
-      if (keepHidden) {
-        collapseControlsBar();
-      } else {
+      if (!keepHidden && !wantScroll) {
         expandControlsBar();
       }
       renderReader();
@@ -5227,8 +5230,11 @@ Eu já escuto os teus sinais`
       const bandEl = $('reader-focus-band');
       if (bandEl) bandEl.classList.add('active');
 
-      if (resumeScroll) {
-        startAutoScroll(false, !!(opts && opts.keepScrollMenuOpen));
+      syncScrollPopPlaylistNav();
+      if (wantScroll) {
+        startAutoScroll(false, cardOpen);
+      } else if (cardOpen) {
+        showScrollCardLayout();
       }
     }
 
@@ -5236,6 +5242,7 @@ Eu já escuto os teus sinais`
       closeCtrlPops();
       stopMicAutoScroll(true);
       stopAutoScroll();
+      $('floating-controls-dock').classList.remove('visible');
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
@@ -5438,6 +5445,8 @@ Eu já escuto os teus sinais`
       } else {
         $('mini-pl-nav-group').classList.add('view-hidden');
       }
+      // card de rolagem: próxima/anterior só existem quando a origem é uma playlist
+      syncScrollPopPlaylistNav();
     }
 
     function buildShuffleQueue(playlistId, startIndex) {
@@ -5488,20 +5497,14 @@ Eu já escuto os teus sinais`
       const keepShuffle = state.shuffleEnabled;
       const prevOrder = [...state.shuffleOrder];
       const prevPos = state.shufflePos;
-      const wasScrolling = state.isScrolling || !!scrollCountdownTimer || !!state.rafId;
       const wasMicActive = !!state.micScrollEnabled;
-      const wasTopCollapsed = topBarCollapsed;
-      const wasCtrlCollapsed = $('reader-controls').classList.contains('collapsed');
-      const keepHidden = wasScrolling || wasMicActive || (wasTopCollapsed && wasCtrlCollapsed);
 
       if (wasMicActive) {
         stopMicAutoScroll(true);
       }
       stopAutoScroll();
-      openSongReader(validIds[newIndex], pl.id, newIndex, {
-        keepHidden,
-        resumeScroll: false
-      });
+      // Troca de faixa pelo reprodutor: mesma abertura de sempre (autorolagem + card)
+      openSongAsPlayer(validIds[newIndex], pl.id, newIndex);
 
       if (keepShuffle) {
         state.shuffleEnabled = true;
@@ -5512,10 +5515,7 @@ Eu já escuto os teus sinais`
           buildShuffleQueue(pl.id, newIndex);
         }
         renderReader();
-        if (keepHidden) {
-          collapseTopBar();
-          collapseControlsBar(!wasScrolling && !wasMicActive);
-        }
+        showScrollCardLayout();
       }
       fitLyricsToScreen($('cifra-content').textContent);
       refreshTitleMarquees();
@@ -5530,14 +5530,11 @@ Eu já escuto os teus sinais`
       if (wasMicActive) {
         setTimeout(() => {
           if ($('reader-view').classList.contains('view-hidden')) return;
-          setScrollModeUI(true);
           toggleMicAutoScroll();
+          showScrollCardLayout();
         }, 60);
-      } else if (wasScrolling) {
-        setTimeout(() => {
-          if ($('reader-view').classList.contains('view-hidden')) return;
-          startAutoScroll(false, false);
-        }, 50);
+      } else {
+        showScrollCardLayout();
       }
     }
 
@@ -5624,6 +5621,26 @@ Eu já escuto os teus sinais`
     function expandControlsBar() {
       $('reader-controls').classList.remove('collapsed');
       $('floating-controls-dock').classList.remove('visible');
+    }
+
+    // Layout único do "reprodutor": só o card de rolagem na tela.
+    // Usado na abertura da cifra E ao restaurar o card a partir do menu compacto,
+    // para que os dois estados sejam exatamente iguais.
+    function showScrollCardLayout() {
+      collapseTopBar();
+      const pop = $('scroll-pop');
+      if (pop) {
+        pop.classList.remove('view-hidden');
+        pop.style.bottom = '18px';
+      }
+      $('reader-controls').classList.add('collapsed');
+      $('floating-controls-dock').classList.remove('visible');
+      state.scrollPausedInDock = false;
+      syncScrollPopPlaylistNav();
+      syncCountdownBadgePosition();
+      setPlayButtonIcon(!!(state.isScrolling || state.micScrollEnabled));
+      syncFloatingScrollControls();
+      syncMiniExpandScrollButton();
     }
 
     // AUTO SCROLL (SUB-PIXEL + 5s COUNTDOWN)
@@ -6015,7 +6032,7 @@ Eu já escuto os teus sinais`
       if (!silent && wasOn) showToast('Rolagem pelo microfone desligada.');
     }
 
-    async function toggleMicAutoScroll() {
+    async function toggleMicAutoScroll(keepDockOpen) {
       if (state.micScrollEnabled) { stopMicAutoScroll(false); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         showToast('Microfone não suportado neste navegador.');
@@ -6057,7 +6074,20 @@ Eu já escuto os teus sinais`
         }
         $('scroll-pulse-dot').classList.add('active');
         collapseTopBar();
-        collapseControlsBar();
+        const cardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
+        if (cardWasOpen) {
+          // card aberto: só recolhe a barra do topo, o card continua na tela
+          $('reader-controls').classList.add('collapsed');
+          $('floating-controls-dock').classList.remove('visible');
+        } else {
+          collapseControlsBar(!keepDockOpen);
+          if (keepDockOpen) {
+            $('reader-controls').classList.add('collapsed');
+            $('floating-controls-dock').classList.add('visible');
+          }
+        }
+        syncFloatingScrollControls();
+        syncMiniExpandScrollButton();
         showToast('Fique em silêncio 1s e toque o primeiro acorde. Toque num acorde para reposicionar.');
         micRafId = requestAnimationFrame(analyzeMicFrame);
       } catch (err) {
@@ -6117,7 +6147,11 @@ function beginScrollLoop() {
       const pauseBtn = $('btn-mini-pause-scroll');
       if (!pauseBtn) return;
       const active = !!(state.isScrolling || state.micScrollEnabled);
-      const showPause = active || !!state.scrollPausedInDock;
+      // O botão play/pause faz parte do menu compacto: enquanto o menu estiver na tela
+      // ele precisa continuar visível, senão o menu "some" ao retomar a rolagem.
+      const dockVisible = !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'));
+      const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+      const showPause = active || !!state.scrollPausedInDock || (dockVisible && readerOpen);
       pauseBtn.classList.toggle('view-hidden', !showPause);
       if (active) {
         pauseBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
@@ -6184,61 +6218,70 @@ function beginScrollLoop() {
       if (!expBtn) return;
       const dockVisible = $('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible');
       const isAutoMode = $('btn-mode-auto') && $('btn-mode-auto').classList.contains('active');
-      const show = !!(dockVisible && (isAutoMode || state.micScrollEnabled || state.scrollPausedInDock || state.isScrolling));
-      expBtn.classList.toggle('view-hidden', !show);
+      const show = !!dockVisible;
+      if (expBtn) expBtn.classList.toggle('view-hidden', !show);
     }
 
-    function startAutoScroll(skipCountdown, keepScrollMenuOpen) {
-      if (state.isScrolling) return;
-      state.scrollPausedInDock = false;
-      state.isScrolling = true;
-      setPlayButtonIcon(true);
-      $('scroll-pulse-dot').classList.add('active');
-      collapseTopBar();
-      collapseControlsBar(!!keepScrollMenuOpen);
-      if (keepScrollMenuOpen) {
-        const pop = $('scroll-pop');
-        if (pop) {
-          pop.classList.remove('view-hidden');
-          pop.style.bottom = '18px';
-        }
-        syncScrollPopPlaylistNav();
-      }
-      syncCountdownBadgePosition();
-      syncMiniExpandScrollButton();
+    function startAutoScroll(skipCountdown, keepScrollMenuOpen, keepDockOpen) {
+      // Preserva o estado de UI de onde o play foi disparado:
+      // card aberto -> card continua aberto; card fechado/menu compacto -> menu continua na tela.
+      const cardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
+      const dockWasVisible = !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'));
+      if (cardWasOpen) { keepScrollMenuOpen = true; keepDockOpen = false; }
+      else if (dockWasVisible) { keepDockOpen = true; }
+      const wasRunning = !!state.isScrolling;
+      if (!wasRunning) {
+        state.scrollPausedInDock = false;
+        state.isScrolling = true;
+        $('scroll-pulse-dot').classList.add('active');
+        collapseTopBar();
+        // keepDockOpen: retomar pelo menu compacto NÃO pode esconder o menu
+        collapseControlsBar(!keepScrollMenuOpen && !keepDockOpen);
 
-      clearInterval(scrollCountdownTimer);
-      scrollCountdownTimer = null;
-      const badge = $('scroll-countdown-badge');
-      badge.classList.remove('visible');
+        clearInterval(scrollCountdownTimer);
+        scrollCountdownTimer = null;
+        const badge = $('scroll-countdown-badge');
+        badge.classList.remove('visible');
 
-      if (skipCountdown) {
-        beginScrollLoop();
-        return;
-      }
-
-      let remaining = 5;
-      const numEl = $('countdown-num');
-      numEl.textContent = remaining;
-      badge.classList.add('visible');
-
-      scrollCountdownTimer = setInterval(() => {
-        if (!state.isScrolling) {
-          clearInterval(scrollCountdownTimer);
-          scrollCountdownTimer = null;
-          badge.classList.remove('visible');
-          return;
-        }
-        remaining--;
-        if (remaining > 0) {
-          numEl.textContent = remaining;
-        } else {
-          clearInterval(scrollCountdownTimer);
-          scrollCountdownTimer = null;
-          badge.classList.remove('visible');
+        if (skipCountdown) {
           beginScrollLoop();
+        } else {
+          let remaining = 5;
+          const numEl = $('countdown-num');
+          numEl.textContent = remaining;
+          badge.classList.add('visible');
+
+          scrollCountdownTimer = setInterval(() => {
+            if (!state.isScrolling) {
+              clearInterval(scrollCountdownTimer);
+              scrollCountdownTimer = null;
+              badge.classList.remove('visible');
+              return;
+            }
+            remaining--;
+            if (remaining > 0) {
+              numEl.textContent = remaining;
+            } else {
+              clearInterval(scrollCountdownTimer);
+              scrollCountdownTimer = null;
+              badge.classList.remove('visible');
+              beginScrollLoop();
+            }
+          }, 1000);
         }
-      }, 1000);
+      }
+      if (keepScrollMenuOpen) {
+        showScrollCardLayout();
+      } else {
+        if (keepDockOpen) {
+          $('reader-controls').classList.add('collapsed');
+          $('floating-controls-dock').classList.add('visible');
+        }
+        setPlayButtonIcon(true);
+        syncFloatingScrollControls();
+        syncMiniExpandScrollButton();
+        syncCountdownBadgePosition();
+      }
     }
 
     function stopAutoScroll() {
@@ -6253,6 +6296,24 @@ function beginScrollLoop() {
       state.rafId = null;
       setPlayButtonIcon(false);
       $('scroll-pulse-dot').classList.remove('active');
+    }
+
+    // Restaura o card de rolagem a partir do menu compacto (botão ↑ do dock).
+    // Volta exatamente ao estado de abertura: card aberto + próxima/anterior
+    // (somente quando tocando uma playlist) e mais nada na tela.
+    function restoreScrollCard() {
+      state.scrollPausedInDock = false;
+      if (state.micScrollEnabled || state.isScrolling) {
+        showScrollCardLayout();
+        return;
+      }
+      const isAutoMode = $('btn-mode-auto') && $('btn-mode-auto').classList.contains('active');
+      if (isAutoMode) {
+        showScrollCardLayout();
+        toggleMicAutoScroll();
+        return;
+      }
+      startAutoScroll(false, true);
     }
 
     // FONT SIZE & WEIGHT ENGINE
@@ -7110,6 +7171,7 @@ function beginScrollLoop() {
     }
 
     function closeCtrlPops() {
+      const scrollCardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
       ['ctrl-pop-backdrop'].concat(Object.values(CTRL_POPS)).forEach(id => {
         const el = $(id);
         if (el) el.classList.add('view-hidden');
@@ -7118,6 +7180,14 @@ function beginScrollLoop() {
         const el = $(id);
         if (el) el.classList.remove('active');
       });
+      // Card fechado durante a rolagem: o menu compacto assume, com o botão de restaurar
+      const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+      const controlsCollapsed = !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
+      if (scrollCardWasOpen && readerOpen && controlsCollapsed && (state.isScrolling || state.micScrollEnabled)) {
+        $('floating-controls-dock').classList.add('visible');
+        syncFloatingScrollControls();
+        syncMiniExpandScrollButton();
+      }
       updateFloatingActionRowVisibility();
     }
 
@@ -8203,7 +8273,7 @@ function beginScrollLoop() {
           closePlaylistViewModal(true);
           state.sequenceEnabled = true;
           state.shuffleEnabled = false;
-          openSongReader(validSongs[0].id, pl.id, 0);
+          openSongAsPlayer(validSongs[0].id, pl.id, 0);
         });
       }
       const shufBtn = $('pl-pop-play-shuf');
@@ -8214,7 +8284,7 @@ function beginScrollLoop() {
           state.sequenceEnabled = false;
           state.shuffleEnabled = true;
           const startIdx = Math.floor(Math.random() * validSongs.length);
-          openSongReader(validSongs[startIdx].id, pl.id, startIdx);
+          openSongAsPlayer(validSongs[startIdx].id, pl.id, startIdx);
         });
       }
 
@@ -8225,7 +8295,7 @@ function beginScrollLoop() {
             closePlaylistViewModal(true);
             state.sequenceEnabled = false;
             state.shuffleEnabled = false;
-            openSongReader(validSongs[idx].id, pl.id, idx);
+            openSongAsPlayer(validSongs[idx].id, pl.id, idx);
           }
         });
       });
@@ -9549,9 +9619,9 @@ function beginScrollLoop() {
               if (pl) {
                 const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
                 const idx = Math.max(0, validIds.indexOf(sid));
-                openSongReader(sid, pl.id, idx);
+                openSongAsPlayer(sid, pl.id, idx);
               } else {
-                openSongReader(sid, null, 0);
+                openSongAsPlayer(sid, null, 0);
               }
             });
           });
@@ -10091,6 +10161,7 @@ function beginScrollLoop() {
         syncCountdownBadgePosition();
         $('reader-controls').classList.add('collapsed');
         $('floating-controls-dock').classList.add('visible');
+        syncFloatingScrollControls();
         syncMiniExpandScrollButton();
       });
       if ($('btn-scroll-pl-prev')) {
@@ -10110,12 +10181,8 @@ function beginScrollLoop() {
       if ($('btn-mini-expand-scroll-menu')) {
         $('btn-mini-expand-scroll-menu').addEventListener('click', (e) => {
           e.stopPropagation();
-          const pop = $('scroll-pop');
-          if (!pop) return;
-          pop.classList.remove('view-hidden');
-          pop.style.bottom = '96px';
-          syncScrollPopPlaylistNav();
-          syncCountdownBadgePosition();
+          // Volta ao card de rolagem exatamente como na abertura da cifra
+          restoreScrollCard();
         });
       }
       $('btn-mini-pause-scroll').addEventListener('click', () => {
@@ -10128,10 +10195,15 @@ function beginScrollLoop() {
           stopAutoScroll();
           syncFloatingScrollControls();
         } else {
+          // Retomar pelo menu compacto: rolagem volta E o menu continua na tela
           state.scrollPausedInDock = false;
           const isAutoMode = $('btn-mode-auto') && $('btn-mode-auto').classList.contains('active');
-          if (isAutoMode) toggleMicAutoScroll();
-          else startAutoScroll(true);
+          if (isAutoMode) toggleMicAutoScroll(true);
+          else startAutoScroll(true, false, true);
+          $('reader-controls').classList.add('collapsed');
+          $('floating-controls-dock').classList.add('visible');
+          syncFloatingScrollControls();
+          syncMiniExpandScrollButton();
         }
       });
       $('btn-expand-controls').addEventListener('click', () => {
@@ -10572,5 +10644,6 @@ function beginScrollLoop() {
     });
   })();
   </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
