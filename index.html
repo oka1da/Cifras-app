@@ -1806,10 +1806,10 @@
       bottom: calc(14px + env(safe-area-inset-bottom));
       z-index: 99999;
       display: none;
-      align-items: center;
+      align-items: flex-end;
       justify-content: flex-end;
-      flex-wrap: wrap;
-      gap: 6px;
+      flex-wrap: nowrap;
+      gap: 8px;
       pointer-events: none;
     }
     #floating-controls-dock.visible { display: flex; }
@@ -1819,15 +1819,17 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      height: 38px;
       background: var(--bg-elev);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 4px 6px;
+      padding: 0 6px;
       box-shadow: var(--shadow);
+      flex-shrink: 0;
     }
     .mini-speed-btn {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       padding: 0;
       border-radius: 50%;
       font-size: 1rem;
@@ -1838,20 +1840,50 @@
       font-family: var(--mono);
       font-weight: 700;
       color: var(--accent);
-      font-size: 0.82rem;
-      min-width: 18px;
+      font-size: 0.84rem;
+      min-width: 20px;
       text-align: center;
     }
-
+    .mini-pause-btn {
+      height: 38px;
+      min-width: 46px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mini-pause-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dock-right-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      min-width: 112px;
+      flex-shrink: 0;
+    }
+    .dock-arrow-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
     #btn-expand-controls,
     .dock-arrow-btn {
       background: var(--bg-elev);
       border: 1px solid var(--accent);
       color: var(--text);
       border-radius: 999px;
-      height: 36px;
-      min-width: 36px;
-      padding: 0 12px;
+      height: 38px;
+      padding: 0 14px;
       box-shadow: var(--shadow);
       font-size: 0.84rem;
       font-weight: 700;
@@ -1860,17 +1892,22 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      width: 100%;
     }
-    .dock-arrow-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .dock-arrow-btn {
+      padding: 0;
+      min-width: 0;
+      border-color: var(--border);
+    }
+    .dock-arrow-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
     }
 
     #scroll-countdown-badge {
       position: fixed;
       right: 14px;
-      bottom: calc(62px + env(safe-area-inset-bottom));
+      bottom: calc(106px + env(safe-area-inset-bottom));
       z-index: 999999;
       background: var(--bg-elev);
       border: 1.5px solid var(--accent);
@@ -2318,19 +2355,24 @@
     </div>
 
     <div id="floating-controls-dock">
-      <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
-        <button class="dock-arrow-btn" id="btn-mini-pl-prev" aria-label="Música anterior">←</button>
-        <button class="dock-arrow-btn" id="btn-mini-pl-next" aria-label="Próxima música">→</button>
-      </div>
       <div class="mini-speed-group" title="Velocidade da rolagem">
         <button class="mini-speed-btn" id="btn-mini-speed-down" aria-label="Diminuir velocidade">−</button>
         <span class="mini-speed-val" id="mini-speed-val">3</span>
         <button class="mini-speed-btn" id="btn-mini-speed-up" aria-label="Aumentar velocidade">+</button>
       </div>
-      <button id="btn-expand-controls" title="Mostrar controles">
-        <span class="pulse-dot" id="scroll-pulse-dot"></span>
-        <span>Controles ▲</span>
+      <button type="button" class="mini-pause-btn view-hidden" id="btn-mini-pause-scroll" aria-label="Pausar rolagem" title="Pausar rolagem">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
       </button>
+      <div class="dock-right-stack">
+        <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
+          <button class="dock-arrow-btn" id="btn-mini-pl-prev" aria-label="Música anterior">←</button>
+          <button class="dock-arrow-btn" id="btn-mini-pl-next" aria-label="Próxima música">→</button>
+        </div>
+        <button id="btn-expand-controls" title="Cancelar rolagem e voltar controles">
+          <span class="pulse-dot" id="scroll-pulse-dot"></span>
+          <span id="btn-expand-controls-label">✕ Cancelar</span>
+        </button>
+      </div>
     </div>
 
     <div id="ctrl-pop-backdrop" class="view-hidden" aria-hidden="true"></div>
@@ -3067,6 +3109,7 @@ I feel I'm knockin' on heaven's door`
       fontWeight: 500,
       maxAllowedFontSize: 17,
       isScrolling: false,
+      scrollPausedInDock: false,
       micScrollEnabled: false,
       detectedBpm: 0,
       scrollSpeed: 3,
@@ -5149,22 +5192,42 @@ function beginScrollLoop() {
     }
 
 
+    function syncFloatingScrollControls() {
+      const pauseBtn = $('btn-mini-pause-scroll');
+      if (!pauseBtn) return;
+      const active = !!(state.isScrolling || state.micScrollEnabled);
+      const showPause = active || !!state.scrollPausedInDock;
+      pauseBtn.classList.toggle('view-hidden', !showPause);
+      if (active) {
+        pauseBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+        pauseBtn.setAttribute('aria-label', 'Pausar rolagem');
+        pauseBtn.title = 'Pausar rolagem';
+      } else {
+        pauseBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="margin-left: 2px;"><path d="M8 5v14l11-7z"/></svg>';
+        pauseBtn.setAttribute('aria-label', 'Retomar rolagem');
+        pauseBtn.title = 'Retomar rolagem';
+      }
+    }
+
     function setPlayButtonIcon(isPlaying) {
       const btn = $('btn-toggle-scroll');
-      if (!btn) return;
-      if (isPlaying) {
-        btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
-        btn.setAttribute('aria-label', 'Pausar rolagem');
-        btn.title = 'Pausar rolagem';
-      } else {
-        btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style="margin-left: 2px;"><path d="M8 5v14l11-7z"/></svg>';
-        btn.setAttribute('aria-label', 'Iniciar rolagem');
-        btn.title = 'Iniciar rolagem';
+      if (btn) {
+        if (isPlaying) {
+          btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+          btn.setAttribute('aria-label', 'Pausar rolagem');
+          btn.title = 'Pausar rolagem';
+        } else {
+          btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style="margin-left: 2px;"><path d="M8 5v14l11-7z"/></svg>';
+          btn.setAttribute('aria-label', 'Iniciar rolagem');
+          btn.title = 'Iniciar rolagem';
+        }
       }
+      syncFloatingScrollControls();
     }
 
     function startAutoScroll(skipCountdown) {
       if (state.isScrolling) return;
+      state.scrollPausedInDock = false;
       state.isScrolling = true;
       setPlayButtonIcon(true);
       $('scroll-pulse-dot').classList.add('active');
@@ -8162,7 +8225,29 @@ function beginScrollLoop() {
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
 
       $('btn-collapse-controls').addEventListener('click', collapseControlsBar);
-      $('btn-expand-controls').addEventListener('click', expandControlsBar);
+      $('btn-mini-pause-scroll').addEventListener('click', () => {
+        if (state.micScrollEnabled) {
+          state.scrollPausedInDock = true;
+          stopMicAutoScroll(false);
+          syncFloatingScrollControls();
+        } else if (state.isScrolling) {
+          state.scrollPausedInDock = true;
+          stopAutoScroll();
+          syncFloatingScrollControls();
+        } else {
+          state.scrollPausedInDock = false;
+          const isAutoMode = $('btn-mode-auto') && $('btn-mode-auto').classList.contains('active');
+          if (isAutoMode) toggleMicAutoScroll();
+          else startAutoScroll(true);
+        }
+      });
+      $('btn-expand-controls').addEventListener('click', () => {
+        state.scrollPausedInDock = false;
+        if (state.micScrollEnabled) stopMicAutoScroll(true);
+        if (state.isScrolling) stopAutoScroll();
+        syncFloatingScrollControls();
+        expandControlsBar();
+      });
 
       // Editor modal
       $('btn-close-song-modal').addEventListener('click', () => closeSongModal());
