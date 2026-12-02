@@ -586,7 +586,7 @@
       font-weight: 700;
     }
 
-    /* SEÇÃO E CARD DE PLAYLISTS (INTEIRO DENTRO DO CARD MAIOR, SEM CORTE LATERAL, MINI-CARDS COM BOTÕES PÍLULA) */
+    /* SEÇÃO E CARD DE PLAYLISTS (MINI-CARDS 100% LARGURA, SEM ESTATÍSTICAS EXTRAS) */
     .home-hub-section {
       margin-bottom: 22px;
     }
@@ -616,51 +616,15 @@
       border-color: var(--accent);
     }
     .playlists-hub-main {
-      display: grid;
-      grid-template-columns: minmax(0, 0.56fr) minmax(0, 1.64fr);
-      gap: 10px;
-      padding: 10px 10px 8px;
-      align-items: start;
-    }
-    .playlists-hub-left {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      gap: 5px;
-      padding-right: 8px;
-      border-right: 1px solid var(--border);
-      min-width: 0;
-    }
-    .playlists-hub-stats {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .playlists-hub-stat {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      line-height: 1.25;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .playlists-hub-stat strong {
-      color: var(--text);
-      font-weight: 700;
+      padding: 10px;
+      width: 100%;
     }
     .playlists-hub-right {
       display: flex;
       flex-direction: column;
-      justify-content: flex-start;
       gap: 6px;
+      width: 100%;
       min-width: 0;
-    }
-    .playlists-hub-recent-label {
-      font-size: 0.65rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--text-muted);
     }
     .hub-pl-cards {
       display: grid;
@@ -670,7 +634,7 @@
     }
     .hub-pl-mini-card {
       width: 100%;
-      padding: 6px 8px;
+      padding: 7px 9px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
@@ -678,7 +642,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
       min-width: 0;
       transition: border-color 0.15s, background 0.15s;
     }
@@ -697,7 +661,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
       text-align: left;
     }
     .hub-pl-mini-open:hover {
@@ -707,7 +671,7 @@
     .hub-pl-mini-name {
       min-width: 0;
       flex: 1;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 700;
       line-height: 1.2;
       white-space: nowrap;
@@ -716,7 +680,7 @@
     }
     .hub-pl-mini-meta {
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.68rem;
       font-weight: 700;
       color: var(--accent);
       flex-shrink: 0;
@@ -4628,16 +4592,7 @@ Eu já escuto os teus sinais`
             </div>
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}">
               <div class="playlists-hub-main">
-                <div class="playlists-hub-left">
-                  <div class="playlists-hub-stats">
-                    <div class="playlists-hub-stat"><strong>${filteredPls.length}</strong> ${filteredPls.length === 1 ? 'salva' : 'salvas'}</div>
-                    <div class="playlists-hub-stat"><strong>${totalPlSongs}</strong> ${totalPlSongs === 1 ? 'cifra' : 'cifras'}</div>
-                    <div class="playlists-hub-stat">Até <strong>5</strong> recentes</div>
-                    ${lastPlayedPl ? `<div class="playlists-hub-stat">Última: <strong>${escapeHtml(lastPlayedPl.name)}</strong></div>` : `<div class="playlists-hub-stat">Ordem por recentes</div>`}
-                  </div>
-                </div>
                 <div class="playlists-hub-right">
-                  <div class="playlists-hub-recent-label">Tocadas recentes</div>
                   ${topFivePls.length === 0
                     ? `<div class="hub-pl-empty">Nenhuma playlist ainda</div>`
                     : `<div class="hub-pl-cards">${topFivePls.map(pl => {
