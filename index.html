@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>CifraMaster — Organizador de Cifras</title>
   <meta name="description" content="Organizador e leitor de cifras musicais com auto-rolagem, transposição em tempo real, capotraste inteligente e playlists." />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#000000" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -19,35 +19,35 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <style>
     :root {
-      --bg: #0f172a;
-      --bg-elev: #1e293b;
-      --bg-card: #162033;
-      --border: #334155;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
+      --bg: #000000;
+      --bg-elev: #0f0f12;
+      --bg-card: #0a0a0c;
+      --border: #222226;
+      --text: #ffffff;
+      --text-muted: #94949e;
       --accent: #f59e0b;
       --accent-hover: #d97706;
       --accent-soft: rgba(245, 158, 11, 0.15);
       --danger: #ef4444;
       --success: #10b981;
       --chord-color: #fbbf24;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --shadow: none;
       --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     [data-theme="light"] {
-      --bg: #f8fafc;
-      --bg-elev: #ffffff;
-      --bg-card: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --text-muted: #64748b;
+      --bg: #ffffff;
+      --bg-elev: #f4f4f5;
+      --bg-card: #fafafa;
+      --border: #e4e4e7;
+      --text: #09090b;
+      --text-muted: #71717a;
       --accent: #d97706;
       --accent-hover: #b45309;
       --accent-soft: rgba(217, 119, 6, 0.12);
       --chord-color: #b45309;
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow: none;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -230,13 +230,13 @@
       position: fixed;
       inset: 0;
       z-index: 110;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(0, 0, 0, 0.72);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       animation: backdropFadeIn 0.16s ease-out;
     }
     [data-theme="light"] #home-search-backdrop {
-      background: rgba(248, 250, 252, 0.62);
+      background: rgba(255, 255, 255, 0.78);
     }
     #home-view.is-repertoire-searching .home-header {
       z-index: 120;
@@ -431,6 +431,284 @@
       font-weight: 700;
       font-family: var(--mono);
       font-size: 0.78rem;
+    }
+
+
+    /* ÚLTIMAS TOCADAS (CARDS ULTRA-COMPACTOS LADO A LADO - ATÉ 10 MÚSICAS) */
+    .recent-section {
+      margin-bottom: 14px;
+    }
+    .recent-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .recent-header h2 {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .recent-strip {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 1px 1px 4px;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+    .recent-strip::-webkit-scrollbar { display: none; }
+
+    .recent-card {
+      position: relative;
+      flex: 0 0 128px;
+      width: 128px;
+      scroll-snap-align: start;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1px;
+      min-height: 0;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .recent-card:hover {
+      border-color: var(--accent);
+      background: var(--bg-elev);
+    }
+    .recent-card:active {
+      transform: scale(0.97);
+    }
+    .recent-card-key {
+      position: absolute;
+      top: 4px;
+      right: 7px;
+      font-family: var(--mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--accent);
+      background: none;
+      padding: 0;
+      border-radius: 0;
+      pointer-events: none;
+    }
+    .recent-card-title {
+      font-weight: 700;
+      font-size: 0.76rem;
+      line-height: 1.15;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 22px;
+    }
+    .recent-card-artist {
+      font-size: 0.66rem;
+      line-height: 1.15;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .recent-card-capo {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* CARD DE PLAYLISTS (TELA INTEIRA HORIZONTAL, MINIMALISTA) */
+    .home-hub-section {
+      margin-bottom: 22px;
+    }
+    .playlists-hub-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .playlists-hub-card.open {
+      border-color: var(--accent);
+    }
+    .playlists-hub-main {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+      gap: 12px;
+      padding: 13px 14px 10px;
+      align-items: stretch;
+    }
+    .playlists-hub-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      padding-right: 10px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    .playlists-hub-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .playlists-hub-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .playlists-hub-stat {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .playlists-hub-stat strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+    .playlists-hub-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .playlists-hub-recent-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+    .hub-pl-row {
+      width: 100%;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--bg-elev);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.2;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .hub-pl-row:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .hub-pl-row-name {
+      min-width: 0;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hub-pl-row-count {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .hub-pl-empty {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      padding: 6px 2px;
+    }
+    .playlists-hub-footer {
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+    }
+    .playlists-hub-more-btn {
+      width: 100%;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .playlists-hub-more-btn:hover {
+      background: var(--bg-elev);
+      color: var(--accent);
+    }
+    .playlists-hub-card.open .playlists-hub-more-btn {
+      color: var(--accent);
+    }
+    .playlists-hub-chevron {
+      font-size: 0.8rem;
+      line-height: 1;
+      transition: transform 0.18s ease;
+      display: inline-block;
+    }
+    .playlists-hub-card.open .playlists-hub-chevron {
+      transform: rotate(180deg);
+    }
+
+    .playlists-pill-drawer {
+      border-top: 1px solid var(--border);
+      padding: 12px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .playlists-pill-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .playlists-pill-drawer-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .btn-add-pl-pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--accent);
+      color: #000000;
+      border: 1px solid var(--accent);
+    }
+    .btn-add-pl-pill:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
 
     /* PLAYLIST ACCORDION */
@@ -2980,6 +3258,8 @@
     const THEME_KEY = 'ciframaster_theme';
     const FONT_PREFS_KEY = 'ciframaster_font_prefs';
     const LAST_ONLINE_PLAYLIST_KEY = 'ciframaster_last_online_playlist';
+    const RECENT_SONGS_KEY = 'ciframaster_recent_songs';
+    const RECENT_PLAYLISTS_KEY = 'ciframaster_recent_playlists';
 
     const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const NOTES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -3155,6 +3435,9 @@ Eu já escuto os teus sinais`
       songs: [],
       playlists: [],
       activeTab: 'Todos',
+      playlistsPanelOpen: false,
+      recentSongIds: [],
+      recentPlaylistIds: [],
       searchQuery: '',
       expandedPlaylists: {},
       currentSongId: null,
@@ -4015,17 +4298,58 @@ Eu já escuto os teus sinais`
       } catch (e) {}
     }
 
+    function loadRecentSongs() {
+      try {
+        const raw = localStorage.getItem(RECENT_SONGS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) state.recentSongIds = arr.slice(0, 10);
+        }
+      } catch (e) {}
+      try {
+        const rawPl = localStorage.getItem(RECENT_PLAYLISTS_KEY);
+        if (rawPl) {
+          const arrPl = JSON.parse(rawPl);
+          if (Array.isArray(arrPl)) state.recentPlaylistIds = arrPl.slice(0, 20);
+        }
+      } catch (e) {}
+    }
+
+    function recordRecentSong(songId) {
+      if (!songId) return;
+      state.recentSongIds = [songId, ...state.recentSongIds.filter(id => id !== songId)].slice(0, 10);
+      try {
+        localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds));
+      } catch (e) {}
+    }
+
+    function recordRecentPlaylist(plId) {
+      if (!plId) return;
+      state.recentPlaylistIds = [plId, ...state.recentPlaylistIds.filter(id => id !== plId)].slice(0, 20);
+      try {
+        localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds));
+      } catch (e) {}
+    }
+
+    function updateThemeColorMeta(theme) {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#000000');
+    }
+
     function initTheme() {
       const saved = localStorage.getItem(THEME_KEY) || 'dark';
       document.documentElement.setAttribute('data-theme', saved);
+      updateThemeColorMeta(saved);
       loadFontPrefs();
+      loadRecentSongs();
     }
     function toggleTheme() {
       const cur = document.documentElement.getAttribute('data-theme') || 'dark';
       const next = cur === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
+      updateThemeColorMeta(next);
       localStorage.setItem(THEME_KEY, next);
-      showToast(next === 'dark' ? 'Modo Escuro ativado' : 'Modo Claro ativado');
+      showToast(next === 'dark' ? 'Tema Preto AMOLED ativado' : 'Tema Branco ativado');
     }
 
     // DRAWER
@@ -4058,7 +4382,7 @@ Eu já escuto os teus sinais`
       const looseStyles = Array.from(new Set(looseSongs.map(s => (s.style || 'Outros').trim()))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
       const tabsEl = $('style-tabs');
-      const allTabs = ['Todos', 'Playlists', ...looseStyles];
+      const allTabs = ['Todos', ...looseStyles];
       if (!allTabs.includes(state.activeTab)) state.activeTab = 'Todos';
 
       tabsEl.innerHTML = allTabs.map(tab => `
@@ -4083,9 +4407,37 @@ Eu já escuto os teus sinais`
       const contentEl = $('home-content');
       let html = '';
 
-      // Playlists Section
-      const showPlaylists = (state.activeTab === 'Todos' || state.activeTab === 'Playlists');
-      if (showPlaylists) {
+      // 1. ÚLTIMAS TOCADAS — Cards lado a lado (até 10 músicas), acima da pílula de Playlists
+      if (state.activeTab === 'Todos' && !q) {
+        let recentSongs = state.recentSongIds
+          .map(id => state.songs.find(s => s.id === id))
+          .filter(Boolean)
+          .slice(0, 10);
+        if (recentSongs.length === 0 && state.songs.length > 0) {
+          recentSongs = state.songs.slice(0, 10);
+        }
+        if (recentSongs.length > 0) {
+          html += `
+            <section class="recent-section" aria-label="Últimas tocadas">
+              <div class="recent-header">
+                <h2>⏱ Últimas tocadas <span class="count-badge">${recentSongs.length}</span></h2>
+              </div>
+              <div class="recent-strip">
+                ${recentSongs.map(s => `
+                  <article class="recent-card" data-open-recent="${escapeHtml(s.id)}">
+                    <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
+                    <div class="recent-card-title">${escapeHtml(s.title)}</div>
+                    <div class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</div>
+                  </article>
+                `).join('')}
+              </div>
+            </section>
+          `;
+        }
+      }
+
+      // 2. CARD DE PLAYLISTS — Tela inteira horizontal, 3 playlists recentes à direita, "Ver mais" centralizado embaixo
+      if (state.activeTab === 'Todos') {
         const filteredPls = state.playlists.filter(pl => {
           if (!q) return true;
           if ((pl.name || '').toLowerCase().includes(q)) return true;
@@ -4095,117 +4447,172 @@ Eu já escuto os teus sinais`
           });
         });
 
-        html += `<section class="section-block">
-          <div class="section-title">
-            <h2>♫ Minhas Playlists <span class="count-badge">${filteredPls.length}</span></h2>
-          </div>`;
+        // Ordenar playlists por tocadas recentemente (mais recente primeiro)
+        const recentOrderMap = new Map(state.recentPlaylistIds.map((id, i) => [id, i]));
+        const sortedRecentPls = [...filteredPls].sort((a, b) => {
+          const ra = recentOrderMap.has(a.id) ? recentOrderMap.get(a.id) : 9999;
+          const rb = recentOrderMap.has(b.id) ? recentOrderMap.get(b.id) : 9999;
+          if (ra !== rb) return ra - rb;
+          return 0;
+        });
+        const topThreePls = sortedRecentPls.slice(0, 3);
 
-        if (filteredPls.length === 0) {
-          html += `<div class="empty-state">Nenhuma playlist encontrada. Abra o menu ☰ para criar uma nova playlist.</div>`;
-        } else {
-          html += `<div class="playlists-list">`;
-          for (const pl of filteredPls) {
-            const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
-            const isExp = !!state.expandedPlaylists[pl.id];
-            html += `
-              <div class="playlist-card ${isExp ? 'expanded' : ''}" data-pl-id="${escapeHtml(pl.id)}">
-                <div class="playlist-header" data-toggle-pl="${escapeHtml(pl.id)}">
-                  <div class="playlist-info">
-                    <span class="playlist-chevron">${isExp ? '▾' : '▸'}</span>
-                    <div>
-                      <div class="playlist-name">${escapeHtml(pl.name)}</div>
-                      <div class="playlist-sub">${validSongs.length} ${validSongs.length === 1 ? 'música' : 'músicas'}</div>
-                    </div>
-                  </div>
-                  <div class="playlist-actions">
-                    <button class="btn-sm" data-edit-pl="${escapeHtml(pl.id)}">Editar</button>
-                    <button class="btn-sm btn-danger" data-del-pl="${escapeHtml(pl.id)}">Excluir</button>
+        const totalPlSongs = filteredPls.reduce((acc, pl) => {
+          return acc + (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+        }, 0);
+        const lastPlayedPl = sortedRecentPls.length > 0 && recentOrderMap.has(sortedRecentPls[0].id)
+          ? sortedRecentPls[0]
+          : null;
+
+        const isPanelOpen = !!state.playlistsPanelOpen;
+        html += `
+          <section class="home-hub-section" aria-label="Playlists">
+            <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}">
+              <div class="playlists-hub-main">
+                <div class="playlists-hub-left">
+                  <div class="playlists-hub-title">Playlists</div>
+                  <div class="playlists-hub-stats">
+                    <div class="playlists-hub-stat"><strong>${filteredPls.length}</strong> ${filteredPls.length === 1 ? 'salva' : 'salvas'}</div>
+                    <div class="playlists-hub-stat"><strong>${totalPlSongs}</strong> ${totalPlSongs === 1 ? 'cifra' : 'cifras'}</div>
+                    ${lastPlayedPl ? `<div class="playlists-hub-stat">Última: <strong>${escapeHtml(lastPlayedPl.name)}</strong></div>` : `<div class="playlists-hub-stat">Ordem por recentes</div>`}
                   </div>
                 </div>
-                ${isExp ? `
-                  <div class="playlist-body">
-                    <div class="playlist-play-bar">
-                      <div class="pl-mode-group">
-                        <button class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.sequenceEnabled ? 'active' : ''}" data-play-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>▶ Sequência</button>
-                        <button class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.shuffleEnabled ? 'active' : ''}" data-shuffle-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>🔀 Aleatório</button>
-                      </div>
-                      <span style="font-size:0.78rem;color:var(--text-muted);">Clique na faixa para abrir ou use ↑ ↓ para reordenar</span>
-                    </div>
-                    <div class="playlist-tracks">
-                      ${validSongs.length === 0 ? `<div style="color:var(--text-muted);font-size:0.85rem;">Playlist vazia.</div>` :
-                        validSongs.map((s, idx) => `
-                          <div class="playlist-track-row">
-                            <div class="track-main" data-play-pl-idx="${escapeHtml(pl.id)}::${idx}">
-                              <span class="track-num">${idx + 1}</span>
-                              <div class="track-text">
-                                <div class="track-title">${escapeHtml(s.title)}</div>
-                                <div class="track-artist">${escapeHtml(s.artist)}</div>
-                              </div>
-                              <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
-                            </div>
-                            <div class="track-controls">
-                              <button class="btn-sm" data-move-pl="${escapeHtml(pl.id)}::${idx}::-1" ${idx === 0 ? 'disabled' : ''} title="Subir">↑</button>
-                              <button class="btn-sm" data-move-pl="${escapeHtml(pl.id)}::${idx}::1" ${idx === validSongs.length - 1 ? 'disabled' : ''} title="Descer">↓</button>
-                            </div>
-                          </div>
-                        `).join('')
-                      }
-                    </div>
+                <div class="playlists-hub-right">
+                  <div class="playlists-hub-recent-label">Tocadas recentes</div>
+                  ${topThreePls.length === 0
+                    ? `<div class="hub-pl-empty">Nenhuma playlist ainda</div>`
+                    : topThreePls.map(pl => {
+                        const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+                        return `
+                          <button type="button" class="hub-pl-row" data-open-hub-pl="${escapeHtml(pl.id)}">
+                            <span class="hub-pl-row-name">${escapeHtml(pl.name)}</span>
+                            <span class="hub-pl-row-count">${cnt}</span>
+                          </button>
+                        `;
+                      }).join('')
+                  }
+                </div>
+              </div>
+              ${isPanelOpen ? `
+                <div class="playlists-pill-drawer">
+                  <div class="playlists-pill-drawer-head">
+                    <span class="playlists-pill-drawer-label">Todas as Playlists</span>
+                    <button type="button" class="btn-add-pl-pill" id="btn-pill-add-playlist">＋ Adicionar Playlist</button>
                   </div>
-                ` : ''}
-              </div>`;
-          }
-          html += `</div>`;
-        }
-        html += `</section>`;
+                  ${filteredPls.length === 0 ? `
+                    <div class="empty-state" style="padding:20px 14px;">Nenhuma playlist criada ainda. Clique em "＋ Adicionar Playlist" acima.</div>
+                  ` : `
+                    <div class="playlists-list">
+                      ${filteredPls.map(pl => {
+                        const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+                        const isExp = !!state.expandedPlaylists[pl.id];
+                        return `
+                          <div class="playlist-card ${isExp ? 'expanded' : ''}" data-pl-id="${escapeHtml(pl.id)}">
+                            <div class="playlist-header" data-toggle-pl="${escapeHtml(pl.id)}">
+                              <div class="playlist-info">
+                                <span class="playlist-chevron">${isExp ? '▾' : '▸'}</span>
+                                <div>
+                                  <div class="playlist-name">${escapeHtml(pl.name)}</div>
+                                  <div class="playlist-sub">${validSongs.length} ${validSongs.length === 1 ? 'música' : 'músicas'}</div>
+                                </div>
+                              </div>
+                              <div class="playlist-actions">
+                                <button class="btn-sm" data-edit-pl="${escapeHtml(pl.id)}">Editar</button>
+                                <button class="btn-sm btn-danger" data-del-pl="${escapeHtml(pl.id)}">Excluir</button>
+                              </div>
+                            </div>
+                            ${isExp ? `
+                              <div class="playlist-body">
+                                <div class="playlist-play-bar">
+                                  <div class="pl-mode-group">
+                                    <button class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.sequenceEnabled ? 'active' : ''}" data-play-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>▶ Sequência</button>
+                                    <button class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.shuffleEnabled ? 'active' : ''}" data-shuffle-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>🔀 Aleatório</button>
+                                  </div>
+                                  <span style="font-size:0.78rem;color:var(--text-muted);">Clique na faixa para abrir ou use ↑ ↓ para reordenar</span>
+                                </div>
+                                <div class="playlist-tracks">
+                                  ${validSongs.length === 0 ? `<div style="color:var(--text-muted);font-size:0.85rem;">Playlist vazia.</div>` :
+                                    validSongs.map((s, idx) => `
+                                      <div class="playlist-track-row">
+                                        <div class="track-main" data-play-pl-idx="${escapeHtml(pl.id)}::${idx}">
+                                          <span class="track-num">${idx + 1}</span>
+                                          <div class="track-text">
+                                            <div class="track-title">${escapeHtml(s.title)}</div>
+                                            <div class="track-artist">${escapeHtml(s.artist)}</div>
+                                          </div>
+                                          <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                                        </div>
+                                        <div class="track-controls">
+                                          <button class="btn-sm" data-move-pl="${escapeHtml(pl.id)}::${idx}::-1" ${idx === 0 ? 'disabled' : ''} title="Subir">↑</button>
+                                          <button class="btn-sm" data-move-pl="${escapeHtml(pl.id)}::${idx}::1" ${idx === validSongs.length - 1 ? 'disabled' : ''} title="Descer">↓</button>
+                                        </div>
+                                      </div>
+                                    `).join('')
+                                  }
+                                </div>
+                              </div>
+                            ` : ''}
+                          </div>`;
+                      }).join('')}
+                    </div>
+                  `}
+                </div>
+              ` : ''}
+              <div class="playlists-hub-footer">
+                <button type="button" class="playlists-hub-more-btn" id="btn-toggle-playlists-pill" aria-expanded="${isPanelOpen ? 'true' : 'false'}">
+                  <span>${isPanelOpen ? 'Ver menos' : 'Ver mais'}</span>
+                  <span class="playlists-hub-chevron" aria-hidden="true">▾</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        `;
       }
 
-      // Songs Grouped by Style
-      if (state.activeTab !== 'Playlists') {
-        const grouped = {};
-        for (const s of filteredSongs) {
-          const st = (s.style || 'Outros').trim();
-          if (state.activeTab !== 'Todos' && st !== state.activeTab) continue;
-          if (!grouped[st]) grouped[st] = [];
-          grouped[st].push(s);
-        }
-        const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      // 3. CIFRAS SOLTAS AGRUPADAS POR ESTILO
+      const grouped = {};
+      for (const s of filteredSongs) {
+        const st = (s.style || 'Outros').trim();
+        if (state.activeTab !== 'Todos' && st !== state.activeTab) continue;
+        if (!grouped[st]) grouped[st] = [];
+        grouped[st].push(s);
+      }
+      const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
-        if (groupNames.length === 0) {
-          if (state.activeTab !== 'Todos' || state.playlists.length === 0) {
-            html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu ☰ para adicionar ou restaurar exemplos.</div>`;
-          }
-        } else {
-          for (const st of groupNames) {
-            const list = grouped[st].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-            html += `<section class="section-block">
-              <div class="section-title">
-                <h2>🎸 ${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
-              </div>
-              <div class="songs-grid">
-                ${list.map(s => `
-                  <article class="song-card" data-open-song="${escapeHtml(s.id)}">
-                    <div class="song-card-top">
-                      <div>
-                        <div class="song-title">${escapeHtml(s.title)}</div>
-                        <div class="song-artist">${escapeHtml(s.artist)}</div>
-                      </div>
-                      <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+      if (groupNames.length === 0) {
+        if (state.activeTab !== 'Todos' || state.playlists.length === 0) {
+          html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu ☰ para adicionar ou restaurar exemplos.</div>`;
+        }
+      } else {
+        for (const st of groupNames) {
+          const list = grouped[st].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+          html += `<section class="section-block">
+            <div class="section-title">
+              <h2>🎸 ${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
+            </div>
+            <div class="songs-grid">
+              ${list.map(s => `
+                <article class="song-card" data-open-song="${escapeHtml(s.id)}">
+                  <div class="song-card-top">
+                    <div>
+                      <div class="song-title">${escapeHtml(s.title)}</div>
+                      <div class="song-artist">${escapeHtml(s.artist)}</div>
                     </div>
-                    <div class="song-meta">
-                      <span>${escapeHtml(s.style || 'Outros')}</span>
-                      <div class="song-meta-right">
-                        ${s.capo ? `<span style="color:var(--accent);font-weight:600;">Capo ${s.capo}ª</span>` : ''}
-                        <button type="button" class="btn-sm song-action-pill song-action-icon" data-edit-song="${escapeHtml(s.id)}" title="Editar cifra" aria-label="Editar cifra">✎</button>
-                        <button type="button" class="btn-sm song-action-pill" data-move-song-pl="${escapeHtml(s.id)}" title="Mover para playlist" aria-label="Mover para playlist">♫ Playlist</button>
-                        <button type="button" class="btn-sm btn-danger song-action-pill song-action-icon" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra">✕</button>
-                      </div>
+                    <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                  </div>
+                  <div class="song-meta">
+                    <span>${escapeHtml(s.style || 'Outros')}</span>
+                    <div class="song-meta-right">
+                      ${s.capo ? `<span style="color:var(--accent);font-weight:600;">Capo ${s.capo}ª</span>` : ''}
+                      <button type="button" class="btn-sm song-action-pill song-action-icon" data-edit-song="${escapeHtml(s.id)}" title="Editar cifra" aria-label="Editar cifra">✎</button>
+                      <button type="button" class="btn-sm song-action-pill" data-move-song-pl="${escapeHtml(s.id)}" title="Mover para playlist" aria-label="Mover para playlist">♫ Playlist</button>
+                      <button type="button" class="btn-sm btn-danger song-action-pill song-action-icon" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra">✕</button>
                     </div>
-                  </article>
-                `).join('')}
-              </div>
-            </section>`;
-          }
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          </section>`;
         }
       }
 
@@ -4215,6 +4622,46 @@ Eu já escuto os teus sinais`
 
     function bindHomeEvents() {
       const contentEl = $('home-content');
+
+      const togglePlPill = $('btn-toggle-playlists-pill');
+      if (togglePlPill) {
+        togglePlPill.addEventListener('click', () => {
+          state.playlistsPanelOpen = !state.playlistsPanelOpen;
+          renderHome();
+        });
+      }
+
+      const addPlPill = $('btn-pill-add-playlist');
+      if (addPlPill) {
+        addPlPill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPlaylistModal(null);
+        });
+      }
+
+      contentEl.querySelectorAll('[data-open-hub-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const plId = btn.dataset.openHubPl;
+          state.playlistsPanelOpen = true;
+          state.expandedPlaylists[plId] = true;
+          renderHome();
+        });
+      });
+
+      contentEl.querySelectorAll('[data-open-recent]').forEach(el => {
+        el.addEventListener('click', () => {
+          const sid = el.dataset.openRecent;
+          const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
+          if (pl) {
+            const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
+            const idx = Math.max(0, validIds.indexOf(sid));
+            openSongReader(sid, pl.id, idx);
+          } else {
+            openSongReader(sid, null, 0);
+          }
+        });
+      });
 
       contentEl.querySelectorAll('[data-open-song]').forEach(el => {
         el.addEventListener('click', (e) => {
@@ -4246,6 +4693,8 @@ Eu já escuto os teus sinais`
           if (!confirm(`Deseja realmente excluir a cifra "${song.title}"?`)) return;
           state.songs = state.songs.filter(s => s.id !== id);
           state.playlists.forEach(p => { p.songIds = p.songIds.filter(sid => sid !== id); });
+          state.recentSongIds = state.recentSongIds.filter(sid => sid !== id);
+          try { localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds)); } catch (err) {}
           saveData();
           renderHome();
           showToast('Cifra excluída.');
@@ -4275,6 +4724,8 @@ Eu já escuto os teus sinais`
           const pl = state.playlists.find(p => p.id === id);
           if (pl && confirm(`Excluir a playlist "${pl.name}"?`)) {
             state.playlists = state.playlists.filter(p => p.id !== id);
+            state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== id);
+            try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
             saveData();
             renderHome();
             showToast('Playlist excluída.');
@@ -4360,6 +4811,8 @@ Eu já escuto os teus sinais`
       const resumeScroll = !!(opts && opts.resumeScroll);
 
       stopAutoScroll();
+      recordRecentSong(song.id);
+      if (playlistId) recordRecentPlaylist(playlistId);
       state.currentSongId = song.id;
       state.currentPlaylistId = playlistId || null;
       state.currentPlaylistIndex = playlistIdx || 0;
