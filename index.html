@@ -2425,6 +2425,55 @@
       box-shadow: var(--shadow);
       pointer-events: none;
       display: none;
+      transition: left 0.16s ease, right 0.16s ease, bottom 0.16s ease, transform 0.16s ease;
+    }
+    #scroll-countdown-badge.aligned-with-scroll-card {
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+    }
+    .scroll-deck-nav-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .scroll-nav-pill-btn {
+      height: 34px;
+      border-radius: 12px;
+      padding: 0 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .scroll-nav-pill-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .mini-expand-scroll-btn {
+      height: 38px;
+      width: 38px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .mini-expand-scroll-btn:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-hover);
+      color: var(--accent-hover);
     }
     #scroll-countdown-badge.visible { display: inline-flex; align-items: center; justify-content: center; }
     .countdown-num {
@@ -3022,6 +3071,9 @@
       <button type="button" class="mini-pause-btn view-hidden" id="btn-mini-pause-scroll" aria-label="Pausar rolagem" title="Pausar rolagem">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
       </button>
+      <button type="button" class="mini-expand-scroll-btn view-hidden" id="btn-mini-expand-scroll-menu" aria-label="Expandir menu de rolagem" title="Expandir menu de rolagem">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+      </button>
       <div class="dock-right-stack">
         <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
           <button class="dock-arrow-btn" id="btn-mini-pl-prev" aria-label="Música anterior">←</button>
@@ -3092,6 +3144,10 @@
             <div class="scroll-deck-modes" role="group" aria-label="Modo de rolagem">
               <button type="button" class="mode-pill-btn active" id="btn-mode-padrao">Padrão</button>
               <button type="button" class="mode-pill-btn" id="btn-mode-auto" title="Rolar automaticamente acompanhando o violão no microfone">✦ Inteligente</button>
+            </div>
+            <div class="scroll-deck-nav-row view-hidden" id="scroll-deck-nav-row" role="group" aria-label="Trocar música da playlist">
+              <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-prev" aria-label="Música anterior">← Anterior</button>
+              <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-next" aria-label="Próxima música">Próxima →</button>
             </div>
           </div>
     </div>
@@ -6090,6 +6146,48 @@ function beginScrollLoop() {
       syncFloatingScrollControls();
     }
 
+    function syncCountdownBadgePosition() {
+      const badge = $('scroll-countdown-badge');
+      const pop = $('scroll-pop');
+      if (!badge) return;
+      const popOpen = !!(pop && !pop.classList.contains('view-hidden'));
+      if (popOpen) {
+        const popRect = pop.getBoundingClientRect();
+        const bottomPx = Math.max(116, Math.round(window.innerHeight - popRect.top + 8));
+        badge.style.bottom = bottomPx + 'px';
+        badge.classList.add('aligned-with-scroll-card');
+      } else {
+        badge.style.bottom = '';
+        badge.classList.remove('aligned-with-scroll-card');
+      }
+    }
+
+    function syncScrollPopPlaylistNav() {
+      const navRow = $('scroll-deck-nav-row');
+      const prevBtn = $('btn-scroll-pl-prev');
+      const nextBtn = $('btn-scroll-pl-next');
+      if (!navRow) return;
+      const hasPl = !!state.currentPlaylistId;
+      navRow.classList.toggle('view-hidden', !hasPl);
+      if (!hasPl) return;
+      const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
+      if (!pl) { navRow.classList.add('view-hidden'); return; }
+      const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      const canPrev = state.currentPlaylistIndex > 0 || (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0);
+      const canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
+      if (prevBtn) prevBtn.disabled = !canPrev;
+      if (nextBtn) nextBtn.disabled = !canNext;
+    }
+
+    function syncMiniExpandScrollButton() {
+      const expBtn = $('btn-mini-expand-scroll-menu');
+      if (!expBtn) return;
+      const dockVisible = $('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible');
+      const isAutoMode = $('btn-mode-auto') && $('btn-mode-auto').classList.contains('active');
+      const show = !!(dockVisible && (isAutoMode || state.micScrollEnabled || state.scrollPausedInDock || state.isScrolling));
+      expBtn.classList.toggle('view-hidden', !show);
+    }
+
     function startAutoScroll(skipCountdown, keepScrollMenuOpen) {
       if (state.isScrolling) return;
       state.scrollPausedInDock = false;
@@ -6098,6 +6196,16 @@ function beginScrollLoop() {
       $('scroll-pulse-dot').classList.add('active');
       collapseTopBar();
       collapseControlsBar(!!keepScrollMenuOpen);
+      if (keepScrollMenuOpen) {
+        const pop = $('scroll-pop');
+        if (pop) {
+          pop.classList.remove('view-hidden');
+          pop.style.bottom = '18px';
+        }
+        syncScrollPopPlaylistNav();
+      }
+      syncCountdownBadgePosition();
+      syncMiniExpandScrollButton();
 
       clearInterval(scrollCountdownTimer);
       scrollCountdownTimer = null;
@@ -9971,6 +10079,7 @@ function beginScrollLoop() {
       });
       $('btn-mode-auto').addEventListener('click', () => {
         setScrollModeUI(true);
+        syncMiniExpandScrollButton();
         if (!state.micScrollEnabled) toggleMicAutoScroll();
       });
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
@@ -9979,9 +10088,36 @@ function beginScrollLoop() {
 
       $('btn-collapse-controls').addEventListener('click', () => {
         closeCtrlPops();
+        syncCountdownBadgePosition();
         $('reader-controls').classList.add('collapsed');
         $('floating-controls-dock').classList.add('visible');
+        syncMiniExpandScrollButton();
       });
+      if ($('btn-scroll-pl-prev')) {
+        $('btn-scroll-pl-prev').addEventListener('click', (e) => {
+          e.stopPropagation();
+          triggerPlaylistPrev();
+          syncScrollPopPlaylistNav();
+        });
+      }
+      if ($('btn-scroll-pl-next')) {
+        $('btn-scroll-pl-next').addEventListener('click', (e) => {
+          e.stopPropagation();
+          triggerPlaylistNext();
+          syncScrollPopPlaylistNav();
+        });
+      }
+      if ($('btn-mini-expand-scroll-menu')) {
+        $('btn-mini-expand-scroll-menu').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pop = $('scroll-pop');
+          if (!pop) return;
+          pop.classList.remove('view-hidden');
+          pop.style.bottom = '96px';
+          syncScrollPopPlaylistNav();
+          syncCountdownBadgePosition();
+        });
+      }
       $('btn-mini-pause-scroll').addEventListener('click', () => {
         if (state.micScrollEnabled) {
           state.scrollPausedInDock = true;
