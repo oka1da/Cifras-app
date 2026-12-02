@@ -743,18 +743,28 @@
       gap: 5px;
       flex-shrink: 0;
     }
+    .hub-pl-mini-card.has-play-open > :not(.hub-pl-play-popover) {
+      filter: blur(4px);
+      opacity: 0.45;
+      pointer-events: none;
+      transition: filter 0.16s ease, opacity 0.16s ease;
+    }
+    .hub-pl-mini-card.has-play-open {
+      border-color: var(--border);
+    }
     .hub-pl-play-popover {
       position: absolute;
-      right: 9px;
-      bottom: calc(100% + 6px);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
       z-index: 30;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px 5px;
+      gap: 6px;
+      padding: 4px 6px;
       border-radius: 999px;
       background: var(--bg-elev);
-      border: 1px solid var(--accent);
+      border: 1px solid var(--border);
       animation: pencilPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .hub-pl-pill-icon {
@@ -4694,6 +4704,9 @@ Eu já escuto os teus sinais`
                 <button type="button" class="hub-pl-pill-icon" data-mini-shuf-pl="${escapeHtml(pl.id)}" title="Tocar aleatório com rolagem" aria-label="Tocar aleatório">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
                 </button>
+                <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${escapeHtml(pl.id)}" title="Cancelar" aria-label="Cancelar">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
               </div>
             </div>
           `;
@@ -4822,6 +4835,11 @@ Eu já escuto os teus sinais`
             pop.classList.add('view-hidden');
           }
         });
+        contentEl.querySelectorAll('[data-mini-pl-card]').forEach(card => {
+          if (!exceptId || card.dataset.miniPlCard !== exceptId) {
+            card.classList.remove('has-play-open');
+          }
+        });
         contentEl.querySelectorAll('[data-mini-play-toggle]').forEach(tBtn => {
           if (!exceptId || tBtn.dataset.miniPlayToggle !== exceptId) {
             tBtn.classList.remove('active');
@@ -4829,16 +4847,50 @@ Eu já escuto os teus sinais`
         });
       };
 
+      if (!window._cmMiniPlayOutsideBound) {
+        window._cmMiniPlayOutsideBound = true;
+        document.addEventListener('click', (ev) => {
+          if (!ev.target.closest('[data-mini-pl-card]')) {
+            document.querySelectorAll('[data-mini-play-pop]').forEach(p => p.classList.add('view-hidden'));
+            document.querySelectorAll('[data-mini-pl-card]').forEach(c => c.classList.remove('has-play-open'));
+            document.querySelectorAll('[data-mini-play-toggle]').forEach(b => b.classList.remove('active'));
+          }
+        });
+      }
+
       contentEl.querySelectorAll('[data-mini-play-toggle]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const pid = btn.dataset.miniPlayToggle;
-          const pop = contentEl.querySelector(`[data-mini-play-pop="${CSS.escape(pid)}"]`);
-          if (!pop) return;
+          const card = btn.closest('[data-mini-pl-card]');
+          const pop = card && card.querySelector('[data-mini-play-pop]');
+          if (!card || !pop) return;
           const willOpen = pop.classList.contains('view-hidden');
           closeAllMiniPlayPops(willOpen ? pid : null);
           pop.classList.toggle('view-hidden', !willOpen);
+          card.classList.toggle('has-play-open', willOpen);
           btn.classList.toggle('active', willOpen);
+          if (willOpen) {
+            requestAnimationFrame(() => {
+              const cardRect = card.getBoundingClientRect();
+              const btnRect = btn.getBoundingClientRect();
+              const popW = pop.offsetWidth || 96;
+              const popH = pop.offsetHeight || 34;
+              const centerX = (btnRect.left - cardRect.left) + (btnRect.width / 2);
+              const clampedX = Math.max(popW / 2 + 4, Math.min(cardRect.width - popW / 2 - 4, centerX));
+              const aboveTop = (btnRect.top - cardRect.top) - popH - 6;
+              pop.style.left = clampedX + 'px';
+              pop.style.top = (aboveTop >= 2 ? aboveTop : (cardRect.height / 2)) + 'px';
+              pop.style.transform = aboveTop >= 2 ? 'translate(-50%, 0)' : 'translate(-50%, -50%)';
+            });
+          }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-mini-cancel-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllMiniPlayPops(null);
         });
       });
 
