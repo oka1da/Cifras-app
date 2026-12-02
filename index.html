@@ -929,6 +929,9 @@
       white-space: pre;
       overflow-wrap: normal;
       word-break: normal;
+      color: var(--chord-color);
+      font-weight: 700;
+      line-height: 1.25;
     }
 
     .inline-line-editor-box {
@@ -1200,6 +1203,10 @@
     #reader-scroll-area.is-direct-editing {
       padding-left: 42px;
       padding-right: 42px;
+    }
+    #reader-view.is-direct-edit-mode #floating-top-dock,
+    #reader-view.is-direct-edit-mode .reader-dock {
+      display: none !important;
     }
     #reader-focus-band {
       position: fixed;
@@ -2482,6 +2489,12 @@
 
     <div id="reader-controls">
       <div class="controls-inner">
+        <!-- PÍLULAS DE DESFAZER / REFAZER NA EDIÇÃO DIRETA -->
+        <div class="ctrl-row view-hidden" id="direct-undo-row" style="gap:8px;justify-content:center;width:min(90vw, 316px);max-width:316px;margin:0 auto;pointer-events:auto;">
+          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-direct-undo" style="flex:1;justify-content:center;" title="Desfazer último ajuste" disabled>↶ Desfazer</button>
+          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-direct-redo" style="flex:1;justify-content:center;" title="Refazer ajuste" disabled>↷ Refazer</button>
+        </div>
+
         <!-- PÍLULA DE SALVAR / RESTAURAR FLUTUANTE QUANDO POP-UP ESTÁ FECHADO -->
         <div class="ctrl-row view-hidden" id="save-live-key-row" style="gap:8px;justify-content:center;width:min(90vw, 316px);max-width:316px;margin:0 auto;pointer-events:auto;">
           <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" style="flex:1;justify-content:center;" title="Salvar alterações na cifra">✓ Salvar</button>
@@ -3124,6 +3137,8 @@ I feel I'm knockin' on heaven's door`
       directEditMode: null,
       directDraftContent: null,
       directDirty: false,
+      directUndoStack: [],
+      directRedoStack: [],
       activeDirectChord: null,
       inlineEditingLineIdx: null,
       selectedOnlineSong: null,
@@ -4311,6 +4326,8 @@ I feel I'm knockin' on heaven's door`
       state.directEditMode = null;
       state.directDraftContent = null;
       state.directDirty = false;
+      state.directUndoStack = [];
+      state.directRedoStack = [];
       state.activeDirectChord = null;
       state.inlineEditingLineIdx = null;
       hidePencilPopups();
@@ -4423,6 +4440,8 @@ I feel I'm knockin' on heaven's door`
         };
       }
 
+      const readerViewEl = $('reader-view');
+      if (readerViewEl) readerViewEl.classList.toggle('is-direct-edit-mode', !!state.directEditMode);
       const scrollAreaEl = $('reader-scroll-area');
       if (scrollAreaEl) scrollAreaEl.classList.toggle('is-direct-editing', !!state.directEditMode);
       const effectiveFontSize = getActiveReaderFontSize();
@@ -6122,6 +6141,18 @@ function beginScrollLoop() {
       if (cancelBtn) {
         cancelBtn.classList.toggle('view-hidden', !(inDirectEdit || state.directDirty));
       }
+
+      const undoRow = $('direct-undo-row');
+      const undoBtn = $('btn-direct-undo');
+      const redoBtn = $('btn-direct-redo');
+      if (undoRow) {
+        const hasUndo = state.directUndoStack.length > 0 || (inDirectEdit && !!activeInlineCommit && state.directDirty);
+        const hasRedo = state.directRedoStack.length > 0;
+        const showUndoRow = !isBlockingPopOpen && inDirectEdit && (hasUndo || hasRedo);
+        undoRow.classList.toggle('view-hidden', !showUndoRow);
+        if (undoBtn) undoBtn.disabled = !hasUndo;
+        if (redoBtn) redoBtn.disabled = !hasRedo;
+      }
     }
 
     function closeCtrlPops() {
@@ -6145,9 +6176,10 @@ function beginScrollLoop() {
       const btn = $(CTRL_POP_BTNS[which]);
       if (btn) btn.classList.add('active');
       // ancora o pop-up logo acima da barra de controles (perto do polegar)
-      const dock = document.querySelector('.reader-dock') || $('reader-controls');
-      if (dock) {
-        const top = dock.getBoundingClientRect().top;
+      const dockEl = document.querySelector('.reader-dock');
+      const anchorEl = (dockEl && dockEl.offsetParent !== null) ? dockEl : ($('save-live-key-row') || $('reader-controls'));
+      if (anchorEl) {
+        const top = anchorEl.getBoundingClientRect().top;
         pop.style.bottom = Math.max(12, Math.round(window.innerHeight - top + 10)) + 'px';
       }
       updateFloatingActionRowVisibility();
@@ -6176,6 +6208,51 @@ function beginScrollLoop() {
       btn.classList.remove('cancel-direct-pill');
     }
 
+    function pushDirectUndoSnapshot(prevContent) {
+      if (typeof prevContent !== 'string') return;
+      const last = state.directUndoStack[state.directUndoStack.length - 1];
+      if (last === prevContent) return;
+      state.directUndoStack.push(prevContent);
+      if (state.directUndoStack.length > 50) state.directUndoStack.shift();
+      state.directRedoStack = [];
+    }
+
+    function performDirectUndo() {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (!song) return;
+      if (activeInlineCommit) {
+        activeInlineCommit(true);
+        suppressBlurUntil = 0;
+      }
+      if (!state.directUndoStack.length) return;
+      const current = state.directDraftContent !== null ? state.directDraftContent : (song.content || '');
+      const prev = state.directUndoStack.pop();
+      state.directRedoStack.push(current);
+      state.directDraftContent = prev;
+      state.directDirty = (state.directDraftContent !== (song.content || ''));
+      state.activeDirectChord = null;
+      hideInlineTapUI();
+      renderReader();
+    }
+
+    function performDirectRedo() {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (!song) return;
+      if (activeInlineCommit) {
+        activeInlineCommit(true);
+        suppressBlurUntil = 0;
+      }
+      if (!state.directRedoStack.length) return;
+      const current = state.directDraftContent !== null ? state.directDraftContent : (song.content || '');
+      const next = state.directRedoStack.pop();
+      state.directUndoStack.push(current);
+      state.directDraftContent = next;
+      state.directDirty = (state.directDraftContent !== (song.content || ''));
+      state.activeDirectChord = null;
+      hideInlineTapUI();
+      renderReader();
+    }
+
     function setDirectEditMode(mode, cancelChanges) {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
@@ -6184,6 +6261,8 @@ function beginScrollLoop() {
         if (state.directDraftContent === null) {
           state.directDraftContent = song.content || '';
         }
+        state.directUndoStack = [];
+        state.directRedoStack = [];
         state.inlineEditingLineIdx = null;
         state.activeDirectChord = null;
         hidePencilPopups();
@@ -6194,6 +6273,8 @@ function beginScrollLoop() {
         if (cancelChanges) {
           state.directDraftContent = null;
           state.directDirty = false;
+          state.directUndoStack = [];
+          state.directRedoStack = [];
           showToast('Edição cancelada.');
         }
         hidePencilPopups();
@@ -6390,6 +6471,7 @@ function beginScrollLoop() {
         line = before + padLeft + cleanChord + padRight + rest;
       }
 
+      pushDirectUndoSnapshot(state.directDraftContent !== null ? state.directDraftContent : (song.content || ''));
       baseLines[targetLineIdx] = line;
       state.directDraftContent = baseLines.join('\n');
       state.directDirty = true;
@@ -6439,6 +6521,7 @@ function beginScrollLoop() {
         }
       }
 
+      pushDirectUndoSnapshot(state.directDraftContent);
       lines[lineIdx] = line;
       state.directDraftContent = lines.join('\n');
       state.directDirty = true;
@@ -6463,6 +6546,7 @@ function beginScrollLoop() {
       if (!target) return;
 
       const { start, len } = target;
+      pushDirectUndoSnapshot(state.directDraftContent);
       const updated = (line.slice(0, start) + ' '.repeat(len) + line.slice(start + len)).replace(/\s+$/, '');
       lines[lineIdx] = updated;
 
@@ -6552,8 +6636,8 @@ function beginScrollLoop() {
       const mover = $('direct-chord-mover');
       if (mover) mover.classList.add('view-hidden');
 
-      const lines = (state.directDraftContent !== null ? state.directDraftContent : song.content || '')
-        .replace(/\r\n/g, '\n').split('\n');
+      const initialDraftSnapshot = (state.directDraftContent !== null ? state.directDraftContent : song.content || '').replace(/\r\n/g, '\n');
+      const lines = initialDraftSnapshot.split('\n');
       const idx = Math.max(0, Math.min(lines.length - 1, rawLineIdx));
       state.inlineEditingLineIdx = idx;
 
@@ -6627,14 +6711,13 @@ function beginScrollLoop() {
         let newSeg = (editable.textContent || '').replace(/\u00a0/g, ' ');
         if (isChordArea) newSeg = newSeg.replace(/\s+$/, '');
         const updatedLine = buildUpdatedLine(newSeg);
-        if (updatedLine !== lines[idx]) {
-          lines[idx] = updatedLine;
-          state.directDraftContent = lines.join('\n');
-          state.directDirty = true;
-          const saveRow = $('save-live-key-row');
-          const cancelBtn = $('btn-cancel-direct-edit');
-          if (saveRow) saveRow.classList.remove('view-hidden');
-          if (cancelBtn) cancelBtn.classList.remove('view-hidden');
+        lines[idx] = updatedLine;
+        const finalDraft = lines.join('\n');
+        if (finalDraft !== initialDraftSnapshot) {
+          pushDirectUndoSnapshot(initialDraftSnapshot);
+          state.directDraftContent = finalDraft;
+          state.directDirty = (finalDraft !== (song.content || ''));
+          updateFloatingActionRowVisibility();
         }
         state.inlineEditingLineIdx = null;
         if (!skipRender) {
@@ -6676,7 +6759,31 @@ function beginScrollLoop() {
         } catch (e) {}
       };
 
+      const trySelectChordAtClientX = (cx) => {
+        if (!isChordArea || typeof cx !== 'number') return false;
+        const r = editable.getBoundingClientRect();
+        const colInSeg = Math.floor((cx - r.left) / charW);
+        if (colInSeg < 0) return false;
+        const curSeg = (editable.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+$/, '');
+        const fullCurrentLine = buildUpdatedLine(curSeg);
+        const absCol = (hasSlice ? sStart : 0) + colInSeg;
+        const tokens = findChordTokensInLine(fullCurrentLine);
+        const hit = tokens.find(t => absCol >= t.start && absCol < t.start + t.len);
+        if (!hit) return false;
+        commitLine(true);
+        suppressBlurUntil = 0;
+        hideInlineTapUI();
+        state.activeDirectChord = { lineIdx: idx, occ: hit.occ };
+        renderReader();
+        return true;
+      };
+
       editable.addEventListener('click', (ev) => {
+        if (trySelectChordAtClientX(ev.clientX)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
         placeCaretAtClientX(ev.clientX);
         syncCaretPill(ev.clientX);
       });
@@ -6686,6 +6793,7 @@ function beginScrollLoop() {
       editable.addEventListener('touchend', (ev) => {
         const touchX = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX : undefined;
         setTimeout(() => {
+          if (!editable.isConnected) return;
           placeCaretAtClientX(touchX);
           syncCaretPill(touchX);
         }, 15);
@@ -7834,6 +7942,22 @@ function beginScrollLoop() {
       $('btn-cancel-direct-edit').addEventListener('click', () => {
         setDirectEditMode(null, true);
       });
+      $('btn-direct-undo').addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        suppressBlurUntil = performance.now() + 300;
+      });
+      $('btn-direct-redo').addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        suppressBlurUntil = performance.now() + 300;
+      });
+      $('btn-direct-undo').addEventListener('click', (e) => {
+        e.stopPropagation();
+        performDirectUndo();
+      });
+      $('btn-direct-redo').addEventListener('click', (e) => {
+        e.stopPropagation();
+        performDirectRedo();
+      });
 
       $('btn-pencil-font').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -8160,6 +8284,8 @@ function beginScrollLoop() {
         state.liveModified = false;
         state.directDirty = false;
         state.directDraftContent = null;
+        state.directUndoStack = [];
+        state.directRedoStack = [];
         state.activeDirectChord = null;
         state.directEditMode = null;
         hidePencilPopups();
@@ -8190,6 +8316,8 @@ function beginScrollLoop() {
         state.liveModified = false;
         state.directDirty = false;
         state.directDraftContent = null;
+        state.directUndoStack = [];
+        state.directRedoStack = [];
         state.activeDirectChord = null;
         state.directEditMode = null;
         hidePencilPopups();
