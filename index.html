@@ -586,7 +586,7 @@
       font-weight: 700;
     }
 
-    /* SEÇÃO E CARD DE PLAYLISTS (TÍTULO ACIMA COMO RECENTES, SEM ÍCONE, ESPAÇO PARA 5 MINI-CARDS) */
+    /* SEÇÃO E CARD DE PLAYLISTS (INTEIRO DENTRO DO CARD MAIOR, SEM CORTE LATERAL, MINI-CARDS COM BOTÕES PÍLULA) */
     .home-hub-section {
       margin-bottom: 22px;
     }
@@ -617,27 +617,27 @@
     }
     .playlists-hub-main {
       display: grid;
-      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.48fr);
-      gap: 12px;
-      padding: 11px 12px 10px;
+      grid-template-columns: minmax(0, 0.56fr) minmax(0, 1.64fr);
+      gap: 10px;
+      padding: 10px 10px 8px;
       align-items: start;
     }
     .playlists-hub-left {
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
-      gap: 6px;
-      padding-right: 10px;
+      gap: 5px;
+      padding-right: 8px;
       border-right: 1px solid var(--border);
       min-width: 0;
     }
     .playlists-hub-stats {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
     .playlists-hub-stat {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--text-muted);
       line-height: 1.25;
       white-space: nowrap;
@@ -666,10 +666,11 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 6px;
+      width: 100%;
     }
     .hub-pl-mini-card {
       width: 100%;
-      padding: 8px 11px;
+      padding: 6px 8px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
@@ -677,35 +678,88 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      text-align: left;
-      font-size: 0.8rem;
-      font-weight: 700;
-      line-height: 1.2;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.1s;
+      gap: 6px;
+      min-width: 0;
+      transition: border-color 0.15s, background 0.15s;
     }
     .hub-pl-mini-card:hover {
       border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
     }
-    .hub-pl-mini-card:active {
-      transform: scale(0.98);
+    .hub-pl-mini-open {
+      flex: 1;
+      min-width: 0;
+      height: auto;
+      padding: 2px 4px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+    }
+    .hub-pl-mini-open:hover {
+      background: transparent;
+      color: var(--accent);
     }
     .hub-pl-mini-name {
       min-width: 0;
       flex: 1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .hub-pl-mini-meta {
       font-family: var(--mono);
-      font-size: 0.69rem;
+      font-size: 0.66rem;
       font-weight: 700;
       color: var(--accent);
       flex-shrink: 0;
+    }
+    .hub-pl-mini-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .hub-pl-pill-icon {
+      width: 26px;
+      height: 24px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    [data-theme="light"] .hub-pl-pill-icon {
+      color: #09090b;
+    }
+    .hub-pl-pill-icon svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      fill: none;
+      display: block;
+    }
+    .hub-pl-pill-icon:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .hub-pl-pill-icon.danger:hover {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--danger);
     }
     .hub-pl-empty {
       font-size: 0.74rem;
@@ -4589,10 +4643,20 @@ Eu já escuto os teus sinais`
                     : `<div class="hub-pl-cards">${topFivePls.map(pl => {
                         const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
                         return `
-                          <button type="button" class="hub-pl-mini-card" data-open-hub-pl="${escapeHtml(pl.id)}">
-                            <span class="hub-pl-mini-name">${escapeHtml(pl.name)}</span>
-                            <span class="hub-pl-mini-meta">${cnt} ${cnt === 1 ? 'música' : 'músicas'}</span>
-                          </button>
+                          <div class="hub-pl-mini-card">
+                            <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}">
+                              <span class="hub-pl-mini-name">${escapeHtml(pl.name)}</span>
+                              <span class="hub-pl-mini-meta">${cnt}</span>
+                            </button>
+                            <div class="hub-pl-mini-actions">
+                              <button type="button" class="hub-pl-pill-icon" data-mini-edit-pl="${escapeHtml(pl.id)}" title="Editar playlist" aria-label="Editar playlist">
+                                <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                              </button>
+                              <button type="button" class="hub-pl-pill-icon danger" data-mini-del-pl="${escapeHtml(pl.id)}" title="Excluir playlist" aria-label="Excluir playlist">
+                                <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                              </button>
+                            </div>
+                          </div>
                         `;
                       }).join('')}</div>`
                   }
@@ -4749,6 +4813,29 @@ Eu já escuto os teus sinais`
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           openPlaylistViewModal(btn.dataset.openHubPl);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-mini-edit-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPlaylistModal(btn.dataset.miniEditPl);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-mini-del-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.miniDelPl;
+          const pl = state.playlists.find(p => p.id === id);
+          if (pl && confirm(`Excluir a playlist "${pl.name}"?`)) {
+            state.playlists = state.playlists.filter(p => p.id !== id);
+            state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== id);
+            try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
+            saveData();
+            renderHome();
+            showToast('Playlist excluída.');
+          }
         });
       });
 
