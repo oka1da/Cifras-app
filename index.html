@@ -4954,11 +4954,17 @@ Eu já escuto os teus sinais`
         closeAllMiniPlayPops(null);
         state.sequenceEnabled = !!seq;
         state.shuffleEnabled = !!shuf;
-        openSongReader(validIds[idx], pl.id, idx, { resumeScroll: true, keepScrollMenuOpen: true });
+        openSongReader(validIds[idx], pl.id, idx, { resumeScroll: false, keepScrollMenuOpen: true });
         const pop = $('scroll-pop');
         if (pop) {
           pop.classList.remove('view-hidden');
           pop.style.bottom = '18px';
+        }
+        const navGroup = $('mini-pl-nav-group');
+        if (navGroup) navGroup.classList.add('view-hidden');
+        syncScrollPopPlaylistNav();
+        if (!state.isScrolling) {
+          startAutoScroll(false, true);
         }
       };
 
@@ -6174,7 +6180,20 @@ function beginScrollLoop() {
     }
 
     function startAutoScroll(skipCountdown, keepScrollMenuOpen) {
-      if (state.isScrolling) return;
+      if (state.isScrolling) {
+        if (keepScrollMenuOpen) {
+          const pop = $('scroll-pop');
+          if (pop) {
+            pop.classList.remove('view-hidden');
+            pop.style.bottom = '18px';
+          }
+          const navGroup = $('mini-pl-nav-group');
+          if (navGroup) navGroup.classList.add('view-hidden');
+          syncScrollPopPlaylistNav();
+          syncCountdownBadgePosition();
+        }
+        return;
+      }
       state.scrollPausedInDock = false;
       state.isScrolling = true;
       setPlayButtonIcon(true);
