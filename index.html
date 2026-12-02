@@ -586,15 +586,29 @@
       font-weight: 700;
     }
 
-    /* CARD DE PLAYLISTS (TELA INTEIRA HORIZONTAL, MINIMALISTA + 3 CARDS CLICÁVEIS RECENTES) */
+    /* SEÇÃO E CARD DE PLAYLISTS (TÍTULO ACIMA COMO RECENTES, SEM ÍCONE, ESPAÇO PARA 5 MINI-CARDS) */
     .home-hub-section {
       margin-bottom: 22px;
+    }
+    .hub-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .hub-section-header h2 {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
     }
     .playlists-hub-card {
       width: 100%;
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 14px;
       overflow: hidden;
       transition: border-color 0.15s;
     }
@@ -603,31 +617,24 @@
     }
     .playlists-hub-main {
       display: grid;
-      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.32fr);
+      grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.48fr);
       gap: 12px;
-      padding: 13px 14px 11px;
-      align-items: center;
+      padding: 11px 12px 10px;
+      align-items: start;
     }
     .playlists-hub-left {
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 6px;
       padding-right: 10px;
       border-right: 1px solid var(--border);
       min-width: 0;
     }
-    .playlists-hub-title {
-      font-size: 0.98rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-      color: var(--text);
-      line-height: 1.15;
-    }
     .playlists-hub-stats {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
     }
     .playlists-hub-stat {
       font-size: 0.72rem;
@@ -644,7 +651,7 @@
     .playlists-hub-right {
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 6px;
       min-width: 0;
     }
@@ -656,13 +663,13 @@
       color: var(--text-muted);
     }
     .hub-pl-cards {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
     }
     .hub-pl-mini-card {
       width: 100%;
-      padding: 6px 10px;
+      padding: 8px 11px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
@@ -672,8 +679,8 @@
       justify-content: space-between;
       gap: 8px;
       text-align: left;
-      font-size: 0.76rem;
-      font-weight: 600;
+      font-size: 0.8rem;
+      font-weight: 700;
       line-height: 1.2;
       cursor: pointer;
       transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.1s;
@@ -695,7 +702,7 @@
     }
     .hub-pl-mini-meta {
       font-family: var(--mono);
-      font-size: 0.67rem;
+      font-size: 0.69rem;
       font-weight: 700;
       color: var(--accent);
       flex-shrink: 0;
@@ -4511,7 +4518,7 @@ Eu já escuto os teus sinais`
           html += `
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
-                <h2>⏱ Últimas tocadas</h2>
+                <h2>Últimas tocadas</h2>
                 ${hasHorizontalMore ? `<span class="recent-scroll-hint">← role lado →</span>` : ''}
               </div>
               <div class="recent-strip-wrap ${hasHorizontalMore ? 'has-more' : ''}">
@@ -4532,7 +4539,7 @@ Eu já escuto os teus sinais`
         }
       }
 
-      // 2. CARD DE PLAYLISTS — Tela inteira horizontal, 3 playlists recentes à direita, "Ver mais" centralizado embaixo
+      // 2. SEÇÃO E CARD DE PLAYLISTS — Cabeçalho acima sem ícone, espaço para até 5 mini-cards recentes, "Ver mais" embaixo
       if (state.activeTab === 'Todos') {
         const filteredPls = state.playlists.filter(pl => {
           if (!q) return true;
@@ -4543,7 +4550,6 @@ Eu já escuto os teus sinais`
           });
         });
 
-        // Ordenar playlists por tocadas recentemente (mais recente primeiro)
         const recentOrderMap = new Map(state.recentPlaylistIds.map((id, i) => [id, i]));
         const sortedRecentPls = [...filteredPls].sort((a, b) => {
           const ra = recentOrderMap.has(a.id) ? recentOrderMap.get(a.id) : 9999;
@@ -4551,7 +4557,7 @@ Eu já escuto os teus sinais`
           if (ra !== rb) return ra - rb;
           return 0;
         });
-        const topThreePls = sortedRecentPls.slice(0, 3);
+        const topFivePls = sortedRecentPls.slice(0, 5);
 
         const totalPlSongs = filteredPls.reduce((acc, pl) => {
           return acc + (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
@@ -4563,21 +4569,24 @@ Eu já escuto os teus sinais`
         const isPanelOpen = !!state.playlistsPanelOpen;
         html += `
           <section class="home-hub-section" aria-label="Playlists">
+            <div class="hub-section-header">
+              <h2>Playlists</h2>
+            </div>
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}">
               <div class="playlists-hub-main">
                 <div class="playlists-hub-left">
-                  <div class="playlists-hub-title">Playlists</div>
                   <div class="playlists-hub-stats">
                     <div class="playlists-hub-stat"><strong>${filteredPls.length}</strong> ${filteredPls.length === 1 ? 'salva' : 'salvas'}</div>
                     <div class="playlists-hub-stat"><strong>${totalPlSongs}</strong> ${totalPlSongs === 1 ? 'cifra' : 'cifras'}</div>
+                    <div class="playlists-hub-stat">Até <strong>5</strong> recentes</div>
                     ${lastPlayedPl ? `<div class="playlists-hub-stat">Última: <strong>${escapeHtml(lastPlayedPl.name)}</strong></div>` : `<div class="playlists-hub-stat">Ordem por recentes</div>`}
                   </div>
                 </div>
                 <div class="playlists-hub-right">
                   <div class="playlists-hub-recent-label">Tocadas recentes</div>
-                  ${topThreePls.length === 0
+                  ${topFivePls.length === 0
                     ? `<div class="hub-pl-empty">Nenhuma playlist ainda</div>`
-                    : `<div class="hub-pl-cards">${topThreePls.map(pl => {
+                    : `<div class="hub-pl-cards">${topFivePls.map(pl => {
                         const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
                         return `
                           <button type="button" class="hub-pl-mini-card" data-open-hub-pl="${escapeHtml(pl.id)}">
