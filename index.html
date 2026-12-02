@@ -2321,7 +2321,6 @@
           <button type="button" class="ctrl-pop-icon" id="btn-close-font-pop" aria-label="Fechar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
         <div class="ctrl-pop-sublabel"><span>Tamanho</span><strong id="font-pop-size-val">17px</strong></div>
-        <div class="ctrl-pop-grid cols-6" id="font-size-grid" role="group" aria-label="Tamanho da fonte em pixels"></div>
         <div class="ctrl-pop-sublabel"><span>Peso da fonte</span><strong id="font-pop-weight-val">500</strong></div>
         <div class="ctrl-pop-grid cols-4" id="font-weight-grid" role="group" aria-label="Peso da fonte"></div>
       </div>
@@ -2331,9 +2330,8 @@
     </div>
 
     <div id="pencil-menu-popover" class="view-hidden" role="menu" aria-label="Opções de edição">
-      <button type="button" class="pencil-menu-pill" id="btn-pencil-font">Aa Fonte</button>
-      <button type="button" class="pencil-menu-pill" id="btn-pencil-lyrics">✎ Editar letra</button>
-      <button type="button" class="pencil-menu-pill" id="btn-pencil-full">☰ Edição completa</button>
+      <button type="button" class="pencil-menu-pill" id="btn-pencil-lyrics">Letra/acorde</button>
+      <button type="button" class="pencil-menu-pill" id="btn-pencil-font">Fonte</button>
     </div>
 
     <div id="reader-controls">
@@ -5112,7 +5110,6 @@ function beginScrollLoop() {
     // FONT SIZE & WEIGHT ENGINE
     const DEFAULT_FONT_SIZE = 17;
     const DEFAULT_FONT_WEIGHT = 500;
-    const FONT_SIZE_PRESETS = [13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21, 21.5];
     const FONT_WEIGHT_PRESETS = [
       { value: 400, label: 'Leve' },
       { value: 500, label: 'Médio' },
@@ -5151,24 +5148,6 @@ function beginScrollLoop() {
       const weightValEl = $('font-pop-weight-val');
       if (sizeValEl) sizeValEl.textContent = formatPxLabel(state.fontSize);
       if (weightValEl) weightValEl.textContent = String(state.fontWeight);
-
-      const sg = $('font-size-grid');
-      if (sg) {
-        if (!sg.children.length) {
-          FONT_SIZE_PRESETS.forEach(sz => {
-            const c = document.createElement('button');
-            c.type = 'button';
-            c.className = 'ctrl-pop-chip';
-            c.dataset.size = String(sz);
-            c.textContent = String(sz).replace('.', ',');
-            c.addEventListener('click', () => applyFontSize(sz, true));
-            sg.appendChild(c);
-          });
-        }
-        sg.querySelectorAll('.ctrl-pop-chip').forEach(c => {
-          c.classList.toggle('active', Math.abs(Number(c.dataset.size) - state.fontSize) < 0.01);
-        });
-      }
 
       const wg = $('font-weight-grid');
       if (wg) {
@@ -7680,12 +7659,6 @@ function beginScrollLoop() {
         setDirectEditMode('lyrics');
       });
 
-      $('btn-pencil-full').addEventListener('click', (e) => {
-        e.stopPropagation();
-        hidePencilPopups();
-        setDirectEditMode(null);
-        openSongModal(state.currentSongId);
-      });
 
       // Prevent premature blur/DOM-rebuild when tapping another line so the keyboard & cursor stay active
       $('cifra-content').addEventListener('mousedown', (e) => {
