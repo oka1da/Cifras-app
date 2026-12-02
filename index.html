@@ -442,6 +442,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-bottom: 6px;
     }
     .recent-header h2 {
@@ -454,22 +455,54 @@
       align-items: center;
       gap: 6px;
     }
+    .recent-scroll-hint {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .recent-strip-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
     .recent-strip {
       display: flex;
       flex-direction: row;
       flex-wrap: nowrap;
       gap: 7px;
       overflow-x: auto;
-      padding: 1px 1px 4px;
+      padding: 1px 22px 4px 1px;
       scroll-snap-type: x proximity;
       scrollbar-width: none;
+      width: 100%;
     }
     .recent-strip::-webkit-scrollbar { display: none; }
+    .recent-strip-wrap.has-more::after {
+      content: "›";
+      position: absolute;
+      top: 1px;
+      right: 0;
+      bottom: 4px;
+      width: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: linear-gradient(to right, rgba(0, 0, 0, 0), var(--bg) 65%);
+      pointer-events: none;
+    }
+    [data-theme="light"] .recent-strip-wrap.has-more::after {
+      background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--bg) 65%);
+    }
 
     .recent-card {
       position: relative;
-      flex: 0 0 128px;
-      width: 128px;
+      flex: 0 0 124px;
+      width: 124px;
       scroll-snap-align: start;
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -527,7 +560,7 @@
       font-weight: 700;
     }
 
-    /* CARD DE PLAYLISTS (TELA INTEIRA HORIZONTAL, MINIMALISTA) */
+    /* CARD DE PLAYLISTS (TELA INTEIRA HORIZONTAL, MINIMALISTA + 3 PÍLULAS RECENTES) */
     .home-hub-section {
       margin-bottom: 22px;
     }
@@ -544,16 +577,16 @@
     }
     .playlists-hub-main {
       display: grid;
-      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.32fr);
       gap: 12px;
-      padding: 13px 14px 10px;
-      align-items: stretch;
+      padding: 13px 14px 11px;
+      align-items: center;
     }
     .playlists-hub-left {
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
+      justify-content: center;
+      gap: 6px;
       padding-right: 10px;
       border-right: 1px solid var(--border);
       min-width: 0;
@@ -568,7 +601,7 @@
     .playlists-hub-stats {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
     .playlists-hub-stat {
       font-size: 0.72rem;
@@ -586,7 +619,7 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 4px;
+      gap: 6px;
       min-width: 0;
     }
     .playlists-hub-recent-label {
@@ -595,46 +628,56 @@
       text-transform: uppercase;
       letter-spacing: 0.07em;
       color: var(--text-muted);
-      margin-bottom: 2px;
     }
-    .hub-pl-row {
-      width: 100%;
-      padding: 5px 8px;
-      border-radius: 8px;
-      border: 1px solid transparent;
+    .hub-pl-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .hub-pl-pill {
+      max-width: 100%;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
       background: var(--bg-elev);
       color: var(--text);
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
       gap: 6px;
       text-align: left;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 600;
-      line-height: 1.2;
-      transition: border-color 0.15s, background 0.15s;
+      line-height: 1;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.1s;
     }
-    .hub-pl-row:hover {
+    .hub-pl-pill:hover {
       border-color: var(--accent);
       background: var(--accent-soft);
+      color: var(--accent);
     }
-    .hub-pl-row-name {
+    .hub-pl-pill:active {
+      transform: scale(0.96);
+    }
+    .hub-pl-pill-name {
       min-width: 0;
-      flex: 1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .hub-pl-row-count {
+    .hub-pl-pill-count {
       font-family: var(--mono);
       font-size: 0.68rem;
-      color: var(--text-muted);
+      font-weight: 700;
+      color: var(--accent);
       flex-shrink: 0;
     }
     .hub-pl-empty {
       font-size: 0.74rem;
       color: var(--text-muted);
-      padding: 6px 2px;
+      padding: 4px 0;
     }
     .playlists-hub-footer {
       border-top: 1px solid var(--border);
@@ -4298,12 +4341,14 @@ Eu já escuto os teus sinais`
       } catch (e) {}
     }
 
+    const MAX_RECENT_SONGS = 10;
+
     function loadRecentSongs() {
       try {
         const raw = localStorage.getItem(RECENT_SONGS_KEY);
         if (raw) {
           const arr = JSON.parse(raw);
-          if (Array.isArray(arr)) state.recentSongIds = arr.slice(0, 10);
+          if (Array.isArray(arr)) state.recentSongIds = arr.slice(0, MAX_RECENT_SONGS);
         }
       } catch (e) {}
       try {
@@ -4317,7 +4362,7 @@ Eu já escuto os teus sinais`
 
     function recordRecentSong(songId) {
       if (!songId) return;
-      state.recentSongIds = [songId, ...state.recentSongIds.filter(id => id !== songId)].slice(0, 10);
+      state.recentSongIds = [songId, ...state.recentSongIds.filter(id => id !== songId)].slice(0, MAX_RECENT_SONGS);
       try {
         localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds));
       } catch (e) {}
@@ -4417,19 +4462,23 @@ Eu já escuto os teus sinais`
           recentSongs = state.songs.slice(0, 10);
         }
         if (recentSongs.length > 0) {
+          const hasHorizontalMore = recentSongs.length > 2;
           html += `
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
-                <h2>⏱ Últimas tocadas <span class="count-badge">${recentSongs.length}</span></h2>
+                <h2>⏱ Últimas tocadas <span class="count-badge">${recentSongs.length}/10</span></h2>
+                ${hasHorizontalMore ? `<span class="recent-scroll-hint">← role lado →</span>` : ''}
               </div>
-              <div class="recent-strip">
-                ${recentSongs.map(s => `
-                  <article class="recent-card" data-open-recent="${escapeHtml(s.id)}">
-                    <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
-                    <div class="recent-card-title">${escapeHtml(s.title)}</div>
-                    <div class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</div>
-                  </article>
-                `).join('')}
+              <div class="recent-strip-wrap ${hasHorizontalMore ? 'has-more' : ''}">
+                <div class="recent-strip" id="recent-songs-strip">
+                  ${recentSongs.map(s => `
+                    <article class="recent-card" data-open-recent="${escapeHtml(s.id)}">
+                      <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
+                      <div class="recent-card-title">${escapeHtml(s.title)}</div>
+                      <div class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</div>
+                    </article>
+                  `).join('')}
+                </div>
               </div>
             </section>
           `;
@@ -4481,15 +4530,15 @@ Eu já escuto os teus sinais`
                   <div class="playlists-hub-recent-label">Tocadas recentes</div>
                   ${topThreePls.length === 0
                     ? `<div class="hub-pl-empty">Nenhuma playlist ainda</div>`
-                    : topThreePls.map(pl => {
+                    : `<div class="hub-pl-pills">${topThreePls.map(pl => {
                         const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
                         return `
-                          <button type="button" class="hub-pl-row" data-open-hub-pl="${escapeHtml(pl.id)}">
-                            <span class="hub-pl-row-name">${escapeHtml(pl.name)}</span>
-                            <span class="hub-pl-row-count">${cnt}</span>
+                          <button type="button" class="hub-pl-pill" data-open-hub-pl="${escapeHtml(pl.id)}">
+                            <span class="hub-pl-pill-name">${escapeHtml(pl.name)}</span>
+                            <span class="hub-pl-pill-count">${cnt}</span>
                           </button>
                         `;
-                      }).join('')
+                      }).join('')}</div>`
                   }
                 </div>
               </div>
@@ -4643,11 +4692,32 @@ Eu já escuto os teus sinais`
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const plId = btn.dataset.openHubPl;
+          const pl = state.playlists.find(p => p.id === plId);
           state.playlistsPanelOpen = true;
           state.expandedPlaylists[plId] = true;
+          if (pl) {
+            recordRecentPlaylist(plId);
+            const validIds = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id));
+            if (validIds.length > 0) {
+              openSongReader(validIds[0], pl.id, 0);
+              return;
+            }
+          }
           renderHome();
         });
       });
+
+      const recentStrip = $('recent-songs-strip');
+      if (recentStrip && recentStrip.parentElement) {
+        const wrap = recentStrip.parentElement;
+        const syncScrollIndicator = () => {
+          const canScrollRight = recentStrip.scrollWidth > recentStrip.clientWidth + 4 &&
+            recentStrip.scrollLeft + recentStrip.clientWidth < recentStrip.scrollWidth - 4;
+          wrap.classList.toggle('has-more', canScrollRight);
+        };
+        recentStrip.addEventListener('scroll', syncScrollIndicator, { passive: true });
+        requestAnimationFrame(syncScrollIndicator);
+      }
 
       contentEl.querySelectorAll('[data-open-recent]').forEach(el => {
         el.addEventListener('click', () => {
