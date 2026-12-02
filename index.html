@@ -2427,7 +2427,7 @@
               </div>
 
               <span class="scroll-deck-divider" aria-hidden="true"></span>
-              <button type="button" class="scroll-deck-hide" id="btn-collapse-controls" title="Esconder controles" aria-label="Esconder controles">✕</button>
+              <button type="button" class="scroll-deck-hide" id="btn-collapse-controls" title="Fechar" aria-label="Fechar">✕</button>
             </div>
 
             <div class="scroll-deck-modes" role="group" aria-label="Modo de rolagem">
@@ -8224,7 +8224,7 @@ function beginScrollLoop() {
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
 
-      $('btn-collapse-controls').addEventListener('click', collapseControlsBar);
+      $('btn-collapse-controls').addEventListener('click', closeCtrlPops);
       $('btn-mini-pause-scroll').addEventListener('click', () => {
         if (state.micScrollEnabled) {
           state.scrollPausedInDock = true;
