@@ -653,45 +653,46 @@
       border-color: var(--accent);
     }
     .playlists-hub-main {
-      padding: 10px 10px 4px;
+      padding: 12px 12px 6px;
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 10px;
     }
     .playlists-hub-top-label {
-      font-size: 0.62rem;
+      font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.07em;
       color: var(--text-muted);
-      line-height: 1.2;
+      line-height: 1.25;
       padding: 0 2px;
     }
     .playlists-hub-right {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       width: 100%;
       min-width: 0;
     }
     .hub-pl-cards {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 6px;
+      gap: 8px;
       width: 100%;
     }
     .hub-pl-mini-card {
+      position: relative;
       width: 100%;
-      padding: 7px 9px;
-      border-radius: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
       color: var(--text);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
       transition: border-color 0.15s, background 0.15s;
     }
@@ -702,7 +703,7 @@
       flex: 1;
       min-width: 0;
       height: auto;
-      padding: 2px 4px;
+      padding: 3px 4px;
       border: 0;
       border-radius: 6px;
       background: transparent;
@@ -710,7 +711,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       text-align: left;
     }
     .hub-pl-mini-open:hover {
@@ -720,27 +721,24 @@
     .hub-pl-mini-name {
       min-width: 0;
       flex: 1;
-      font-size: 0.8rem;
+      font-size: 0.92rem;
       font-weight: 700;
-      line-height: 1.2;
+      line-height: 1.25;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .hub-pl-mini-meta {
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--accent);
       flex-shrink: 0;
     }
-    .hub-pl-mini-card {
-      position: relative;
-    }
     .hub-pl-mini-actions {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 7px;
       flex-shrink: 0;
     }
     .hub-pl-mini-card.has-play-open > :not(.hub-pl-play-popover) {
@@ -760,16 +758,16 @@
       z-index: 30;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 6px;
+      gap: 8px;
+      padding: 5px 8px;
       border-radius: 999px;
       background: var(--bg-elev);
       border: 1px solid var(--border);
       animation: pencilPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .hub-pl-pill-icon {
-      width: 26px;
-      height: 24px;
+      width: 34px;
+      height: 32px;
       padding: 0;
       border-radius: 999px;
       border: 1px solid var(--border);
@@ -790,8 +788,8 @@
       color: #09090b;
     }
     .hub-pl-pill-icon svg {
-      width: 13px;
-      height: 13px;
+      width: 16px;
+      height: 16px;
       stroke: currentColor;
       fill: none;
       display: block;
@@ -4674,8 +4672,8 @@ Eu já escuto os teus sinais`
           return 0;
         });
 
-        const topFourPls = sortedRecentPls.slice(0, 4);
-        const remainingPls = sortedRecentPls.slice(4);
+        const topFourPls = sortedRecentPls.slice(0, 3);
+        const remainingPls = sortedRecentPls.slice(3);
         const isPanelOpen = !!state.playlistsPanelOpen;
 
         const renderHubMiniCard = (pl) => {
@@ -4734,7 +4732,7 @@ Eu já escuto os teus sinais`
                     <button type="button" class="btn-add-pl-pill" id="btn-pill-add-playlist">＋ Adicionar Playlist</button>
                   </div>
                   ${remainingPls.length === 0 ? `
-                    <div class="empty-state" style="padding:16px 12px;">Não há outras playlists além das 4 exibidas acima.</div>
+                    <div class="empty-state" style="padding:16px 12px;">Não há outras playlists além das 3 exibidas acima.</div>
                   ` : `
                     <div class="hub-pl-cards">${remainingPls.map(renderHubMiniCard).join('')}</div>
                   `}
@@ -4894,18 +4892,25 @@ Eu já escuto os teus sinais`
         });
       });
 
+      const launchPlaylistWithScrollMenu = (pl, idx, seq, shuf) => {
+        const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+        if (!validIds.length) { showToast('Playlist vazia.'); return; }
+        closeAllMiniPlayPops(null);
+        state.sequenceEnabled = !!seq;
+        state.shuffleEnabled = !!shuf;
+        openSongReader(validIds[idx], pl.id, idx, { resumeScroll: true, keepScrollMenuOpen: true });
+        const pop = $('scroll-pop');
+        if (pop) {
+          pop.classList.remove('view-hidden');
+          pop.style.bottom = '18px';
+        }
+      };
+
       contentEl.querySelectorAll('[data-mini-seq-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const pl = state.playlists.find(p => p.id === btn.dataset.miniSeqPl);
-          if (!pl) return;
-          const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
-          if (!validIds.length) { showToast('Playlist vazia.'); return; }
-          closeAllMiniPlayPops(null);
-          state.sequenceEnabled = true;
-          state.shuffleEnabled = false;
-          openSongReader(validIds[0], pl.id, 0, { resumeScroll: true });
-          openCtrlPop('scroll');
+          if (pl) launchPlaylistWithScrollMenu(pl, 0, true, false);
         });
       });
 
@@ -4913,15 +4918,11 @@ Eu já escuto os teus sinais`
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const pl = state.playlists.find(p => p.id === btn.dataset.miniShufPl);
-          if (!pl) return;
-          const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
-          if (!validIds.length) { showToast('Playlist vazia.'); return; }
-          closeAllMiniPlayPops(null);
-          state.sequenceEnabled = false;
-          state.shuffleEnabled = true;
-          const startIdx = Math.floor(Math.random() * validIds.length);
-          openSongReader(validIds[startIdx], pl.id, startIdx, { resumeScroll: true });
-          openCtrlPop('scroll');
+          if (pl) {
+            const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+            const startIdx = validIds.length ? Math.floor(Math.random() * validIds.length) : 0;
+            launchPlaylistWithScrollMenu(pl, startIdx, false, true);
+          }
         });
       });
 
@@ -5171,7 +5172,7 @@ Eu já escuto os teus sinais`
       if (bandEl) bandEl.classList.add('active');
 
       if (resumeScroll) {
-        startAutoScroll();
+        startAutoScroll(false, !!(opts && opts.keepScrollMenuOpen));
       }
     }
 
@@ -5538,10 +5539,14 @@ Eu já escuto os teus sinais`
       topBarCollapsed = false;
       syncFloatingTopTitle();
     }
-    function collapseControlsBar() {
+    function collapseControlsBar(hideFloatingDock) {
       closeCtrlPops();
       $('reader-controls').classList.add('collapsed');
-      $('floating-controls-dock').classList.add('visible');
+      if (hideFloatingDock) {
+        $('floating-controls-dock').classList.remove('visible');
+      } else {
+        $('floating-controls-dock').classList.add('visible');
+      }
     }
     function expandControlsBar() {
       $('reader-controls').classList.remove('collapsed');
@@ -6065,14 +6070,14 @@ function beginScrollLoop() {
       syncFloatingScrollControls();
     }
 
-    function startAutoScroll(skipCountdown) {
+    function startAutoScroll(skipCountdown, keepScrollMenuOpen) {
       if (state.isScrolling) return;
       state.scrollPausedInDock = false;
       state.isScrolling = true;
       setPlayButtonIcon(true);
       $('scroll-pulse-dot').classList.add('active');
       collapseTopBar();
-      collapseControlsBar();
+      collapseControlsBar(!!keepScrollMenuOpen);
 
       clearInterval(scrollCountdownTimer);
       scrollCountdownTimer = null;
@@ -9952,7 +9957,11 @@ function beginScrollLoop() {
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
 
-      $('btn-collapse-controls').addEventListener('click', closeCtrlPops);
+      $('btn-collapse-controls').addEventListener('click', () => {
+        closeCtrlPops();
+        $('reader-controls').classList.add('collapsed');
+        $('floating-controls-dock').classList.add('visible');
+      });
       $('btn-mini-pause-scroll').addEventListener('click', () => {
         if (state.micScrollEnabled) {
           state.scrollPausedInDock = true;
