@@ -1435,8 +1435,25 @@
     .ctrl-pop-act:active { background: var(--border); }
     .ctrl-pop-wide { width: min(94vw, 400px); }
     .ctrl-pop-grid { display: grid; gap: 6px; }
+    .ctrl-pop-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
     .ctrl-pop-grid.cols-6 { grid-template-columns: repeat(6, 1fr); }
     .ctrl-pop-grid.cols-7 { grid-template-columns: repeat(7, 1fr); }
+    .ctrl-pop-sublabel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 2px 4px 0;
+    }
+    .ctrl-pop-sublabel strong {
+      font-family: var(--mono);
+      color: var(--accent);
+      font-size: 0.78rem;
+    }
     .ctrl-pop-chip {
       height: 40px; padding: 0; border: 0; border-radius: 12px;
       background: var(--bg-card); color: var(--text-muted);
@@ -1461,16 +1478,19 @@
       color: var(--accent);
     }
     #capo-pop .ctrl-pop-act:hover,
-    #key-pop .ctrl-pop-act:hover {
+    #key-pop .ctrl-pop-act:hover,
+    #font-pop .ctrl-pop-act:hover {
       background: var(--accent-soft);
       color: var(--accent);
     }
     #btn-capo-reset-icon:not(:disabled),
-    #btn-key-reset-icon:not(:disabled) {
+    #btn-key-reset-icon:not(:disabled),
+    #btn-font-reset-icon:not(:disabled) {
       color: var(--accent);
     }
     #capo-pop .ctrl-pop-icon:hover:not(:disabled),
-    #key-pop .ctrl-pop-icon:hover:not(:disabled) {
+    #key-pop .ctrl-pop-icon:hover:not(:disabled),
+    #font-pop .ctrl-pop-icon:hover:not(:disabled) {
       color: var(--accent);
     }
     .ctrl-pop-save:not(:disabled) {
@@ -2292,7 +2312,26 @@
           </div>
     </div>
 
+    <div id="font-pop" class="ctrl-pop view-hidden" role="dialog" aria-label="Fonte">
+      <div class="ctrl-pop-card">
+        <div class="ctrl-pop-top">
+          <button type="button" class="ctrl-pop-icon" id="btn-font-reset-icon" aria-label="Restaurar fonte padrão" title="Restaurar padrão (17px / 500)"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+          <button type="button" class="ctrl-pop-act" id="btn-font-down" aria-label="Diminuir tamanho da fonte">-0,5 px</button>
+          <button type="button" class="ctrl-pop-act" id="btn-font-up" aria-label="Aumentar tamanho da fonte">+0,5 px</button>
+          <button type="button" class="ctrl-pop-icon" id="btn-close-font-pop" aria-label="Fechar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <div class="ctrl-pop-sublabel"><span>Tamanho</span><strong id="font-pop-size-val">17px</strong></div>
+        <div class="ctrl-pop-grid cols-6" id="font-size-grid" role="group" aria-label="Tamanho da fonte em pixels"></div>
+        <div class="ctrl-pop-sublabel"><span>Peso da fonte</span><strong id="font-pop-weight-val">500</strong></div>
+        <div class="ctrl-pop-grid cols-4" id="font-weight-grid" role="group" aria-label="Peso da fonte"></div>
+      </div>
+      <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
+        <button type="button" class="ctrl-pop-restore" id="btn-font-close-pill" style="flex:1;">Fechar</button>
+      </div>
+    </div>
+
     <div id="pencil-menu-popover" class="view-hidden" role="menu" aria-label="Opções de edição">
+      <button type="button" class="pencil-menu-pill" id="btn-pencil-font">Aa Fonte</button>
       <button type="button" class="pencil-menu-pill" id="btn-pencil-lyrics">✎ Editar letra</button>
       <button type="button" class="pencil-menu-pill" id="btn-pencil-full">☰ Edição completa</button>
     </div>
@@ -2579,6 +2618,7 @@
 
     const STORAGE_KEY = 'ciframaster_v15_pwa_data';
     const THEME_KEY = 'ciframaster_theme';
+    const FONT_PREFS_KEY = 'ciframaster_font_prefs';
 
     const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const NOTES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -2922,6 +2962,7 @@ I feel I'm knockin' on heaven's door`
       liveCapo: 0,
       liveModified: false,
       fontSize: 17,
+      fontWeight: 500,
       maxAllowedFontSize: 17,
       isScrolling: false,
       micScrollEnabled: false,
@@ -3731,9 +3772,33 @@ I feel I'm knockin' on heaven's door`
     }
 
     // THEME
+    function loadFontPrefs() {
+      try {
+        const raw = localStorage.getItem(FONT_PREFS_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p && typeof p.size === 'number' && p.size >= 10 && p.size <= 28) {
+          state.fontSize = Math.round(p.size * 2) / 2;
+        }
+        if (p && [400, 500, 600, 700].includes(Number(p.weight))) {
+          state.fontWeight = Number(p.weight);
+        }
+      } catch (e) {}
+    }
+
+    function saveFontPrefs() {
+      try {
+        localStorage.setItem(FONT_PREFS_KEY, JSON.stringify({
+          size: state.fontSize,
+          weight: state.fontWeight
+        }));
+      } catch (e) {}
+    }
+
     function initTheme() {
       const saved = localStorage.getItem(THEME_KEY) || 'dark';
       document.documentElement.setAttribute('data-theme', saved);
+      loadFontPrefs();
     }
     function toggleTheme() {
       const cur = document.documentElement.getAttribute('data-theme') || 'dark';
@@ -4305,6 +4370,7 @@ I feel I'm knockin' on heaven's door`
       cifraEl.classList.toggle('reader-direct-lyrics', state.directEditMode === 'lyrics');
       renderPlacedChordsOnReader();
       cifraEl.style.fontSize = state.fontSize + 'px';
+      cifraEl.style.fontWeight = String(state.fontWeight || 500);
 
       // Playlist mini nav controls
       if (state.currentPlaylistId) {
@@ -5043,18 +5109,97 @@ function beginScrollLoop() {
       $('scroll-pulse-dot').classList.remove('active');
     }
 
-    // SWIPE & FIXED 18PX FONT
-    function applyFontSize(size) {
-      state.fontSize = 17;
-      state.maxAllowedFontSize = 17;
-      $('cifra-content').style.fontSize = '17px';
+    // FONT SIZE & WEIGHT ENGINE
+    const DEFAULT_FONT_SIZE = 17;
+    const DEFAULT_FONT_WEIGHT = 500;
+    const FONT_SIZE_PRESETS = [13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 17.5, 18, 18.5, 19, 19.5, 20, 20.5, 21, 21.5];
+    const FONT_WEIGHT_PRESETS = [
+      { value: 400, label: 'Leve' },
+      { value: 500, label: 'Médio' },
+      { value: 600, label: 'Forte' },
+      { value: 700, label: 'Negrito' }
+    ];
+
+    function applyFontSize(size, shouldRender) {
+      const clamped = Math.max(10, Math.min(28, Math.round((Number(size) || DEFAULT_FONT_SIZE) * 2) / 2));
+      state.fontSize = clamped;
+      state.maxAllowedFontSize = clamped;
+      const cifraEl = $('cifra-content');
+      if (cifraEl) cifraEl.style.fontSize = clamped + 'px';
+      saveFontPrefs();
+      syncFontPop();
+      if (shouldRender && !$('reader-view').classList.contains('view-hidden')) {
+        renderReader();
+      }
+    }
+
+    function applyFontWeight(weight) {
+      const valid = [400, 500, 600, 700].includes(Number(weight)) ? Number(weight) : DEFAULT_FONT_WEIGHT;
+      state.fontWeight = valid;
+      const cifraEl = $('cifra-content');
+      if (cifraEl) cifraEl.style.fontWeight = String(valid);
+      saveFontPrefs();
+      syncFontPop();
+    }
+
+    function formatPxLabel(val) {
+      return String(val).replace('.', ',') + 'px';
+    }
+
+    function syncFontPop() {
+      const sizeValEl = $('font-pop-size-val');
+      const weightValEl = $('font-pop-weight-val');
+      if (sizeValEl) sizeValEl.textContent = formatPxLabel(state.fontSize);
+      if (weightValEl) weightValEl.textContent = String(state.fontWeight);
+
+      const sg = $('font-size-grid');
+      if (sg) {
+        if (!sg.children.length) {
+          FONT_SIZE_PRESETS.forEach(sz => {
+            const c = document.createElement('button');
+            c.type = 'button';
+            c.className = 'ctrl-pop-chip';
+            c.dataset.size = String(sz);
+            c.textContent = String(sz).replace('.', ',');
+            c.addEventListener('click', () => applyFontSize(sz, true));
+            sg.appendChild(c);
+          });
+        }
+        sg.querySelectorAll('.ctrl-pop-chip').forEach(c => {
+          c.classList.toggle('active', Math.abs(Number(c.dataset.size) - state.fontSize) < 0.01);
+        });
+      }
+
+      const wg = $('font-weight-grid');
+      if (wg) {
+        if (!wg.children.length) {
+          FONT_WEIGHT_PRESETS.forEach(item => {
+            const c = document.createElement('button');
+            c.type = 'button';
+            c.className = 'ctrl-pop-chip';
+            c.dataset.weight = String(item.value);
+            c.textContent = item.label;
+            c.style.fontWeight = String(item.value);
+            c.addEventListener('click', () => applyFontWeight(item.value));
+            wg.appendChild(c);
+          });
+        }
+        wg.querySelectorAll('.ctrl-pop-chip').forEach(c => {
+          c.classList.toggle('active', Number(c.dataset.weight) === Number(state.fontWeight));
+        });
+      }
+
+      const resetBtn = $('btn-font-reset-icon');
+      if (resetBtn) {
+        const isDefault = Math.abs(state.fontSize - DEFAULT_FONT_SIZE) < 0.01 && Number(state.fontWeight) === DEFAULT_FONT_WEIGHT;
+        resetBtn.disabled = isDefault;
+      }
     }
 
     function getScreenChordCols(fontSizePx) {
       const area = $('reader-scroll-area');
       const availW = Math.max(240, (area && area.clientWidth ? area.clientWidth : (window.innerWidth || 360)) - 36);
-      const charW = Math.max(6.8, (fontSizePx || 17) * 0.60);
-      // Slightly conservative column count for 18px bold monospace so chord lines wrap cleanly into natural blocks
+      const charW = Math.max(6.8, (fontSizePx || state.fontSize || DEFAULT_FONT_SIZE) * 0.60);
       return Math.max(20, Math.floor(availW / charW) - 2);
     }
 
@@ -5063,10 +5208,10 @@ function beginScrollLoop() {
       const cifraEl = $('cifra-content');
       if (!area || !cifraEl) return;
 
-      const fitted = 17;
-      state.maxAllowedFontSize = 17;
-      state.fontSize = fitted;
-      cifraEl.style.fontSize = fitted + 'px';
+      const curSize = state.fontSize || DEFAULT_FONT_SIZE;
+      state.maxAllowedFontSize = curSize;
+      cifraEl.style.fontSize = curSize + 'px';
+      cifraEl.style.fontWeight = String(state.fontWeight || DEFAULT_FONT_WEIGHT);
     }
 
     // Paired chord + lyric line wrapper so chords stay aligned over their exact syllables
@@ -5791,8 +5936,8 @@ function beginScrollLoop() {
       renderReader();
     }
 
-    const CTRL_POPS = { capo: 'capo-pop', key: 'key-pop', scroll: 'scroll-pop', edit: 'pencil-menu-popover' };
-    const CTRL_POP_BTNS = { capo: 'btn-open-capo-pop', key: 'btn-open-key-pop', scroll: 'btn-open-scroll-pop', edit: 'btn-edit-current' };
+    const CTRL_POPS = { capo: 'capo-pop', key: 'key-pop', scroll: 'scroll-pop', edit: 'pencil-menu-popover', font: 'font-pop' };
+    const CTRL_POP_BTNS = { capo: 'btn-open-capo-pop', key: 'btn-open-key-pop', scroll: 'btn-open-scroll-pop', edit: 'btn-edit-current', font: 'btn-edit-current' };
 
     function updateFloatingActionRowVisibility() {
       const saveRow = $('save-live-key-row');
@@ -5819,6 +5964,7 @@ function beginScrollLoop() {
       closeCtrlPops();
       $('ctrl-pop-backdrop').classList.remove('view-hidden');
       const pop = $(CTRL_POPS[which]);
+      if (which === 'font') syncFontPop();
       pop.classList.remove('view-hidden');
       const btn = $(CTRL_POP_BTNS[which]);
       if (btn) btn.classList.add('active');
@@ -7510,6 +7656,23 @@ function beginScrollLoop() {
       $('btn-cancel-direct-edit').addEventListener('click', () => {
         setDirectEditMode(null, true);
       });
+
+      $('btn-pencil-font').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCtrlPop('font');
+      });
+      $('btn-font-down').addEventListener('click', () => applyFontSize(state.fontSize - 0.5, true));
+      $('btn-font-up').addEventListener('click', () => applyFontSize(state.fontSize + 0.5, true));
+      $('btn-font-reset-icon').addEventListener('click', () => {
+        state.fontSize = DEFAULT_FONT_SIZE;
+        state.fontWeight = DEFAULT_FONT_WEIGHT;
+        saveFontPrefs();
+        syncFontPop();
+        renderReader();
+        showToast('Fonte restaurada (17px / Médio)');
+      });
+      $('btn-close-font-pop').addEventListener('click', closeCtrlPops);
+      $('btn-font-close-pill').addEventListener('click', closeCtrlPops);
 
       $('btn-pencil-lyrics').addEventListener('click', (e) => {
         e.stopPropagation();
