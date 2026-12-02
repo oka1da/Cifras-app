@@ -4954,17 +4954,11 @@ Eu já escuto os teus sinais`
         closeAllMiniPlayPops(null);
         state.sequenceEnabled = !!seq;
         state.shuffleEnabled = !!shuf;
-        openSongReader(validIds[idx], pl.id, idx, { resumeScroll: false, keepScrollMenuOpen: true });
+        openSongReader(validIds[idx], pl.id, idx, { resumeScroll: true, keepScrollMenuOpen: true });
         const pop = $('scroll-pop');
         if (pop) {
           pop.classList.remove('view-hidden');
           pop.style.bottom = '18px';
-        }
-        const navGroup = $('mini-pl-nav-group');
-        if (navGroup) navGroup.classList.add('view-hidden');
-        syncScrollPopPlaylistNav();
-        if (!state.isScrolling) {
-          startAutoScroll(false, true);
         }
       };
 
@@ -5428,7 +5422,22 @@ Eu já escuto os teus sinais`
       cifraEl.style.fontSize = effectiveFontSize + 'px';
       cifraEl.style.fontWeight = String(state.fontWeight || 500);
 
-      syncMiniPlaylistArrowsVisibility();
+      // Playlist mini nav controls
+      if (state.currentPlaylistId) {
+        const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
+        if (pl) {
+          const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+          const canPrev = state.currentPlaylistIndex > 0 || (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0);
+          const canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
+          $('mini-pl-nav-group').classList.remove('view-hidden');
+          $('btn-mini-pl-prev').disabled = !canPrev;
+          $('btn-mini-pl-next').disabled = !canNext;
+        } else {
+          $('mini-pl-nav-group').classList.add('view-hidden');
+        }
+      } else {
+        $('mini-pl-nav-group').classList.add('view-hidden');
+      }
     }
 
     function buildShuffleQueue(playlistId, startIndex) {
@@ -6180,20 +6189,7 @@ function beginScrollLoop() {
     }
 
     function startAutoScroll(skipCountdown, keepScrollMenuOpen) {
-      if (state.isScrolling) {
-        if (keepScrollMenuOpen) {
-          const pop = $('scroll-pop');
-          if (pop) {
-            pop.classList.remove('view-hidden');
-            pop.style.bottom = '18px';
-          }
-          const navGroup = $('mini-pl-nav-group');
-          if (navGroup) navGroup.classList.add('view-hidden');
-          syncScrollPopPlaylistNav();
-          syncCountdownBadgePosition();
-        }
-        return;
-      }
+      if (state.isScrolling) return;
       state.scrollPausedInDock = false;
       state.isScrolling = true;
       setPlayButtonIcon(true);
@@ -6206,8 +6202,6 @@ function beginScrollLoop() {
           pop.classList.remove('view-hidden');
           pop.style.bottom = '18px';
         }
-        const navGroup = $('mini-pl-nav-group');
-        if (navGroup) navGroup.classList.add('view-hidden');
         syncScrollPopPlaylistNav();
       }
       syncCountdownBadgePosition();
@@ -10113,29 +10107,6 @@ function beginScrollLoop() {
           syncScrollPopPlaylistNav();
         });
       }
-      function syncMiniPlaylistArrowsVisibility() {
-        const navGroup = $('mini-pl-nav-group');
-        if (!navGroup) return;
-        const dockVisible = $('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible');
-        const scrollPopOpen = $('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden');
-        const shouldShow = !!(dockVisible && !scrollPopOpen && state.currentPlaylistId);
-        if (!shouldShow) {
-          navGroup.classList.add('view-hidden');
-          return;
-        }
-        const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
-        if (!pl) {
-          navGroup.classList.add('view-hidden');
-          return;
-        }
-        const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
-        const canPrev = state.currentPlaylistIndex > 0 || (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0);
-        const canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
-        navGroup.classList.remove('view-hidden');
-        $('btn-mini-pl-prev').disabled = !canPrev;
-        $('btn-mini-pl-next').disabled = !canNext;
-      }
-
       if ($('btn-mini-expand-scroll-menu')) {
         $('btn-mini-expand-scroll-menu').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -10143,7 +10114,6 @@ function beginScrollLoop() {
           if (!pop) return;
           pop.classList.remove('view-hidden');
           pop.style.bottom = '96px';
-          syncMiniPlaylistArrowsVisibility();
           syncScrollPopPlaylistNav();
           syncCountdownBadgePosition();
         });
