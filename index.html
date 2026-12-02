@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -1493,6 +1493,50 @@
       color: var(--accent);
       font-size: 0.78rem;
     }
+    .font-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .font-pop-title {
+      flex: 1;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+    .font-pop-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .font-pop-section .ctrl-pop-sublabel {
+      padding: 0 2px;
+    }
+    .font-pop-step-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .font-pop-step-row .ctrl-pop-act {
+      height: 40px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
+    .font-pop-step-row .ctrl-pop-act:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
     .ctrl-pop-chip {
       height: 40px; padding: 0; border: 0; border-radius: 12px;
       background: var(--bg-card); color: var(--text-muted);
@@ -2353,15 +2397,25 @@
 
     <div id="font-pop" class="ctrl-pop view-hidden" role="dialog" aria-label="Fonte">
       <div class="ctrl-pop-card">
-        <div class="ctrl-pop-top">
-          <button type="button" class="ctrl-pop-icon" id="btn-font-reset-icon" aria-label="Restaurar fonte padrão" title="Restaurar padrão (17px / 500)"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
-          <button type="button" class="ctrl-pop-act" id="btn-font-down" aria-label="Diminuir tamanho da fonte">-0,5 px</button>
-          <button type="button" class="ctrl-pop-act" id="btn-font-up" aria-label="Aumentar tamanho da fonte">+0,5 px</button>
+        <div class="font-pop-head">
+          <button type="button" class="ctrl-pop-icon" id="btn-font-reset-icon" aria-label="Restaurar fonte padrão" title="Restaurar padrão (17px / 500)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+          <span class="font-pop-title">Fonte</span>
           <button type="button" class="ctrl-pop-icon" id="btn-close-font-pop" aria-label="Fechar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
-        <div class="ctrl-pop-sublabel"><span>Tamanho</span><strong id="font-pop-size-val">17px</strong></div>
-        <div class="ctrl-pop-sublabel"><span>Peso da fonte</span><strong id="font-pop-weight-val">500</strong></div>
-        <div class="ctrl-pop-grid cols-4" id="font-weight-grid" role="group" aria-label="Peso da fonte"></div>
+        <div class="font-pop-section">
+          <div class="ctrl-pop-sublabel"><span>Tamanho</span><strong id="font-pop-size-val">17px</strong></div>
+          <div class="font-pop-step-row" role="group" aria-label="Ajustar tamanho da fonte">
+            <button type="button" class="ctrl-pop-act" id="btn-font-down" aria-label="Diminuir tamanho da fonte">−0,5 px</button>
+            <button type="button" class="ctrl-pop-act" id="btn-font-up" aria-label="Aumentar tamanho da fonte">+0,5 px</button>
+          </div>
+        </div>
+        <div class="font-pop-section">
+          <div class="ctrl-pop-sublabel"><span>Peso da fonte</span><strong id="font-pop-weight-val">500</strong></div>
+          <div class="font-pop-step-row" role="group" aria-label="Ajustar peso da fonte">
+            <button type="button" class="ctrl-pop-act" id="btn-weight-down" aria-label="Diminuir peso da fonte">−50</button>
+            <button type="button" class="ctrl-pop-act" id="btn-weight-up" aria-label="Aumentar peso da fonte">+50</button>
+          </div>
+        </div>
       </div>
       <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
         <button type="button" class="ctrl-pop-restore" id="btn-font-close-pill" style="flex:1;">Fechar</button>
@@ -3839,8 +3893,8 @@ I feel I'm knockin' on heaven's door`
         if (p && typeof p.size === 'number' && p.size >= 10 && p.size <= 28) {
           state.fontSize = Math.round(p.size * 2) / 2;
         }
-        if (p && [400, 500, 600, 700].includes(Number(p.weight))) {
-          state.fontWeight = Number(p.weight);
+        if (p && typeof p.weight === 'number' && p.weight >= 100 && p.weight <= 700) {
+          state.fontWeight = Math.round(p.weight / 50) * 50;
         }
       } catch (e) {}
     }
@@ -5168,19 +5222,18 @@ function beginScrollLoop() {
     // FONT SIZE & WEIGHT ENGINE
     const DEFAULT_FONT_SIZE = 17;
     const DEFAULT_FONT_WEIGHT = 500;
-    const FONT_WEIGHT_PRESETS = [
-      { value: 400, label: 'Leve' },
-      { value: 500, label: 'Médio' },
-      { value: 600, label: 'Forte' },
-      { value: 700, label: 'Negrito' }
-    ];
+    const MIN_FONT_SIZE = 10;
+    const MAX_FONT_SIZE = 28;
+    const MIN_FONT_WEIGHT = 100;
+    const MAX_FONT_WEIGHT = 700;
+    const FONT_WEIGHT_STEP = 50;
 
     function applyFontSize(size, shouldRender) {
-      const clamped = Math.max(10, Math.min(28, Math.round((Number(size) || DEFAULT_FONT_SIZE) * 2) / 2));
+      const clamped = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, Math.round((Number(size) || DEFAULT_FONT_SIZE) * 2) / 2));
       state.fontSize = clamped;
       state.maxAllowedFontSize = clamped;
       const cifraEl = $('cifra-content');
-      if (cifraEl) cifraEl.style.fontSize = clamped + 'px';
+      if (cifraEl) cifraEl.style.fontSize = getActiveReaderFontSize() + 'px';
       saveFontPrefs();
       syncFontPop();
       if (shouldRender && !$('reader-view').classList.contains('view-hidden')) {
@@ -5189,10 +5242,12 @@ function beginScrollLoop() {
     }
 
     function applyFontWeight(weight) {
-      const valid = [400, 500, 600, 700].includes(Number(weight)) ? Number(weight) : DEFAULT_FONT_WEIGHT;
-      state.fontWeight = valid;
+      const raw = Number(weight);
+      const stepped = Number.isFinite(raw) ? Math.round(raw / FONT_WEIGHT_STEP) * FONT_WEIGHT_STEP : DEFAULT_FONT_WEIGHT;
+      const clamped = Math.max(MIN_FONT_WEIGHT, Math.min(MAX_FONT_WEIGHT, stepped));
+      state.fontWeight = clamped;
       const cifraEl = $('cifra-content');
-      if (cifraEl) cifraEl.style.fontWeight = String(valid);
+      if (cifraEl) cifraEl.style.fontWeight = String(clamped);
       saveFontPrefs();
       syncFontPop();
     }
@@ -5207,24 +5262,15 @@ function beginScrollLoop() {
       if (sizeValEl) sizeValEl.textContent = formatPxLabel(state.fontSize);
       if (weightValEl) weightValEl.textContent = String(state.fontWeight);
 
-      const wg = $('font-weight-grid');
-      if (wg) {
-        if (!wg.children.length) {
-          FONT_WEIGHT_PRESETS.forEach(item => {
-            const c = document.createElement('button');
-            c.type = 'button';
-            c.className = 'ctrl-pop-chip';
-            c.dataset.weight = String(item.value);
-            c.textContent = item.label;
-            c.style.fontWeight = String(item.value);
-            c.addEventListener('click', () => applyFontWeight(item.value));
-            wg.appendChild(c);
-          });
-        }
-        wg.querySelectorAll('.ctrl-pop-chip').forEach(c => {
-          c.classList.toggle('active', Number(c.dataset.weight) === Number(state.fontWeight));
-        });
-      }
+      const fontDownBtn = $('btn-font-down');
+      const fontUpBtn = $('btn-font-up');
+      if (fontDownBtn) fontDownBtn.disabled = state.fontSize <= MIN_FONT_SIZE + 0.001;
+      if (fontUpBtn) fontUpBtn.disabled = state.fontSize >= MAX_FONT_SIZE - 0.001;
+
+      const weightDownBtn = $('btn-weight-down');
+      const weightUpBtn = $('btn-weight-up');
+      if (weightDownBtn) weightDownBtn.disabled = state.fontWeight <= MIN_FONT_WEIGHT;
+      if (weightUpBtn) weightUpBtn.disabled = state.fontWeight >= MAX_FONT_WEIGHT;
 
       const resetBtn = $('btn-font-reset-icon');
       if (resetBtn) {
@@ -7732,13 +7778,15 @@ function beginScrollLoop() {
       });
       $('btn-font-down').addEventListener('click', () => applyFontSize(state.fontSize - 0.5, true));
       $('btn-font-up').addEventListener('click', () => applyFontSize(state.fontSize + 0.5, true));
+      $('btn-weight-down').addEventListener('click', () => applyFontWeight(state.fontWeight - FONT_WEIGHT_STEP));
+      $('btn-weight-up').addEventListener('click', () => applyFontWeight(state.fontWeight + FONT_WEIGHT_STEP));
       $('btn-font-reset-icon').addEventListener('click', () => {
         state.fontSize = DEFAULT_FONT_SIZE;
         state.fontWeight = DEFAULT_FONT_WEIGHT;
         saveFontPrefs();
         syncFontPop();
         renderReader();
-        showToast('Fonte restaurada (17px / Médio)');
+        showToast('Fonte restaurada (17px / 500)');
       });
       $('btn-close-font-pop').addEventListener('click', closeCtrlPops);
       $('btn-font-close-pill').addEventListener('click', closeCtrlPops);
