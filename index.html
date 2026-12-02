@@ -618,6 +618,17 @@
     .playlists-hub-main {
       padding: 10px;
       width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .playlists-hub-top-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      line-height: 1.2;
     }
     .playlists-hub-right {
       display: flex;
@@ -4557,7 +4568,7 @@ Eu já escuto os teus sinais`
         }
       }
 
-      // 2. SEÇÃO E CARD DE PLAYLISTS — Cabeçalho acima sem ícone, espaço para até 5 mini-cards recentes, "Ver mais" embaixo
+      // 2. SEÇÃO E CARD DE PLAYLISTS — "Últimas tocadas" no topo do card, até 4 mini-cards, "Ver mais" mostra apenas o restante no mesmo padrão
       if (state.activeTab === 'Todos') {
         const filteredPls = state.playlists.filter(pl => {
           if (!q) return true;
@@ -4575,16 +4586,31 @@ Eu já escuto os teus sinais`
           if (ra !== rb) return ra - rb;
           return 0;
         });
-        const topFivePls = sortedRecentPls.slice(0, 5);
 
-        const totalPlSongs = filteredPls.reduce((acc, pl) => {
-          return acc + (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
-        }, 0);
-        const lastPlayedPl = sortedRecentPls.length > 0 && recentOrderMap.has(sortedRecentPls[0].id)
-          ? sortedRecentPls[0]
-          : null;
-
+        const topFourPls = sortedRecentPls.slice(0, 4);
+        const remainingPls = sortedRecentPls.slice(4);
         const isPanelOpen = !!state.playlistsPanelOpen;
+
+        const renderHubMiniCard = (pl) => {
+          const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+          return `
+            <div class="hub-pl-mini-card">
+              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}">
+                <span class="hub-pl-mini-name">${escapeHtml(pl.name)}</span>
+                <span class="hub-pl-mini-meta">${cnt}</span>
+              </button>
+              <div class="hub-pl-mini-actions">
+                <button type="button" class="hub-pl-pill-icon" data-mini-edit-pl="${escapeHtml(pl.id)}" title="Editar playlist" aria-label="Editar playlist">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <button type="button" class="hub-pl-pill-icon danger" data-mini-del-pl="${escapeHtml(pl.id)}" title="Excluir playlist" aria-label="Excluir playlist">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        };
+
         html += `
           <section class="home-hub-section" aria-label="Playlists">
             <div class="hub-section-header">
@@ -4592,93 +4618,24 @@ Eu já escuto os teus sinais`
             </div>
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}">
               <div class="playlists-hub-main">
+                <div class="playlists-hub-top-label">Últimas tocadas</div>
                 <div class="playlists-hub-right">
-                  ${topFivePls.length === 0
+                  ${topFourPls.length === 0
                     ? `<div class="hub-pl-empty">Nenhuma playlist ainda</div>`
-                    : `<div class="hub-pl-cards">${topFivePls.map(pl => {
-                        const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
-                        return `
-                          <div class="hub-pl-mini-card">
-                            <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}">
-                              <span class="hub-pl-mini-name">${escapeHtml(pl.name)}</span>
-                              <span class="hub-pl-mini-meta">${cnt}</span>
-                            </button>
-                            <div class="hub-pl-mini-actions">
-                              <button type="button" class="hub-pl-pill-icon" data-mini-edit-pl="${escapeHtml(pl.id)}" title="Editar playlist" aria-label="Editar playlist">
-                                <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                              </button>
-                              <button type="button" class="hub-pl-pill-icon danger" data-mini-del-pl="${escapeHtml(pl.id)}" title="Excluir playlist" aria-label="Excluir playlist">
-                                <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
-                              </button>
-                            </div>
-                          </div>
-                        `;
-                      }).join('')}</div>`
+                    : `<div class="hub-pl-cards">${topFourPls.map(renderHubMiniCard).join('')}</div>`
                   }
                 </div>
               </div>
               ${isPanelOpen ? `
                 <div class="playlists-pill-drawer">
                   <div class="playlists-pill-drawer-head">
-                    <span class="playlists-pill-drawer-label">Todas as Playlists</span>
+                    <span class="playlists-pill-drawer-label">Outras Playlists</span>
                     <button type="button" class="btn-add-pl-pill" id="btn-pill-add-playlist">＋ Adicionar Playlist</button>
                   </div>
-                  ${filteredPls.length === 0 ? `
-                    <div class="empty-state" style="padding:20px 14px;">Nenhuma playlist criada ainda. Clique em "＋ Adicionar Playlist" acima.</div>
+                  ${remainingPls.length === 0 ? `
+                    <div class="empty-state" style="padding:16px 12px;">Não há outras playlists além das 4 exibidas acima.</div>
                   ` : `
-                    <div class="playlists-list">
-                      ${filteredPls.map(pl => {
-                        const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
-                        const isExp = !!state.expandedPlaylists[pl.id];
-                        return `
-                          <div class="playlist-card ${isExp ? 'expanded' : ''}" data-pl-id="${escapeHtml(pl.id)}">
-                            <div class="playlist-header" data-toggle-pl="${escapeHtml(pl.id)}">
-                              <div class="playlist-info">
-                                <span class="playlist-chevron">${isExp ? '▾' : '▸'}</span>
-                                <div>
-                                  <div class="playlist-name">${escapeHtml(pl.name)}</div>
-                                  <div class="playlist-sub">${validSongs.length} ${validSongs.length === 1 ? 'música' : 'músicas'}</div>
-                                </div>
-                              </div>
-                              <div class="playlist-actions">
-                                <button class="btn-sm" data-edit-pl="${escapeHtml(pl.id)}">Editar</button>
-                                <button class="btn-sm btn-danger" data-del-pl="${escapeHtml(pl.id)}">Excluir</button>
-                              </div>
-                            </div>
-                            ${isExp ? `
-                              <div class="playlist-body">
-                                <div class="playlist-play-bar">
-                                  <div class="pl-mode-group">
-                                    <button class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.sequenceEnabled ? 'active' : ''}" data-play-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>▶ Sequência</button>
-                                    <button class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.shuffleEnabled ? 'active' : ''}" data-shuffle-pl="${escapeHtml(pl.id)}" ${validSongs.length === 0 ? 'disabled' : ''}>🔀 Aleatório</button>
-                                  </div>
-                                  <span style="font-size:0.78rem;color:var(--text-muted);">Clique na faixa para abrir ou use ↑ ↓ para reordenar</span>
-                                </div>
-                                <div class="playlist-tracks">
-                                  ${validSongs.length === 0 ? `<div style="color:var(--text-muted);font-size:0.85rem;">Playlist vazia.</div>` :
-                                    validSongs.map((s, idx) => `
-                                      <div class="playlist-track-row">
-                                        <div class="track-main" data-play-pl-idx="${escapeHtml(pl.id)}::${idx}">
-                                          <span class="track-num">${idx + 1}</span>
-                                          <div class="track-text">
-                                            <div class="track-title">${escapeHtml(s.title)}</div>
-                                            <div class="track-artist">${escapeHtml(s.artist)}</div>
-                                          </div>
-                                          <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
-                                        </div>
-                                        <div class="track-controls">
-                                          <button class="btn-sm" data-move-pl="${escapeHtml(pl.id)}::${idx}::-1" ${idx === 0 ? 'disabled' : ''} title="Subir">↑</button>
-                                          <button class="btn-sm" data-move-pl="${escapeHtml(pl.id)}::${idx}::1" ${idx === validSongs.length - 1 ? 'disabled' : ''} title="Descer">↓</button>
-                                        </div>
-                                      </div>
-                                    `).join('')
-                                  }
-                                </div>
-                              </div>
-                            ` : ''}
-                          </div>`;
-                      }).join('')}
-                    </div>
+                    <div class="hub-pl-cards">${remainingPls.map(renderHubMiniCard).join('')}</div>
                   `}
                 </div>
               ` : ''}
