@@ -710,7 +710,7 @@
 
     #inline-tap-pills {
       position: fixed;
-      z-index: 99999;
+      z-index: 100030;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -739,7 +739,7 @@
 
     #inline-chord-picker {
       position: fixed;
-      z-index: 99999;
+      z-index: 100030;
       background: var(--bg-elev);
       border: 1.5px solid var(--accent);
       border-radius: 22px;
@@ -844,7 +844,7 @@
     }
     #direct-chord-mover {
       position: fixed;
-      z-index: 99999;
+      z-index: 100030;
       display: inline-flex;
       align-items: center;
       gap: 10px;
@@ -2213,7 +2213,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px;
-      max-height: 46vh;
+      max-height: 52vh;
       overflow-y: auto;
       overflow-x: hidden;
       font-family: var(--mono);
@@ -2222,6 +2222,69 @@
       white-space: pre;
       font-variant-ligatures: none;
       font-feature-settings: "liga" 0, "calt" 0;
+    }
+    #online-preview-modal.is-online-direct-editing {
+      padding: 0;
+      background: var(--bg);
+    }
+    #online-preview-modal.is-online-direct-editing .modal-box {
+      width: 100vw;
+      max-width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      border-radius: 0;
+      border: 0;
+      background: var(--bg);
+      box-shadow: none;
+    }
+    #online-preview-modal.is-online-direct-editing .modal-header,
+    #online-preview-modal.is-online-direct-editing #online-versions-bar,
+    #online-preview-modal.is-online-direct-editing #online-save-row,
+    #online-preview-modal.is-online-direct-editing #btn-online-mode-edit,
+    #online-preview-modal.is-online-direct-editing .modal-footer {
+      display: none !important;
+    }
+    #online-preview-modal.is-online-direct-editing .modal-body {
+      padding: calc(10px + env(safe-area-inset-top)) 0 0;
+      gap: 6px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    #online-preview-modal.is-online-direct-editing .online-pill-bar {
+      padding: 0 12px 8px;
+      justify-content: center;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    #online-preview-modal.is-online-direct-editing .online-prev-reader {
+      flex: 1;
+      max-height: none;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      padding: 14px 42px 135px;
+      font-size: 13px;
+    }
+    #online-direct-bottom-bar {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index: 100025;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
+    #online-direct-bottom-bar .ctrl-row {
+      width: min(90vw, 316px);
+      max-width: 316px;
+      gap: 8px;
+      justify-content: center;
+      pointer-events: auto;
     }
     .source-tag {
       font-size: 0.72rem;
@@ -2816,18 +2879,13 @@
       </div>
       <div class="modal-body" style="gap:10px;">
         <div id="online-versions-bar" class="view-hidden" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <input type="text" id="online-save-folder" list="styles-datalist" placeholder="Estilo / Pasta" style="flex:1;min-width:130px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
+        <div id="online-save-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <select id="online-save-playlist" class="ctrl-select" style="flex:1;min-width:160px;padding:6px 10px;">
             <option value="">Sem Playlist</option>
           </select>
           <input type="text" id="online-new-playlist-name" class="view-hidden" placeholder="Nome da nova playlist..." style="flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
         </div>
         <div class="online-pill-bar">
-          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">Remover Tabs</button>
-          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">Remover Intro/Solo</button>
-          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-edit" title="Editar texto da cifra">Editar Cifra</button>
-          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-adj" title="Ajuste fino de acordes">Ajuste Acordes</button>
           <div class="online-key-pill" title="Transpor tom antes de salvar">
             <span style="color:var(--text-muted);font-weight:700;font-size:0.7rem;text-transform:uppercase;">Tom</span>
             <button type="button" class="btn-sm" id="btn-online-key-down" aria-label="Diminuir meio tom">−½</button>
@@ -2840,32 +2898,28 @@
             <span class="online-key-val" id="online-capo-val">0</span>
             <button type="button" class="btn-sm" id="btn-online-capo-up" aria-label="Aumentar casa do capo">+</button>
           </div>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">Remover Tabs</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">Remover Intro/Solo</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-edit" title="Editar letra e acordes diretamente">Editar Letra/acordes</button>
         </div>
 
-        <!-- PANE 1: PRÉVIA COM QUEBRA DE LINHA IGUAL AO LEITOR -->
+        <!-- PRÉVIA / EDIÇÃO DIRETA COM QUEBRA DE LINHA IGUAL AO LEITOR -->
         <div id="online-prev-content" class="online-prev-reader"></div>
-
-        <!-- PANE 2: EDITAR TEXTO COMPLETO -->
-        <div id="online-prev-edit-pane" class="view-hidden">
-          <textarea id="online-prev-textarea" class="editor-textarea" style="min-height:260px;border-radius:10px;" spellcheck="false"></textarea>
-        </div>
-
-        <!-- PANE 3: AJUSTE FINO DE ACORDES -->
-        <div id="online-prev-adj-pane" class="view-hidden" style="display:flex;flex-direction:column;gap:8px;">
-          <div class="adjuster-toolbar">
-            <span id="online-adj-label" style="font-size:0.8rem;color:var(--text-muted);">Clique em um acorde para mover ou em qualquer lugar para adicionar</span>
-            <button type="button" class="btn-sm" id="online-adj-left" disabled>←</button>
-            <button type="button" class="btn-sm" id="online-adj-right" disabled>→</button>
-            <button type="button" class="btn-sm" id="online-adj-rename" disabled>Renomear</button>
-            <button type="button" class="btn-sm btn-danger" id="online-adj-remove" disabled>Remover</button>
-            <button type="button" class="btn-sm" id="online-adj-add">＋ Add Acorde</button>
-          </div>
-          <div class="adjuster-canvas" id="online-adj-canvas" style="max-height:38vh;"></div>
-        </div>
       </div>
       <div class="modal-footer">
         <button type="button" id="btn-cancel-online-preview">Voltar à Pesquisa</button>
         <button type="button" class="btn-primary" id="btn-save-online-song">Salvar Cifra</button>
+      </div>
+    </div>
+    <div id="online-direct-bottom-bar" class="view-hidden">
+      <div class="ctrl-row view-hidden" id="online-direct-undo-row">
+        <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-undo" style="flex:1;justify-content:center;" title="Desfazer último ajuste" disabled>↶ Desfazer</button>
+        <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-redo" style="flex:1;justify-content:center;" title="Refazer ajuste" disabled>↷ Refazer</button>
+      </div>
+      <div class="ctrl-row">
+        <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-online-direct-save" style="flex:1;justify-content:center;" title="Aplicar alterações">✓ Salvar</button>
+        <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-direct-restore" style="flex:1;justify-content:center;" title="Restaurar cifra original">↺ Restaurar</button>
+        <button type="button" class="btn-sm btn-danger ctrl-pill-btn" id="btn-online-direct-cancel" style="flex:1;justify-content:center;" title="Cancelar edição">✕ Cancelar</button>
       </div>
     </div>
   </div>
@@ -6334,7 +6388,8 @@ function beginScrollLoop() {
     let activeChordPickerTap = null;
 
     function openInlineChordPicker(tap) {
-      const song = state.songs.find(s => s.id === state.currentSongId);
+      const isOnline = !!(tap && tap.isOnline);
+      const song = isOnline ? state.selectedOnlineSong : state.songs.find(s => s.id === state.currentSongId);
       const picker = $('inline-chord-picker');
       const pillsWrap = $('inline-chord-picker-pills');
       const manualRow = $('inline-chord-manual-row');
@@ -6342,8 +6397,9 @@ function beginScrollLoop() {
       if (!song || !picker || !pillsWrap) return;
 
       activeChordPickerTap = tap;
-      const liveKey = state.liveKey || song.key || detectKeyFromContent(song.content);
-      const shapeKey = transposeKeyName(liveKey, -(state.liveCapo || 0));
+      const liveKey = isOnline ? (song.key || detectKeyFromContent(song.content)) : (state.liveKey || song.key || detectKeyFromContent(song.content));
+      const activeCapo = isOnline ? Number(song.capo || 0) : (state.liveCapo || 0);
+      const shapeKey = transposeKeyName(liveKey, -activeCapo);
       const chords = getHarmonicFieldChords(shapeKey);
 
       pillsWrap.innerHTML =
@@ -6361,7 +6417,10 @@ function beginScrollLoop() {
           const t = activeChordPickerTap;
           activeChordPickerTap = null;
           hideInlineChordPicker();
-          if (t && chosen) addInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, chosen);
+          if (t && chosen) {
+            if (t.isOnline) addOnlineInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, chosen);
+            else addInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, chosen);
+          }
         });
       });
 
@@ -7238,9 +7297,71 @@ function beginScrollLoop() {
       if (!skipHistory) popNav('move-pl-modal');
     }
 
-    let onlinePrevMode = 'preview'; // 'preview' | 'edit' | 'adj'
-    let onlineAdjRef = null;
-    let onlineAdjCursor = null;
+    let onlineDirectEditing = false;
+    let onlineEditSnapshotBefore = null;
+    let onlineUndoStack = [];
+    let onlineRedoStack = [];
+    let onlineActiveChord = null;
+    let onlineActiveInlineCommit = null;
+    let pendingOnlineInlineTap = null;
+
+    function pushOnlineUndoSnapshot(prevContent) {
+      if (typeof prevContent !== 'string') return;
+      const last = onlineUndoStack[onlineUndoStack.length - 1];
+      if (last === prevContent) return;
+      onlineUndoStack.push(prevContent);
+      if (onlineUndoStack.length > 50) onlineUndoStack.shift();
+      onlineRedoStack = [];
+    }
+
+    function updateOnlineDirectBarUI() {
+      const bar = $('online-direct-bottom-bar');
+      const undoRow = $('online-direct-undo-row');
+      const undoBtn = $('btn-online-undo');
+      const redoBtn = $('btn-online-redo');
+      const restoreBtn = $('btn-online-direct-restore');
+      if (!bar) return;
+      bar.classList.toggle('view-hidden', !onlineDirectEditing);
+      if (!onlineDirectEditing) return;
+
+      const hasUndo = onlineUndoStack.length > 0;
+      const hasRedo = onlineRedoStack.length > 0;
+      if (undoRow) undoRow.classList.toggle('view-hidden', !(hasUndo || hasRedo));
+      if (undoBtn) undoBtn.disabled = !hasUndo;
+      if (redoBtn) redoBtn.disabled = !hasRedo;
+
+      const item = state.selectedOnlineSong;
+      if (restoreBtn && item) {
+        const diffOrig = (item.content || '') !== (item.originalContent || '') ||
+                         (item.key || '') !== (item.originalKey || '') ||
+                         Number(item.capo || 0) !== Number(item.originalCapo || 0);
+        restoreBtn.disabled = !diffOrig;
+      }
+    }
+
+    function positionOnlineDirectChordMover() {
+      const mover = $('direct-chord-mover');
+      if (!mover) return;
+      if (!onlineDirectEditing || !onlineActiveChord) {
+        if (!state.directEditMode) mover.classList.add('view-hidden');
+        return;
+      }
+      const selEl = $('online-prev-content') && $('online-prev-content').querySelector('.chord-clickable.direct-chord-selected');
+      if (!selEl) {
+        mover.classList.add('view-hidden');
+        return;
+      }
+      const rect = selEl.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      mover.style.visibility = 'hidden';
+      mover.classList.remove('view-hidden');
+      const halfW = Math.ceil((mover.offsetWidth || 180) / 2);
+      const margin = 10;
+      const clampedX = Math.max(halfW + margin, Math.min(window.innerWidth - halfW - margin, centerX));
+      mover.style.left = clampedX + 'px';
+      mover.style.top = Math.max(54, rect.top - 8) + 'px';
+      mover.style.visibility = '';
+    }
 
     function renderOnlinePreviewContent() {
       const item = state.selectedOnlineSong;
@@ -7252,211 +7373,592 @@ function beginScrollLoop() {
       $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key || 'C'}${capo > 0 ? ' • Capo ' + capo + 'ª' : ''})`;
 
       const container = $('online-prev-content');
-      const availW = Math.max(240, (container.clientWidth || Math.min(window.innerWidth - 56, 700)) - 24);
-      const approxCharW = 14 * 0.6;
-      const maxWrapCols = Math.max(26, Math.floor(availW / approxCharW));
+      const sidePad = onlineDirectEditing ? 84 : 24;
+      const fontSizePx = onlineDirectEditing ? 13 : 14;
+      const availW = Math.max(200, (container.clientWidth || Math.min(window.innerWidth - 20, 700)) - sidePad);
+      const approxCharW = fontSizePx * 0.6;
+      const maxWrapCols = Math.max(20, Math.floor(availW / approxCharW) - (onlineDirectEditing ? 2 : 0));
 
       const shapeKey = transposeKeyName(item.key || 'C', -capo);
       const previewText = capo > 0 ? transposeContent(String(item.content || ''), -capo, shapeKey) : String(item.content || '');
       const rawLines = previewText.split('\n');
       const blocks = [];
       let idxLine = 0;
+
+      function renderOnlineChordSeg(seg, lineIdx, occOffset) {
+        const regex = /\S+/g;
+        let m, last = 0, out = '', occ = occOffset || 0;
+        while ((m = regex.exec(seg)) !== null) {
+          if (m.index > last) out += escapeHtml(seg.slice(last, m.index));
+          const tok = m[0];
+          if (isChordToken(tok)) {
+            const isSel = onlineDirectEditing && onlineActiveChord &&
+              onlineActiveChord.lineIdx === lineIdx && onlineActiveChord.occ === occ;
+            out += `<span class="chord-clickable${isSel ? ' direct-chord-selected' : ''}" data-line="${lineIdx}" data-occ="${occ}" data-chord="${escapeHtml(tok)}">${escapeHtml(tok)}</span>`;
+            occ++;
+          } else {
+            out += escapeHtml(tok);
+          }
+          last = m.index + tok.length;
+        }
+        if (last < seg.length) out += escapeHtml(seg.slice(last));
+        return { html: out, nextOcc: occ };
+      }
+
+      function renderOnlineSingleChordLine(cleanLine, lineIdx, occOffset) {
+        const startOcc = occOffset || 0;
+        const mTag = cleanLine.match(/^(\s*\[[^\]]+\])(.*)$/);
+        if (mTag) {
+          const segRes = renderOnlineChordSeg(mTag[2], lineIdx, startOcc);
+          return {
+            html: `<div class="chord-line"><span class="section-line">${escapeHtml(mTag[1])}</span>${segRes.html}</div>`,
+            nextOcc: segRes.nextOcc
+          };
+        }
+        const segRes = renderOnlineChordSeg(cleanLine, lineIdx, startOcc);
+        return {
+          html: `<div class="chord-line">${segRes.html}</div>`,
+          nextOcc: segRes.nextOcc
+        };
+      }
+
+      const pushBlock = (rawIdx, kind, innerHtml, sStart, sEnd, extraAttrs) => {
+        if (!onlineDirectEditing) {
+          blocks.push(innerHtml);
+          return;
+        }
+        const sliceAttrs = (typeof sStart === 'number' && typeof sEnd === 'number')
+          ? ` data-slice-start="${sStart}" data-slice-end="${sEnd}"`
+          : '';
+        const extra = extraAttrs ? ` ${extraAttrs}` : '';
+        blocks.push(`<div class="cifra-row-block" data-raw-line="${rawIdx}" data-line-kind="${kind}"${sliceAttrs}${extra}>${innerHtml}</div>`);
+      };
+
       while (idxLine < rawLines.length) {
         const cleanLine = normalizeLineChars(rawLines[idxLine]);
         if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
-          blocks.push(`<div class="section-line">${escapeHtml(cleanLine)}</div>`);
+          pushBlock(idxLine, 'section', `<div class="section-line">${escapeHtml(cleanLine)}</div>`);
           idxLine++;
           continue;
         }
         if (isChordLine(cleanLine)) {
           const nextLine = idxLine + 1 < rawLines.length ? normalizeLineChars(rawLines[idxLine + 1]) : '';
           const hasLyricBelow = nextLine.trim() !== '' && !isChordLine(nextLine) && !/^\s*\[[^\]]+\]\s*$/.test(nextLine);
-          const longer = cleanLine.replace(/\s+$/, '').length > maxWrapCols || (hasLyricBelow && nextLine.replace(/\s+$/, '').length > maxWrapCols);
+          const chordLen = cleanLine.replace(/\s+$/, '').length;
+          const lyricLen = hasLyricBelow ? nextLine.replace(/\s+$/, '').length : 0;
+          const longer = chordLen > maxWrapCols || lyricLen > maxWrapCols;
           if (hasLyricBelow && longer) {
             const pairs = wrapPairedLines(cleanLine, nextLine, maxWrapCols);
+            let chordOcc = 0;
             for (const p of pairs) {
-              if (p.chord.trim()) blocks.push(`<div class="chord-line">${escapeHtml(p.chord)}</div>`);
-              blocks.push(`<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`);
+              if (p.chord.trim()) {
+                const res = renderOnlineSingleChordLine(p.chord, idxLine, chordOcc);
+                chordOcc = res.nextOcc;
+                pushBlock(idxLine, 'chord', res.html, p.start, p.end);
+              } else if (onlineDirectEditing) {
+                pushBlock(idxLine, 'chord', `<div class="chord-line">&nbsp;</div>`, p.start, p.end);
+              }
+              pushBlock(idxLine + 1, 'lyric', `<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`, p.start, p.end);
             }
             idxLine += 2;
             continue;
           }
-          if (longer) {
+          if (chordLen > maxWrapCols) {
             const pairs = wrapPairedLines(cleanLine, '', maxWrapCols);
+            let chordOcc = 0;
             for (const p of pairs) {
-              if (p.chord.trim()) blocks.push(`<div class="chord-line">${escapeHtml(p.chord)}</div>`);
+              if (p.chord.trim() || onlineDirectEditing) {
+                let cHtml = `<div class="chord-line">&nbsp;</div>`;
+                if (p.chord.trim()) {
+                  const res = renderOnlineSingleChordLine(p.chord, idxLine, chordOcc);
+                  chordOcc = res.nextOcc;
+                  cHtml = res.html;
+                }
+                pushBlock(idxLine, 'chord', cHtml, p.start, p.end);
+              }
             }
             idxLine++;
             continue;
           }
-          blocks.push(`<div class="chord-line">${escapeHtml(cleanLine)}</div>`);
+          pushBlock(idxLine, 'chord', renderOnlineSingleChordLine(cleanLine, idxLine, 0).html);
           idxLine++;
           continue;
         }
+        const kind = cleanLine.trim() === '' ? 'empty' : 'lyric';
+        const prevRawLine = idxLine > 0 ? normalizeLineChars(rawLines[idxLine - 1]) : '';
+        const prevIsChord = idxLine > 0 && isChordLine(prevRawLine);
         if (cleanLine.replace(/\s+$/, '').length > maxWrapCols) {
           const wrapped = wrapPairedLines('', cleanLine, maxWrapCols);
-          for (const wl of wrapped) {
-            blocks.push(`<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`);
-          }
+          wrapped.forEach((wl, wIdx) => {
+            if (onlineDirectEditing && kind === 'lyric' && (wIdx > 0 || !prevIsChord)) {
+              pushBlock(idxLine, 'chord-slot', `<div class="chord-line">&nbsp;</div>`, wl.start, wl.end, `data-for-lyric-line="${idxLine}"`);
+            }
+            pushBlock(idxLine, kind, `<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`, wl.start, wl.end);
+          });
         } else {
-          blocks.push(`<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
+          if (onlineDirectEditing && kind === 'lyric' && !prevIsChord) {
+            pushBlock(idxLine, 'chord-slot', `<div class="chord-line">&nbsp;</div>`, undefined, undefined, `data-for-lyric-line="${idxLine}"`);
+          }
+          pushBlock(idxLine, kind, `<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
         }
         idxLine++;
       }
+
+      onlineActiveInlineCommit = null;
       container.innerHTML = blocks.join('');
+      container.classList.toggle('reader-direct-lyrics', onlineDirectEditing);
+      positionOnlineDirectChordMover();
+      updateOnlineDirectBarUI();
     }
 
-    function updateOnlineAdjButtons() {
-      const has = !!onlineAdjRef;
-      $('online-adj-left').disabled = !has;
-      $('online-adj-right').disabled = !has;
-      $('online-adj-rename').disabled = !has;
-      $('online-adj-remove').disabled = !has;
-      if (has && state.selectedOnlineSong) {
-        const lines = (state.selectedOnlineSong.content || '').split('\n');
-        const tok = (lines[onlineAdjRef.line] || '').slice(onlineAdjRef.start, onlineAdjRef.start + onlineAdjRef.len);
-        $('online-adj-label').textContent = `Selecionado: ${tok} (L${onlineAdjRef.line + 1}, C${onlineAdjRef.start + 1})`;
-      } else if (onlineAdjCursor) {
-        $('online-adj-label').textContent = `Posição: L${onlineAdjCursor.line + 1}, C${onlineAdjCursor.col + 1} — clique ＋ Add Acorde`;
-      } else {
-        $('online-adj-label').textContent = 'Clique em um acorde para mover ou em qualquer lugar para adicionar';
-      }
-    }
-
-    function renderOnlineVisualAdjuster() {
+    function enterOnlineDirectEdit() {
       const item = state.selectedOnlineSong;
       if (!item) return;
-      const lines = (item.content || '').replace(/\r\n/g, '\n').split('\n').map(l => normalizeLineChars(l));
+      onlineDirectEditing = true;
+      onlineEditSnapshotBefore = {
+        content: item.content || '',
+        key: item.key || 'C',
+        capo: Number(item.capo || 0)
+      };
+      onlineUndoStack = [];
+      onlineRedoStack = [];
+      onlineActiveChord = null;
+      onlineActiveInlineCommit = null;
+      pendingOnlineInlineTap = null;
+      hideInlineTapUI();
+      $('online-preview-modal').classList.add('is-online-direct-editing');
+      renderOnlinePreviewContent();
+      showToast('Edição direta ativada: toque na letra ou acordes para editar.');
+    }
+
+    function exitOnlineDirectEdit(cancelChanges) {
+      const item = state.selectedOnlineSong;
+      if (onlineActiveInlineCommit) {
+        onlineActiveInlineCommit(true);
+        suppressBlurUntil = 0;
+      }
+      if (cancelChanges && item && onlineEditSnapshotBefore) {
+        item.content = onlineEditSnapshotBefore.content;
+        item.key = onlineEditSnapshotBefore.key;
+        item.capo = onlineEditSnapshotBefore.capo;
+        showToast('Edição cancelada.');
+      } else if (!cancelChanges) {
+        showToast('Alterações aplicadas!');
+      }
+      onlineDirectEditing = false;
+      onlineEditSnapshotBefore = null;
+      onlineUndoStack = [];
+      onlineRedoStack = [];
+      onlineActiveChord = null;
+      onlineActiveInlineCommit = null;
+      pendingOnlineInlineTap = null;
+      hideInlineTapUI();
+      const mover = $('direct-chord-mover');
+      if (mover) mover.classList.add('view-hidden');
+      $('online-preview-modal').classList.remove('is-online-direct-editing');
+      renderOnlinePreviewContent();
+    }
+
+    function performOnlineUndo() {
+      const item = state.selectedOnlineSong;
+      if (!item) return;
+      if (onlineActiveInlineCommit) {
+        onlineActiveInlineCommit(true);
+        suppressBlurUntil = 0;
+      }
+      if (!onlineUndoStack.length) return;
+      const cur = item.content || '';
+      const prev = onlineUndoStack.pop();
+      onlineRedoStack.push(cur);
+      item.content = prev;
+      onlineActiveChord = null;
+      hideInlineTapUI();
+      renderOnlinePreviewContent();
+    }
+
+    function performOnlineRedo() {
+      const item = state.selectedOnlineSong;
+      if (!item) return;
+      if (onlineActiveInlineCommit) {
+        onlineActiveInlineCommit(true);
+        suppressBlurUntil = 0;
+      }
+      if (!onlineRedoStack.length) return;
+      const cur = item.content || '';
+      const next = onlineRedoStack.pop();
+      onlineUndoStack.push(cur);
+      item.content = next;
+      onlineActiveChord = null;
+      hideInlineTapUI();
+      renderOnlinePreviewContent();
+    }
+
+    function restoreOnlineOriginal() {
+      const item = state.selectedOnlineSong;
+      if (!item) return;
+      if (onlineActiveInlineCommit) {
+        onlineActiveInlineCommit(true);
+        suppressBlurUntil = 0;
+      }
+      pushOnlineUndoSnapshot(item.content || '');
+      item.content = item.originalContent || item.content || '';
+      item.key = item.originalKey || item.key || 'C';
+      item.capo = Number(item.originalCapo || 0);
+      onlineActiveChord = null;
+      hideInlineTapUI();
+      renderOnlinePreviewContent();
+      showToast('Cifra restaurada ao original!');
+    }
+
+    function addOnlineInlineChordAtClick(rawLineIdx, clientX, sliceOffset, chosenChord) {
+      const item = state.selectedOnlineSong;
+      if (!item) return;
+      const rawChord = (typeof chosenChord === 'string' ? chosenChord : '').trim();
+      if (!rawChord) return;
+      const capo = Number(item.capo || 0);
+      const cleanChord = capo > 0 ? transposeChordToken(rawChord, capo, FLAT_KEYS.has(item.key || 'C')) : rawChord;
+
+      const baseLines = (item.content || '').replace(/\r\n/g, '\n').split('\n');
+      while (baseLines.length <= rawLineIdx) baseLines.push('');
+      const targetLineIdx = getTargetChordLineIndex(baseLines, rawLineIdx);
+      const contEl = $('online-prev-content');
+      const rect = contEl ? contEl.getBoundingClientRect() : { left: 42 };
+      const padLeftPx = onlineDirectEditing ? 42 : 12;
+      const charW = 13 * 0.6;
+      const baseOffset = (typeof sliceOffset === 'number' && !Number.isNaN(sliceOffset)) ? sliceOffset : 0;
+      let col = Math.max(0, baseOffset + Math.round((clientX - (rect.left + padLeftPx)) / charW));
+
+      let line = normalizeLineChars(baseLines[targetLineIdx] || '');
+      if (col >= line.length) {
+        if (line.length > 0 && col === line.length && !line.endsWith(' ')) {
+          line += ' ';
+          col = line.length;
+        }
+        line = line.padEnd(col, ' ') + cleanChord;
+      } else {
+        if (col > 0 && line[col - 1] !== ' ' && line[col] !== ' ') {
+          while (col < line.length && line[col] !== ' ') col++;
+        }
+        const before = line.slice(0, col);
+        const after = line.slice(col);
+        const padL = (before.length > 0 && !before.endsWith(' ')) ? ' ' : '';
+        col = before.length + padL.length;
+        const leadingSpaces = (after.match(/^ +/) || [''])[0].length;
+        let consume = 0;
+        if (leadingSpaces >= cleanChord.length + 1) consume = cleanChord.length;
+        else if (leadingSpaces > 0) consume = Math.max(0, leadingSpaces - 1);
+        const rest = after.slice(consume);
+        const padR = (rest.length > 0 && !rest.startsWith(' ')) ? ' ' : '';
+        line = before + padL + cleanChord + padR + rest;
+      }
+
+      pushOnlineUndoSnapshot(item.content || '');
+      baseLines[targetLineIdx] = line;
+      item.content = baseLines.join('\n');
+      const tokens = findChordTokensInLine(line);
+      const addedTok = tokens.find(t => t.start === col) || tokens[tokens.length - 1];
+      onlineActiveChord = addedTok ? { lineIdx: targetLineIdx, occ: addedTok.occ } : null;
+      renderOnlinePreviewContent();
+    }
+
+    function shiftOnlineDirectChord(delta) {
+      const item = state.selectedOnlineSong;
+      if (!item || !onlineActiveChord) return;
+      const lines = (item.content || '').replace(/\r\n/g, '\n').split('\n');
+      const { lineIdx, occ } = onlineActiveChord;
+      if (lineIdx < 0 || lineIdx >= lines.length) return;
+      let line = normalizeLineChars(lines[lineIdx] || '');
+      const tokens = findChordTokensInLine(line);
+      const target = tokens.find(t => t.occ === occ);
+      if (!target) return;
+
+      const { start, len, text: tok } = target;
+      if (delta < 0) {
+        if (start <= 0) return;
+        if (line[start - 1] !== ' ') return;
+        if (start >= 2 && line[start - 2] !== ' ') return;
+        line = line.slice(0, start - 1) + tok + ' ' + line.slice(start + len);
+      } else {
+        const after = line.slice(start + len);
+        if (after.startsWith('  ')) line = line.slice(0, start) + ' ' + tok + after.slice(1);
+        else if (after === '' || after === ' ') line = line.slice(0, start) + ' ' + tok;
+        else if (after.startsWith(' ')) line = line.slice(0, start) + ' ' + tok + after;
+        else line = line.slice(0, start) + ' ' + tok + ' ' + after;
+      }
+
+      pushOnlineUndoSnapshot(item.content || '');
+      lines[lineIdx] = line;
       item.content = lines.join('\n');
-      const canvas = $('online-adj-canvas');
-      let html = '';
+      renderOnlinePreviewContent();
+    }
 
-      const renderChordSpan = (lIdx, start, tokText) => {
-        const isSel = onlineAdjRef && onlineAdjRef.line === lIdx && onlineAdjRef.start === start;
-        return `<span class="adj-chord-token ${isSel ? 'selected' : ''}" data-line="${lIdx}" data-start="${start}" data-len="${tokText.length}">${escapeHtml(tokText)}</span>`;
+    function deleteOnlineDirectChord() {
+      const item = state.selectedOnlineSong;
+      if (!item || !onlineActiveChord) return;
+      const lines = (item.content || '').replace(/\r\n/g, '\n').split('\n');
+      const { lineIdx, occ } = onlineActiveChord;
+      if (lineIdx < 0 || lineIdx >= lines.length) return;
+      let line = normalizeLineChars(lines[lineIdx] || '');
+      const tokens = findChordTokensInLine(line);
+      const target = tokens.find(t => t.occ === occ);
+      if (!target) return;
+
+      pushOnlineUndoSnapshot(item.content || '');
+      lines[lineIdx] = (line.slice(0, target.start) + ' '.repeat(target.len) + line.slice(target.start + target.len)).replace(/\s+$/, '');
+      item.content = lines.join('\n');
+      onlineActiveChord = null;
+      const mover = $('direct-chord-mover');
+      if (mover) mover.classList.add('view-hidden');
+      renderOnlinePreviewContent();
+    }
+
+    function openOnlineDirectLineEditor(rawLineIdx, blockEl, clientX, isChordArea, onCaretMove) {
+      const item = state.selectedOnlineSong;
+      if (!item || !blockEl) return;
+      onlineActiveChord = null;
+      const mover = $('direct-chord-mover');
+      if (mover) mover.classList.add('view-hidden');
+
+      const initialSnapshot = (item.content || '').replace(/\r\n/g, '\n');
+      const lines = initialSnapshot.split('\n');
+      const idx = Math.max(0, Math.min(lines.length - 1, rawLineIdx));
+
+      const fullLine = normalizeLineChars(lines[idx] || '');
+      const hasSlice = blockEl.dataset.sliceStart !== undefined && blockEl.dataset.sliceEnd !== undefined;
+      const sStart = hasSlice ? Math.max(0, Math.min(fullLine.length, parseInt(blockEl.dataset.sliceStart, 10) || 0)) : 0;
+      const sEnd = hasSlice ? Math.max(sStart, Math.min(fullLine.length, parseInt(blockEl.dataset.sliceEnd, 10) || fullLine.length)) : fullLine.length;
+      const initialSegment = hasSlice ? fullLine.slice(sStart, sEnd).replace(/\s+$/, '') : fullLine;
+
+      const buildUpdatedLine = (editedSeg) => {
+        if (!hasSlice) return editedSeg;
+        const prefix = fullLine.slice(0, sStart);
+        const suffix = fullLine.slice(sEnd);
+        const needSpaceAfter = suffix.length > 0 && !suffix.startsWith(' ') && editedSeg.length > 0 && !editedSeg.endsWith(' ');
+        return prefix + editedSeg + (needSpaceAfter ? ' ' : '') + suffix;
       };
 
-      const renderPlainWithCaret = (text, caretCol) => {
-        if (caretCol === null || caretCol === undefined) return text === '' ? '&nbsp;' : escapeHtml(text);
-        const padded = caretCol > text.length ? text.padEnd(caretCol, ' ') : text;
-        return escapeHtml(padded.slice(0, caretCol)) + '<span class="adj-cursor-caret"></span>' + escapeHtml(padded.slice(caretCol));
+      const editable = document.createElement('div');
+      editable.className = 'inline-direct-editable' + (isChordArea ? ' is-chord-editable' : '');
+      editable.contentEditable = 'true';
+      editable.spellcheck = false;
+      blockEl.innerHTML = '';
+      blockEl.appendChild(editable);
+
+      const rect = editable.getBoundingClientRect();
+      const charW = 13 * 0.6;
+      const tappedCol = (typeof clientX === 'number')
+        ? Math.max(0, Math.round((clientX - rect.left) / charW))
+        : initialSegment.length;
+
+      const fullWidthCols = Math.max(tappedCol, Math.ceil((Math.max(rect.width, window.innerWidth - 84)) / charW));
+      let displaySegment = initialSegment;
+      if (isChordArea && fullWidthCols > displaySegment.length) {
+        displaySegment = displaySegment.padEnd(Math.min(fullWidthCols, 180), ' ');
+      }
+      editable.textContent = displaySegment;
+      editable.focus();
+
+      try {
+        const textNode = editable.firstChild;
+        if (textNode && textNode.nodeType === 3) {
+          const pos = Math.max(0, Math.min(textNode.length, tappedCol));
+          const range = document.createRange();
+          const sel = window.getSelection();
+          range.setStart(textNode, pos);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      } catch (e) {}
+
+      const syncCaretPill = (evX) => {
+        if (!isChordArea) return;
+        const cx = positionAddChordPillAtCaret(editable, idx, evX);
+        if (typeof onCaretMove === 'function' && typeof cx === 'number') onCaretMove(cx);
+      };
+      if (isChordArea) requestAnimationFrame(() => syncCaretPill(clientX));
+
+      let committed = false;
+      const commitLine = (skipRender) => {
+        if (committed) return;
+        committed = true;
+        onlineActiveInlineCommit = null;
+        let newSeg = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        if (isChordArea) newSeg = newSeg.replace(/\s+$/, '');
+        lines[idx] = buildUpdatedLine(newSeg);
+        const finalText = lines.join('\n');
+        if (finalText !== initialSnapshot) {
+          pushOnlineUndoSnapshot(initialSnapshot);
+          item.content = finalText;
+          updateOnlineDirectBarUI();
+        }
+        if (!skipRender) renderOnlinePreviewContent();
+      };
+      onlineActiveInlineCommit = commitLine;
+
+      editable.addEventListener('input', () => {
+        const newSeg = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        lines[idx] = buildUpdatedLine(newSeg);
+        item.content = lines.join('\n');
+        syncCaretPill();
+      });
+
+      const placeCaretAtClientX = (cx) => {
+        if (!isChordArea || typeof cx !== 'number') return;
+        const r = editable.getBoundingClientRect();
+        const col = Math.max(0, Math.round((cx - r.left) / charW));
+        let txt = (editable.textContent || '').replace(/\u00a0/g, ' ');
+        if (col > txt.length) {
+          txt = txt.padEnd(Math.min(col, 180), ' ');
+          editable.textContent = txt;
+        }
+        try {
+          const tn = editable.firstChild;
+          if (tn && tn.nodeType === 3) {
+            const pos = Math.max(0, Math.min(tn.length, col));
+            const rng = document.createRange();
+            const sel = window.getSelection();
+            rng.setStart(tn, pos);
+            rng.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(rng);
+          }
+        } catch (e) {}
       };
 
-      lines.forEach((line, lIdx) => {
-        const isCur = onlineAdjCursor && onlineAdjCursor.line === lIdx;
-        const caretCol = isCur ? onlineAdjCursor.col : null;
-        if (isChordLine(line)) {
-          const regex = /[^\s|]+/g;
-          let m, last = 0, rowHtml = '', caretPlaced = false;
-          const placeCaret = (segStart, segText) => {
-            if (caretCol !== null && !caretPlaced && caretCol >= segStart && caretCol <= segStart + segText.length) {
-              const rel = caretCol - segStart;
-              caretPlaced = true;
-              return escapeHtml(segText.slice(0, rel)) + '<span class="adj-cursor-caret"></span>' + escapeHtml(segText.slice(rel));
-            }
-            return escapeHtml(segText);
-          };
-          while ((m = regex.exec(line)) !== null) {
-            if (m.index > last) rowHtml += placeCaret(last, line.slice(last, m.index));
-            const tok = m[0];
-            if (isChordToken(tok)) {
-              const { pre, core, post } = stripChordWrap(tok);
-              if (pre) rowHtml += escapeHtml(pre);
-              rowHtml += renderChordSpan(lIdx, m.index + pre.length, core);
-              if (post) rowHtml += escapeHtml(post);
-            } else {
-              rowHtml += escapeHtml(tok);
-            }
-            last = m.index + tok.length;
-          }
-          if (last < line.length) rowHtml += placeCaret(last, line.slice(last));
-          if (caretCol !== null && !caretPlaced) {
-            rowHtml += ' '.repeat(Math.max(0, caretCol - line.length)) + '<span class="adj-cursor-caret"></span>';
-          }
-          html += `<div class="adj-line-row ${isCur ? 'cursor-line' : ''}" data-line="${lIdx}">${rowHtml || '&nbsp;'}</div>`;
-        } else {
-          html += `<div class="adj-line-row ${isCur ? 'cursor-line' : ''}" data-line="${lIdx}">${renderPlainWithCaret(line, caretCol)}</div>`;
+      const trySelectChordAtClientX = (cx) => {
+        if (!isChordArea || typeof cx !== 'number') return false;
+        const r = editable.getBoundingClientRect();
+        const colInSeg = Math.floor((cx - r.left) / charW);
+        if (colInSeg < 0) return false;
+        const curSeg = (editable.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+$/, '');
+        const fullCurrentLine = buildUpdatedLine(curSeg);
+        const absCol = (hasSlice ? sStart : 0) + colInSeg;
+        const tokens = findChordTokensInLine(fullCurrentLine);
+        const hit = tokens.find(t => absCol >= t.start && absCol < t.start + t.len);
+        if (!hit) return false;
+        commitLine(true);
+        suppressBlurUntil = 0;
+        hideInlineTapUI();
+        onlineActiveChord = { lineIdx: idx, occ: hit.occ };
+        renderOnlinePreviewContent();
+        return true;
+      };
+
+      editable.addEventListener('click', (ev) => {
+        if (trySelectChordAtClientX(ev.clientX)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
+        placeCaretAtClientX(ev.clientX);
+        syncCaretPill(ev.clientX);
+      });
+      editable.addEventListener('keyup', () => syncCaretPill());
+      editable.addEventListener('touchend', (ev) => {
+        const touchX = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX : undefined;
+        setTimeout(() => {
+          if (!editable.isConnected) return;
+          placeCaretAtClientX(touchX);
+          syncCaretPill(touchX);
+        }, 15);
+      }, { passive: true });
+      editable.addEventListener('blur', () => {
+        if (!editable.isConnected) { onlineActiveInlineCommit = null; return; }
+        if (performance.now() < suppressBlurUntil) return;
+        commitLine(false);
+      });
+      editable.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); editable.blur(); }
+        else if (ev.key === 'Escape') {
+          ev.preventDefault();
+          committed = true;
+          onlineActiveInlineCommit = null;
+          renderOnlinePreviewContent();
         }
       });
-
-      canvas.innerHTML = html;
-      canvas.querySelectorAll('.adj-chord-token').forEach(el => {
-        el.addEventListener('click', (e) => {
-          e.stopPropagation();
-          onlineAdjCursor = null;
-          onlineAdjRef = { line: parseInt(el.dataset.line, 10), start: parseInt(el.dataset.start, 10), len: parseInt(el.dataset.len, 10) };
-          updateOnlineAdjButtons();
-          renderOnlineVisualAdjuster();
-        });
-      });
-      canvas.querySelectorAll('.adj-line-row').forEach(rowEl => {
-        rowEl.addEventListener('click', (e) => {
-          if (e.target.closest('.adj-chord-token')) return;
-          const lIdx = parseInt(rowEl.dataset.line, 10);
-          const rect = rowEl.getBoundingClientRect();
-          const col = Math.max(0, Math.round(Math.max(0, e.clientX - rect.left) / measureAdjCharWidth(canvas)));
-          onlineAdjRef = null;
-          onlineAdjCursor = { line: lIdx, col };
-          updateOnlineAdjButtons();
-          renderOnlineVisualAdjuster();
-        });
-      });
-      updateOnlineAdjButtons();
     }
 
-    function shiftOnlineChord(delta) {
+    function handleOnlineDirectBlockTap(block, clientX, clientY) {
+      if (!block || !onlineDirectEditing) return;
       const item = state.selectedOnlineSong;
-      if (!item || !onlineAdjRef) return;
-      const lines = (item.content || '').split('\n');
-      let line = lines[onlineAdjRef.line] || '';
-      const tok = line.slice(onlineAdjRef.start, onlineAdjRef.start + onlineAdjRef.len);
-      if (delta < 0) {
-        if (onlineAdjRef.start <= 0 || line[onlineAdjRef.start - 1] !== ' ') return;
-        line = line.slice(0, onlineAdjRef.start - 1) + tok + ' ' + line.slice(onlineAdjRef.start + onlineAdjRef.len);
-        onlineAdjRef.start -= 1;
+      if (!item) return;
+      let rawLineIdx = parseInt(block.dataset.rawLine, 10) || 0;
+      let lineKind = block.dataset.lineKind || 'lyric';
+      const sliceStart = block.dataset.sliceStart;
+      const sliceEnd = block.dataset.sliceEnd;
+      const sliceOffset = sliceStart !== undefined ? (parseInt(sliceStart, 10) || 0) : 0;
+
+      let needsRerender = false;
+      if (onlineActiveInlineCommit) {
+        onlineActiveInlineCommit(true);
+        suppressBlurUntil = 0;
+        needsRerender = true;
+      }
+      if (onlineActiveChord) {
+        onlineActiveChord = null;
+        $('direct-chord-mover').classList.add('view-hidden');
+        needsRerender = true;
+      }
+
+      if (lineKind === 'chord-slot') {
+        const draftLines = (item.content || '').replace(/\r\n/g, '\n').split('\n');
+        const lyricIdx = Math.max(0, Math.min(draftLines.length, rawLineIdx));
+        if (lyricIdx > 0 && draftLines[lyricIdx - 1].trim() === '') {
+          rawLineIdx = lyricIdx - 1;
+        } else {
+          pushOnlineUndoSnapshot(item.content || '');
+          draftLines.splice(lyricIdx, 0, '');
+          item.content = draftLines.join('\n');
+          rawLineIdx = lyricIdx;
+        }
+        lineKind = 'chord';
+        needsRerender = true;
+      }
+
+      if (needsRerender) renderOnlinePreviewContent();
+
+      let selector = `.cifra-row-block[data-raw-line="${rawLineIdx}"]`;
+      if (sliceStart !== undefined && sliceEnd !== undefined) {
+        selector += `[data-slice-start="${sliceStart}"][data-slice-end="${sliceEnd}"]`;
+      }
+      const cont = $('online-prev-content');
+      const freshBlock = (cont && cont.querySelector(selector)) ||
+        (cont && cont.querySelector(`.cifra-row-block[data-raw-line="${rawLineIdx}"]`)) || block;
+      const isChordArea = (lineKind === 'chord' || lineKind === 'empty' || lineKind === 'chord-slot');
+
+      if (isChordArea) {
+        pendingOnlineInlineTap = { rawLineIdx, clientX, clientY, block: freshBlock, lineKind, sliceOffset, isOnline: true };
       } else {
-        const after = line.slice(onlineAdjRef.start + onlineAdjRef.len);
-        line = line.slice(0, onlineAdjRef.start) + ' ' + tok + (after.startsWith(' ') ? after.slice(1) : after);
-        onlineAdjRef.start += 1;
+        pendingOnlineInlineTap = null;
+        hideInlineTapUI();
       }
-      lines[onlineAdjRef.line] = line;
-      item.content = lines.join('\n');
-      renderOnlineVisualAdjuster();
-    }
 
-    function setOnlinePrevMode(mode) {
-      if (onlinePrevMode === 'edit' && state.selectedOnlineSong) {
-        state.selectedOnlineSong.content = $('online-prev-textarea').value;
-      }
-      onlinePrevMode = mode;
-      $('online-prev-content').classList.toggle('view-hidden', mode !== 'preview');
-      $('online-prev-edit-pane').classList.toggle('view-hidden', mode !== 'edit');
-      $('online-prev-adj-pane').classList.toggle('view-hidden', mode !== 'adj');
-      $('btn-online-mode-edit').classList.toggle('btn-primary', mode === 'edit');
-      $('btn-online-mode-adj').classList.toggle('btn-primary', mode === 'adj');
-
-      if (mode === 'preview') {
-        renderOnlinePreviewContent();
-      } else if (mode === 'edit' && state.selectedOnlineSong) {
-        $('online-prev-textarea').value = state.selectedOnlineSong.content || '';
-      } else if (mode === 'adj') {
-        onlineAdjRef = null;
-        onlineAdjCursor = null;
-        renderOnlineVisualAdjuster();
-      }
+      openOnlineDirectLineEditor(rawLineIdx, freshBlock, clientX, isChordArea, (newX) => {
+        if (pendingOnlineInlineTap) pendingOnlineInlineTap.clientX = newX;
+      });
     }
 
     function openOnlinePreviewModal() {
-      onlinePrevMode = 'preview';
-      onlineAdjRef = null;
-      onlineAdjCursor = null;
+      onlineDirectEditing = false;
+      onlineEditSnapshotBefore = null;
+      onlineUndoStack = [];
+      onlineRedoStack = [];
+      onlineActiveChord = null;
+      onlineActiveInlineCommit = null;
+      pendingOnlineInlineTap = null;
+      $('online-preview-modal').classList.remove('is-online-direct-editing');
       $('online-preview-modal').classList.remove('view-hidden');
-      setOnlinePrevMode('preview');
+      renderOnlinePreviewContent();
       requestAnimationFrame(() => renderOnlinePreviewContent());
       pushNav('online-preview-modal');
     }
 
     function closeOnlinePreviewModal(skipHistory) {
+      if (onlineDirectEditing) {
+        exitOnlineDirectEdit(true);
+        return;
+      }
       $('online-preview-modal').classList.add('view-hidden');
       if (!skipHistory) popNav('online-preview-modal');
     }
@@ -7559,7 +8061,7 @@ function beginScrollLoop() {
           loadOnlineCifraByUrl(btn.dataset.verUrl, {
             title: meta.title,
             artist: meta.artist,
-            style: $('online-save-folder').value.trim() || meta.style || 'Online'
+            style: meta.style || 'Online'
           });
         });
       });
@@ -7581,13 +8083,14 @@ function beginScrollLoop() {
           key: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
           originalKey: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
           capo: 0,
+          originalCapo: 0,
           source: data.source || 'Online',
-          content: data.content
+          content: data.content,
+          originalContent: data.content
         };
         state.selectedOnlineSong = item;
         $('online-prev-title').textContent = item.title;
         $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key})`;
-        $('online-save-folder').value = item.style;
         populateOnlinePlaylistSelect();
         renderOnlineVersions(Array.isArray(data.versions) ? data.versions : [], item);
         renderOnlinePreviewContent();
@@ -7626,7 +8129,6 @@ function beginScrollLoop() {
             state.selectedOnlineSong = item;
             $('online-prev-title').textContent = item.title;
             $('online-prev-artist').textContent = '— ' + item.artist;
-            $('online-save-folder').value = item.style || 'Online';
             populateOnlinePlaylistSelect();
             renderOnlineVersions([], item);
             renderOnlinePreviewContent();
@@ -8258,21 +8760,30 @@ function beginScrollLoop() {
 
       $('btn-direct-chord-left').addEventListener('click', (e) => {
         e.stopPropagation();
-        shiftActiveDirectChord(-1);
+        if (onlineDirectEditing) shiftOnlineDirectChord(-1);
+        else shiftActiveDirectChord(-1);
       });
       $('btn-direct-chord-right').addEventListener('click', (e) => {
         e.stopPropagation();
-        shiftActiveDirectChord(1);
+        if (onlineDirectEditing) shiftOnlineDirectChord(1);
+        else shiftActiveDirectChord(1);
       });
       $('btn-direct-chord-delete').addEventListener('click', (e) => {
         e.stopPropagation();
-        deleteActiveDirectChord();
+        if (onlineDirectEditing) deleteOnlineDirectChord();
+        else deleteActiveDirectChord();
       });
       $('btn-direct-chord-close').addEventListener('click', (e) => {
         e.stopPropagation();
-        state.activeDirectChord = null;
-        $('direct-chord-mover').classList.add('view-hidden');
-        renderReader();
+        if (onlineDirectEditing) {
+          onlineActiveChord = null;
+          $('direct-chord-mover').classList.add('view-hidden');
+          renderOnlinePreviewContent();
+        } else {
+          state.activeDirectChord = null;
+          $('direct-chord-mover').classList.add('view-hidden');
+          renderReader();
+        }
       });
       $('reader-scroll-area').addEventListener('scroll', () => {
         if (state.directEditMode && state.activeDirectChord) {
@@ -8318,9 +8829,13 @@ function beginScrollLoop() {
       }, { passive: true });
       $('btn-inline-add-chord').addEventListener('click', (e) => {
         e.stopPropagation();
-        const tap = pendingInlineTap;
+        const tap = onlineDirectEditing ? pendingOnlineInlineTap : pendingInlineTap;
         pendingInlineTap = null;
-        if (activeInlineCommit) {
+        pendingOnlineInlineTap = null;
+        if (onlineDirectEditing && onlineActiveInlineCommit) {
+          onlineActiveInlineCommit(true);
+          suppressBlurUntil = 0;
+        } else if (activeInlineCommit) {
           activeInlineCommit(true);
           suppressBlurUntil = 0;
         }
@@ -8337,7 +8852,8 @@ function beginScrollLoop() {
         if (!val || !t) return;
         activeChordPickerTap = null;
         hideInlineChordPicker();
-        addInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, val);
+        if (t.isOnline) addOnlineInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, val);
+        else addInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, val);
       }
       $('btn-inline-chord-manual-ok').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -8734,6 +9250,7 @@ function beginScrollLoop() {
           showToast('Nenhuma tablatura encontrada nesta cifra.');
           return;
         }
+        if (onlineDirectEditing) pushOnlineUndoSnapshot(item.content || '');
         item.content = res.text;
         renderOnlinePreviewContent();
         showToast(`${res.removed} linha(s) de tablatura removida(s)!`);
@@ -8747,32 +9264,100 @@ function beginScrollLoop() {
           showToast('Nenhuma seção de Intro ou Solo encontrada nesta cifra.');
           return;
         }
+        if (onlineDirectEditing) pushOnlineUndoSnapshot(item.content || '');
         item.content = res.text;
         renderOnlinePreviewContent();
         showToast(`${res.removed} linha(s) de Intro/Solo removida(s)!`);
       });
 
       $('btn-online-mode-edit').addEventListener('click', () => {
-        setOnlinePrevMode(onlinePrevMode === 'edit' ? 'preview' : 'edit');
+        enterOnlineDirectEdit();
       });
-      $('btn-online-mode-adj').addEventListener('click', () => {
-        setOnlinePrevMode(onlinePrevMode === 'adj' ? 'preview' : 'adj');
+      $('btn-online-direct-save').addEventListener('click', () => exitOnlineDirectEdit(false));
+      $('btn-online-direct-cancel').addEventListener('click', () => exitOnlineDirectEdit(true));
+      $('btn-online-direct-restore').addEventListener('click', () => restoreOnlineOriginal());
+      $('btn-online-undo').addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        suppressBlurUntil = performance.now() + 300;
       });
-      $('online-prev-textarea').addEventListener('input', (e) => {
-        if (state.selectedOnlineSong) state.selectedOnlineSong.content = e.target.value;
+      $('btn-online-redo').addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        suppressBlurUntil = performance.now() + 300;
       });
+      $('btn-online-undo').addEventListener('click', (e) => {
+        e.stopPropagation();
+        performOnlineUndo();
+      });
+      $('btn-online-redo').addEventListener('click', (e) => {
+        e.stopPropagation();
+        performOnlineRedo();
+      });
+
+      $('online-prev-content').addEventListener('mousedown', (e) => {
+        if (!onlineDirectEditing || !onlineActiveInlineCommit) return;
+        if (e.target.closest('.inline-direct-editable')) return;
+        if (e.target.closest('.cifra-row-block')) {
+          e.preventDefault();
+          suppressBlurUntil = performance.now() + 450;
+        }
+      }, true);
+      $('online-prev-content').addEventListener('touchstart', (e) => {
+        if (!onlineDirectEditing || !onlineActiveInlineCommit) return;
+        if (e.target.closest('.inline-direct-editable')) return;
+        if (e.target.closest('.cifra-row-block')) {
+          suppressBlurUntil = performance.now() + 450;
+        }
+      }, { capture: true, passive: true });
+      $('online-prev-content').addEventListener('click', (e) => {
+        if (!onlineDirectEditing) return;
+        if (e.target.closest('.inline-direct-editable')) return;
+        const chordEl = e.target.closest('.chord-clickable');
+        if (chordEl) {
+          e.stopPropagation();
+          if (onlineActiveInlineCommit) onlineActiveInlineCommit(true);
+          suppressBlurUntil = 0;
+          hideInlineTapUI();
+          onlineActiveChord = {
+            lineIdx: parseInt(chordEl.dataset.line, 10) || 0,
+            occ: parseInt(chordEl.dataset.occ, 10) || 0
+          };
+          renderOnlinePreviewContent();
+          return;
+        }
+        const block = e.target.closest('.cifra-row-block');
+        if (block) {
+          e.stopPropagation();
+          handleOnlineDirectBlockTap(block, e.clientX, e.clientY);
+          return;
+        }
+        // Forward clicks in side margins to nearest block
+        const blocks = Array.from($('online-prev-content').querySelectorAll('.cifra-row-block'));
+        let best = null, bestDist = Infinity;
+        for (const b of blocks) {
+          const r = b.getBoundingClientRect();
+          if (e.clientY >= r.top && e.clientY <= r.bottom) { best = b; bestDist = 0; break; }
+          const d = e.clientY < r.top ? (r.top - e.clientY) : (e.clientY - r.bottom);
+          if (d < bestDist) { bestDist = d; best = b; }
+        }
+        if (best && bestDist < 80) {
+          e.stopPropagation();
+          handleOnlineDirectBlockTap(best, e.clientX, e.clientY);
+        }
+      }, true);
+      $('online-prev-content').addEventListener('scroll', () => {
+        if (onlineDirectEditing && onlineActiveChord) positionOnlineDirectChordMover();
+        hideInlineTapUI();
+      }, { passive: true });
 
       function transposeOnlineSong(semitones) {
         const item = state.selectedOnlineSong;
         if (!item) return;
-        if (onlinePrevMode === 'edit') item.content = $('online-prev-textarea').value;
+        if (onlineDirectEditing && onlineActiveInlineCommit) onlineActiveInlineCommit(true);
+        if (onlineDirectEditing) pushOnlineUndoSnapshot(item.content || '');
         const curKey = item.key || detectKeyFromContent(item.content);
         const nextKey = transposeKeyName(curKey, semitones);
         item.content = transposeContent(item.content, semitones, nextKey);
         item.key = nextKey;
-        onlineAdjRef = null;
-        if (onlinePrevMode === 'edit') $('online-prev-textarea').value = item.content;
-        else if (onlinePrevMode === 'adj') renderOnlineVisualAdjuster();
         renderOnlinePreviewContent();
       }
       $('btn-online-key-down').addEventListener('click', () => transposeOnlineSong(-1));
@@ -8796,55 +9381,11 @@ function beginScrollLoop() {
         }
       });
 
-      $('online-adj-left').addEventListener('click', () => shiftOnlineChord(-1));
-      $('online-adj-right').addEventListener('click', () => shiftOnlineChord(1));
-      $('online-adj-rename').addEventListener('click', () => {
-        const item = state.selectedOnlineSong;
-        if (!item || !onlineAdjRef) return;
-        const lines = (item.content || '').split('\n');
-        const oldTok = lines[onlineAdjRef.line].slice(onlineAdjRef.start, onlineAdjRef.start + onlineAdjRef.len);
-        const nextTok = prompt('Novo acorde:', oldTok);
-        if (!nextTok) return;
-        lines[onlineAdjRef.line] = lines[onlineAdjRef.line].slice(0, onlineAdjRef.start) + nextTok.trim() + lines[onlineAdjRef.line].slice(onlineAdjRef.start + onlineAdjRef.len);
-        onlineAdjRef.len = nextTok.trim().length;
-        item.content = lines.join('\n');
-        renderOnlineVisualAdjuster();
-      });
-      $('online-adj-remove').addEventListener('click', () => {
-        const item = state.selectedOnlineSong;
-        if (!item || !onlineAdjRef) return;
-        const lines = (item.content || '').split('\n');
-        lines[onlineAdjRef.line] = lines[onlineAdjRef.line].slice(0, onlineAdjRef.start) + ' '.repeat(onlineAdjRef.len) + lines[onlineAdjRef.line].slice(onlineAdjRef.start + onlineAdjRef.len);
-        onlineAdjRef = null;
-        item.content = lines.join('\n');
-        renderOnlineVisualAdjuster();
-      });
-      $('online-adj-add').addEventListener('click', () => {
-        const item = state.selectedOnlineSong;
-        if (!item) return;
-        const targetLine = onlineAdjCursor ? onlineAdjCursor.line : (onlineAdjRef ? onlineAdjRef.line : 0);
-        const targetCol = onlineAdjCursor ? onlineAdjCursor.col : (onlineAdjRef ? onlineAdjRef.start + onlineAdjRef.len + 2 : 0);
-        const chord = prompt(`Qual acorde deseja adicionar (L${targetLine + 1}, C${targetCol + 1})?`, 'G');
-        if (!chord) return;
-        const prevEd = $('ed-content').value;
-        $('ed-content').value = item.content || '';
-        const prevRef = state.selectedChordRef;
-        const prevCur = state.selectedCursor;
-        insertChordAtPosition(targetLine, targetCol, chord);
-        item.content = $('ed-content').value;
-        onlineAdjRef = state.selectedChordRef;
-        onlineAdjCursor = null;
-        $('ed-content').value = prevEd;
-        state.selectedChordRef = prevRef;
-        state.selectedCursor = prevCur;
-        renderOnlineVisualAdjuster();
-      });
-
       $('btn-save-online-song').addEventListener('click', () => {
         const item = state.selectedOnlineSong;
         if (!item) return;
-        if (onlinePrevMode === 'edit') item.content = $('online-prev-textarea').value;
-        const folder = $('online-save-folder').value.trim() || item.style || 'Online';
+        if (onlineActiveInlineCommit) onlineActiveInlineCommit(true);
+        const folder = item.style || 'Online';
         const plChoice = $('online-save-playlist').value;
         let newPlName = '';
         if (plChoice === '__new__') {
