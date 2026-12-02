@@ -734,11 +734,28 @@
       color: var(--accent);
       flex-shrink: 0;
     }
+    .hub-pl-mini-card {
+      position: relative;
+    }
     .hub-pl-mini-actions {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       flex-shrink: 0;
+    }
+    .hub-pl-play-popover {
+      position: absolute;
+      right: 9px;
+      bottom: calc(100% + 6px);
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 5px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--accent);
+      animation: pencilPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .hub-pl-pill-icon {
       width: 26px;
@@ -753,6 +770,11 @@
       justify-content: center;
       flex-shrink: 0;
       transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .hub-pl-pill-icon.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
     }
     [data-theme="light"] .hub-pl-pill-icon {
       color: #09090b;
@@ -4649,17 +4671,28 @@ Eu já escuto os teus sinais`
         const renderHubMiniCard = (pl) => {
           const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
           return `
-            <div class="hub-pl-mini-card">
+            <div class="hub-pl-mini-card" data-mini-pl-card="${escapeHtml(pl.id)}">
               <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}">
                 <span class="hub-pl-mini-name">${escapeHtml(pl.name)}</span>
                 <span class="hub-pl-mini-meta">${cnt}</span>
               </button>
               <div class="hub-pl-mini-actions">
+                <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </button>
                 <button type="button" class="hub-pl-pill-icon" data-mini-edit-pl="${escapeHtml(pl.id)}" title="Editar playlist" aria-label="Editar playlist">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                 </button>
                 <button type="button" class="hub-pl-pill-icon danger" data-mini-del-pl="${escapeHtml(pl.id)}" title="Excluir playlist" aria-label="Excluir playlist">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                </button>
+              </div>
+              <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" role="group" aria-label="Modo de reprodução">
+                <button type="button" class="hub-pl-pill-icon" data-mini-seq-pl="${escapeHtml(pl.id)}" title="Tocar em sequência com rolagem" aria-label="Tocar em sequência">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h11"/><path d="m18 15 3 3-3 3"/></svg>
+                </button>
+                <button type="button" class="hub-pl-pill-icon" data-mini-shuf-pl="${escapeHtml(pl.id)}" title="Tocar aleatório com rolagem" aria-label="Tocar aleatório">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
                 </button>
               </div>
             </div>
@@ -4780,6 +4813,63 @@ Eu já escuto os teus sinais`
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           openPlaylistViewModal(btn.dataset.openHubPl);
+        });
+      });
+
+      const closeAllMiniPlayPops = (exceptId) => {
+        contentEl.querySelectorAll('[data-mini-play-pop]').forEach(pop => {
+          if (!exceptId || pop.dataset.miniPlayPop !== exceptId) {
+            pop.classList.add('view-hidden');
+          }
+        });
+        contentEl.querySelectorAll('[data-mini-play-toggle]').forEach(tBtn => {
+          if (!exceptId || tBtn.dataset.miniPlayToggle !== exceptId) {
+            tBtn.classList.remove('active');
+          }
+        });
+      };
+
+      contentEl.querySelectorAll('[data-mini-play-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pid = btn.dataset.miniPlayToggle;
+          const pop = contentEl.querySelector(`[data-mini-play-pop="${CSS.escape(pid)}"]`);
+          if (!pop) return;
+          const willOpen = pop.classList.contains('view-hidden');
+          closeAllMiniPlayPops(willOpen ? pid : null);
+          pop.classList.toggle('view-hidden', !willOpen);
+          btn.classList.toggle('active', willOpen);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-mini-seq-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pl = state.playlists.find(p => p.id === btn.dataset.miniSeqPl);
+          if (!pl) return;
+          const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+          if (!validIds.length) { showToast('Playlist vazia.'); return; }
+          closeAllMiniPlayPops(null);
+          state.sequenceEnabled = true;
+          state.shuffleEnabled = false;
+          openSongReader(validIds[0], pl.id, 0, { resumeScroll: true });
+          openCtrlPop('scroll');
+        });
+      });
+
+      contentEl.querySelectorAll('[data-mini-shuf-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pl = state.playlists.find(p => p.id === btn.dataset.miniShufPl);
+          if (!pl) return;
+          const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+          if (!validIds.length) { showToast('Playlist vazia.'); return; }
+          closeAllMiniPlayPops(null);
+          state.sequenceEnabled = false;
+          state.shuffleEnabled = true;
+          const startIdx = Math.floor(Math.random() * validIds.length);
+          openSongReader(validIds[startIdx], pl.id, startIdx, { resumeScroll: true });
+          openCtrlPop('scroll');
         });
       });
 
