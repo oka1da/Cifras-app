@@ -6651,6 +6651,9 @@ function beginScrollLoop() {
 
     function positionAddChordPillAtCaret(editableEl, rawLineIdx, fallbackX) {
       if (!editableEl) return;
+      const isOnline = !!onlineDirectEditing;
+      const fontSizeActive = isOnline ? 13 : getActiveReaderFontSize();
+      const charW = Math.max(6.5, fontSizeActive * 0.6);
       let caretX = typeof fallbackX === 'number' ? fallbackX : null;
       let caretTop = null;
       try {
@@ -6664,7 +6667,6 @@ function beginScrollLoop() {
             caretTop = rects[0].top;
           } else {
             const rect = editableEl.getBoundingClientRect();
-            const charW = Math.max(6.5, getActiveReaderFontSize() * 0.6);
             caretX = rect.left + (sel.anchorOffset || 0) * charW;
             caretTop = rect.top;
           }
@@ -6685,7 +6687,7 @@ function beginScrollLoop() {
       if (editBtn) editBtn.classList.add('view-hidden');
       if (pills) {
         pills.style.left = clampedX + 'px';
-        pills.style.top = Math.max(58, caretTop - 8) + 'px';
+        pills.style.top = Math.max(52, caretTop - 6) + 'px';
         pills.classList.remove('view-hidden');
       }
       return caretX;
@@ -8906,8 +8908,13 @@ function beginScrollLoop() {
           const mover = $('direct-chord-mover');
           if (mover && !mover.classList.contains('view-hidden')) {
             mover.classList.add('view-hidden');
-            state.activeDirectChord = null;
-            renderReader();
+            if (onlineDirectEditing) {
+              onlineActiveChord = null;
+              renderOnlinePreviewContent();
+            } else {
+              state.activeDirectChord = null;
+              renderReader();
+            }
           }
         }
       });
@@ -9323,6 +9330,37 @@ function beginScrollLoop() {
         if (e.target.closest('.inline-direct-editable')) return;
         if (e.target.closest('.cifra-row-block')) {
           suppressBlurUntil = performance.now() + 450;
+        }
+      }, { capture: true, passive: true });
+      let onlineTouchMoved = false;
+      $('online-prev-content').addEventListener('touchmove', () => {
+        onlineTouchMoved = true;
+      }, { capture: true, passive: true });
+      $('online-prev-content').addEventListener('touchend', (e) => {
+        const moved = onlineTouchMoved;
+        onlineTouchMoved = false;
+        if (moved || !onlineDirectEditing) return;
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        const hitEl = document.elementFromPoint(t.clientX, t.clientY);
+        if (!hitEl || !hitEl.closest('#online-prev-content')) return;
+        if (hitEl.closest('#inline-tap-pills') || hitEl.closest('#inline-chord-picker') || hitEl.closest('#direct-chord-mover')) return;
+        const chordEl = hitEl.closest('.chord-clickable');
+        if (chordEl) {
+          if (onlineActiveInlineCommit) onlineActiveInlineCommit(true);
+          suppressBlurUntil = 0;
+          hideInlineTapUI();
+          onlineActiveChord = {
+            lineIdx: parseInt(chordEl.dataset.line, 10) || 0,
+            occ: parseInt(chordEl.dataset.occ, 10) || 0
+          };
+          renderOnlinePreviewContent();
+          return;
+        }
+        if (hitEl.closest('.inline-direct-editable')) return;
+        const block = hitEl.closest('.cifra-row-block');
+        if (block) {
+          handleOnlineDirectBlockTap(block, t.clientX, t.clientY);
         }
       }, { capture: true, passive: true });
       $('online-prev-content').addEventListener('click', (e) => {
