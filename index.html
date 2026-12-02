@@ -2353,7 +2353,7 @@
     <div id="reader-controls">
       <div class="controls-inner">
         <!-- PÍLULA DE SALVAR / RESTAURAR FLUTUANTE QUANDO POP-UP ESTÁ FECHADO -->
-        <div class="ctrl-row view-hidden" id="save-live-key-row" style="gap:8px;justify-content:center;max-width:316px;margin:0 auto;pointer-events:auto;">
+        <div class="ctrl-row view-hidden" id="save-live-key-row" style="gap:8px;justify-content:center;max-width:380px;margin:0 auto;pointer-events:auto;">
           <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" style="flex:1;justify-content:center;" title="Salvar alterações na cifra">✓ Salvar</button>
           <button type="button" class="btn-sm ctrl-pill-btn" id="btn-bottom-restore-live" style="flex:1;justify-content:center;" title="Restaurar tom e capo originais">↺ Restaurar</button>
           <button type="button" class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" style="flex:1;justify-content:center;" title="Cancelar edição">✕ Cancelar</button>
@@ -5958,9 +5958,10 @@ function beginScrollLoop() {
       const isBlockingPopOpen = ($('key-pop') && !$('key-pop').classList.contains('view-hidden')) ||
                                 ($('capo-pop') && !$('capo-pop').classList.contains('view-hidden')) ||
                                 ($('restore-confirm-pop') && !$('restore-confirm-pop').classList.contains('view-hidden'));
+      const inDirectEdit = !!state.directEditMode;
       const hasOrigDiff = hasSavedOriginalDiff(song);
       const hasPending = !!(state.liveModified || state.directDirty);
-      const showActionRow = !isBlockingPopOpen && (hasPending || !!state.directEditMode || hasOrigDiff);
+      const showActionRow = !isBlockingPopOpen && (inDirectEdit || hasPending);
       saveRow.classList.toggle('view-hidden', !showActionRow);
 
       const saveBtn = $('btn-save-live-key');
@@ -5971,12 +5972,12 @@ function beginScrollLoop() {
         saveBtn.disabled = !hasPending;
       }
       if (restoreBtn) {
-        const canRestore = hasOrigDiff || hasPending;
-        restoreBtn.classList.toggle('view-hidden', !canRestore);
-        restoreBtn.disabled = !canRestore;
+        const showRestore = hasPending || (inDirectEdit && hasOrigDiff);
+        restoreBtn.classList.toggle('view-hidden', !showRestore);
+        restoreBtn.disabled = !showRestore;
       }
       if (cancelBtn) {
-        cancelBtn.classList.toggle('view-hidden', !(state.directEditMode || state.directDirty));
+        cancelBtn.classList.toggle('view-hidden', !(inDirectEdit || state.directDirty));
       }
     }
 
@@ -6504,10 +6505,7 @@ function beginScrollLoop() {
         lines[idx] = buildUpdatedLine(newSeg);
         state.directDraftContent = lines.join('\n');
         state.directDirty = true;
-        const saveRow = $('save-live-key-row');
-        const cancelBtn = $('btn-cancel-direct-edit');
-        if (saveRow) saveRow.classList.remove('view-hidden');
-        if (cancelBtn) cancelBtn.classList.remove('view-hidden');
+        updateFloatingActionRowVisibility();
         syncCaretPill();
       });
 
