@@ -5433,10 +5433,14 @@ Eu já escuto os teus sinais`
       const prevOrder = [...state.shuffleOrder];
       const prevPos = state.shufflePos;
       const wasScrolling = state.isScrolling || !!scrollCountdownTimer || !!state.rafId;
+      const wasMicActive = !!state.micScrollEnabled;
       const wasTopCollapsed = topBarCollapsed;
       const wasCtrlCollapsed = $('reader-controls').classList.contains('collapsed');
-      const keepHidden = wasScrolling || (wasTopCollapsed && wasCtrlCollapsed);
+      const keepHidden = wasScrolling || wasMicActive || (wasTopCollapsed && wasCtrlCollapsed);
 
+      if (wasMicActive) {
+        stopMicAutoScroll(true);
+      }
       stopAutoScroll();
       openSongReader(validIds[newIndex], pl.id, newIndex, {
         keepHidden,
@@ -5454,16 +5458,29 @@ Eu já escuto os teus sinais`
         renderReader();
         if (keepHidden) {
           collapseTopBar();
-          collapseControlsBar();
+          collapseControlsBar(!wasScrolling && !wasMicActive);
         }
       }
       fitLyricsToScreen($('cifra-content').textContent);
       refreshTitleMarquees();
 
-      if (wasScrolling) {
+      // Always start at the very beginning of the song when switching tracks
+      const areaEl = $('reader-scroll-area');
+      if (areaEl) {
+        lastReaderScrollTop = 0;
+        areaEl.scrollTop = 0;
+      }
+
+      if (wasMicActive) {
         setTimeout(() => {
           if ($('reader-view').classList.contains('view-hidden')) return;
-          startAutoScroll();
+          setScrollModeUI(true);
+          toggleMicAutoScroll();
+        }, 60);
+      } else if (wasScrolling) {
+        setTimeout(() => {
+          if ($('reader-view').classList.contains('view-hidden')) return;
+          startAutoScroll(false, false);
         }, 50);
       }
     }
@@ -5891,9 +5908,12 @@ Eu já escuto os teus sinais`
       micChroma = new Float32Array(12);
       clearActiveNoteHighlights();
       const area = $('reader-scroll-area');
-      if (area && micChordEls[0]) {
-        micChordEls[0].classList.add('next-expected');
-        area.scrollTop = getScrollTopForElementCenter(micChordEls[0]);
+      if (area) {
+        if (micChordEls[0]) {
+          micChordEls[0].classList.add('next-expected');
+        }
+        lastReaderScrollTop = 0;
+        area.scrollTop = 0;
       }
       micTargetScrollTop = null;
       updateSeqBadge(false);
