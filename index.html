@@ -2197,6 +2197,95 @@
       color: var(--accent);
       font-weight: 700;
     }
+    .online-search-field-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+    }
+    .online-search-field-wrap input {
+      width: 100%;
+    }
+    .online-suggest-box {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 100015;
+      background: var(--bg-elev);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 4px;
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .online-suggest-item {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      font-size: 0.86rem;
+    }
+    .online-suggest-item:hover,
+    .online-suggest-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .online-suggest-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .online-suggest-ico {
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+    .online-suggest-text {
+      min-width: 0;
+      overflow: hidden;
+    }
+    .online-suggest-main {
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+    .online-suggest-main mark {
+      background: transparent;
+      color: var(--accent);
+      font-weight: 800;
+    }
+    .online-suggest-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .online-suggest-badge {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
 
     /* TOAST */
     #toast-container {
@@ -2656,7 +2745,10 @@
       </div>
       <div class="modal-body">
         <form id="online-search-form" style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input type="search" id="online-search-input" placeholder="Música, artista ou cole o link do Cifra Club..." style="flex:1;min-width:180px;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 12px;" />
+          <div class="online-search-field-wrap" id="online-search-field-wrap">
+            <input type="search" id="online-search-input" placeholder="Música, cantor ou cole o link do Cifra Club..." autocomplete="off" style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px 12px;" />
+            <div id="online-suggest-box" class="online-suggest-box view-hidden" role="listbox" aria-label="Sugestões de músicas e cantores"></div>
+          </div>
           <select id="online-source-filter" class="ctrl-select">
             <option value="Todos">Todas as fontes</option>
             <option value="Cifra Club">Cifra Club</option>
@@ -2943,161 +3035,6 @@ G
 Tu vens, tu vens
 Am           C         G
 Eu já escuto os teus sinais`
-      }
-    ];
-
-    const ONLINE_CATALOG = [
-      {
-        title: 'Meu Novo Mundo', artist: 'Charlie Brown Jr.', style: 'Rock Nacional', key: 'G', source: 'Cifra Club',
-        content:
-`[Intro] G  D/F#  Em7  C9
-
-G                    D/F#
-Como se o silêncio dissesse tudo
-Em7                    C9
-Um sentimento bom que me leva pra outro mundo
-G                    D/F#
-A vontade de te ver já é maior que tudo
-Em7                    C9
-Não existem fronteiras pra nós dois`
-      },
-      {
-        title: 'Pais e Filhos', artist: 'Legião Urbana', style: 'Rock Nacional', key: 'C', source: 'Cifra Club',
-        content:
-`[Intro] C  D  G  C
-
-C        D             G
-Estátuas e cofres e paredes pintadas
-C        D             G
-Ninguém sabe o que aconteceu
-C             D              G
-Ela se jogou da janela do quinto andar
-C             D              G
-Nada é fácil de entender`
-      },
-      {
-        title: 'Sozinho', artist: 'Caetano Veloso', style: 'MPB', key: 'G', source: 'Letras.mus.br',
-        content:
-`[Primeira Parte]
-G7M           Am7
-Às vezes no silêncio da noite
-G7M           Am7
-Eu fico imaginando nós dois
-G7M           Bm7
-Eu fico ali sonhando acordado
-Am7           D7
-Juntando o antes, o agora e o depois`
-      },
-      {
-        title: 'Wish You Were Here', artist: 'Pink Floyd', style: 'Rock Internacional', key: 'G', source: 'Ultimate Guitar',
-        content:
-`[Verse]
-C                   D
-So, so you think you can tell
-Am                  G
-Heaven from Hell, blue skies from pain
-D                        C
-Can you tell a green field from a cold steel rail
-Am                  G
-A smile from a veil, do you think you can tell`
-      },
-      {
-        title: 'Wonderwall', artist: 'Oasis', style: 'Rock Internacional', key: 'Em', source: 'Ultimate Guitar',
-        content:
-`[Verse]
-Em7          G
-Today is gonna be the day
-             Dsus4                A7sus4
-That they're gonna throw it back to you
-Em7          G
-By now you should've somehow
-     Dsus4            A7sus4
-Realized what you gotta do`
-      },
-      {
-        title: 'Dormi na Praça', artist: 'Bruno & Marrone', style: 'Sertanejo', key: 'A', source: 'Cifra Club',
-        content:
-`[Refrão]
-A
-Seu guarda, eu não sou vagabundo
-E
-Eu não sou delinquente
-D                      E
-Sou um cara carente, eu dormi na praça
-A
-Pensando nela`
-      },
-      {
-        title: 'Trem-Bala', artist: 'Ana Vilela', style: 'MPB', key: 'G', source: 'Letras.mus.br',
-        content:
-`[Primeira Parte]
-G
-Não é sobre ter todas as pessoas do mundo pra si
-C9
-É sobre saber que em algum lugar alguém zela por ti
-G
-É sobre cantar e poder escutar mais do que a própria voz
-C9
-É sobre dançar na chuva de vida que cai sobre nós`
-      },
-      {
-        title: 'Hotel California', artist: 'Eagles', style: 'Rock Internacional', key: 'Bm', source: 'E-Chords',
-        content:
-`[Verse]
-Bm                        F#
-On a dark desert highway, cool wind in my hair
-A                      E
-Warm smell of colitas, rising up through the air
-G                         D
-Up ahead in the distance, I saw a shimmering light
-Em                             F#
-My head grew heavy and my sight grew dim`
-      },
-      {
-        title: 'Stand By Me', artist: 'Ben E. King', style: 'Pop Internacional', key: 'A', source: 'E-Chords',
-        content:
-`[Verse]
-A
-When the night has come
-F#m
-And the land is dark
-D              E             A
-And the moon is the only light we'll see`
-      },
-      {
-        title: 'O Sol', artist: 'Jota Quest', style: 'Pop Rock', key: 'A', source: 'Cifra Club',
-        content:
-`[Primeira Parte]
-A                   E
-Ei dor, eu não te escuto mais
-G                   D
-Você não me leva a nada
-A                   E
-Ei medo, eu não te escuto mais
-G                   D
-Você não me leva a nada`
-      },
-      {
-        title: 'Aquarela', artist: 'Toquinho', style: 'MPB', key: 'G', source: 'Letras.mus.br',
-        content:
-`[Primeira Parte]
-G                Bm
-Numa folha qualquer eu desenho um sol amarelo
-Em               C               D7
-E com cinco ou seis retas é fácil fazer um castelo`
-      },
-      {
-        title: 'Knockin On Heavens Door', artist: 'Bob Dylan', style: 'Rock Internacional', key: 'G', source: 'Ultimate Guitar',
-        content:
-`[Verse]
-G        D              Am7
-Mama, take this badge off of me
-G        D              C
-I can't use it anymore
-G        D              Am7
-It's getting dark, too dark to see
-G        D              C
-I feel I'm knockin' on heaven's door`
       }
     ];
 
@@ -7470,6 +7407,7 @@ function beginScrollLoop() {
     }
 
     function closeOnlineModal(skipHistory) {
+      hideOnlineSuggestions();
       $('online-preview-modal').classList.add('view-hidden');
       $('online-modal').classList.add('view-hidden');
       if (!skipHistory) popNav('online-modal');
@@ -7639,16 +7577,153 @@ function beginScrollLoop() {
       });
     }
 
+    let onlineTopCache = null;
+    let onlineSuggestItems = [];
+    let onlineSuggestActiveIdx = -1;
+    let onlineSuggestTimer = null;
+    let onlineSuggestAbort = null;
+
+    function hideOnlineSuggestions() {
+      const box = $('online-suggest-box');
+      if (box) {
+        box.classList.add('view-hidden');
+        box.innerHTML = '';
+      }
+      onlineSuggestItems = [];
+      onlineSuggestActiveIdx = -1;
+    }
+
+    function highlightMatchHtml(text, query) {
+      const safe = escapeHtml(text || '');
+      const q = (query || '').trim();
+      if (!q) return safe;
+      const escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      try {
+        return safe.replace(new RegExp(`(${escQ})`, 'ig'), '<mark>$1</mark>');
+      } catch (e) {
+        return safe;
+      }
+    }
+
+    function renderOnlineSuggestions(items, query) {
+      const box = $('online-suggest-box');
+      if (!box) return;
+      onlineSuggestItems = Array.isArray(items) ? items : [];
+      onlineSuggestActiveIdx = -1;
+      if (!onlineSuggestItems.length) {
+        box.classList.add('view-hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = onlineSuggestItems.map((it, idx) => {
+        const isArtist = it.type === 'artist';
+        const ico = isArtist ? '🎤' : '🎵';
+        const badge = isArtist ? 'Cantor' : 'Música';
+        return `
+          <button type="button" class="online-suggest-item" role="option" data-sug-idx="${idx}">
+            <div class="online-suggest-left">
+              <span class="online-suggest-ico" aria-hidden="true">${ico}</span>
+              <div class="online-suggest-text">
+                <div class="online-suggest-main">${highlightMatchHtml(it.label, query)}</div>
+                ${it.sub && !isArtist ? `<div class="online-suggest-sub">${escapeHtml(it.sub)}</div>` : ''}
+              </div>
+            </div>
+            <span class="online-suggest-badge">${badge}</span>
+          </button>
+        `;
+      }).join('');
+      box.classList.remove('view-hidden');
+
+      box.querySelectorAll('[data-sug-idx]').forEach(btn => {
+        btn.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          const i = parseInt(btn.dataset.sugIdx, 10);
+          selectOnlineSuggestion(i);
+        });
+      });
+    }
+
+    function selectOnlineSuggestion(idx) {
+      const it = onlineSuggestItems[idx];
+      if (!it) return;
+      $('online-search-input').value = it.query || it.label || '';
+      hideOnlineSuggestions();
+      performOnlineSearch();
+    }
+
+    function updateActiveSuggestionVisual() {
+      const box = $('online-suggest-box');
+      if (!box) return;
+      box.querySelectorAll('.online-suggest-item').forEach((el, idx) => {
+        el.classList.toggle('active', idx === onlineSuggestActiveIdx);
+        if (idx === onlineSuggestActiveIdx) el.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    async function fetchOnlineSuggestions(q) {
+      const trimmed = (q || '').trim();
+      if (trimmed.length < 2 || /^https?:\/\//i.test(trimmed)) {
+        hideOnlineSuggestions();
+        return;
+      }
+      if (onlineSuggestAbort) {
+        try { onlineSuggestAbort.abort(); } catch (e) {}
+      }
+      onlineSuggestAbort = new AbortController();
+      try {
+        const resp = await fetch(`/api/suggest?q=${encodeURIComponent(trimmed)}`, {
+          signal: onlineSuggestAbort.signal
+        });
+        if (!resp.ok) {
+          hideOnlineSuggestions();
+          return;
+        }
+        const data = await resp.json();
+        if (($('online-search-input').value || '').trim() !== trimmed) return;
+        renderOnlineSuggestions(Array.isArray(data.suggestions) ? data.suggestions : [], trimmed);
+      } catch (err) {
+        if (err && err.name !== 'AbortError') hideOnlineSuggestions();
+      }
+    }
+
+    async function loadOnlineTopSongs() {
+      const statusEl = $('online-status-msg');
+      const listEl = $('online-results-list');
+      if (Array.isArray(onlineTopCache) && onlineTopCache.length > 0) {
+        statusEl.textContent = 'Mais tocadas no Cifra Club — clique em uma música para carregar a cifra completa:';
+        renderOnlineList(onlineTopCache, true);
+        return;
+      }
+      statusEl.textContent = 'Carregando mais tocadas no Cifra Club...';
+      listEl.innerHTML = '';
+      try {
+        const resp = await fetch('/api/top');
+        if (!resp.ok) throw new Error('Falha ao carregar mais tocadas');
+        const data = await resp.json();
+        const results = Array.isArray(data.results) ? data.results : [];
+        if (results.length > 0) {
+          onlineTopCache = results;
+          statusEl.textContent = 'Mais tocadas no Cifra Club — clique em uma música para carregar a cifra completa:';
+          renderOnlineList(results, true);
+        } else {
+          statusEl.textContent = 'Digite o nome da música ou cantor acima para pesquisar cifras online.';
+          listEl.innerHTML = '';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Digite o nome da música ou cantor acima para pesquisar cifras online.';
+        listEl.innerHTML = '';
+      }
+    }
+
     async function performOnlineSearch() {
       const q = ($('online-search-input').value || '').trim();
       const src = $('online-source-filter').value;
       const statusEl = $('online-status-msg');
+      hideOnlineSuggestions();
       $('online-preview-modal').classList.add('view-hidden');
 
       if (!q) {
-        statusEl.textContent = 'Digite o nome da música/artista e clique em Buscar, ou escolha uma sugestão abaixo:';
-        const local = ONLINE_CATALOG.filter(i => src === 'Todos' || i.source === src);
-        renderOnlineList(local, false);
+        await loadOnlineTopSongs();
         return;
       }
 
@@ -7670,13 +7745,8 @@ function beginScrollLoop() {
         statusEl.textContent = `${results.length} resultado(s) encontrado(s) online. Clique em uma música para carregar a cifra.`;
         renderOnlineList(results, true);
       } catch (err) {
-        statusEl.textContent = 'Busca ao vivo indisponível neste ambiente — exibindo catálogo interno.';
-        const ql = q.toLowerCase();
-        const local = ONLINE_CATALOG.filter(item => {
-          if (src !== 'Todos' && item.source !== src) return false;
-          return item.title.toLowerCase().includes(ql) || item.artist.toLowerCase().includes(ql) || item.style.toLowerCase().includes(ql);
-        });
-        renderOnlineList(local, false);
+        statusEl.textContent = 'Não foi possível pesquisar online no momento. Verifique sua conexão e tente novamente.';
+        $('online-results-list').innerHTML = '';
       } finally {
         btn.disabled = false;
         btn.textContent = 'Buscar';
@@ -8514,7 +8584,42 @@ function beginScrollLoop() {
       $('online-preview-modal').addEventListener('click', (e) => {
         if (e.target === $('online-preview-modal')) closeOnlinePreviewModal();
       });
-      $('online-search-form').addEventListener('submit', (e) => { e.preventDefault(); performOnlineSearch(); });
+      $('online-search-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        hideOnlineSuggestions();
+        performOnlineSearch();
+      });
+      $('online-search-input').addEventListener('input', (e) => {
+        const val = e.target.value || '';
+        clearTimeout(onlineSuggestTimer);
+        if (val.trim().length < 2) {
+          hideOnlineSuggestions();
+          if (!val.trim()) loadOnlineTopSongs();
+          return;
+        }
+        onlineSuggestTimer = setTimeout(() => fetchOnlineSuggestions(val), 200);
+      });
+      $('online-search-input').addEventListener('keydown', (e) => {
+        if (!onlineSuggestItems.length) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          onlineSuggestActiveIdx = (onlineSuggestActiveIdx + 1) % onlineSuggestItems.length;
+          updateActiveSuggestionVisual();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          onlineSuggestActiveIdx = (onlineSuggestActiveIdx - 1 + onlineSuggestItems.length) % onlineSuggestItems.length;
+          updateActiveSuggestionVisual();
+        } else if (e.key === 'Enter' && onlineSuggestActiveIdx >= 0) {
+          e.preventDefault();
+          selectOnlineSuggestion(onlineSuggestActiveIdx);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          hideOnlineSuggestions();
+        }
+      });
+      $('online-search-input').addEventListener('blur', () => {
+        setTimeout(() => hideOnlineSuggestions(), 160);
+      });
       $('online-source-filter').addEventListener('change', () => {
         if (($('online-search-input').value || '').trim()) performOnlineSearch();
         else renderOnlineResults();

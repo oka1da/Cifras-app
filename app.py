@@ -1,5 +1,6 @@
 import os
 import re
+import time
 import json
 import base64
 import asyncio
@@ -614,6 +615,272 @@ async def api_search(
                     add_unique(dz_res)
 
     return JSONResponse({"results": results[:50], "diag": diag})
+
+
+# ---- TOP / POPULAR SONGS & AUTOCOMPLETE SUGGESTIONS ----
+_TOP_CACHE = {"ts": 0.0, "results": []}
+_TOP_CACHE_TTL = 900.0  # 15 minutes
+
+_CC_NON_SONG_PREFIXES = {
+    "mais-acessadas", "estilos", "aulas", "blog", "afinador", "dicionario",
+    "app", "enviar-cifra", "musicos", "listas", "busca", "academy", "pro",
+    "palco", "letras", "videos", "partituras", "tabs", "contato", "sobre",
+    "termos", "privacidade", "ajuda", "entrar", "cadastro", "conta",
+}
+
+
+async def fetch_cifraclub_top():
+    """Scrape Cifra Club most-accessed songs list."""
+    results = []
+    seen = set()
+    for target_url in (
+        "https://www.cifraclub.com.br/mais-acessadas/",
+        "https://m.cifraclub.com.br/mais-acessadas/",
+    ):
+        try:
+            status, html_text = await fetch_html(target_url)
+            if status != 200 or not html_text:
+                continue
+            soup = BeautifulSoup(html_text, "html.parser")
+            containers = soup.select("ol li a[href], .top-list a[href], .list-links a[href], a[href]")
+            for a in containers:
+                href = (a.get("href") or "").strip()
+                if not href or href.startswith("#") or href.startswith("javascript"):
+                    continue
+                if href.startswith("http"):
+                    parsed = urlparse(href)
+                    if "cifraclub.com.br" not in (parsed.netloc or "").lower():
+                        continue
+                    path = parsed.path
+                elif href.startswith("/"):
+                    path = href
+                else:
+                    continue
+                parts = [p for p in path.split("?")[0].split("#")[0].strip("/").split("/") if p]
+                if len(parts) != 2:
+                    continue
+                artist_slug, song_slug = parts[0].lower(), parts[1].lower()
+                if artist_slug in _CC_NON_SONG_PREFIXES or song_slug.endswith(".html"):
+                    continue
+                key = (artist_slug, song_slug)
+                if key in seen:
+                    continue
+
+                # Try structured child elements first (Cifra Club uses <strong> title + <span> artist)
+                strong = a.select_one("strong, .song-name, b")
+                span = a.select_one("span, .artist-name, small")
+                title = _clean_text(strong.get_text(" ", strip=True)) if strong else ""
+                artist = _clean_text(span.get_text(" ", strip=True)) if span else ""
+
+                if not title:
+                    attr_title = _clean_text(a.get("title") or "")
+                    if " - " in attr_title:
+                        t_part, a_part = attr_title.split(" - ", 1)
+                        title = _clean_text(t_part)
+                        artist = artist or _clean_text(a_part)
+                    else:
+                        raw_txt = _clean_text(a.get_text(" ", strip=True))
+                        if " - " in raw_txt:
+                            t_part, a_part = raw_txt.split(" - ", 1)
+                            title = _clean_text(t_part)
+                            artist = artist or _clean_text(a_part)
+                        elif raw_txt and len(raw_txt) <= 80:
+                            title = raw_txt
+
+                if not title or len(title) < 2:
+                    continue
+                if not artist:
+                    artist = artist_slug.replace("-", " ").title()
+
+                seen.add(key)
+                results.append({
+                    "title": title,
+                    "artist": artist,
+                    "source": "Cifra Club",
+                    "url": f"https://www.cifraclub.com.br/{artist_slug}/{song_slug}/",
+                    "alt_url": f"https://www.cifras.com.br/cifra/{artist_slug}/{song_slug}",
+                })
+                if len(results) >= 25:
+                    break
+            if len(results) >= 8:
+                return results
+        except Exception:
+            continue
+    return results
+
+
+async def fetch_deezer_chart_top():
+    """Fallback to Deezer global/BR top tracks mapped to real Cifra Club URLs."""
+    results = []
+    seen = set()
+    try:
+        async with httpx.AsyncClient(follow_redirects=True) as client:
+            resp = await client.get(
+                "https://api.deezer.com/chart/0/tracks?limit=25",
+                headers=HEADERS,
+                timeout=6.0,
+            )
+            if resp.status_code != 200:
+                return results
+            for item in resp.json().get("data", []):
+                title = (item.get("title_short") or item.get("title") or "").strip()
+                artist = (item.get("artist", {}).get("name") or "").strip()
+                if not title or not artist:
+                    continue
+                key, obj = _make_deezer_song_item(title, artist, "Cifra Club")
+                if not key or key in seen:
+                    continue
+                seen.add(key)
+                results.append(obj)
+                if len(results) >= 20:
+                    break
+    except Exception:
+        pass
+    return results
+
+
+@app.get("/api/top")
+async def api_top():
+    now = time.monotonic()
+    if _TOP_CACHE["results"] and (now - _TOP_CACHE["ts"]) < _TOP_CACHE_TTL:
+        return JSONResponse({"results": _TOP_CACHE["results"], "cached": True})
+
+    results = await fetch_cifraclub_top()
+    if len(results) < 5:
+        fallback = await fetch_deezer_chart_top()
+        seen = {r["url"].rstrip("/") for r in results}
+        for item in fallback:
+            u = item["url"].rstrip("/")
+            if u not in seen:
+                seen.add(u)
+                results.append(item)
+
+    if results:
+        _TOP_CACHE["ts"] = now
+        _TOP_CACHE["results"] = results[:25]
+    return JSONResponse({"results": results[:25], "cached": False})
+
+
+async def _suggest_cifraclub_solr(client: httpx.AsyncClient, q: str):
+    suggestions = []
+    url = f"https://solr.sscdn.co/cc/h2/?q={quote_plus(q)}&rows=12"
+    headers = {
+        **HEADERS,
+        "Referer": "https://www.cifraclub.com.br/",
+        "Origin": "https://www.cifraclub.com.br",
+        "Accept": "application/json, text/javascript, */*; q=0.01",
+    }
+    try:
+        resp = await client.get(url, headers=headers, timeout=3.5)
+        if resp.status_code != 200:
+            return suggestions
+        raw = resp.text.strip()
+        if not raw.startswith("{"):
+            m = re.search(r"(\{.*\})", raw, re.DOTALL)
+            if m:
+                raw = m.group(1)
+        data = json.loads(raw)
+        for d in data.get("response", {}).get("docs", []):
+            txt = (d.get("txt") or "").strip()
+            art = (d.get("art") or "").strip()
+            dns = (d.get("dns") or "").strip("/")
+            slug = (d.get("url") or "").strip("/")
+            doc_type = str(d.get("t") or "")
+            if not txt:
+                continue
+            if doc_type == "1" or (not slug and not art):
+                suggestions.append({
+                    "type": "artist",
+                    "label": txt,
+                    "sub": "Cantor / Banda",
+                    "query": txt,
+                })
+            elif slug and dns:
+                artist_name = art or dns.replace("-", " ").title()
+                suggestions.append({
+                    "type": "song",
+                    "label": txt,
+                    "sub": artist_name,
+                    "query": f"{txt} {artist_name}".strip(),
+                })
+    except Exception:
+        pass
+    return suggestions
+
+
+async def _suggest_deezer(client: httpx.AsyncClient, q: str):
+    suggestions = []
+    try:
+        art_task = client.get(
+            f"https://api.deezer.com/search/artist?q={quote_plus(q)}&limit=5",
+            headers=HEADERS,
+            timeout=3.5,
+        )
+        trk_task = client.get(
+            f"https://api.deezer.com/search/track?q={quote_plus(q)}&limit=6",
+            headers=HEADERS,
+            timeout=3.5,
+        )
+        art_resp, trk_resp = await asyncio.gather(art_task, trk_task, return_exceptions=True)
+
+        if isinstance(art_resp, httpx.Response) and art_resp.status_code == 200:
+            for a in art_resp.json().get("data", []):
+                name = (a.get("name") or "").strip()
+                if name:
+                    suggestions.append({
+                        "type": "artist",
+                        "label": name,
+                        "sub": "Cantor / Banda",
+                        "query": name,
+                    })
+
+        if isinstance(trk_resp, httpx.Response) and trk_resp.status_code == 200:
+            for tr in trk_resp.json().get("data", []):
+                title = (tr.get("title_short") or tr.get("title") or "").strip()
+                artist = (tr.get("artist", {}).get("name") or "").strip()
+                if title and artist:
+                    suggestions.append({
+                        "type": "song",
+                        "label": title,
+                        "sub": artist,
+                        "query": f"{title} {artist}",
+                    })
+    except Exception:
+        pass
+    return suggestions
+
+
+@app.get("/api/suggest")
+async def api_suggest(q: str = Query(..., min_length=1)):
+    q = q.strip()
+    if len(q) < 2 or q.lower().startswith("http"):
+        return JSONResponse({"suggestions": []})
+
+    async with httpx.AsyncClient(follow_redirects=True) as client:
+        cc_sug, dz_sug = await asyncio.gather(
+            _suggest_cifraclub_solr(client, q),
+            _suggest_deezer(client, q),
+        )
+
+    q_norm = slugify(q)
+    merged = []
+    seen = set()
+
+    for item in cc_sug + dz_sug:
+        key = (item["type"], slugify(item["label"]), slugify(item["sub"]) if item["type"] == "song" else "")
+        if not key[1] or key in seen:
+            continue
+        seen.add(key)
+        merged.append(item)
+
+    def sort_score(it):
+        lbl_norm = slugify(it["label"])
+        starts = 0 if lbl_norm.startswith(q_norm) else (1 if q_norm in lbl_norm else 2)
+        type_prio = 0 if it["type"] == "artist" and starts == 0 else (1 if it["type"] == "song" else 2)
+        return (starts, type_prio, len(it["label"]))
+
+    merged.sort(key=sort_score)
+    return JSONResponse({"suggestions": merged[:8]})
 
 
 # ---- CHORD EXTRACTION ----
