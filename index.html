@@ -436,7 +436,7 @@
 
     /* ÚLTIMAS TOCADAS (CARDS ULTRA-COMPACTOS LADO A LADO - ATÉ 10 MÚSICAS) */
     .recent-section {
-      margin-bottom: 14px;
+      margin-bottom: 24px;
     }
     .recent-header {
       display: flex;
@@ -454,13 +454,6 @@
       display: flex;
       align-items: center;
       gap: 6px;
-    }
-    .recent-scroll-hint {
-      font-size: 0.68rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      letter-spacing: 0.02em;
-      white-space: nowrap;
     }
     .recent-strip-wrap {
       position: relative;
@@ -489,14 +482,25 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.95rem;
+      font-size: 1rem;
       font-weight: 700;
       color: var(--accent);
       background: linear-gradient(to right, rgba(0, 0, 0, 0), var(--bg) 65%);
       pointer-events: none;
+      animation: recentArrowPulse 1.6s ease-in-out infinite;
     }
     [data-theme="light"] .recent-strip-wrap.has-more::after {
       background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--bg) 65%);
+    }
+    @keyframes recentArrowPulse {
+      0%, 100% {
+        transform: translateX(0);
+        opacity: 0.65;
+      }
+      50% {
+        transform: translateX(2.5px);
+        opacity: 1;
+      }
     }
 
     .recent-card {
@@ -4548,7 +4552,6 @@ Eu já escuto os teus sinais`
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
                 <h2>Últimas tocadas</h2>
-                ${hasHorizontalMore ? `<span class="recent-scroll-hint">← role lado →</span>` : ''}
               </div>
               <div class="recent-strip-wrap ${hasHorizontalMore ? 'has-more' : ''}">
                 <div class="recent-strip" id="recent-songs-strip">
