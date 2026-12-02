@@ -226,18 +226,52 @@
       color: var(--text);
     }
 
+    #home-search-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      animation: backdropFadeIn 0.16s ease-out;
+    }
+    [data-theme="light"] #home-search-backdrop {
+      background: rgba(248, 250, 252, 0.62);
+    }
+    #home-view.is-repertoire-searching .home-header {
+      z-index: 120;
+      background: transparent;
+      border-bottom-color: transparent;
+      backdrop-filter: none;
+    }
+    #home-view.is-repertoire-searching .header-brand-row,
+    #home-view.is-repertoire-searching .tabs-bar,
+    #home-view.is-repertoire-searching .search-dual-wrap > .search-box:not(#home-search-wrap) {
+      display: none !important;
+    }
+    #home-view.is-repertoire-searching .search-dual-wrap {
+      grid-template-columns: 1fr;
+    }
+    #home-view.is-repertoire-searching #home-search-wrap {
+      z-index: 125;
+    }
+    #home-view.is-repertoire-searching #home-search {
+      border-color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
     .repertoire-search-popup {
       position: absolute;
-      top: calc(100% + 6px);
+      top: calc(100% + 8px);
       left: 0;
-      width: min(92vw, 460px);
-      max-height: 60vh;
+      width: 100%;
+      max-height: 68vh;
       overflow-y: auto;
       background: var(--bg-elev);
       border: 1px solid var(--accent);
       border-radius: 14px;
       box-shadow: var(--shadow);
-      z-index: 120;
+      z-index: 125;
       padding: 6px;
       display: flex;
       flex-direction: column;
@@ -2381,6 +2415,7 @@
 
   <!-- HOME VIEW -->
   <div id="home-view">
+    <div id="home-search-backdrop" class="view-hidden" aria-hidden="true"></div>
     <header class="home-header">
       <div class="header-top">
         <div class="header-brand-row">
@@ -2789,15 +2824,21 @@
           <input type="text" id="online-new-playlist-name" class="view-hidden" placeholder="Nome da nova playlist..." style="flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
         </div>
         <div class="online-pill-bar">
-          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">✂ Remover Tabs</button>
-          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">✂ Remover Intro/Solo</button>
-          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-edit" title="Editar texto da cifra">✎ Editar Cifra</button>
-          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-adj" title="Ajuste fino de acordes">🎯 Ajuste Acordes</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">Remover Tabs</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">Remover Intro/Solo</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-edit" title="Editar texto da cifra">Editar Cifra</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-adj" title="Ajuste fino de acordes">Ajuste Acordes</button>
           <div class="online-key-pill" title="Transpor tom antes de salvar">
             <span style="color:var(--text-muted);font-weight:700;font-size:0.7rem;text-transform:uppercase;">Tom</span>
             <button type="button" class="btn-sm" id="btn-online-key-down" aria-label="Diminuir meio tom">−½</button>
             <span class="online-key-val" id="online-key-val">C</span>
             <button type="button" class="btn-sm" id="btn-online-key-up" aria-label="Aumentar meio tom">+½</button>
+          </div>
+          <div class="online-key-pill" title="Definir capotraste antes de salvar">
+            <span style="color:var(--text-muted);font-weight:700;font-size:0.7rem;text-transform:uppercase;">Capo</span>
+            <button type="button" class="btn-sm" id="btn-online-capo-down" aria-label="Diminuir casa do capo">−</button>
+            <span class="online-key-val" id="online-capo-val">0</span>
+            <button type="button" class="btn-sm" id="btn-online-capo-up" aria-label="Aumentar casa do capo">+</button>
           </div>
         </div>
 
@@ -2868,6 +2909,7 @@
     const STORAGE_KEY = 'ciframaster_v15_pwa_data';
     const THEME_KEY = 'ciframaster_theme';
     const FONT_PREFS_KEY = 'ciframaster_font_prefs';
+    const LAST_ONLINE_PLAYLIST_KEY = 'ciframaster_last_online_playlist';
 
     const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const NOTES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -4309,6 +4351,14 @@ Eu já escuto os teus sinais`
       $('reader-view').classList.remove('is-fullscreen');
       $('reader-view').classList.add('view-hidden');
       $('home-view').classList.remove('view-hidden');
+      state.searchQuery = '';
+      const hs = $('home-search');
+      if (hs) hs.value = '';
+      const hsp = $('home-search-popup');
+      if (hsp) { hsp.classList.add('view-hidden'); hsp.innerHTML = ''; }
+      const hsb = $('home-search-backdrop');
+      if (hsb) hsb.classList.add('view-hidden');
+      $('home-view').classList.remove('is-repertoire-searching');
       if (!skipHistory) popNav('reader');
       renderHome();
     }
@@ -7195,15 +7245,20 @@ function beginScrollLoop() {
     function renderOnlinePreviewContent() {
       const item = state.selectedOnlineSong;
       if (!item) return;
+      const capo = Number(item.capo || 0);
       $('online-key-val').textContent = item.key || 'C';
-      $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key || 'C'})`;
+      const capoValEl = $('online-capo-val');
+      if (capoValEl) capoValEl.textContent = capo > 0 ? `${capo}ª` : '0';
+      $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key || 'C'}${capo > 0 ? ' • Capo ' + capo + 'ª' : ''})`;
 
       const container = $('online-prev-content');
       const availW = Math.max(240, (container.clientWidth || Math.min(window.innerWidth - 56, 700)) - 24);
       const approxCharW = 14 * 0.6;
       const maxWrapCols = Math.max(26, Math.floor(availW / approxCharW));
 
-      const rawLines = String(item.content || '').split('\n');
+      const shapeKey = transposeKeyName(item.key || 'C', -capo);
+      const previewText = capo > 0 ? transposeContent(String(item.content || ''), -capo, shapeKey) : String(item.content || '');
+      const rawLines = previewText.split('\n');
       const blocks = [];
       let idxLine = 0;
       while (idxLine < rawLines.length) {
@@ -7479,7 +7534,10 @@ function beginScrollLoop() {
       }
       opts += '<option value="__new__">＋ Criar nova Playlist...</option>';
       sel.innerHTML = opts;
-      sel.value = '';
+      let savedPl = '';
+      try { savedPl = localStorage.getItem(LAST_ONLINE_PLAYLIST_KEY) || ''; } catch (e) {}
+      const stillExists = savedPl && state.playlists.some(p => p.id === savedPl);
+      sel.value = stillExists ? savedPl : '';
       newInp.value = '';
       newInp.classList.add('view-hidden');
     }
@@ -7522,6 +7580,7 @@ function beginScrollLoop() {
           style: (fallbackMeta && fallbackMeta.style) || 'Online',
           key: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
           originalKey: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
+          capo: 0,
           source: data.source || 'Online',
           content: data.content
         };
@@ -7878,6 +7937,25 @@ function beginScrollLoop() {
       });
 
       // Home search pop-up (searches ALL songs, including inside playlists)
+      function enterRepertoireSearchMode() {
+        $('home-view').classList.add('is-repertoire-searching');
+        $('home-search-backdrop').classList.remove('view-hidden');
+      }
+
+      function exitRepertoireSearchMode(clearInput) {
+        $('home-view').classList.remove('is-repertoire-searching');
+        $('home-search-backdrop').classList.add('view-hidden');
+        const popup = $('home-search-popup');
+        if (popup) {
+          popup.classList.add('view-hidden');
+          popup.innerHTML = '';
+        }
+        if (clearInput) {
+          state.searchQuery = '';
+          $('home-search').value = '';
+        }
+      }
+
       function renderRepertoireSearchPopup() {
         const popup = $('home-search-popup');
         const q = ($('home-search').value || '').trim().toLowerCase();
@@ -7913,7 +7991,7 @@ function beginScrollLoop() {
           popup.querySelectorAll('[data-rep-open]').forEach(btn => {
             btn.addEventListener('click', () => {
               const sid = btn.dataset.repOpen;
-              popup.classList.add('view-hidden');
+              exitRepertoireSearchMode(true);
               const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
               if (pl) {
                 const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
@@ -7930,14 +8008,27 @@ function beginScrollLoop() {
 
       $('home-search').addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
+        enterRepertoireSearchMode();
         renderRepertoireSearchPopup();
       });
       $('home-search').addEventListener('focus', () => {
+        enterRepertoireSearchMode();
         if (($('home-search').value || '').trim()) renderRepertoireSearchPopup();
       });
+      $('home-search').addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          $('home-search').blur();
+          exitRepertoireSearchMode(true);
+        }
+      });
+      $('home-search-backdrop').addEventListener('click', () => {
+        $('home-search').blur();
+        exitRepertoireSearchMode(true);
+      });
       document.addEventListener('click', (e) => {
-        if (!e.target.closest('#home-search-wrap')) {
-          $('home-search-popup').classList.add('view-hidden');
+        if (!e.target.closest('#home-search-wrap') && $('home-view').classList.contains('is-repertoire-searching')) {
+          exitRepertoireSearchMode(true);
         }
       });
       $('home-open-online').addEventListener('click', () => {
@@ -8625,9 +8716,14 @@ function beginScrollLoop() {
         else renderOnlineResults();
       });
       $('online-save-playlist').addEventListener('change', (e) => {
-        const isNew = e.target.value === '__new__';
+        const val = e.target.value;
+        const isNew = val === '__new__';
         $('online-new-playlist-name').classList.toggle('view-hidden', !isNew);
-        if (isNew) $('online-new-playlist-name').focus();
+        if (isNew) {
+          $('online-new-playlist-name').focus();
+        } else {
+          try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, val); } catch (err) {}
+        }
       });
 
       $('btn-online-strip-tabs').addEventListener('click', () => {
@@ -8681,6 +8777,24 @@ function beginScrollLoop() {
       }
       $('btn-online-key-down').addEventListener('click', () => transposeOnlineSong(-1));
       $('btn-online-key-up').addEventListener('click', () => transposeOnlineSong(1));
+      $('btn-online-capo-down').addEventListener('click', () => {
+        const item = state.selectedOnlineSong;
+        if (!item) return;
+        const cur = Number(item.capo || 0);
+        if (cur > 0) {
+          item.capo = cur - 1;
+          renderOnlinePreviewContent();
+        }
+      });
+      $('btn-online-capo-up').addEventListener('click', () => {
+        const item = state.selectedOnlineSong;
+        if (!item) return;
+        const cur = Number(item.capo || 0);
+        if (cur < 12) {
+          item.capo = cur + 1;
+          renderOnlinePreviewContent();
+        }
+      });
 
       $('online-adj-left').addEventListener('click', () => shiftOnlineChord(-1));
       $('online-adj-right').addEventListener('click', () => shiftOnlineChord(1));
@@ -8743,6 +8857,7 @@ function beginScrollLoop() {
         }
 
         const newSongId = uid('song');
+        const chosenCapo = Number(item.capo || 0);
         state.songs.push({
           id: newSongId,
           title: item.title,
@@ -8750,26 +8865,31 @@ function beginScrollLoop() {
           style: folder,
           key: item.key,
           originalKey: item.originalKey || item.key || detectKeyFromContent(item.content),
-          capo: 0,
-          originalCapo: 0,
+          capo: chosenCapo,
+          originalCapo: chosenCapo,
           content: item.content,
           originalContent: item.content
         });
 
         let msg = `"${item.title}" salva em ${folder}!`;
         if (plChoice === '__new__') {
+          const newPlId = uid('pl');
           state.playlists.push({
-            id: uid('pl'),
+            id: newPlId,
             name: newPlName,
             songIds: [newSongId]
           });
+          try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, newPlId); } catch (err) {}
           msg = `"${item.title}" salva na nova playlist "${newPlName}"!`;
         } else if (plChoice) {
           const pl = state.playlists.find(p => p.id === plChoice);
           if (pl) {
             pl.songIds.push(newSongId);
+            try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, pl.id); } catch (err) {}
             msg = `"${item.title}" adicionada à playlist "${pl.name}"!`;
           }
+        } else {
+          try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, ''); } catch (err) {}
         }
 
         saveData();

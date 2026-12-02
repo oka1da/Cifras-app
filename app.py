@@ -897,8 +897,27 @@ def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
     versions = []
     seen = set()
 
+    ignore_tokens = (
+        "imprimir", "letra", "video", "comentario", "baixar", "enviar",
+        "corrigir", "tocar", "afinador", "dicionario", "partitura",
+        "guitarpro", "pdf", "estudar", "pro", "aula", "compartilhar",
+        "favoritar", "playlist", "ouvir", "traducao", "significado",
+    )
+
+    def _is_valid_tail(tail: str) -> bool:
+        if not tail or "/" in tail:
+            return False
+        low = tail.lower()
+        if any(tok in low for tok in ignore_tokens):
+            return False
+        if re.search(r"\.(jpg|jpeg|png|gif|svg|webp|css|js|json|xml|ico)$", low):
+            return False
+        return True
+
     def add_ver(label: str, url: str):
-        clean_url = url.split("?")[0].split("#")[0]
+        clean_url = (url or "").split("?")[0].split("#")[0].strip()
+        if not clean_url:
+            return
         if clean_url.startswith("/"):
             clean_url = "https://www.cifraclub.com.br" + clean_url
         clean_url = clean_url.replace("://m.cifraclub.com.br", "://www.cifraclub.com.br")
@@ -907,8 +926,8 @@ def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
             return
         seen.add(key)
         label = re.sub(r"\s+", " ", (label or "")).strip()
-        if not label or len(label) > 40:
-            if "simplificada" in key:
+        if not label or len(label) > 45:
+            if "simplificada" in key.lower():
                 label = "Simplificada"
             elif key == base_full.rstrip("/"):
                 label = "Principal"
@@ -923,7 +942,7 @@ def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
 
     add_ver("Principal", base_full)
 
-    ignore_tokens = ("imprimir", "letra", "video", "comentario", "baixar", "enviar", "corrigir", "tocar", "afinador", "dicionario")
+    # 1) HTML links under /{artist}/{song}/...
     for a in soup.find_all("a", href=True):
         href = a.get("href", "").strip()
         if not href or href.startswith("#") or href.startswith("javascript"):
@@ -932,20 +951,46 @@ def extract_cifraclub_versions(soup: BeautifulSoup, current_url: str):
         if not full_href or base_path not in full_href:
             continue
         tail = full_href.split(base_path, 1)[1].split("?")[0].split("#")[0].strip("/")
-        if not tail:
+        if not _is_valid_tail(tail):
             continue
-        low = tail.lower()
-        if any(tok in low for tok in ignore_tokens):
+        txt = a.get_text(" ", strip=True) or a.get("title") or ""
+        add_ver(txt, full_href)
+
+    # 2) <option> elements in version dropdowns if present
+    for opt in soup.find_all("option"):
+        val = (opt.get("value") or "").strip()
+        if val and base_path in val:
+            full_href = val if val.startswith("http") else ("https://www.cifraclub.com.br" + val if val.startswith("/") else "")
+            tail = full_href.split(base_path, 1)[1].split("?")[0].split("#")[0].strip("/")
+            if _is_valid_tail(tail):
+                add_ver(opt.get_text(" ", strip=True), full_href)
+
+    # 3) Embedded JS/JSON version lists (Cifra Club often renders extra versions via script data)
+    escaped_base = re.escape(base_path)
+    url_pattern = re.compile(rf'{escaped_base}([a-zA-Z0-9_-]+(?:\.html)?)')
+    for sc in soup.find_all("script"):
+        raw_js = sc.string or sc.get_text() or ""
+        if not raw_js or song_slug not in raw_js:
             continue
-        if "simplificada" in low or low.endswith(".html") or re.search(r"(versao|v\d|acustic|eletric|violao|guitarra|ukulele|teclado|baixo)", low):
-            txt = a.get_text(" ", strip=True)
-            add_ver(txt, full_href)
+        # Try extracting labeled JSON objects like {"name":"Acústica","url":"/art/song/acustica.html"}
+        for m in re.finditer(
+            rf'"(?:name|label|title|description)"\s*:\s*"([^"{{}}]{{1,45}})"[^{{}}]{{0,120}}"(?:url|href|slug)"\s*:\s*"([^"]*{escaped_base}[a-zA-Z0-9_-]+(?:\.html)?)"',
+            raw_js,
+        ):
+            lbl, u = m.group(1), m.group(2).replace("\\/", "/")
+            tail = u.split(base_path, 1)[1].split("?")[0].split("#")[0].strip("/")
+            if _is_valid_tail(tail):
+                add_ver(lbl, u)
+        for m in url_pattern.finditer(raw_js):
+            tail = m.group(1).strip("/")
+            if _is_valid_tail(tail):
+                add_ver("", base_full + tail)
 
     add_ver("Simplificada", base_full + "simplificada.html")
 
     if versions and not any(v["active"] for v in versions):
         versions[0]["active"] = True
-    return versions[:10]
+    return versions[:30]
 
 
 def _clean_text(s: str) -> str:
