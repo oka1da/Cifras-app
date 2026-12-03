@@ -306,23 +306,20 @@
       color: var(--text);
     }
 
+    /* BUSCA DA HOME — tela cheia, sem contornos */
     #home-search-backdrop {
       position: fixed;
       inset: 0;
       z-index: 110;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: var(--bg);
       animation: backdropFadeIn 0.16s ease-out;
-    }
-    [data-theme="light"] #home-search-backdrop {
-      background: rgba(255, 255, 255, 0.78);
     }
     #home-view.is-repertoire-searching .home-header {
       z-index: 120;
-      background: transparent;
+      background: var(--bg);
       border-bottom-color: transparent;
       backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
     #home-view.is-repertoire-searching .header-brand-row,
     #home-view.is-repertoire-searching .tabs-bar {
@@ -335,67 +332,106 @@
       z-index: 125;
     }
     #home-view.is-repertoire-searching #home-search {
-      border-color: var(--accent);
-      box-shadow: var(--shadow);
+      border-color: transparent;
+      box-shadow: none;
     }
 
     .repertoire-search-popup {
-      position: absolute;
-      top: calc(100% + 8px);
+      --pad: max(16px, calc((100% - 860px) / 2));
+      position: fixed;
+      top: var(--search-top, 64px);
       left: 0;
+      right: 0;
+      bottom: 0;
       width: 100%;
-      max-height: 68vh;
+      max-height: none;
       overflow-y: auto;
-      background: var(--bg-elev);
-      border: 1px solid var(--accent);
-      border-radius: 14px;
-      box-shadow: var(--shadow);
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg);
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
       z-index: 125;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      padding: 2px 0 calc(28px + env(safe-area-inset-bottom));
+      display: block;
     }
     .rep-popup-item {
       width: 100%;
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: var(--bg-card);
+      padding: 11px var(--pad);
+      border: 0;
+      border-radius: 0;
+      background: transparent;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      justify-content: flex-start;
+      gap: 14px;
       text-align: left;
+      font-weight: 400;
     }
-    .rep-popup-item:hover {
-      border-color: var(--accent);
+    .rep-popup-item:hover,
+    .rep-popup-item.is-active {
+      border: 0;
       background: var(--accent-soft);
     }
-    .rep-popup-empty {
-      padding: 12px 10px;
+    .rep-popup-item:active { transform: none; background: var(--accent-soft); }
+    .rep-popup-rank {
+      width: 22px;
+      flex-shrink: 0;
       text-align: center;
-      font-size: 0.84rem;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
       color: var(--text-muted);
     }
-    .rep-popup-section-title {
-      padding: 8px 10px 5px;
+    .rep-popup-ico {
+      width: 22px;
+      flex-shrink: 0;
+      display: inline-flex;
+      justify-content: center;
       color: var(--text-muted);
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
     }
-    .rep-popup-section + .rep-popup-section {
-      margin-top: 5px;
-      padding-top: 5px;
-      border-top: 1px solid var(--border);
-    }
-    .rep-popup-item .track-title,
-    .rep-popup-item .track-artist {
+    .rep-popup-text { min-width: 0; flex: 1; }
+    .rep-popup-main,
+    .rep-popup-sub {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .rep-popup-main { font-weight: 600; font-size: 0.95rem; color: var(--text); }
+    .rep-popup-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 1px; }
+    .rep-popup-main mark {
+      background: transparent;
+      color: var(--text);
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+    .rep-popup-tag {
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .rep-popup-item .key-badge {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .rep-popup-empty {
+      padding: 22px var(--pad);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+    .rep-popup-section-title {
+      padding: 16px var(--pad) 6px;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
 
     .tabs-bar {
@@ -3337,8 +3373,8 @@
         <div class="search-dual-wrap">
           <div class="search-box" id="home-search-wrap" title="Buscar músicas, artistas ou estilos">
             <svg class="search-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-            <input type="search" id="home-search" placeholder="Música, artista ou estilo..." aria-label="Buscar música, artista ou estilo" aria-expanded="false" aria-controls="home-search-popup" autocomplete="off" />
-            <div id="home-search-popup" class="repertoire-search-popup view-hidden" role="listbox" aria-label="Resultados do repertório e da busca online"></div>
+            <input type="search" id="home-search" placeholder="Música, artista ou estilo..." aria-label="Buscar música, artista ou estilo" aria-expanded="false" aria-controls="home-search-popup" autocomplete="off" enterkeyhint="search" />
+            <div id="home-search-popup" class="repertoire-search-popup view-hidden" role="listbox" aria-label="Sugestões e resultados da busca"></div>
           </div>
           <button type="button" class="home-search-cancel view-hidden" id="home-cancel-search">Cancelar</button>
         </div>
@@ -10277,12 +10313,35 @@ function beginScrollLoop() {
         location.reload();
       });
 
-      // Unified home search: saved repertoire first, online results immediately below.
+      // Busca unificada da home (tela cheia, sem contornos).
+      // Estados: 'top' = campo vazio (mais acessadas do dia) · 'typing' = autopreenchimento · 'results' = resultados.
       let homeSearchOnlineItems = [];
       let homeSearchOnlineMessage = '';
       let homeSearchTimer = null;
       let homeSearchAbort = null;
       let homeSearchRequestId = 0;
+      let homeSearchMode = 'top';
+      let homeSuggestApiItems = [];
+      let homeSuggestApiQuery = '';
+      let homeSuggestTimer = null;
+      let homeSuggestAbort = null;
+      let homeCurrentSuggestions = [];
+      let homeNavIdx = -1;
+
+      const HOME_STYLE_LIST = [
+        'Sertanejo', 'Sertanejo Universitário', 'MPB', 'Rock Nacional', 'Rock', 'Pop', 'Pop Rock',
+        'Gospel', 'Louvor', 'Worship', 'Pagode', 'Samba', 'Forró', 'Piseiro', 'Bossa Nova', 'Axé',
+        'Funk', 'Reggae', 'Blues', 'Jazz', 'Country', 'Folk', 'Indie', 'Heavy Metal', 'Punk',
+        'Rap', 'Hip Hop', 'Infantil', 'Brega', 'Romântica'
+      ];
+      const homeNorm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const HOME_ICONS = {
+        song: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+        artist: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>',
+        style: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>',
+        search: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>'
+      };
+      const HOME_TAGS = { song: 'Música', artist: 'Artista', style: 'Estilo' };
 
       function beginHomeSearchRequest() {
         clearTimeout(homeSearchTimer);
@@ -10294,6 +10353,14 @@ function beginScrollLoop() {
         return homeSearchRequestId;
       }
 
+      function cancelHomeSuggest() {
+        clearTimeout(homeSuggestTimer);
+        if (homeSuggestAbort) {
+          try { homeSuggestAbort.abort(); } catch (e) {}
+          homeSuggestAbort = null;
+        }
+      }
+
       function enterRepertoireSearchMode() {
         $('home-view').classList.add('is-repertoire-searching');
         $('home-search-backdrop').classList.remove('view-hidden');
@@ -10303,6 +10370,7 @@ function beginScrollLoop() {
 
       function exitRepertoireSearchMode(clearInput) {
         beginHomeSearchRequest();
+        cancelHomeSuggest();
         $('home-view').classList.remove('is-repertoire-searching');
         $('home-search-backdrop').classList.add('view-hidden');
         $('home-cancel-search').classList.add('view-hidden');
@@ -10312,99 +10380,168 @@ function beginScrollLoop() {
         popup.innerHTML = '';
         homeSearchOnlineItems = [];
         homeSearchOnlineMessage = '';
+        homeSearchMode = 'top';
+        homeSuggestApiItems = [];
+        homeSuggestApiQuery = '';
+        homeCurrentSuggestions = [];
+        homeNavIdx = -1;
         if (clearInput) {
           state.searchQuery = '';
           $('home-search').value = '';
         }
       }
 
-      function renderHomeOnlineItems() {
-        if (!homeSearchOnlineItems.length) {
-          return `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhum resultado online encontrado.')}</div>`;
-        }
-        return homeSearchOnlineItems.slice(0, 20).map((item, idx) => `
-          <button type="button" class="rep-popup-item" role="option" data-home-online-idx="${idx}">
-            <div style="min-width:0;">
-              <div class="track-title">${escapeHtml(item.title)}</div>
-              <div class="track-artist">${escapeHtml(item.artist || 'Artista não informado')}</div>
+      // ---------- Autopreenchimento: músicas, artistas e estilos ----------
+      function buildHomeSuggestions(rawQuery) {
+        const qn = homeNorm(rawQuery);
+        if (!qn) return [];
+        const seen = new Set();
+        const artists = [], songs = [], styles = [];
+        const push = (arr, it, cap) => {
+          const key = it.type + '|' + homeNorm(it.label) + '|' + homeNorm(it.sub || '');
+          if (seen.has(key) || arr.length >= cap) return;
+          seen.add(key);
+          arr.push(it);
+        };
+
+        // Do seu repertório (instantâneo)
+        const repoArtists = [...new Set(state.songs.map(s => s.artist).filter(Boolean))];
+        repoArtists.filter(a => homeNorm(a).includes(qn))
+          .forEach(a => push(artists, { type: 'artist', label: a, query: a }, 4));
+
+        // Da busca online (chega alguns instantes depois)
+        const tokens = qn.split(/\s+/).filter(Boolean);
+        const apiFresh = homeSuggestApiQuery === rawQuery.trim();
+        homeSuggestApiItems.forEach(it => {
+          if (!it || !it.label) return;
+          if (!apiFresh) {
+            const hay = homeNorm(`${it.label} ${it.sub || ''} ${it.query || ''}`);
+            if (!tokens.every(t => hay.includes(t))) return;
+          }
+          if (it.type === 'artist') push(artists, { type: 'artist', label: it.label, query: it.query || it.label }, 4);
+          else push(songs, { type: 'song', label: it.label, sub: it.sub || '', query: it.query || it.label }, 5);
+        });
+
+        // Estilos musicais (lista padrão + os do seu repertório)
+        const allStyles = [...new Set([...HOME_STYLE_LIST, ...state.songs.map(s => (s.style || '').trim()).filter(Boolean)])];
+        allStyles
+          .filter(st => homeNorm(st).includes(qn))
+          .sort((a, b) => (homeNorm(b).startsWith(qn) ? 1 : 0) - (homeNorm(a).startsWith(qn) ? 1 : 0))
+          .forEach(st => push(styles, { type: 'style', label: st, query: st }, 3));
+
+        const stylePrefix = styles.some(st => homeNorm(st.label).startsWith(qn));
+        return stylePrefix ? [...styles, ...artists, ...songs] : [...artists, ...songs, ...styles];
+      }
+
+      function queueHomeSuggest(query) {
+        cancelHomeSuggest();
+        if (query.length < 2 || /^https?:\/\//i.test(query)) return;
+        homeSuggestTimer = setTimeout(async () => {
+          homeSuggestAbort = new AbortController();
+          try {
+            const resp = await fetch(`/api/suggest?q=${encodeURIComponent(query)}`, { signal: homeSuggestAbort.signal });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            if (homeSearchMode !== 'typing' || ($('home-search').value || '').trim() !== query) return;
+            homeSuggestApiItems = Array.isArray(data.suggestions) ? data.suggestions : [];
+            homeSuggestApiQuery = query;
+            renderRepertoireSearchPopup();
+          } catch (err) { /* sem sugestões online: segue só com as locais */ }
+        }, 160);
+      }
+
+      // ---------- Renderização ----------
+      function homeOnlineRowsHtml(items, withRank) {
+        return items.slice(0, 20).map((item, idx) => `
+          <button type="button" class="rep-popup-item" role="option" data-nav data-act="online" data-idx="${idx}">
+            ${withRank ? `<span class="rep-popup-rank">${idx + 1}</span>` : ''}
+            <div class="rep-popup-text">
+              <div class="rep-popup-main">${escapeHtml(item.title)}</div>
+              <div class="rep-popup-sub">${escapeHtml(item.artist || 'Artista não informado')}</div>
             </div>
             ${item.key ? `<span class="key-badge">${escapeHtml(item.key)}</span>` : ''}
           </button>
         `).join('');
       }
 
+      function homeRepoRowsHtml(list) {
+        return list.map(s => {
+          const pl = state.playlists.find(p => (p.songIds || []).includes(s.id));
+          const sub = pl ? `${s.artist} · ${pl.name}` : `${s.artist} · ${s.style || 'Outros'}`;
+          return `
+            <button type="button" class="rep-popup-item" role="option" data-nav data-act="rep" data-id="${escapeHtml(s.id)}">
+              <span class="rep-popup-ico">${HOME_ICONS.song}</span>
+              <div class="rep-popup-text">
+                <div class="rep-popup-main">${escapeHtml(s.title)}</div>
+                <div class="rep-popup-sub">${escapeHtml(sub)}</div>
+              </div>
+              <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
       function renderRepertoireSearchPopup() {
         const popup = $('home-search-popup');
         const rawQuery = ($('home-search').value || '').trim();
-        const q = rawQuery.toLowerCase();
+        const q = homeNorm(rawQuery);
+        const header = document.querySelector('#home-view .home-header');
+        if (header) popup.style.setProperty('--search-top', Math.round(header.getBoundingClientRect().bottom) + 'px');
+        const prevScroll = popup.scrollTop;
         let html = '';
 
-        if (!q) {
+        if (!q || homeSearchMode === 'top') {
+          const body = homeSearchOnlineItems.length
+            ? homeOnlineRowsHtml(homeSearchOnlineItems, true)
+            : `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhuma música encontrada.')}</div>`;
           html = `
-            <section class="rep-popup-section" aria-label="Mais tocadas">
-              <div class="rep-popup-section-title">Mais tocadas</div>
-              ${renderHomeOnlineItems()}
-            </section>
-          `;
+            <section aria-label="Mais acessadas hoje">
+              <div class="rep-popup-section-title">Mais acessadas hoje</div>
+              ${body}
+            </section>`;
         } else {
           const matches = state.songs.filter(s =>
-            (s.title || '').toLowerCase().includes(q) ||
-            (s.artist || '').toLowerCase().includes(q) ||
-            (s.style || '').toLowerCase().includes(q)
-          ).slice(0, 20);
+            homeNorm(s.title).includes(q) || homeNorm(s.artist).includes(q) || homeNorm(s.style).includes(q)
+          );
 
-          const repertoireHtml = matches.length ? matches.map(s => {
-            const pl = state.playlists.find(p => (p.songIds || []).includes(s.id));
-            const sub = pl ? `${s.artist} · ${pl.name}` : `${s.artist} · ${s.style || 'Outros'}`;
-            return `
-              <button type="button" class="rep-popup-item" role="option" data-rep-open="${escapeHtml(s.id)}">
-                <div style="min-width:0;">
-                  <div class="track-title">${escapeHtml(s.title)}</div>
-                  <div class="track-artist">${escapeHtml(sub)}</div>
+          if (homeSearchMode === 'typing') {
+            homeCurrentSuggestions = buildHomeSuggestions(rawQuery);
+            const sugRows = homeCurrentSuggestions.map((it, idx) => `
+              <button type="button" class="rep-popup-item" role="option" data-nav data-act="sug" data-idx="${idx}">
+                <span class="rep-popup-ico">${HOME_ICONS[it.type] || HOME_ICONS.song}</span>
+                <div class="rep-popup-text">
+                  <div class="rep-popup-main">${highlightMatchHtml(it.label, rawQuery)}</div>
+                  ${it.sub ? `<div class="rep-popup-sub">${escapeHtml(it.sub)}</div>` : ''}
                 </div>
-                <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                <span class="rep-popup-tag">${HOME_TAGS[it.type] || ''}</span>
               </button>
+            `).join('');
+            html = `
+              <button type="button" class="rep-popup-item" role="option" data-nav data-act="search">
+                <span class="rep-popup-ico">${HOME_ICONS.search}</span>
+                <div class="rep-popup-text"><div class="rep-popup-main">Buscar “${escapeHtml(rawQuery)}”</div></div>
+              </button>
+              ${sugRows}
+              ${matches.length ? `<section aria-label="No repertório"><div class="rep-popup-section-title">No repertório</div>${homeRepoRowsHtml(matches.slice(0, 5))}</section>` : ''}
             `;
-          }).join('') : '<div class="rep-popup-empty">Nenhuma música encontrada no repertório.</div>';
-
-          html = `
-            <section class="rep-popup-section" aria-label="Resultados no repertório">
-              <div class="rep-popup-section-title">No repertório</div>
-              ${repertoireHtml}
-            </section>
-            <section class="rep-popup-section" aria-label="Resultados online">
-              <div class="rep-popup-section-title">Online</div>
-              ${renderHomeOnlineItems()}
-            </section>
-          `;
+          } else {
+            const online = homeSearchOnlineItems.length
+              ? homeOnlineRowsHtml(homeSearchOnlineItems, false)
+              : `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhum resultado encontrado.')}</div>`;
+            html = `
+              ${matches.length ? `<section aria-label="No repertório"><div class="rep-popup-section-title">No repertório</div>${homeRepoRowsHtml(matches.slice(0, 20))}</section>` : ''}
+              <section aria-label="Resultados"><div class="rep-popup-section-title">Resultados</div>${online}</section>
+            `;
+          }
         }
 
+        homeNavIdx = -1;
         popup.innerHTML = html;
         popup.classList.remove('view-hidden');
-
-        popup.querySelectorAll('[data-rep-open]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const sid = btn.dataset.repOpen;
-            exitRepertoireSearchMode(true);
-            const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
-            if (pl) {
-              const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
-              const idx = Math.max(0, validIds.indexOf(sid));
-              openSongAsPlayer(sid, pl.id, idx);
-            } else {
-              openSongAsPlayer(sid, null, 0);
-            }
-          });
-        });
-
-        popup.querySelectorAll('[data-home-online-idx]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const item = homeSearchOnlineItems[parseInt(btn.dataset.homeOnlineIdx, 10)];
-            if (item && item.url) loadOnlineCifraByUrl(item.url, item);
-          });
-        });
+        popup.scrollTop = prevScroll;
       }
 
+      // ---------- Dados ----------
       async function performHomeOnlineSearch(query, requestId) {
         homeSearchAbort = new AbortController();
         try {
@@ -10415,12 +10552,12 @@ function beginScrollLoop() {
           const data = await resp.json();
           if (requestId !== homeSearchRequestId) return;
           homeSearchOnlineItems = Array.isArray(data.results) ? data.results : [];
-          homeSearchOnlineMessage = homeSearchOnlineItems.length ? '' : 'Nenhum resultado online encontrado.';
+          homeSearchOnlineMessage = homeSearchOnlineItems.length ? '' : 'Nenhum resultado encontrado.';
         } catch (err) {
           if (err && err.name === 'AbortError') return;
           if (requestId !== homeSearchRequestId) return;
           homeSearchOnlineItems = [];
-          homeSearchOnlineMessage = 'Não foi possível buscar online agora. Tente novamente.';
+          homeSearchOnlineMessage = 'Não foi possível buscar agora. Tente novamente.';
         } finally {
           if (requestId === homeSearchRequestId) {
             homeSearchAbort = null;
@@ -10429,15 +10566,23 @@ function beginScrollLoop() {
         }
       }
 
-      function queueHomeOnlineSearch(query) {
+      function runHomeSearch(query) {
+        const q = (query || '').trim();
+        if (!q) return;
+        cancelHomeSuggest();
+        $('home-search').value = q;
+        state.searchQuery = q;
+        homeSearchMode = 'results';
         const requestId = beginHomeSearchRequest();
         homeSearchOnlineItems = [];
-        homeSearchOnlineMessage = 'Buscando online...';
+        homeSearchOnlineMessage = 'Buscando...';
         renderRepertoireSearchPopup();
-        homeSearchTimer = setTimeout(() => performHomeOnlineSearch(query, requestId), 350);
+        $('home-search-popup').scrollTop = 0;
+        performHomeOnlineSearch(q, requestId);
       }
 
       async function loadHomeTopSongs() {
+        homeSearchMode = 'top';
         const requestId = beginHomeSearchRequest();
         if (Array.isArray(onlineTopCache) && onlineTopCache.length > 0) {
           homeSearchOnlineItems = onlineTopCache;
@@ -10447,12 +10592,12 @@ function beginScrollLoop() {
         }
 
         homeSearchOnlineItems = [];
-        homeSearchOnlineMessage = 'Carregando mais tocadas...';
+        homeSearchOnlineMessage = 'Carregando as mais acessadas de hoje...';
         renderRepertoireSearchPopup();
         homeSearchAbort = new AbortController();
         try {
           const resp = await fetch('/api/top', { signal: homeSearchAbort.signal });
-          if (!resp.ok) throw new Error('Falha ao carregar mais tocadas');
+          if (!resp.ok) throw new Error('Falha ao carregar');
           const data = await resp.json();
           if (requestId !== homeSearchRequestId) return;
           const results = Array.isArray(data.results) ? data.results : [];
@@ -10463,7 +10608,7 @@ function beginScrollLoop() {
           if (err && err.name === 'AbortError') return;
           if (requestId !== homeSearchRequestId) return;
           homeSearchOnlineItems = [];
-          homeSearchOnlineMessage = 'Não foi possível carregar as mais tocadas. Digite para pesquisar.';
+          homeSearchOnlineMessage = 'Não foi possível carregar agora. Digite para pesquisar.';
         } finally {
           if (requestId === homeSearchRequestId) {
             homeSearchAbort = null;
@@ -10472,26 +10617,83 @@ function beginScrollLoop() {
         }
       }
 
-      $('home-search').addEventListener('input', (e) => {
-        state.searchQuery = e.target.value;
-        enterRepertoireSearchMode();
-        const query = state.searchQuery.trim();
-        if (query) queueHomeOnlineSearch(query);
-        else loadHomeTopSongs();
-      });
-      $('home-search').addEventListener('focus', () => {
+      function onHomeSearchTyped() {
         enterRepertoireSearchMode();
         const query = ($('home-search').value || '').trim();
-        if (query) queueHomeOnlineSearch(query);
-        else loadHomeTopSongs();
+        if (query) {
+          homeSearchMode = 'typing';
+          beginHomeSearchRequest();
+          renderRepertoireSearchPopup();
+          queueHomeSuggest(query);
+        } else {
+          cancelHomeSuggest();
+          homeSuggestApiItems = [];
+          homeSuggestApiQuery = '';
+          loadHomeTopSongs();
+        }
+      }
+
+      // ---------- Eventos ----------
+      $('home-search-popup').addEventListener('click', (e) => {
+        const el = e.target.closest('[data-act]');
+        if (!el) return;
+        e.stopPropagation();
+        const act = el.dataset.act;
+        if (act === 'search') {
+          $('home-search').blur();
+          runHomeSearch($('home-search').value);
+        } else if (act === 'sug') {
+          const it = homeCurrentSuggestions[parseInt(el.dataset.idx, 10)];
+          if (!it) return;
+          $('home-search').blur();
+          runHomeSearch(it.query || it.label);
+        } else if (act === 'rep') {
+          const sid = el.dataset.id;
+          exitRepertoireSearchMode(true);
+          const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
+          if (pl) {
+            const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
+            const idx = Math.max(0, validIds.indexOf(sid));
+            openSongAsPlayer(sid, pl.id, idx);
+          } else {
+            openSongAsPlayer(sid, null, 0);
+          }
+        } else if (act === 'online') {
+          const item = homeSearchOnlineItems[parseInt(el.dataset.idx, 10)];
+          if (item && item.url) loadOnlineCifraByUrl(item.url, item);
+        }
+      });
+
+      $('home-search').addEventListener('input', () => {
+        state.searchQuery = $('home-search').value;
+        onHomeSearchTyped();
+      });
+      $('home-search').addEventListener('focus', () => {
+        onHomeSearchTyped();
       });
       $('home-search').addEventListener('keydown', (e) => {
+        const rows = Array.from($('home-search-popup').querySelectorAll('[data-nav]'));
         if (e.key === 'Escape') {
           e.preventDefault();
           $('home-search').blur();
           exitRepertoireSearchMode(true);
+        } else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && rows.length) {
+          e.preventDefault();
+          homeNavIdx = e.key === 'ArrowDown'
+            ? (homeNavIdx + 1) % rows.length
+            : (homeNavIdx - 1 + rows.length) % rows.length;
+          rows.forEach((r, i) => r.classList.toggle('is-active', i === homeNavIdx));
+          rows[homeNavIdx].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (homeNavIdx >= 0 && rows[homeNavIdx]) rows[homeNavIdx].click();
+          else {
+            $('home-search').blur();
+            runHomeSearch($('home-search').value);
+          }
         }
       });
+
       $('home-cancel-search').addEventListener('click', () => {
         $('home-search').blur();
         exitRepertoireSearchMode(true);
