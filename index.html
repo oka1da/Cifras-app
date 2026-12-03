@@ -2138,6 +2138,14 @@
       cursor: pointer;
     }
     .dock-item svg { width: 22px; height: 22px; flex-shrink: 0; }
+    .dock-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      display: block;
+    }
     .dock-label { font-size: 0.72rem; font-weight: 600; line-height: 1; white-space: nowrap; }
     .dock-val { color: var(--accent); font-weight: 700; margin-left: 4px; }
     .dock-item:active,
@@ -3452,7 +3460,8 @@
           <span class="dock-label">Metrônomo</span>
         </button>
         <button type="button" class="dock-item" id="btn-dock-account" title="Minha conta" aria-label="Minha conta">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <svg id="dock-account-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <img id="dock-account-avatar" class="dock-avatar view-hidden" alt="Foto do perfil" referrerpolicy="no-referrer" />
           <span class="dock-label">Conta</span>
         </button>
       </div>
@@ -4591,6 +4600,7 @@ Eu já escuto os teus sinais`
       expiresAt: 0,
       userEmail: '',
       userName: '',
+      userPicture: '',
       fileId: '',
       tokenClient: null,
       syncTimer: null,
@@ -4610,6 +4620,7 @@ Eu já escuto os teus sinais`
           const u = JSON.parse(uRaw);
           gdriveState.userEmail = u.email || '';
           gdriveState.userName = u.name || '';
+          gdriveState.userPicture = u.picture || '';
         }
         const tRaw = localStorage.getItem(GDRIVE_TOKEN_KEY);
         if (tRaw) {
@@ -4643,10 +4654,31 @@ Eu já escuto os teus sinais`
       const btnConnect = $('drawer-google-connect');
       const btnSync = $('drawer-google-sync');
       const subRow = $('drawer-google-subrow');
-      if (!statusEl || !btnConnect) return;
+      const dockIcon = $('dock-account-icon');
+      const dockAvatar = $('dock-account-avatar');
 
       const hasToken = !!(gdriveState.accessToken && Date.now() < gdriveState.expiresAt - 15000);
       const hasAccount = !!(hasToken || gdriveState.userEmail);
+
+      if (dockIcon && dockAvatar) {
+        if (hasAccount && gdriveState.userPicture) {
+          if (dockAvatar.getAttribute('src') !== gdriveState.userPicture) {
+            dockAvatar.src = gdriveState.userPicture;
+          }
+          dockAvatar.onerror = () => {
+            dockAvatar.classList.add('view-hidden');
+            dockIcon.classList.remove('view-hidden');
+          };
+          dockAvatar.classList.remove('view-hidden');
+          dockIcon.classList.add('view-hidden');
+        } else {
+          dockAvatar.removeAttribute('src');
+          dockAvatar.classList.add('view-hidden');
+          dockIcon.classList.remove('view-hidden');
+        }
+      }
+
+      if (!statusEl || !btnConnect) return;
 
       if (hasToken) {
         const label = gdriveState.userEmail || gdriveState.userName || 'Conta Google conectada';
@@ -4876,6 +4908,7 @@ Eu já escuto os teus sinais`
       gdriveState.expiresAt = 0;
       gdriveState.userEmail = '';
       gdriveState.userName = '';
+      gdriveState.userPicture = '';
       gdriveState.fileId = '';
       localStorage.removeItem(GDRIVE_TOKEN_KEY);
       localStorage.removeItem(GDRIVE_USER_KEY);
@@ -4894,9 +4927,11 @@ Eu já escuto os teus sinais`
           const info = await resp.json();
           gdriveState.userEmail = info.email || '';
           gdriveState.userName = info.name || '';
+          gdriveState.userPicture = info.picture || '';
           localStorage.setItem(GDRIVE_USER_KEY, JSON.stringify({
             email: gdriveState.userEmail,
-            name: gdriveState.userName
+            name: gdriveState.userName,
+            picture: gdriveState.userPicture
           }));
         }
       } catch (e) {}
@@ -10439,6 +10474,9 @@ function beginScrollLoop() {
       await fetchServerGoogleClientId();
       updateGoogleDriveUI();
       if (hasValidGoogleToken()) {
+        if (!gdriveState.userPicture) {
+          fetchGoogleUserInfo().then(() => updateGoogleDriveUI());
+        }
         scheduleSilentGoogleRefresh();
         syncFromGoogleDrive(false);
       } else if (gdriveState.userEmail) {
