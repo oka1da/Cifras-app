@@ -236,15 +236,31 @@
     .search-dual-wrap {
       width: 100%;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 8px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
       align-items: center;
     }
     .search-box {
       min-width: 0;
+      width: 100%;
       position: relative;
       display: flex;
       align-items: center;
+    }
+    .home-search-cancel {
+      width: auto;
+      padding: 8px 0 8px 4px;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .home-search-cancel:hover {
+      border: 0;
+      background: transparent;
+      color: var(--accent-hover);
     }
     .search-box input {
       width: 100%;
@@ -309,12 +325,11 @@
       backdrop-filter: none;
     }
     #home-view.is-repertoire-searching .header-brand-row,
-    #home-view.is-repertoire-searching .tabs-bar,
-    #home-view.is-repertoire-searching .search-dual-wrap > .search-box:not(#home-search-wrap) {
+    #home-view.is-repertoire-searching .tabs-bar {
       display: none !important;
     }
     #home-view.is-repertoire-searching .search-dual-wrap {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr) auto;
     }
     #home-view.is-repertoire-searching #home-search-wrap {
       z-index: 125;
@@ -358,10 +373,29 @@
       background: var(--accent-soft);
     }
     .rep-popup-empty {
-      padding: 14px 10px;
+      padding: 12px 10px;
       text-align: center;
       font-size: 0.84rem;
       color: var(--text-muted);
+    }
+    .rep-popup-section-title {
+      padding: 8px 10px 5px;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .rep-popup-section + .rep-popup-section {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px solid var(--border);
+    }
+    .rep-popup-item .track-title,
+    .rep-popup-item .track-artist {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .tabs-bar {
@@ -3301,15 +3335,12 @@
           </div>
         </div>
         <div class="search-dual-wrap">
-          <div class="search-box" id="home-search-wrap" title="Buscar nas cifras salvas no app">
+          <div class="search-box" id="home-search-wrap" title="Buscar músicas, artistas ou estilos">
             <svg class="search-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-            <input type="search" id="home-search" placeholder="Buscar no repertório..." aria-label="Buscar no repertório" autocomplete="off" />
-            <div id="home-search-popup" class="repertoire-search-popup view-hidden" role="listbox" aria-label="Resultados no repertório"></div>
+            <input type="search" id="home-search" placeholder="Música, artista ou estilo..." aria-label="Buscar música, artista ou estilo" aria-expanded="false" aria-controls="home-search-popup" autocomplete="off" />
+            <div id="home-search-popup" class="repertoire-search-popup view-hidden" role="listbox" aria-label="Resultados do repertório e da busca online"></div>
           </div>
-          <div class="search-box" title="Buscar cifras novas na internet">
-            <svg class="search-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
-            <button type="button" class="quick-online-btn" id="home-open-online" aria-label="Buscar cifra online">Online</button>
-          </div>
+          <button type="button" class="home-search-cancel view-hidden" id="home-cancel-search">Cancelar</button>
         </div>
       </div>
       <nav class="tabs-bar" id="style-tabs"></nav>
@@ -5703,6 +5734,9 @@ Eu já escuto os teus sinais`
       const hsb = $('home-search-backdrop');
       if (hsb) hsb.classList.add('view-hidden');
       $('home-view').classList.remove('is-repertoire-searching');
+      const homeCancel = $('home-cancel-search');
+      if (homeCancel) homeCancel.classList.add('view-hidden');
+      if (hs) hs.setAttribute('aria-expanded', 'false');
       if (!skipHistory) popNav('reader');
       renderHome();
     }
@@ -10243,49 +10277,87 @@ function beginScrollLoop() {
         location.reload();
       });
 
-      // Home search pop-up (searches ALL songs, including inside playlists)
+      // Unified home search: saved repertoire first, online results immediately below.
+      let homeSearchOnlineItems = [];
+      let homeSearchOnlineMessage = '';
+      let homeSearchTimer = null;
+      let homeSearchAbort = null;
+      let homeSearchRequestId = 0;
+
+      function beginHomeSearchRequest() {
+        clearTimeout(homeSearchTimer);
+        homeSearchRequestId++;
+        if (homeSearchAbort) {
+          try { homeSearchAbort.abort(); } catch (e) {}
+          homeSearchAbort = null;
+        }
+        return homeSearchRequestId;
+      }
+
       function enterRepertoireSearchMode() {
         $('home-view').classList.add('is-repertoire-searching');
         $('home-search-backdrop').classList.remove('view-hidden');
+        $('home-cancel-search').classList.remove('view-hidden');
+        $('home-search').setAttribute('aria-expanded', 'true');
       }
 
       function exitRepertoireSearchMode(clearInput) {
+        beginHomeSearchRequest();
         $('home-view').classList.remove('is-repertoire-searching');
         $('home-search-backdrop').classList.add('view-hidden');
+        $('home-cancel-search').classList.add('view-hidden');
+        $('home-search').setAttribute('aria-expanded', 'false');
         const popup = $('home-search-popup');
-        if (popup) {
-          popup.classList.add('view-hidden');
-          popup.innerHTML = '';
-        }
+        popup.classList.add('view-hidden');
+        popup.innerHTML = '';
+        homeSearchOnlineItems = [];
+        homeSearchOnlineMessage = '';
         if (clearInput) {
           state.searchQuery = '';
           $('home-search').value = '';
         }
       }
 
+      function renderHomeOnlineItems() {
+        if (!homeSearchOnlineItems.length) {
+          return `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhum resultado online encontrado.')}</div>`;
+        }
+        return homeSearchOnlineItems.slice(0, 20).map((item, idx) => `
+          <button type="button" class="rep-popup-item" role="option" data-home-online-idx="${idx}">
+            <div style="min-width:0;">
+              <div class="track-title">${escapeHtml(item.title)}</div>
+              <div class="track-artist">${escapeHtml(item.artist || 'Artista não informado')}</div>
+            </div>
+            ${item.key ? `<span class="key-badge">${escapeHtml(item.key)}</span>` : ''}
+          </button>
+        `).join('');
+      }
+
       function renderRepertoireSearchPopup() {
         const popup = $('home-search-popup');
-        const q = ($('home-search').value || '').trim().toLowerCase();
+        const rawQuery = ($('home-search').value || '').trim();
+        const q = rawQuery.toLowerCase();
+        let html = '';
+
         if (!q) {
-          popup.classList.add('view-hidden');
-          popup.innerHTML = '';
-          return;
-        }
-
-        const matches = state.songs.filter(s =>
-          (s.title || '').toLowerCase().includes(q) ||
-          (s.artist || '').toLowerCase().includes(q) ||
-          (s.style || '').toLowerCase().includes(q)
-        ).slice(0, 30);
-
-        if (!matches.length) {
-          popup.innerHTML = `<div class="rep-popup-empty">Nenhuma música encontrada no repertório para "${escapeHtml($('home-search').value.trim())}".</div>`;
+          html = `
+            <section class="rep-popup-section" aria-label="Mais tocadas">
+              <div class="rep-popup-section-title">Mais tocadas</div>
+              ${renderHomeOnlineItems()}
+            </section>
+          `;
         } else {
-          popup.innerHTML = matches.map(s => {
+          const matches = state.songs.filter(s =>
+            (s.title || '').toLowerCase().includes(q) ||
+            (s.artist || '').toLowerCase().includes(q) ||
+            (s.style || '').toLowerCase().includes(q)
+          ).slice(0, 20);
+
+          const repertoireHtml = matches.length ? matches.map(s => {
             const pl = state.playlists.find(p => (p.songIds || []).includes(s.id));
             const sub = pl ? `${s.artist} · ${pl.name}` : `${s.artist} · ${s.style || 'Outros'}`;
             return `
-              <button type="button" class="rep-popup-item" data-rep-open="${escapeHtml(s.id)}">
+              <button type="button" class="rep-popup-item" role="option" data-rep-open="${escapeHtml(s.id)}">
                 <div style="min-width:0;">
                   <div class="track-title">${escapeHtml(s.title)}</div>
                   <div class="track-artist">${escapeHtml(sub)}</div>
@@ -10293,34 +10365,125 @@ function beginScrollLoop() {
                 <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
               </button>
             `;
-          }).join('');
+          }).join('') : '<div class="rep-popup-empty">Nenhuma música encontrada no repertório.</div>';
 
-          popup.querySelectorAll('[data-rep-open]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const sid = btn.dataset.repOpen;
-              exitRepertoireSearchMode(true);
-              const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
-              if (pl) {
-                const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
-                const idx = Math.max(0, validIds.indexOf(sid));
-                openSongAsPlayer(sid, pl.id, idx);
-              } else {
-                openSongAsPlayer(sid, null, 0);
-              }
-            });
-          });
+          html = `
+            <section class="rep-popup-section" aria-label="Resultados no repertório">
+              <div class="rep-popup-section-title">No repertório</div>
+              ${repertoireHtml}
+            </section>
+            <section class="rep-popup-section" aria-label="Resultados online">
+              <div class="rep-popup-section-title">Online</div>
+              ${renderHomeOnlineItems()}
+            </section>
+          `;
         }
+
+        popup.innerHTML = html;
         popup.classList.remove('view-hidden');
+
+        popup.querySelectorAll('[data-rep-open]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sid = btn.dataset.repOpen;
+            exitRepertoireSearchMode(true);
+            const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
+            if (pl) {
+              const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
+              const idx = Math.max(0, validIds.indexOf(sid));
+              openSongAsPlayer(sid, pl.id, idx);
+            } else {
+              openSongAsPlayer(sid, null, 0);
+            }
+          });
+        });
+
+        popup.querySelectorAll('[data-home-online-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = homeSearchOnlineItems[parseInt(btn.dataset.homeOnlineIdx, 10)];
+            if (item && item.url) loadOnlineCifraByUrl(item.url, item);
+          });
+        });
+      }
+
+      async function performHomeOnlineSearch(query, requestId) {
+        homeSearchAbort = new AbortController();
+        try {
+          const resp = await fetch(`/api/search?q=${encodeURIComponent(query)}&source=Todos`, {
+            signal: homeSearchAbort.signal
+          });
+          if (!resp.ok) throw new Error('Servidor de busca indisponível');
+          const data = await resp.json();
+          if (requestId !== homeSearchRequestId) return;
+          homeSearchOnlineItems = Array.isArray(data.results) ? data.results : [];
+          homeSearchOnlineMessage = homeSearchOnlineItems.length ? '' : 'Nenhum resultado online encontrado.';
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          if (requestId !== homeSearchRequestId) return;
+          homeSearchOnlineItems = [];
+          homeSearchOnlineMessage = 'Não foi possível buscar online agora. Tente novamente.';
+        } finally {
+          if (requestId === homeSearchRequestId) {
+            homeSearchAbort = null;
+            renderRepertoireSearchPopup();
+          }
+        }
+      }
+
+      function queueHomeOnlineSearch(query) {
+        const requestId = beginHomeSearchRequest();
+        homeSearchOnlineItems = [];
+        homeSearchOnlineMessage = 'Buscando online...';
+        renderRepertoireSearchPopup();
+        homeSearchTimer = setTimeout(() => performHomeOnlineSearch(query, requestId), 350);
+      }
+
+      async function loadHomeTopSongs() {
+        const requestId = beginHomeSearchRequest();
+        if (Array.isArray(onlineTopCache) && onlineTopCache.length > 0) {
+          homeSearchOnlineItems = onlineTopCache;
+          homeSearchOnlineMessage = '';
+          renderRepertoireSearchPopup();
+          return;
+        }
+
+        homeSearchOnlineItems = [];
+        homeSearchOnlineMessage = 'Carregando mais tocadas...';
+        renderRepertoireSearchPopup();
+        homeSearchAbort = new AbortController();
+        try {
+          const resp = await fetch('/api/top', { signal: homeSearchAbort.signal });
+          if (!resp.ok) throw new Error('Falha ao carregar mais tocadas');
+          const data = await resp.json();
+          if (requestId !== homeSearchRequestId) return;
+          const results = Array.isArray(data.results) ? data.results : [];
+          if (results.length) onlineTopCache = results;
+          homeSearchOnlineItems = results;
+          homeSearchOnlineMessage = results.length ? '' : 'Nenhuma música encontrada.';
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          if (requestId !== homeSearchRequestId) return;
+          homeSearchOnlineItems = [];
+          homeSearchOnlineMessage = 'Não foi possível carregar as mais tocadas. Digite para pesquisar.';
+        } finally {
+          if (requestId === homeSearchRequestId) {
+            homeSearchAbort = null;
+            renderRepertoireSearchPopup();
+          }
+        }
       }
 
       $('home-search').addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
         enterRepertoireSearchMode();
-        renderRepertoireSearchPopup();
+        const query = state.searchQuery.trim();
+        if (query) queueHomeOnlineSearch(query);
+        else loadHomeTopSongs();
       });
       $('home-search').addEventListener('focus', () => {
         enterRepertoireSearchMode();
-        if (($('home-search').value || '').trim()) renderRepertoireSearchPopup();
+        const query = ($('home-search').value || '').trim();
+        if (query) queueHomeOnlineSearch(query);
+        else loadHomeTopSongs();
       });
       $('home-search').addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -10329,20 +10492,19 @@ function beginScrollLoop() {
           exitRepertoireSearchMode(true);
         }
       });
+      $('home-cancel-search').addEventListener('click', () => {
+        $('home-search').blur();
+        exitRepertoireSearchMode(true);
+      });
       $('home-search-backdrop').addEventListener('click', () => {
         $('home-search').blur();
         exitRepertoireSearchMode(true);
       });
       document.addEventListener('click', (e) => {
+        if (e.target.closest('#online-preview-modal')) return;
         if (!e.target.closest('#home-search-wrap') && $('home-view').classList.contains('is-repertoire-searching')) {
           exitRepertoireSearchMode(true);
         }
-      });
-      $('home-open-online').addEventListener('click', () => {
-        $('online-preview-modal').classList.add('view-hidden');
-        renderOnlineResults();
-        $('online-modal').classList.remove('view-hidden');
-        pushNav('online-modal');
       });
 
       // Reader controls
