@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>CifraMaster — Organizador de Cifras</title>
   <meta name="description" content="Organizador e leitor de cifras musicais com auto-rolagem, transposição em tempo real, capotraste inteligente e playlists." />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#1a1a18" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -19,10 +19,10 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <style>
     :root {
-      --bg: #000000;
-      --bg-elev: #111113;
-      --bg-card: #09090b;
-      --border: #27272a;
+      --bg: #1a1a18;
+      --bg-elev: #232321;
+      --bg-card: #1e1e1c;
+      --border: #343431;
       --text: #ffffff;
       --text-muted: #a1a1aa;
       --accent: #ffffff;
@@ -72,6 +72,14 @@
     .ico-svg-lg { width: 18px; height: 18px; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    /* Sem destaque azul ao tocar/clicar */
+    * { -webkit-tap-highlight-color: transparent; }
+    :is(button, a, summary, label, select, [role="button"], [role="option"], [tabindex]):focus { outline: none; }
+    :is(button, a, summary, [role="button"], [role="option"], [tabindex]):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    :is(button, a, summary, [role="button"], [role="option"], [tabindex]):focus:not(:focus-visible) { outline: none; }
     html, body {
       height: 100%;
       background: var(--bg);
@@ -148,13 +156,13 @@
     .header-brand-row {
       width: 100%;
       display: grid;
-      grid-template-columns: 38px 1fr auto;
+      grid-template-columns: 1fr auto;
       align-items: center;
       gap: 8px;
     }
     .header-brand-row .brand {
-      justify-content: center;
-      padding-left: 38px;
+      justify-content: flex-start;
+      padding-left: 2px;
     }
     .header-right-actions {
       display: inline-flex;
@@ -466,7 +474,7 @@
       max-width: 1100px;
       width: 100%;
       margin: 0 auto;
-      padding: 18px 16px calc(64px + env(safe-area-inset-bottom));
+      padding: 18px 16px calc(112px + env(safe-area-inset-bottom));
       flex: 1;
     }
 
@@ -699,6 +707,20 @@
       }
     }
 
+    .recent-strip-wrap.is-grid.has-more::after { display: none; }
+    .recent-strip-wrap.is-grid .recent-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      overflow-x: visible;
+      padding: 1px 1px 4px;
+      scroll-snap-type: none;
+    }
+    .recent-strip-wrap.is-grid .recent-card {
+      flex: none;
+      width: auto;
+      min-width: 0;
+    }
     .recent-card {
       position: relative;
       flex: 0 0 156px;
@@ -827,7 +849,7 @@
       width: 100%;
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       overflow: hidden;
       transition: border-color 0.15s;
     }
@@ -835,7 +857,7 @@
       border-color: var(--accent);
     }
     .playlists-hub-main {
-      padding: 12px;
+      padding: 8px;
       width: 100%;
       display: flex;
       flex-direction: column;
@@ -860,13 +882,13 @@
     .hub-pl-cards {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
     }
     .hub-pl-mini-card {
       position: relative;
       width: 100%;
-      padding: 10px 12px;
+      padding: 8px 9px 8px 14px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
@@ -903,7 +925,7 @@
     .hub-pl-mini-name {
       min-width: 0;
       flex: 1;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       font-weight: 700;
       line-height: 1.25;
       white-space: nowrap;
@@ -926,14 +948,17 @@
     .hub-pl-mini-actions {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       flex-shrink: 0;
+    }
+    .hub-pl-mini-card > .hub-pl-mini-open,
+    .hub-pl-mini-card > .hub-pl-mini-actions {
+      transition: filter 0.16s ease, opacity 0.16s ease;
     }
     .hub-pl-mini-card.has-play-open > :not(.hub-pl-play-popover) {
       filter: blur(4px);
       opacity: 0.45;
       pointer-events: none;
-      transition: filter 0.16s ease, opacity 0.16s ease;
     }
     .hub-pl-mini-card.has-play-open {
       border-color: var(--border);
@@ -942,16 +967,16 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      transform: translate(-50%, -50%);
+      transform: translate(-50%, var(--pop-y, -50%));
       z-index: 30;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 5px 8px;
-      border-radius: 999px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      animation: pencilPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      border: 0;
+      animation: hubPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .hub-pl-pill-icon {
       width: 34px;
@@ -1000,11 +1025,10 @@
     .playlists-hub-footer {
       display: flex;
       justify-content: center;
-      border-top: 1px solid var(--border);
     }
     .playlists-hub-more-btn {
       width: 100%;
-      padding: 9px 12px;
+      padding: 7px 12px 9px;
       border: 0;
       border-radius: 0;
       background: transparent;
@@ -1202,6 +1226,33 @@
     }
     .track-artist { font-size: 0.78rem; color: var(--text-muted); }
     .track-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+    /* DOCK DA TELA INICIAL */
+    #home-dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 45;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+    #home-dock-wrap > * { pointer-events: auto; }
+    #home-view.is-repertoire-searching #home-dock-wrap { display: none; }
+
+    /* METRÔNOMO */
+    .metro-display { text-align: center; line-height: 1; padding: 6px 0 0; }
+    .metro-bpm-val { font-family: var(--mono); font-size: 3.4rem; font-weight: 700; letter-spacing: -0.03em; }
+    .metro-bpm-label { margin-top: 6px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; color: var(--text-muted); }
+    .metro-dots { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 18px; }
+    .metro-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent-soft); transition: background 0.06s, transform 0.06s; }
+    .metro-dot.accent { width: 16px; height: 16px; }
+    .metro-dot.on { background: var(--accent); transform: scale(1.15); }
+    .metro-row { display: flex; align-items: center; gap: 10px; }
+    .metro-row input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); }
+    .metro-step { width: 40px; height: 40px; padding: 0; border-radius: 999px; font-size: 1.2rem; flex-shrink: 0; }
+    .metro-toggle { width: 100%; height: 46px; border-radius: 999px; font-size: 1rem; }
 
     /* SIDE DRAWER */
     #drawer-backdrop {
@@ -2110,6 +2161,16 @@
       to {
         opacity: 1;
         transform: translateX(-50%) translateY(0) scale(1);
+      }
+    }
+    @keyframes hubPopIn {
+      from {
+        opacity: 0;
+        transform: translate(-50%, calc(var(--pop-y, -50%) + 8px)) scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, var(--pop-y, -50%)) scale(1);
       }
     }
     @keyframes pencilPopIn {
@@ -3333,25 +3394,19 @@
       <button class="drawer-item" id="drawer-new-playlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg> Nova Playlist</button>
       <button class="drawer-item" id="drawer-import-file"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> Importar PDF / TXT</button>
 
-      <div class="drawer-section-label">Conta Google Drive</div>
-      <div id="drawer-google-card" style="padding:10px 12px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;margin-bottom:4px;">
-        <div id="drawer-google-status" style="font-size:0.82rem;color:var(--text-muted);line-height:1.35;">Não conectado ao Google Drive</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-sm btn-primary" id="drawer-google-connect" style="flex:1;">Conectar Google</button>
-          <button type="button" class="btn-sm view-hidden" id="drawer-google-sync" style="flex:1;"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sincronizar</button>
-        </div>
-        <div id="drawer-google-subrow" class="view-hidden" style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-sm btn-danger" id="drawer-google-disconnect" style="font-size:0.76rem;padding:4px 10px;width:100%;">Sair da conta Google</button>
-        </div>
-      </div>
-
       <div class="drawer-section-label">Backup Local</div>
       <button class="drawer-item" id="drawer-export-json"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar Backup JSON</button>
       <button class="drawer-item" id="drawer-import-json"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar Backup JSON</button>
 
       <div class="drawer-section-label">Aplicativo</div>
-      <button class="drawer-item" id="drawer-toggle-theme"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> Alternar Tema Claro/Escuro</button>
+      <button class="drawer-item" id="drawer-settings"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg> Configurações</button>
       <button class="drawer-item" id="drawer-force-update"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Atualizar App (Limpar Cache)</button>
+
+      <div style="margin-top:auto;padding:16px 10px 6px;">
+        <div class="drawer-section-label" style="padding:0 0 6px;">Desenvolvedor</div>
+        <div style="font-size:0.95rem;font-weight:700;">Jonas (oka1da)</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Criador do CifraMaster</div>
+      </div>
     </div>
   </aside>
 
@@ -3361,12 +3416,10 @@
     <header class="home-header">
       <div class="header-top">
         <div class="header-brand-row">
-          <button class="btn-icon" id="btn-open-drawer" aria-label="Abrir menu"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
           <div class="brand">
             <span>CifraMaster</span>
           </div>
           <div class="header-right-actions">
-            <button type="button" class="btn-header-action" id="btn-header-new-song" title="Nova cifra" aria-label="Nova cifra"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
             <button type="button" class="btn-header-theme" id="btn-header-toggle-theme" title="Alternar modo escuro/claro" aria-label="Alternar modo escuro/claro"></button>
           </div>
         </div>
@@ -3383,6 +3436,27 @@
     </header>
 
     <main class="home-main" id="home-content"></main>
+
+    <div id="home-dock-wrap">
+      <div class="reader-dock" role="toolbar" aria-label="Menu do aplicativo">
+        <button type="button" class="dock-item" id="btn-open-drawer" title="Menu" aria-label="Abrir menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          <span class="dock-label">Menu</span>
+        </button>
+        <button type="button" class="dock-item" id="btn-dock-tuner" title="Afinador" aria-label="Afinador">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v7a4 4 0 0 0 8 0V3"/><path d="M12 14v7"/></svg>
+          <span class="dock-label">Afinador</span>
+        </button>
+        <button type="button" class="dock-item" id="btn-dock-metronome" title="Metrônomo" aria-label="Metrônomo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21 10 3h4l2 18Z"/><path d="M12 17 16 8"/><path d="M7 21h10"/></svg>
+          <span class="dock-label">Metrônomo</span>
+        </button>
+        <button type="button" class="dock-item" id="btn-dock-account" title="Minha conta" aria-label="Minha conta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span class="dock-label">Conta</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- READER VIEW -->
@@ -3747,6 +3821,56 @@
         <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;gap:8px;align-items:center;">
           <input type="text" id="move-pl-new-name" placeholder="Ou criar nova playlist..." style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:8px 12px;font-size:0.86rem;outline:none;" />
           <button type="button" class="btn-sm btn-primary" id="btn-move-pl-create" style="border-radius:999px;height:34px;padding:0 12px;">Criar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- METRÔNOMO -->
+  <div id="metronome-modal" class="modal-overlay view-hidden">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="modal-header">
+        <h3>Metrônomo</h3>
+        <button class="btn-icon btn-ghost" id="btn-close-metronome" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body" style="gap:18px;">
+        <div class="metro-display"><div class="metro-bpm-val" id="metro-bpm-val">100</div><div class="metro-bpm-label">BPM</div></div>
+        <div class="metro-dots" id="metro-dots" aria-hidden="true"></div>
+        <div class="metro-row">
+          <button type="button" class="metro-step" id="metro-minus" aria-label="Diminuir BPM">−</button>
+          <input type="range" id="metro-slider" min="30" max="240" value="100" aria-label="Batidas por minuto" />
+          <button type="button" class="metro-step" id="metro-plus" aria-label="Aumentar BPM">+</button>
+        </div>
+        <div class="metro-row">
+          <select id="metro-beats" class="ctrl-select" style="flex:1;" aria-label="Tempos por compasso">
+            <option value="2">2 tempos</option>
+            <option value="3">3 tempos</option>
+            <option value="4">4 tempos</option>
+            <option value="6">6 tempos</option>
+          </select>
+          <button type="button" class="btn-sm" id="metro-tap" style="height:38px;padding:0 18px;border-radius:999px;">Tap</button>
+        </div>
+        <button type="button" class="btn-primary metro-toggle" id="metro-toggle">Iniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINHA CONTA -->
+  <div id="account-modal" class="modal-overlay view-hidden">
+    <div class="modal-box" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>Minha conta</h3>
+        <button class="btn-icon btn-ghost" id="btn-close-account" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div class="drawer-section-label" style="padding:0;">Conta Google Drive</div>
+        <div id="drawer-google-status" style="font-size:0.88rem;color:var(--text-muted);line-height:1.4;">Não conectado ao Google Drive</div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-sm btn-primary" id="drawer-google-connect" style="flex:1;">Conectar Google</button>
+          <button type="button" class="btn-sm view-hidden" id="drawer-google-sync" style="flex:1;"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sincronizar</button>
+        </div>
+        <div id="drawer-google-subrow" class="view-hidden" style="display:flex;">
+          <button type="button" class="btn-sm btn-danger" id="drawer-google-disconnect" style="font-size:0.78rem;padding:6px 10px;width:100%;">Sair da conta Google</button>
         </div>
       </div>
     </div>
@@ -4173,6 +4297,8 @@ Eu já escuto os teus sinais`
         else if (top === 'online-preview-modal') closeOnlinePreviewModal(true);
         else if (top === 'online-modal') closeOnlineModal(true);
         else if (top === 'chord-modal') closeChordModal(true);
+        else if (top === 'metronome-modal') closeMetronomeModal(true);
+        else if (top === 'account-modal') closeAccountModal(true);
         else if (top === 'reader') closeReader(true);
       } finally {
         isHandlingPopState = false;
@@ -5089,7 +5215,7 @@ Eu já escuto os teus sinais`
 
     function updateThemeColorMeta(theme) {
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#000000');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#1a1a18');
     }
 
     function syncThemeIcon(theme) {
@@ -5122,6 +5248,97 @@ Eu já escuto os teus sinais`
       syncThemeIcon(next);
       localStorage.setItem(THEME_KEY, next);
       showToast(next === 'dark' ? 'Tema Preto AMOLED ativado' : 'Tema Branco ativado');
+    }
+
+    // MINHA CONTA
+    function openAccountModal() {
+      updateGoogleDriveUI();
+      $('account-modal').classList.remove('view-hidden');
+      pushNav('account-modal');
+    }
+    function closeAccountModal(skipHistory) {
+      $('account-modal').classList.add('view-hidden');
+      if (!skipHistory) popNav('account-modal');
+    }
+
+    // METRÔNOMO
+    const metro = { bpm: 100, beats: 4, running: false, ctx: null, nextTime: 0, beat: 0, timer: null, taps: [] };
+    try {
+      const sb = parseInt(localStorage.getItem('cm_metro_bpm') || '', 10);
+      if (sb >= 30 && sb <= 240) metro.bpm = sb;
+      const sbt = parseInt(localStorage.getItem('cm_metro_beats') || '', 10);
+      if ([2, 3, 4, 6].includes(sbt)) metro.beats = sbt;
+    } catch (e) {}
+
+    function metroRenderDots() {
+      const box = $('metro-dots');
+      if (!box) return;
+      box.innerHTML = Array.from({ length: metro.beats }, (_, i) => `<span class="metro-dot ${i === 0 ? 'accent' : ''}"></span>`).join('');
+    }
+    function metroFlash(idx) {
+      const dots = $('metro-dots') ? $('metro-dots').children : [];
+      for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === idx);
+    }
+    function metroSetBpm(v) {
+      metro.bpm = Math.max(30, Math.min(240, Math.round(v) || metro.bpm));
+      $('metro-bpm-val').textContent = metro.bpm;
+      $('metro-slider').value = metro.bpm;
+      try { localStorage.setItem('cm_metro_bpm', String(metro.bpm)); } catch (e) {}
+    }
+    function metroClick(time, accent) {
+      const ctx = metro.ctx;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = accent ? 1500 : 1000;
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.exponentialRampToValueAtTime(0.8, time + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.05);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(time);
+      osc.stop(time + 0.06);
+    }
+    function metroScheduler() {
+      const ctx = metro.ctx;
+      while (metro.nextTime < ctx.currentTime + 0.12) {
+        const beatIdx = metro.beat;
+        metroClick(metro.nextTime, beatIdx === 0);
+        const delay = Math.max(0, (metro.nextTime - ctx.currentTime) * 1000);
+        setTimeout(() => { if (metro.running) metroFlash(beatIdx); }, delay);
+        metro.nextTime += 60 / metro.bpm;
+        metro.beat = (metro.beat + 1) % metro.beats;
+      }
+    }
+    function metroStart() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { showToast('Seu navegador não suporta áudio para o metrônomo.'); return; }
+      if (!metro.ctx) metro.ctx = new AC();
+      if (metro.ctx.state === 'suspended') metro.ctx.resume();
+      metro.running = true;
+      metro.beat = 0;
+      metro.nextTime = metro.ctx.currentTime + 0.06;
+      metro.timer = setInterval(metroScheduler, 25);
+      $('metro-toggle').textContent = 'Parar';
+    }
+    function metroStop() {
+      metro.running = false;
+      clearInterval(metro.timer);
+      metro.timer = null;
+      metroFlash(-1);
+      const t = $('metro-toggle');
+      if (t) t.textContent = 'Iniciar';
+    }
+    function openMetronomeModal() {
+      metroSetBpm(metro.bpm);
+      $('metro-beats').value = String(metro.beats);
+      metroRenderDots();
+      $('metronome-modal').classList.remove('view-hidden');
+      pushNav('metronome-modal');
+    }
+    function closeMetronomeModal(skipHistory) {
+      metroStop();
+      $('metronome-modal').classList.add('view-hidden');
+      if (!skipHistory) popNav('metronome-modal');
     }
 
     // DRAWER
@@ -5195,12 +5412,14 @@ Eu já escuto os teus sinais`
         }
         if (recentSongs.length > 0) {
           const hasHorizontalMore = recentSongs.length > 2;
+          const recentExpanded = hasHorizontalMore && !!state.recentExpanded;
           html += `
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
                 <h2>Últimas tocadas</h2>
+                ${hasHorizontalMore ? `<button type="button" class="hub-new-btn" id="btn-recent-toggle" aria-expanded="${recentExpanded ? 'true' : 'false'}">${recentExpanded ? 'Ver menos' : 'Ver tudo'}</button>` : ''}
               </div>
-              <div class="recent-strip-wrap ${hasHorizontalMore ? 'has-more' : ''}">
+              <div class="recent-strip-wrap ${hasHorizontalMore ? 'has-more' : ''} ${recentExpanded ? 'is-grid' : ''}">
                 <div class="recent-strip" id="recent-songs-strip">
                   ${recentSongs.map(s => `
                     <article class="recent-card" data-open-recent="${escapeHtml(s.id)}">
@@ -5257,19 +5476,27 @@ Eu já escuto os teus sinais`
                 <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 </button>
-                <button type="button" class="hub-pl-pill-icon" data-mini-edit-pl="${escapeHtml(pl.id)}" title="Editar playlist" aria-label="Editar playlist">
-                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                </button>
-                <button type="button" class="hub-pl-pill-icon danger" data-mini-del-pl="${escapeHtml(pl.id)}" title="Excluir playlist" aria-label="Excluir playlist">
-                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                <button type="button" class="hub-pl-pill-icon" data-mini-cfg-toggle="${escapeHtml(pl.id)}" title="Configurações da playlist" aria-label="Configurações da playlist">
+                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
               </div>
-              <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" role="group" aria-label="Modo de reprodução">
+              <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" data-mini-pop="play" role="group" aria-label="Modo de reprodução">
                 <button type="button" class="hub-pl-pill-icon" data-mini-seq-pl="${escapeHtml(pl.id)}" title="Tocar em sequência com rolagem" aria-label="Tocar em sequência">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h11"/><path d="m18 15 3 3-3 3"/></svg>
                 </button>
                 <button type="button" class="hub-pl-pill-icon" data-mini-shuf-pl="${escapeHtml(pl.id)}" title="Tocar aleatório com rolagem" aria-label="Tocar aleatório">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+                </button>
+                <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${escapeHtml(pl.id)}" title="Cancelar" aria-label="Cancelar">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+              <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" data-mini-pop="cfg" role="group" aria-label="Configurações da playlist">
+                <button type="button" class="hub-pl-pill-icon" data-mini-edit-pl="${escapeHtml(pl.id)}" title="Editar playlist" aria-label="Editar playlist">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <button type="button" class="hub-pl-pill-icon danger" data-mini-del-pl="${escapeHtml(pl.id)}" title="Excluir playlist" aria-label="Excluir playlist">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
                 </button>
                 <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${escapeHtml(pl.id)}" title="Cancelar" aria-label="Cancelar">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -5396,6 +5623,9 @@ Eu já escuto os teus sinais`
         });
       });
 
+      const MINI_TOGGLES = '[data-mini-play-toggle], [data-mini-cfg-toggle]';
+      const miniToggleId = (tBtn) => tBtn.dataset.miniPlayToggle || tBtn.dataset.miniCfgToggle;
+
       const closeAllMiniPlayPops = (exceptId) => {
         contentEl.querySelectorAll('[data-mini-play-pop]').forEach(pop => {
           if (!exceptId || pop.dataset.miniPlayPop !== exceptId) {
@@ -5407,8 +5637,8 @@ Eu já escuto os teus sinais`
             card.classList.remove('has-play-open');
           }
         });
-        contentEl.querySelectorAll('[data-mini-play-toggle]').forEach(tBtn => {
-          if (!exceptId || tBtn.dataset.miniPlayToggle !== exceptId) {
+        contentEl.querySelectorAll(MINI_TOGGLES).forEach(tBtn => {
+          if (!exceptId || miniToggleId(tBtn) !== exceptId) {
             tBtn.classList.remove('active');
           }
         });
@@ -5420,25 +5650,28 @@ Eu já escuto os teus sinais`
           if (!ev.target.closest('[data-mini-pl-card]')) {
             document.querySelectorAll('[data-mini-play-pop]').forEach(p => p.classList.add('view-hidden'));
             document.querySelectorAll('[data-mini-pl-card]').forEach(c => c.classList.remove('has-play-open'));
-            document.querySelectorAll('[data-mini-play-toggle]').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('[data-mini-play-toggle], [data-mini-cfg-toggle]').forEach(b => b.classList.remove('active'));
           }
         });
       }
 
-      contentEl.querySelectorAll('[data-mini-play-toggle]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const pid = btn.dataset.miniPlayToggle;
-          const card = btn.closest('[data-mini-pl-card]');
-          const pop = card && card.querySelector('[data-mini-play-pop]');
-          if (!card || !pop) return;
-          const willOpen = pop.classList.contains('view-hidden');
-          closeAllMiniPlayPops(willOpen ? pid : null);
-          pop.classList.toggle('view-hidden', !willOpen);
-          card.classList.toggle('has-play-open', willOpen);
-          btn.classList.toggle('active', willOpen);
-          if (willOpen) {
-            requestAnimationFrame(() => {
+      const bindMiniToggle = (selector, kind) => {
+        contentEl.querySelectorAll(selector).forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const pid = miniToggleId(btn);
+            const card = btn.closest('[data-mini-pl-card]');
+            const pop = card && card.querySelector(`[data-mini-pop="${kind}"]`);
+            if (!card || !pop) return;
+            const willOpen = pop.classList.contains('view-hidden');
+            closeAllMiniPlayPops(willOpen ? pid : null);
+            // fecha o outro popover do mesmo cartão (reprodução x configurações)
+            card.querySelectorAll('[data-mini-pop]').forEach(o => { if (o !== pop) o.classList.add('view-hidden'); });
+            card.querySelectorAll(MINI_TOGGLES).forEach(o => { if (o !== btn) o.classList.remove('active'); });
+            pop.classList.toggle('view-hidden', !willOpen);
+            card.classList.toggle('has-play-open', willOpen);
+            btn.classList.toggle('active', willOpen);
+            if (willOpen) {
               const cardRect = card.getBoundingClientRect();
               const btnRect = btn.getBoundingClientRect();
               const popW = pop.offsetWidth || 96;
@@ -5448,11 +5681,13 @@ Eu já escuto os teus sinais`
               const aboveTop = (btnRect.top - cardRect.top) - popH - 6;
               pop.style.left = clampedX + 'px';
               pop.style.top = (aboveTop >= 2 ? aboveTop : (cardRect.height / 2)) + 'px';
-              pop.style.transform = aboveTop >= 2 ? 'translate(-50%, 0)' : 'translate(-50%, -50%)';
-            });
-          }
+              pop.style.setProperty('--pop-y', aboveTop >= 2 ? '0px' : '-50%');
+            }
+          });
         });
-      });
+      };
+      bindMiniToggle('[data-mini-play-toggle]', 'play');
+      bindMiniToggle('[data-mini-cfg-toggle]', 'cfg');
 
       contentEl.querySelectorAll('[data-mini-cancel-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -5493,6 +5728,7 @@ Eu já escuto os teus sinais`
       contentEl.querySelectorAll('[data-mini-edit-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          closeAllMiniPlayPops(null);
           openPlaylistModal(btn.dataset.miniEditPl);
         });
       });
@@ -5523,6 +5759,14 @@ Eu já escuto os teus sinais`
         };
         recentStrip.addEventListener('scroll', syncScrollIndicator, { passive: true });
         requestAnimationFrame(syncScrollIndicator);
+      }
+
+      const recentToggleBtn = $('btn-recent-toggle');
+      if (recentToggleBtn) {
+        recentToggleBtn.addEventListener('click', () => {
+          state.recentExpanded = !state.recentExpanded;
+          renderHome();
+        });
       }
 
       contentEl.querySelectorAll('[data-open-recent]').forEach(el => {
@@ -10215,6 +10459,34 @@ function beginScrollLoop() {
       // Drawer
       $('btn-open-drawer').addEventListener('click', openSideDrawer);
       $('btn-close-drawer').addEventListener('click', () => closeSideDrawer(false));
+
+      // Dock da tela inicial
+      $('btn-dock-tuner').addEventListener('click', () => showToast('Afinador em breve.'));
+      $('btn-dock-metronome').addEventListener('click', openMetronomeModal);
+      $('btn-dock-account').addEventListener('click', openAccountModal);
+      $('btn-close-metronome').addEventListener('click', () => closeMetronomeModal(false));
+      $('btn-close-account').addEventListener('click', () => closeAccountModal(false));
+      $('metro-toggle').addEventListener('click', () => { if (metro.running) metroStop(); else metroStart(); });
+      $('metro-minus').addEventListener('click', () => metroSetBpm(metro.bpm - 1));
+      $('metro-plus').addEventListener('click', () => metroSetBpm(metro.bpm + 1));
+      $('metro-slider').addEventListener('input', (e) => metroSetBpm(parseFloat(e.target.value)));
+      $('metro-beats').addEventListener('change', (e) => {
+        metro.beats = parseInt(e.target.value, 10) || 4;
+        metro.beat = 0;
+        try { localStorage.setItem('cm_metro_beats', String(metro.beats)); } catch (err) {}
+        metroRenderDots();
+      });
+      $('metro-tap').addEventListener('click', () => {
+        const now = performance.now();
+        if (metro.taps.length && now - metro.taps[metro.taps.length - 1] > 2000) metro.taps = [];
+        metro.taps.push(now);
+        if (metro.taps.length > 6) metro.taps.shift();
+        if (metro.taps.length >= 2) {
+          const gaps = [];
+          for (let i = 1; i < metro.taps.length; i++) gaps.push(metro.taps[i] - metro.taps[i - 1]);
+          metroSetBpm(60000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length));
+        }
+      });
       $('drawer-backdrop').addEventListener('click', () => closeSideDrawer(false));
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeSideDrawer();
@@ -10225,9 +10497,6 @@ function beginScrollLoop() {
       });
 
       $('drawer-new-song').addEventListener('click', () => { closeSideDrawer(true); openSongModal(null); });
-      if ($('btn-header-new-song')) {
-        $('btn-header-new-song').addEventListener('click', () => openSongModal(null));
-      }
       $('drawer-new-playlist').addEventListener('click', () => { closeSideDrawer(true); openPlaylistModal(null); });
 
       let importIntoEditor = false;
@@ -10282,7 +10551,7 @@ function beginScrollLoop() {
         connectGoogleDrive(false);
       });
       $('drawer-google-sync').addEventListener('click', async () => {
-        closeSideDrawer();
+        closeAccountModal(false);
         showToast('Sincronizando com o Google Drive...');
         const ok = await pushToGoogleDriveNow(true);
         if (!ok && hasValidGoogleToken()) {
@@ -10293,7 +10562,7 @@ function beginScrollLoop() {
         disconnectGoogleDrive();
       });
 
-      $('drawer-toggle-theme').addEventListener('click', () => { toggleTheme(); });
+      $('drawer-settings').addEventListener('click', () => { closeSideDrawer(false); showToast('Configurações em breve.'); });
       if ($('btn-header-toggle-theme')) {
         $('btn-header-toggle-theme').addEventListener('click', (e) => { e.stopPropagation(); toggleTheme(); });
       }
