@@ -844,7 +844,9 @@
       font-family: var(--mono);
       font-size: 0.74rem;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2px 7px;
+      min-width: 24px;
+      text-align: center;
       border-radius: 999px;
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -928,10 +930,11 @@
     .playlists-hub-footer {
       display: flex;
       justify-content: center;
+      border-top: 1px solid var(--border);
     }
     .playlists-hub-more-btn {
       width: 100%;
-      padding: 6px 12px 9px;
+      padding: 9px 12px;
       border: 0;
       border-radius: 0;
       background: transparent;
@@ -5085,7 +5088,9 @@ Eu já escuto os teus sinais`
           if (!songPlaylistMap.has(id)) songPlaylistMap.set(id, pl.name);
         });
       });
-      const allStyles = getStylesList();
+      const homeSongs = state.songs.filter(s => !songPlaylistMap.has(s.id));
+      const allStyles = Array.from(new Set(homeSongs.map(s => (s.style || 'Outros').trim())))
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
       const tabsEl = $('style-tabs');
       const allTabs = ['Todas', ...allStyles];
@@ -5102,7 +5107,7 @@ Eu já escuto os teus sinais`
       });
 
       const q = state.searchQuery.trim().toLowerCase();
-      const filteredSongs = state.songs.filter(s => {
+      const filteredSongs = homeSongs.filter(s => {
         if (!q) return true;
         return (s.title || '').toLowerCase().includes(q) ||
                (s.artist || '').toLowerCase().includes(q) ||
@@ -5167,7 +5172,11 @@ Eu já escuto os teus sinais`
 
         const topThreePls = sortedRecentPls.slice(0, 3);
         const remainingPls = sortedRecentPls.slice(3);
-        const isPanelOpen = !!state.playlistsPanelOpen;
+        if (remainingPls.length === 0 && state.playlistsPanelOpen) {
+          state.playlistsPanelOpen = false;
+        }
+        const isPanelOpen = remainingPls.length > 0 && !!state.playlistsPanelOpen;
+        const visiblePls = isPanelOpen ? sortedRecentPls : topThreePls;
 
         const renderHubMiniCard = (pl) => {
           const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
@@ -5175,7 +5184,7 @@ Eu já escuto os teus sinais`
             <div class="hub-pl-mini-card" data-mini-pl-card="${escapeHtml(pl.id)}">
               <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}">
                 <span class="hub-pl-mini-name">${escapeHtml(pl.name)}</span>
-                <span class="hub-pl-mini-meta">${cnt} ${cnt === 1 ? 'música' : 'músicas'}</span>
+                <span class="hub-pl-mini-meta" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}">${cnt}</span>
               </button>
               <div class="hub-pl-mini-actions">
                 <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
@@ -5212,26 +5221,13 @@ Eu já escuto os teus sinais`
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}">
               <div class="playlists-hub-main">
                 <div class="playlists-hub-right">
-                  ${topThreePls.length === 0
+                  ${visiblePls.length === 0
                     ? `<div class="hub-pl-empty">Nenhuma playlist ainda</div>`
-                    : `<div class="hub-pl-cards">${topThreePls.map(renderHubMiniCard).join('')}</div>`
+                    : `<div class="hub-pl-cards">${visiblePls.map(renderHubMiniCard).join('')}</div>`
                   }
                 </div>
               </div>
-              ${isPanelOpen ? `
-                <div class="playlists-pill-drawer">
-                  <div class="playlists-pill-drawer-head">
-                    <span class="playlists-pill-drawer-label">Outras Playlists</span>
-                    <button type="button" class="btn-add-pl-pill" id="btn-pill-add-playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Nova Playlist</button>
-                  </div>
-                  ${remainingPls.length === 0 ? `
-                    <div class="empty-state" style="padding:16px 12px;">Não há outras playlists além das 3 exibidas acima.</div>
-                  ` : `
-                    <div class="hub-pl-cards">${remainingPls.map(renderHubMiniCard).join('')}</div>
-                  `}
-                </div>
-              ` : ''}
-              ${remainingPls.length > 0 || isPanelOpen ? `
+              ${remainingPls.length > 0 ? `
                 <div class="playlists-hub-footer">
                   <button type="button" class="playlists-hub-more-btn" id="btn-toggle-playlists-pill" aria-expanded="${isPanelOpen ? 'true' : 'false'}">
                     <span>${isPanelOpen ? 'Ver menos' : `Ver mais (${remainingPls.length})`}</span>
@@ -5266,9 +5262,7 @@ Eu já escuto os teus sinais`
               <h2>${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
             </div>
             <div class="songs-grid">
-              ${list.map(s => {
-                const plName = songPlaylistMap.get(s.id);
-                return `
+              ${list.map(s => `
                 <article class="song-card" data-open-song="${escapeHtml(s.id)}">
                   <div class="song-card-top">
                     <div class="song-card-info">
@@ -5283,7 +5277,6 @@ Eu já escuto os teus sinais`
                   <div class="song-meta">
                     <div class="song-tags-left">
                       <span>${escapeHtml(s.style || 'Outros')}</span>
-                      ${plName ? `<span class="song-pl-tag" title="${escapeHtml(plName)}">${escapeHtml(plName)}</span>` : ''}
                     </div>
                     <div class="song-meta-right">
                       <button type="button" class="btn-sm song-action-pill" data-edit-song="${escapeHtml(s.id)}" title="Editar cifra" aria-label="Editar cifra"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
@@ -5292,7 +5285,7 @@ Eu já escuto os teus sinais`
                     </div>
                   </div>
                 </article>
-              `; }).join('')}
+              `).join('')}
             </div>
           </section>`;
         }
