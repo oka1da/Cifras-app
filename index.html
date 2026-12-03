@@ -20,18 +20,21 @@
   <style>
     :root {
       --bg: #000000;
-      --bg-elev: #0f0f12;
-      --bg-card: #0a0a0c;
-      --border: #222226;
+      --bg-elev: #111113;
+      --bg-card: #09090b;
+      --border: #27272a;
       --text: #ffffff;
-      --text-muted: #94949e;
-      --accent: #f59e0b;
-      --accent-hover: #d97706;
-      --accent-soft: rgba(245, 158, 11, 0.15);
+      --text-muted: #a1a1aa;
+      --accent: #ffffff;
+      --accent-hover: #e4e4e7;
+      --accent-fg: #000000;
+      --accent-soft: rgba(255, 255, 255, 0.12);
       --danger: #ef4444;
-      --success: #10b981;
-      --chord-color: #fbbf24;
-      --shadow: none;
+      --success: #e4e4e7;
+      --chord-color: #ffffff;
+      --lyrics-color: #d4d4d8;
+      --hover-tint: rgba(255, 255, 255, 0.08);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
       --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
@@ -42,13 +45,31 @@
       --bg-card: #fafafa;
       --border: #e4e4e7;
       --text: #09090b;
-      --text-muted: #71717a;
-      --accent: #d97706;
-      --accent-hover: #b45309;
-      --accent-soft: rgba(217, 119, 6, 0.12);
-      --chord-color: #b45309;
-      --shadow: none;
+      --text-muted: #52525b;
+      --accent: #18181b;
+      --accent-hover: #27272a;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(24, 24, 27, 0.08);
+      --chord-color: #09090b;
+      --lyrics-color: #3f3f46;
+      --hover-tint: rgba(24, 24, 27, 0.06);
+      --shadow: 0 8px 24px rgba(9, 9, 11, 0.08);
     }
+
+    .ico-svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .ico-svg-sm { width: 14px; height: 14px; }
+    .ico-svg-lg { width: 18px; height: 18px; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -87,7 +108,7 @@
 
     .btn-primary {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
       border-color: var(--accent);
       font-weight: 700;
     }
@@ -112,7 +133,7 @@
       z-index: 40;
       background: var(--bg);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px 10px;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
       backdrop-filter: blur(10px);
     }
 
@@ -127,14 +148,22 @@
     .header-brand-row {
       width: 100%;
       display: grid;
-      grid-template-columns: 38px 1fr 38px;
+      grid-template-columns: 38px 1fr auto;
       align-items: center;
       gap: 8px;
     }
     .header-brand-row .brand {
       justify-content: center;
+      padding-left: 38px;
     }
-    .btn-header-theme {
+    .header-right-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+    .btn-header-theme,
+    .btn-header-action {
       width: 38px;
       height: 38px;
       padding: 0;
@@ -148,7 +177,8 @@
       flex-shrink: 0;
       transition: border-color 0.15s, background 0.15s, color 0.15s, transform 0.12s;
     }
-    .btn-header-theme:hover {
+    .btn-header-theme:hover,
+    .btn-header-action:hover {
       border-color: var(--accent);
       background: var(--accent-soft);
       color: var(--accent);
@@ -206,8 +236,9 @@
     .search-dual-wrap {
       width: 100%;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 8px;
+      align-items: center;
     }
     .search-box {
       min-width: 0;
@@ -217,11 +248,12 @@
     }
     .search-box input {
       width: 100%;
+      height: 40px;
       padding: 9px 14px 9px 36px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       color: var(--text);
       outline: none;
     }
@@ -240,18 +272,17 @@
       pointer-events: none;
     }
     .quick-online-btn {
-      padding: 9px 14px 9px 36px;
+      height: 40px;
+      padding: 0 14px 0 34px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
-      font-size: 0.86rem;
-      font-weight: 400;
-      color: var(--text-muted);
-      width: 100%;
-      justify-content: flex-start;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      width: auto;
+      justify-content: center;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .quick-online-btn:hover {
       border-color: var(--accent);
@@ -345,9 +376,10 @@
     .tabs-bar::-webkit-scrollbar { display: none; }
 
     .tab-pill {
-      padding: 6px 14px;
+      padding: 7px 14px;
       border-radius: 999px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
+      font-weight: 600;
       white-space: nowrap;
       border: 1px solid var(--border);
       background: var(--bg-elev);
@@ -355,7 +387,7 @@
     }
     .tab-pill.active {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
       border-color: var(--accent);
       font-weight: 700;
     }
@@ -364,73 +396,129 @@
       max-width: 1100px;
       width: 100%;
       margin: 0 auto;
-      padding: 20px 16px 60px;
+      padding: 18px 16px calc(64px + env(safe-area-inset-bottom));
       flex: 1;
     }
 
-    .section-block { margin-bottom: 28px; }
+    .section-block { margin-bottom: 26px; }
     .section-title {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 12px;
-      padding-bottom: 6px;
+      padding-bottom: 8px;
       border-bottom: 1px solid var(--border);
     }
     .section-title h2 {
-      font-size: 1.05rem;
+      font-size: 0.96rem;
       font-weight: 700;
+      letter-spacing: -0.01em;
       display: flex;
       align-items: center;
       gap: 8px;
     }
     .count-badge {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       padding: 2px 8px;
       border-radius: 999px;
       background: var(--accent-soft);
-      color: var(--accent);
+      color: var(--text);
+      border: 1px solid var(--border);
       font-weight: 700;
+      font-family: var(--mono);
     }
 
     .songs-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 10px;
     }
 
     .song-card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 14px 16px;
+      padding: 13px 14px;
       cursor: pointer;
-      transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+      transition: border-color 0.15s, background 0.15s, transform 0.15s;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 10px;
     }
     .song-card:hover {
       border-color: var(--accent);
-      transform: translateY(-2px);
-      box-shadow: var(--shadow);
+      background: var(--bg-elev);
+      transform: translateY(-1px);
     }
     .song-card-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 8px;
+      gap: 10px;
     }
-    .song-title { font-weight: 700; font-size: 1rem; line-height: 1.3; }
-    .song-artist { font-size: 0.86rem; color: var(--text-muted); }
+    .song-card-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .song-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      line-height: 1.3;
+      color: var(--text);
+    }
+    .song-artist {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-badges-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .capo-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
     .song-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-top: 6px;
-      font-size: 0.78rem;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
       color: var(--text-muted);
+    }
+    .song-tags-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .song-pl-tag {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.71rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
     }
     .song-meta-right {
       display: inline-flex;
@@ -439,31 +527,36 @@
       flex-shrink: 0;
     }
     .song-action-pill {
-      height: 28px;
-      min-width: 28px;
-      padding: 0 9px;
-      font-size: 0.76rem;
-      font-weight: 600;
+      height: 30px;
+      width: 30px;
+      padding: 0;
       border-radius: 999px;
-      line-height: 1;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    .song-action-icon {
-      width: 28px;
-      padding: 0;
-      font-size: 0.86rem;
-      font-weight: 700;
+    .song-action-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+    .song-action-pill.btn-danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
     }
     .key-badge {
-      padding: 3px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
       font-weight: 700;
       font-family: var(--mono);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
 
 
@@ -538,18 +631,18 @@
 
     .recent-card {
       position: relative;
-      flex: 0 0 132px;
-      width: 132px;
+      flex: 0 0 156px;
+      width: 156px;
       scroll-snap-align: start;
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 8px;
+      border-radius: 12px;
+      padding: 9px 11px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 3px;
+      gap: 5px;
       min-height: 0;
       transition: border-color 0.15s, background 0.15s, transform 0.1s;
     }
@@ -565,17 +658,16 @@
       overflow: hidden;
       white-space: nowrap;
       position: relative;
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 8px, #000 calc(100% - 8px), transparent 100%);
     }
     .recent-card-title {
-      display: inline-block;
+      display: block;
       font-weight: 700;
-      font-size: 0.78rem;
-      line-height: 1.2;
+      font-size: 0.83rem;
+      line-height: 1.25;
       color: var(--text);
-      padding: 0 8px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .recent-card-title.is-scrolling {
       display: inline-flex;
@@ -599,47 +691,67 @@
       min-width: 0;
       overflow: hidden;
       white-space: nowrap;
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6px, #000 calc(100% - 8px), transparent 100%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 6px, #000 calc(100% - 8px), transparent 100%);
     }
     .recent-card-artist {
-      display: inline-block;
-      font-size: 0.67rem;
+      display: block;
+      font-size: 0.72rem;
       line-height: 1.2;
       color: var(--text-muted);
-      padding-left: 6px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .recent-card-key {
       font-family: var(--mono);
-      font-size: 0.65rem;
+      font-size: 0.7rem;
       font-weight: 700;
       line-height: 1;
-      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
       flex-shrink: 0;
     }
     .recent-card-capo {
-      color: var(--accent);
-      font-weight: 700;
+      color: var(--text);
+      font-weight: 600;
     }
 
-    /* SEÇÃO E CARD DE PLAYLISTS (MINI-CARDS 100% LARGURA, SEM ESTATÍSTICAS EXTRAS) */
+    /* SEÇÃO E CARD DE PLAYLISTS */
     .home-hub-section {
-      margin-bottom: 22px;
+      margin-bottom: 24px;
     }
     .hub-section-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
     .hub-section-header h2 {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .hub-new-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .hub-new-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
     }
     .playlists-hub-card {
       width: 100%;
@@ -653,7 +765,7 @@
       border-color: var(--accent);
     }
     .playlists-hub-main {
-      padding: 12px 12px 6px;
+      padding: 12px;
       width: 100%;
       display: flex;
       flex-direction: column;
@@ -730,9 +842,13 @@
     }
     .hub-pl-mini-meta {
       font-family: var(--mono);
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
       flex-shrink: 0;
     }
     .hub-pl-mini-actions {
@@ -875,7 +991,7 @@
       font-size: 0.78rem;
       font-weight: 700;
       background: var(--accent);
-      color: #000000;
+      color: var(--accent-fg);
       border: 1px solid var(--accent);
     }
     .btn-add-pl-pill:hover {
@@ -936,7 +1052,7 @@
       padding: 12px 16px 14px;
       background: rgba(0, 0, 0, 0.12);
     }
-    [data-theme="light"] .playlist-body { background: #f8fafc; }
+    [data-theme="light"] .playlist-body { background: #f4f4f5; }
 
     .playlist-play-bar {
       margin-bottom: 12px;
@@ -963,7 +1079,7 @@
     }
     .pl-mode-btn.active {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
       border-color: var(--accent);
       font-weight: 700;
     }
@@ -1184,7 +1300,7 @@
     }
     .inline-mini-pill:hover {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
     }
 
     #inline-chord-picker {
@@ -1224,7 +1340,7 @@
     .chord-picker-btn:active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
     }
     .chord-picker-manual-btn {
       border-radius: 999px;
@@ -1239,7 +1355,7 @@
     .chord-picker-manual-btn:hover,
     .chord-picker-manual-btn.active {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
     }
     .chord-picker-close-btn {
       border-radius: 999px;
@@ -1290,14 +1406,14 @@
       padding: 0 6px;
       margin: 0 -6px;
       font-weight: 700;
-      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+      box-shadow: 0 0 0 2px var(--accent-soft);
     }
     #direct-chord-mover {
       position: fixed;
       z-index: 100030;
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 7px;
       pointer-events: auto;
       transform: translate(-50%, -100%);
     }
@@ -1321,7 +1437,7 @@
     .direct-arrow-pill:hover,
     .direct-arrow-pill:active {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
     }
     .direct-close-pill {
       background: var(--bg-elev);
@@ -1376,8 +1492,8 @@
       height: 22px;
       border-radius: 50%;
       border: 2px solid var(--accent);
-      background: rgba(245, 158, 11, 0.22);
-      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.14);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 3px var(--hover-tint);
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
@@ -1454,7 +1570,7 @@
     }
     .reader-direct-chords .cifra-row-block[data-line-kind="chord"]:hover,
     .reader-direct-chords .cifra-row-block[data-line-kind="empty"]:hover {
-      background: rgba(245, 158, 11, 0.08);
+      background: var(--hover-tint);
     }
     #online-prev-content.reader-direct-chords .cifra-row-block[data-line-kind="chord"],
     #online-prev-content.reader-direct-chords .cifra-row-block[data-line-kind="empty"],
@@ -1466,7 +1582,7 @@
     #online-prev-content.reader-direct-chords .cifra-row-block[data-line-kind="chord"]:hover,
     #online-prev-content.reader-direct-chords .cifra-row-block[data-line-kind="empty"]:hover,
     #online-prev-content.reader-direct-chords .cifra-row-block[data-line-kind="chord-slot"]:hover {
-      background: rgba(245, 158, 11, 0.08);
+      background: var(--hover-tint);
     }
     .reader-direct-lyrics {
       min-width: 100%;
@@ -1481,7 +1597,7 @@
       min-height: 1.4em;
     }
     .reader-direct-lyrics .cifra-row-block:hover {
-      background: rgba(245, 158, 11, 0.06);
+      background: var(--hover-tint);
     }
     .reader-direct-lyrics .cifra-row-block[data-line-kind="chord"],
     .reader-direct-lyrics .cifra-row-block[data-line-kind="chord-slot"] {
@@ -1504,7 +1620,7 @@
       min-width: 100%;
     }
     .reader-direct-lyrics .cifra-row-block[data-line-kind="chord-slot"]:hover {
-      background: rgba(245, 158, 11, 0.09);
+      background: var(--hover-tint);
     }
 
     #btn-back-home,
@@ -1730,6 +1846,7 @@
       max-width: 960px;
       margin: 0 auto;
       overflow-x: hidden;
+      color: var(--user-lyrics-color, var(--lyrics-color));
       font-family: var(--mono);
       font-size: 17px;
       font-weight: 500;
@@ -1740,7 +1857,7 @@
       user-select: text;
     }
     .chord-line {
-      color: var(--chord-color);
+      color: var(--user-chord-color, var(--chord-color));
       font-weight: 700;
       line-height: 1.25;
       margin-top: 10px;
@@ -1763,17 +1880,17 @@
       box-shadow: inset 0 -2px 0 var(--accent);
     }
     .chord-clickable.active-played {
-      background: rgba(16, 185, 129, 0.25);
-      color: #34d399;
+      background: var(--accent);
+      color: var(--accent-fg);
       font-weight: 700;
       border-radius: 4px;
-      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.65);
-      transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+      padding: 0 3px;
+      margin: 0 -3px;
+      transition: background 0.12s, color 0.12s;
     }
     [data-theme="light"] .chord-clickable.active-played {
-      background: rgba(5, 150, 105, 0.16);
-      color: #047857;
-      box-shadow: 0 0 0 1px rgba(5, 150, 105, 0.55);
+      background: var(--accent);
+      color: var(--accent-fg);
     }
     .chord-diagram-wrap {
       display: flex;
@@ -1790,7 +1907,7 @@
       color: var(--text-muted);
     }
     .section-line {
-      color: var(--text-muted);
+      color: var(--user-section-color, var(--text-muted));
       font-weight: 700;
     }
 
@@ -1799,9 +1916,9 @@
       top: 72px;
       right: 16px;
       z-index: 99999;
-      background: rgba(15, 23, 42, 0.92);
-      color: var(--accent);
-      border: 1px solid var(--accent);
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
       padding: 6px 12px;
       border-radius: 999px;
       font-size: 0.82rem;
@@ -1875,12 +1992,12 @@
       display: flex;
       align-items: stretch;
       justify-content: space-around;
-      width: min(90vw, 316px);
-      max-width: 316px;
+      width: min(92vw, 356px);
+      max-width: 356px;
       background: var(--bg-elev);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 8px 6px 8px;
+      padding: 9px 8px;
       box-shadow: var(--shadow);
     }
     .dock-item {
@@ -1892,11 +2009,11 @@
       gap: 4px;
       background: transparent;
       border: 0;
-      padding: 0;
+      padding: 2px 0;
       color: var(--text);
       cursor: pointer;
     }
-    .dock-item svg { width: 26px; height: 26px; flex-shrink: 0; }
+    .dock-item svg { width: 22px; height: 22px; flex-shrink: 0; }
     .dock-label { font-size: 0.72rem; font-weight: 600; line-height: 1; white-space: nowrap; }
     .dock-val { color: var(--accent); font-weight: 700; margin-left: 4px; }
     .dock-item:active,
@@ -2000,49 +2117,159 @@
       color: var(--accent);
       font-size: 0.78rem;
     }
+    .font-pop-compact {
+      padding: 10px 12px;
+      gap: 9px;
+      border-radius: 22px;
+    }
     .font-pop-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
+    }
+    .font-pop-head .ctrl-pop-icon {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 12px;
     }
     .font-pop-title {
       flex: 1;
       text-align: center;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       font-weight: 800;
       color: var(--text);
       letter-spacing: 0.01em;
     }
-    .font-pop-section {
+    .font-live-pill {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      animation: fadeIn 0.12s ease;
+    }
+    .font-sliders-grid {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 8px 10px 10px;
+      border-radius: 14px;
+      padding: 8px 10px;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
-    .font-pop-section .ctrl-pop-sublabel {
-      padding: 0 2px;
-    }
-    .font-pop-step-row {
+    .font-slider-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 58px 1fr;
+      align-items: center;
       gap: 8px;
     }
-    .font-pop-step-row .ctrl-pop-act {
-      height: 40px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      font-family: var(--mono);
-      font-size: 0.84rem;
+    .font-slider-lbl {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
     }
-    .font-pop-step-row .ctrl-pop-act:hover:not(:disabled) {
+    .font-range {
+      width: 100%;
+      height: 5px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .font-color-block {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .font-color-targets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .font-target-pill {
+      height: 30px;
+      padding: 0 6px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text-muted);
+      font-size: 0.73rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .font-target-pill.active {
       border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 700;
+    }
+    .color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(128, 128, 128, 0.55);
+      flex-shrink: 0;
+    }
+    .font-swatches-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      justify-items: center;
+      align-items: center;
+    }
+    .font-swatch-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(128, 128, 128, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .font-swatch-btn:hover { transform: scale(1.1); }
+    .font-swatch-btn.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3.5px var(--accent);
+    }
+    .font-swatch-custom {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: conic-gradient(#ef4444, #f59e0b, #10b981, #38bdf8, #8b5cf6, #ec4899, #ef4444);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .font-swatch-custom input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
     }
     .ctrl-pop-chip {
       height: 40px; padding: 0; border: 0; border-radius: 12px;
@@ -2052,7 +2279,7 @@
     .ctrl-pop-chip:hover { border-color: var(--accent); color: var(--accent); }
     .ctrl-pop-chip.active {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
       border-color: var(--accent);
       font-weight: 800;
     }
@@ -2086,13 +2313,13 @@
     .ctrl-pop-save:not(:disabled) {
       background: var(--accent);
       border-color: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
       font-weight: 800;
     }
     .ctrl-pop-save:hover:not(:disabled) {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
-      color: #0f172a;
+      color: var(--accent-fg);
     }
     .ctrl-pop-restore:disabled { color: var(--text-muted); opacity: 0.5; }
     .ctrl-pop-restore:disabled svg { opacity: 0.5; }
@@ -2134,9 +2361,23 @@
       padding: 0 13px !important;
       font-size: 0.82rem !important;
       font-weight: 700;
+      background: var(--bg-elev);
       box-shadow: var(--shadow);
       white-space: nowrap;
       flex-shrink: 0;
+    }
+    .ctrl-pill-btn.btn-danger {
+      background: var(--bg-elev);
+    }
+    .ctrl-pill-btn.btn-danger:hover,
+    .ctrl-pill-btn.btn-danger:active {
+      background: #2b1215;
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    [data-theme="light"] .ctrl-pill-btn.btn-danger:hover,
+    [data-theme="light"] .ctrl-pill-btn.btn-danger:active {
+      background: #fee2e2;
     }
     .scroll-deck-pill {
       display: flex;
@@ -2281,10 +2522,60 @@
     }
     .mode-pill-btn.active {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
       border-color: var(--accent);
       font-weight: 700;
-      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+    .scroll-auto-opts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .auto-opt-pill {
+      height: 34px;
+      border-radius: 10px;
+      padding: 0 9px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .auto-opt-pill::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid var(--text-muted);
+      background: transparent;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .auto-opt-pill:hover {
+      border-color: var(--accent);
+      background: var(--hover-tint);
+    }
+    .auto-opt-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 700;
+    }
+    .auto-opt-pill.active::before {
+      border-color: var(--accent-fg);
+      background: var(--accent-fg);
+    }
+    .chord-clickable.chord-mic-ignored {
+      opacity: 0.4;
     }
     .ctrl-label {
       font-size: 0.68rem;
@@ -2649,7 +2940,7 @@
     .adj-chord-token:hover { background: var(--accent-soft); }
     .adj-chord-token.selected {
       background: var(--accent);
-      color: #0f172a;
+      color: var(--accent-fg);
       font-weight: 700;
     }
     .adj-line-row {
@@ -2658,7 +2949,7 @@
       border-radius: 4px;
     }
     .adj-line-row.cursor-line {
-      background: rgba(245, 158, 11, 0.08);
+      background: var(--hover-tint);
     }
     .adj-cursor-caret {
       display: inline-block;
@@ -2914,9 +3205,9 @@
       max-width: 92vw;
     }
     .toast {
-      background: #0f172a;
-      color: #f8fafc;
-      border: 1px solid var(--accent);
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
       padding: 10px 16px;
       border-radius: 12px;
       font-size: 0.88rem;
@@ -2961,20 +3252,20 @@
         <span class="brand-icon"><img src="./launchericon-192x192.png" alt="Logo CifraMaster" /></span>
         <span>CifraMaster</span>
       </div>
-      <button class="btn-icon btn-ghost" id="btn-close-drawer" title="Fechar menu">✕</button>
+      <button class="btn-icon btn-ghost" id="btn-close-drawer" title="Fechar menu" aria-label="Fechar menu"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <div class="drawer-content">
       <div class="drawer-section-label">Repertório</div>
-      <button class="drawer-item" id="drawer-new-song">＋ Nova Cifra</button>
-      <button class="drawer-item" id="drawer-new-playlist">♫ Nova Playlist</button>
-      <button class="drawer-item" id="drawer-import-file">📄 Importar PDF / TXT</button>
+      <button class="drawer-item" id="drawer-new-song"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Nova Cifra</button>
+      <button class="drawer-item" id="drawer-new-playlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg> Nova Playlist</button>
+      <button class="drawer-item" id="drawer-import-file"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> Importar PDF / TXT</button>
 
       <div class="drawer-section-label">Conta Google Drive</div>
       <div id="drawer-google-card" style="padding:10px 12px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;margin-bottom:4px;">
         <div id="drawer-google-status" style="font-size:0.82rem;color:var(--text-muted);line-height:1.35;">Não conectado ao Google Drive</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-sm btn-primary" id="drawer-google-connect" style="flex:1;">☁ Conectar Google</button>
-          <button type="button" class="btn-sm view-hidden" id="drawer-google-sync" style="flex:1;">↻ Sincronizar</button>
+          <button type="button" class="btn-sm btn-primary" id="drawer-google-connect" style="flex:1;">Conectar Google</button>
+          <button type="button" class="btn-sm view-hidden" id="drawer-google-sync" style="flex:1;"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sincronizar</button>
         </div>
         <div id="drawer-google-subrow" class="view-hidden" style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn-sm btn-danger" id="drawer-google-disconnect" style="font-size:0.76rem;padding:4px 10px;width:100%;">Sair da conta Google</button>
@@ -2982,12 +3273,12 @@
       </div>
 
       <div class="drawer-section-label">Backup Local</div>
-      <button class="drawer-item" id="drawer-export-json">⬇ Exportar Backup JSON</button>
-      <button class="drawer-item" id="drawer-import-json">⬆ Importar Backup JSON</button>
+      <button class="drawer-item" id="drawer-export-json"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar Backup JSON</button>
+      <button class="drawer-item" id="drawer-import-json"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar Backup JSON</button>
 
       <div class="drawer-section-label">Aplicativo</div>
-      <button class="drawer-item" id="drawer-toggle-theme">☀ Alternar Tema Claro/Escuro</button>
-      <button class="drawer-item" id="drawer-force-update">🔄 Atualizar App (Limpar Cache)</button>
+      <button class="drawer-item" id="drawer-toggle-theme"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> Alternar Tema Claro/Escuro</button>
+      <button class="drawer-item" id="drawer-force-update"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Atualizar App (Limpar Cache)</button>
     </div>
   </aside>
 
@@ -2997,21 +3288,24 @@
     <header class="home-header">
       <div class="header-top">
         <div class="header-brand-row">
-          <button class="btn-icon" id="btn-open-drawer" aria-label="Abrir menu">☰</button>
+          <button class="btn-icon" id="btn-open-drawer" aria-label="Abrir menu"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
           <div class="brand">
             <span>CifraMaster</span>
           </div>
-          <button type="button" class="btn-header-theme" id="btn-header-toggle-theme" title="Alternar modo escuro/claro" aria-label="Alternar modo escuro/claro"></button>
+          <div class="header-right-actions">
+            <button type="button" class="btn-header-action" id="btn-header-new-song" title="Nova cifra" aria-label="Nova cifra"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+            <button type="button" class="btn-header-theme" id="btn-header-toggle-theme" title="Alternar modo escuro/claro" aria-label="Alternar modo escuro/claro"></button>
+          </div>
         </div>
         <div class="search-dual-wrap">
           <div class="search-box" id="home-search-wrap" title="Buscar nas cifras salvas no app">
             <svg class="search-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-            <input type="search" id="home-search" placeholder="No repertório..." aria-label="Buscar no repertório" autocomplete="off" />
+            <input type="search" id="home-search" placeholder="Buscar no repertório..." aria-label="Buscar no repertório" autocomplete="off" />
             <div id="home-search-popup" class="repertoire-search-popup view-hidden" role="listbox" aria-label="Resultados no repertório"></div>
           </div>
           <div class="search-box" title="Buscar cifras novas na internet">
-            <svg class="search-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-            <button type="button" class="quick-online-btn" id="home-open-online" aria-label="Buscar cifra online">Cifras online...</button>
+            <svg class="search-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+            <button type="button" class="quick-online-btn" id="home-open-online" aria-label="Buscar cifra online">Online</button>
           </div>
         </div>
       </div>
@@ -3024,31 +3318,32 @@
   <!-- READER VIEW -->
   <div id="reader-view" class="view-hidden">
     <div id="floating-top-dock">
-      <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório">←</button>
+      <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <span id="floating-top-song-title"></span>
-      <span id="floating-top-key-badge" title="Tom da música"><span style="color:#ffffff;">Tom:</span> <span style="color:var(--chord-color);">C</span></span>
+      <span id="floating-top-key-badge" title="Tom da música"><span style="color:var(--text-muted);">Tom:</span> <span style="color:var(--chord-color);">C</span></span>
     </div>
 
     <div id="inline-tap-pills" class="view-hidden" role="group" aria-label="Adicionar acorde">
-      <button type="button" class="inline-mini-pill" id="btn-inline-add-chord" title="Adicionar acorde" aria-label="Adicionar acorde">＋</button>
-      <button type="button" class="inline-mini-pill view-hidden" id="btn-inline-edit-line">✎ Editar</button>
+      <button type="button" class="inline-mini-pill" id="btn-inline-add-chord" title="Adicionar acorde" aria-label="Adicionar acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+      <button type="button" class="inline-mini-pill view-hidden" id="btn-inline-edit-line"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</button>
     </div>
 
     <div id="inline-chord-picker" class="view-hidden" role="dialog" aria-label="Selecionar acorde no tom">
       <div class="chord-picker-pills" id="inline-chord-picker-pills"></div>
       <div class="chord-picker-manual-row view-hidden" id="inline-chord-manual-row">
         <input type="text" id="inline-chord-manual-input" class="chord-picker-manual-input" placeholder="Ex: G, Am7, D/F#..." autocomplete="off" spellcheck="false" />
-        <button type="button" class="btn-sm btn-primary chord-picker-manual-ok" id="btn-inline-chord-manual-ok" aria-label="Confirmar acorde">✓</button>
+        <button type="button" class="btn-sm btn-primary chord-picker-manual-ok" id="btn-inline-chord-manual-ok" aria-label="Confirmar acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>
       </div>
     </div>
 
     <div id="inline-tap-marker" class="view-hidden" aria-hidden="true"></div>
 
     <div id="direct-chord-mover" class="view-hidden" role="group" aria-label="Mover acorde selecionado">
-      <button type="button" class="direct-arrow-pill" id="btn-direct-chord-left" aria-label="Mover acorde para esquerda">‹</button>
-      <button type="button" class="direct-arrow-pill" id="btn-direct-chord-right" aria-label="Mover acorde para direita">›</button>
-      <button type="button" class="direct-delete-pill" id="btn-direct-chord-delete" aria-label="Deletar acorde" title="Deletar acorde">🗑</button>
-      <button type="button" class="direct-close-pill" id="btn-direct-chord-close" aria-label="Fechar controle do acorde" title="Fechar">✕</button>
+      <button type="button" class="direct-arrow-pill" id="btn-direct-chord-left" aria-label="Mover acorde para esquerda"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button type="button" class="direct-arrow-pill" id="btn-direct-chord-right" aria-label="Mover acorde para direita"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      <button type="button" class="direct-arrow-pill" id="btn-direct-chord-replace" aria-label="Substituir acorde" title="Substituir acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>
+      <button type="button" class="direct-delete-pill" id="btn-direct-chord-delete" aria-label="Deletar acorde" title="Deletar acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+      <button type="button" class="direct-close-pill" id="btn-direct-chord-close" aria-label="Fechar controle do acorde" title="Fechar"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
 
 
@@ -3076,12 +3371,12 @@
       </button>
       <div class="dock-right-stack">
         <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
-          <button class="dock-arrow-btn" id="btn-mini-pl-prev" aria-label="Música anterior">←</button>
-          <button class="dock-arrow-btn" id="btn-mini-pl-next" aria-label="Próxima música">→</button>
+          <button class="dock-arrow-btn" id="btn-mini-pl-prev" aria-label="Música anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button class="dock-arrow-btn" id="btn-mini-pl-next" aria-label="Próxima música"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         </div>
         <button id="btn-expand-controls" title="Cancelar rolagem e voltar controles">
           <span class="pulse-dot" id="scroll-pulse-dot"></span>
-          <span id="btn-expand-controls-label">✕ Cancelar</span>
+          <span id="btn-expand-controls-label">Cancelar</span>
         </button>
       </div>
     </div>
@@ -3099,8 +3394,8 @@
         <div class="ctrl-pop-grid cols-7" id="capo-pop-grid" role="group" aria-label="Casa do capotraste"></div>
       </div>
       <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
-        <button type="button" class="ctrl-pop-restore ctrl-pop-save view-hidden" id="btn-capo-save" style="flex:1;">✓ Salvar</button>
-        <button type="button" class="ctrl-pop-restore" id="btn-capo-cancel" style="flex:1;">✕ Cancelar</button>
+        <button type="button" class="ctrl-pop-restore ctrl-pop-save view-hidden" id="btn-capo-save" style="flex:1;">Salvar</button>
+        <button type="button" class="ctrl-pop-restore" id="btn-capo-cancel" style="flex:1;">Cancelar</button>
       </div>
     </div>
 
@@ -3115,8 +3410,8 @@
         <div class="ctrl-pop-grid cols-6" id="key-pop-grid" role="group" aria-label="Escolher tom"></div>
       </div>
       <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
-        <button type="button" class="ctrl-pop-restore ctrl-pop-save view-hidden" id="btn-key-save" style="flex:1;">✓ Salvar</button>
-        <button type="button" class="ctrl-pop-restore" id="btn-key-cancel" style="flex:1;">✕ Cancelar</button>
+        <button type="button" class="ctrl-pop-restore ctrl-pop-save view-hidden" id="btn-key-save" style="flex:1;">Salvar</button>
+        <button type="button" class="ctrl-pop-restore" id="btn-key-cancel" style="flex:1;">Cancelar</button>
       </div>
     </div>
 
@@ -3134,48 +3429,58 @@
               </div>
 
               <div class="scroll-auto-status view-hidden" id="mic-cadence-badge">
-                <span id="mic-cadence-text">🎤 Auto</span>
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                <span id="mic-cadence-text">Auto</span>
               </div>
 
               <span class="scroll-deck-divider" aria-hidden="true"></span>
-              <button type="button" class="scroll-deck-hide" id="btn-collapse-controls" title="Fechar" aria-label="Fechar">✕</button>
+              <div style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;">
+                <button type="button" class="scroll-deck-hide" id="btn-minimize-scroll" title="Minimizar" aria-label="Minimizar"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+                <button type="button" class="scroll-deck-hide" id="btn-collapse-controls" title="Cancelar rolagem" aria-label="Cancelar rolagem"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              </div>
             </div>
 
             <div class="scroll-deck-modes" role="group" aria-label="Modo de rolagem">
               <button type="button" class="mode-pill-btn active" id="btn-mode-padrao">Padrão</button>
-              <button type="button" class="mode-pill-btn" id="btn-mode-auto" title="Rolar automaticamente acompanhando o violão no microfone">✦ Inteligente</button>
+              <button type="button" class="mode-pill-btn" id="btn-mode-auto" title="Rolar automaticamente acompanhando o violão no microfone"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> Inteligente</button>
+            </div>
+            <div class="scroll-auto-opts view-hidden" id="scroll-auto-opts" role="group" aria-label="Opções da rolagem inteligente">
+              <button type="button" class="auto-opt-pill" id="btn-auto-skip-intro" aria-pressed="false" title="Pular introduções, riffs e solos na leitura do microfone">Ignorar Intro/Solos</button>
+              <button type="button" class="auto-opt-pill active" id="btn-auto-strict-seq" aria-pressed="true" title="Seguir acorde por acorde sem pular linhas">Sequência estrita</button>
             </div>
             <div class="scroll-deck-nav-row view-hidden" id="scroll-deck-nav-row" role="group" aria-label="Trocar música da playlist">
-              <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-prev" aria-label="Música anterior">← Anterior</button>
-              <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-next" aria-label="Próxima música">Próxima →</button>
+              <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-prev" aria-label="Música anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Anterior</button>
+              <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-next" aria-label="Próxima música">Próxima <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
             </div>
           </div>
     </div>
 
-    <div id="font-pop" class="ctrl-pop view-hidden" role="dialog" aria-label="Fonte">
-      <div class="ctrl-pop-card">
+    <div id="font-pop" class="ctrl-pop view-hidden" role="dialog" aria-label="Fonte e cores">
+      <div id="font-live-pill" class="font-live-pill view-hidden" aria-live="polite">17px</div>
+      <div class="ctrl-pop-card font-pop-compact">
         <div class="font-pop-head">
-          <button type="button" class="ctrl-pop-icon" id="btn-font-reset-icon" aria-label="Restaurar fonte padrão" title="Restaurar padrão (17px / 500)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
-          <span class="font-pop-title">Fonte</span>
+          <button type="button" class="ctrl-pop-icon" id="btn-font-reset-icon" aria-label="Restaurar padrão" title="Restaurar fonte e cores padrão"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+          <span class="font-pop-title">Fonte & Cores</span>
           <button type="button" class="ctrl-pop-icon" id="btn-close-font-pop" aria-label="Fechar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
-        <div class="font-pop-section">
-          <div class="ctrl-pop-sublabel"><span>Tamanho</span><strong id="font-pop-size-val">17px</strong></div>
-          <div class="font-pop-step-row" role="group" aria-label="Ajustar tamanho da fonte">
-            <button type="button" class="ctrl-pop-act" id="btn-font-down" aria-label="Diminuir tamanho da fonte">−0,5 px</button>
-            <button type="button" class="ctrl-pop-act" id="btn-font-up" aria-label="Aumentar tamanho da fonte">+0,5 px</button>
-          </div>
+        <div class="font-sliders-grid">
+          <label class="font-slider-row" for="font-size-slider">
+            <span class="font-slider-lbl">Tamanho</span>
+            <input type="range" id="font-size-slider" class="font-range" min="10" max="28" step="0.5" value="17" aria-label="Tamanho da fonte" />
+          </label>
+          <label class="font-slider-row" for="font-weight-slider">
+            <span class="font-slider-lbl">Peso</span>
+            <input type="range" id="font-weight-slider" class="font-range" min="100" max="700" step="50" value="500" aria-label="Peso da fonte" />
+          </label>
         </div>
-        <div class="font-pop-section">
-          <div class="ctrl-pop-sublabel"><span>Peso da fonte</span><strong id="font-pop-weight-val">500</strong></div>
-          <div class="font-pop-step-row" role="group" aria-label="Ajustar peso da fonte">
-            <button type="button" class="ctrl-pop-act" id="btn-weight-down" aria-label="Diminuir peso da fonte">−50</button>
-            <button type="button" class="ctrl-pop-act" id="btn-weight-up" aria-label="Aumentar peso da fonte">+50</button>
+        <div class="font-color-block">
+          <div class="font-color-targets" role="tablist" aria-label="Elemento para colorir">
+            <button type="button" class="font-target-pill active" data-color-target="lyrics" role="tab" aria-selected="true"><span class="color-dot" id="dot-color-lyrics"></span>Letra</button>
+            <button type="button" class="font-target-pill" data-color-target="chords" role="tab" aria-selected="false"><span class="color-dot" id="dot-color-chords"></span>Acordes</button>
+            <button type="button" class="font-target-pill" data-color-target="sections" role="tab" aria-selected="false"><span class="color-dot" id="dot-color-sections"></span>Indicativos</button>
           </div>
+          <div class="font-swatches-row" id="font-swatches-row"></div>
         </div>
-      </div>
-      <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
-        <button type="button" class="ctrl-pop-restore" id="btn-font-close-pill" style="flex:1;">Fechar</button>
       </div>
     </div>
 
@@ -3186,7 +3491,7 @@
       </div>
       <div class="ctrl-pop-actions" style="display:flex;gap:8px;width:100%;">
         <button type="button" class="ctrl-pop-restore" id="btn-confirm-restore-no" style="flex:1;">Cancelar</button>
-        <button type="button" class="ctrl-pop-restore ctrl-pop-save" id="btn-confirm-restore-yes" style="flex:1;">↺ Restaurar</button>
+        <button type="button" class="ctrl-pop-restore ctrl-pop-save" id="btn-confirm-restore-yes" style="flex:1;">Restaurar</button>
       </div>
     </div>
 
@@ -3199,34 +3504,38 @@
       <div class="controls-inner">
         <!-- PÍLULAS DE DESFAZER / REFAZER NA EDIÇÃO DIRETA -->
         <div class="ctrl-row view-hidden" id="direct-undo-row" style="gap:8px;justify-content:center;width:min(90vw, 316px);max-width:316px;margin:0 auto;pointer-events:auto;">
-          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-direct-undo" style="flex:1;justify-content:center;" title="Desfazer último ajuste" disabled>↶ Desfazer</button>
-          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-direct-redo" style="flex:1;justify-content:center;" title="Refazer ajuste" disabled>↷ Refazer</button>
+          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-direct-undo" style="flex:1;justify-content:center;" title="Desfazer último ajuste" disabled><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg> Desfazer</button>
+          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-direct-redo" style="flex:1;justify-content:center;" title="Refazer ajuste" disabled><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg> Refazer</button>
         </div>
 
         <!-- PÍLULA DE SALVAR / RESTAURAR FLUTUANTE QUANDO POP-UP ESTÁ FECHADO -->
         <div class="ctrl-row view-hidden" id="save-live-key-row" style="gap:8px;justify-content:center;width:min(90vw, 316px);max-width:316px;margin:0 auto;pointer-events:auto;">
-          <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" style="flex:1;justify-content:center;" title="Salvar alterações na cifra">✓ Salvar</button>
-          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-bottom-restore-live" style="flex:1;justify-content:center;" title="Restaurar tom e capo originais">↺ Restaurar</button>
-          <button type="button" class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" style="flex:1;justify-content:center;" title="Cancelar edição">✕ Cancelar</button>
+          <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" style="flex:1;justify-content:center;" title="Salvar alterações na cifra">Salvar</button>
+          <button type="button" class="btn-sm ctrl-pill-btn" id="btn-bottom-restore-live" style="flex:1;justify-content:center;" title="Restaurar tom e capo originais">Restaurar</button>
+          <button type="button" class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" style="flex:1;justify-content:center;" title="Cancelar edição">Cancelar</button>
         </div>
 
-        <!-- DOCK: TOM · ROLAGEM · CAPO · EDITAR -->
+        <!-- DOCK: INÍCIO · TOM · ROLAGEM · CAPO · EDITAR -->
         <div class="ctrl-row">
           <div class="reader-dock" role="toolbar" aria-label="Controles da cifra">
+            <button type="button" class="dock-item" id="btn-dock-home" title="Voltar para a página inicial" aria-label="Página inicial">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-5.5h4V21h4a1 1 0 0 0 1-1V9.5"/></svg>
+              <span class="dock-label">Início</span>
+            </button>
             <button type="button" class="dock-item" id="btn-open-key-pop" aria-haspopup="dialog" title="Ajustar tom">
-              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><path d="M12 7v5M9.5 9.5h5M9.5 15.5h5"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
               <span class="dock-label">Tom<span id="reader-key-val" class="dock-val view-hidden">C</span></span>
             </button>
             <button type="button" class="dock-item" id="btn-open-scroll-pop" aria-haspopup="dialog" title="Rolagem automática">
-              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><path d="M8.5 8.5l3.5 3 3.5-3M8.5 12.5l3.5 3 3.5-3"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7 5 5 5-5"/><path d="m7 13 5 5 5-5"/></svg>
               <span class="dock-label">Rolagem</span>
             </button>
             <button type="button" class="dock-item" id="btn-open-capo-pop" aria-haspopup="dialog" title="Ajustar capotraste">
-              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><path d="M9 6.5v11M15 6.5v11"/><rect x="6.5" y="10.5" width="11" height="3.2" rx="1.6" fill="currentColor" stroke="none"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M12 4v16"/><path d="M18 4v16"/><rect x="3.5" y="10" width="17" height="4" rx="2" fill="currentColor" stroke="none"/></svg>
               <span class="dock-label">Capo<span id="reader-capo-val" class="dock-val view-hidden">0</span></span>
             </button>
             <button type="button" class="dock-item" id="btn-edit-current" aria-haspopup="menu" title="Editar Cifra" aria-label="Editar Cifra">
-              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><path d="M9 15l.7-2.7 5-5a1.4 1.4 0 0 1 2 2l-5 5z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
               <span class="dock-label">Editar</span>
             </button>
           </div>
@@ -3241,7 +3550,7 @@
     <div class="modal-box">
       <div class="modal-header">
         <h3 id="song-modal-title">Nova Cifra</h3>
-        <button class="btn-icon btn-ghost" id="btn-close-song-modal">✕</button>
+        <button class="btn-icon btn-ghost" id="btn-close-song-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body">
         <div class="form-grid">
@@ -3272,8 +3581,8 @@
             <button type="button" class="btn-sm" id="ed-trans-up">+1 Semitom</button>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn-sm" id="ed-strip-tabs-btn" title="Remove linhas de tablatura de solos e dedilhados">✂ Remover Tabs</button>
-            <button type="button" class="btn-sm" id="ed-import-btn">📄 Importar PDF / TXT</button>
+            <button type="button" class="btn-sm" id="ed-strip-tabs-btn" title="Remove linhas de tablatura de solos e dedilhados">Remover Tabs</button>
+            <button type="button" class="btn-sm" id="ed-import-btn"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> Importar PDF / TXT</button>
           </div>
         </div>
 
@@ -3285,11 +3594,11 @@
         <div id="ed-visual-pane">
           <div class="adjuster-toolbar">
             <span id="adj-selected-label" style="font-size:0.82rem;color:var(--text-muted);">Clique em um acorde abaixo para mover</span>
-            <button type="button" class="btn-sm" id="adj-left" disabled>← Esquerda</button>
-            <button type="button" class="btn-sm" id="adj-right" disabled>Direita →</button>
+            <button type="button" class="btn-sm" id="adj-left" disabled>Esquerda</button>
+            <button type="button" class="btn-sm" id="adj-right" disabled>Direita</button>
             <button type="button" class="btn-sm" id="adj-rename" disabled>Renomear</button>
             <button type="button" class="btn-sm btn-danger" id="adj-remove" disabled>Remover</button>
-            <button type="button" class="btn-sm" id="adj-add">＋ Add Acorde</button>
+            <button type="button" class="btn-sm" id="adj-add">Add Acorde</button>
           </div>
           <div class="adjuster-canvas" id="adj-canvas"></div>
         </div>
@@ -3313,7 +3622,7 @@
     <div class="modal-box" style="max-width:620px;">
       <div class="modal-header">
         <h3 id="playlist-modal-title">Nova Playlist</h3>
-        <button class="btn-icon btn-ghost" id="btn-close-pl-modal">✕</button>
+        <button class="btn-icon btn-ghost" id="btn-close-pl-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body">
         <div class="field">
@@ -3345,11 +3654,11 @@
           <h3 id="pl-view-modal-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Playlist</h3>
           <div id="pl-view-modal-sub" style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;"></div>
         </div>
-        <button type="button" class="btn-icon btn-ghost" id="btn-close-pl-view-modal" title="Fechar">✕</button>
+        <button type="button" class="btn-icon btn-ghost" id="btn-close-pl-view-modal" title="Fechar" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body" id="pl-view-modal-body" style="gap:10px;"></div>
       <div class="modal-footer">
-        <button type="button" class="btn-sm" id="btn-pl-view-edit" style="border-radius:999px;">✎ Editar</button>
+        <button type="button" class="btn-sm" id="btn-pl-view-edit" style="border-radius:999px;">Editar</button>
         <button type="button" class="btn-sm btn-primary" id="btn-close-pl-view-footer" style="border-radius:999px;">Fechar</button>
       </div>
     </div>
@@ -3360,14 +3669,14 @@
     <div class="modal-box" style="max-width:440px;">
       <div class="modal-header">
         <h3 id="move-pl-modal-title">Mover para Playlist</h3>
-        <button class="btn-icon btn-ghost" id="btn-close-move-pl-modal">✕</button>
+        <button class="btn-icon btn-ghost" id="btn-close-move-pl-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body" style="gap:12px;">
         <div id="move-pl-song-label" style="font-size:0.86rem;color:var(--text-muted);"></div>
         <div id="move-pl-list" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
         <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;gap:8px;align-items:center;">
           <input type="text" id="move-pl-new-name" placeholder="Ou criar nova playlist..." style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:8px 12px;font-size:0.86rem;outline:none;" />
-          <button type="button" class="btn-sm btn-primary" id="btn-move-pl-create" style="border-radius:999px;height:34px;padding:0 12px;">＋ Criar</button>
+          <button type="button" class="btn-sm btn-primary" id="btn-move-pl-create" style="border-radius:999px;height:34px;padding:0 12px;">Criar</button>
         </div>
       </div>
     </div>
@@ -3378,7 +3687,7 @@
     <div class="modal-box">
       <div class="modal-header">
         <h3>Pesquisar Cifras Online</h3>
-        <button class="btn-icon btn-ghost" id="btn-close-online-modal">✕</button>
+        <button class="btn-icon btn-ghost" id="btn-close-online-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body">
         <form id="online-search-form" style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -3408,13 +3717,13 @@
     <div class="modal-box" style="max-width:760px;">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-          <button type="button" class="btn-sm" id="btn-back-online-preview" style="border-radius:999px;flex-shrink:0;" title="Voltar para a pesquisa">← Voltar</button>
+          <button type="button" class="btn-sm" id="btn-back-online-preview" style="border-radius:999px;flex-shrink:0;" title="Voltar para a pesquisa"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Voltar</button>
           <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
             <strong id="online-prev-title"></strong>
             <span id="online-prev-artist" style="color:var(--text-muted);font-size:0.84rem;margin-left:6px;"></span>
           </div>
         </div>
-        <button type="button" class="btn-icon btn-ghost" id="btn-close-online-preview" title="Fechar prévia">✕</button>
+        <button type="button" class="btn-icon btn-ghost" id="btn-close-online-preview" title="Fechar prévia" aria-label="Fechar prévia"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body" style="gap:10px;">
         <div id="online-versions-bar" class="view-hidden" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
@@ -3452,13 +3761,13 @@
     </div>
     <div id="online-direct-bottom-bar" class="view-hidden">
       <div class="ctrl-row view-hidden" id="online-direct-undo-row">
-        <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-undo" style="flex:1;justify-content:center;" title="Desfazer último ajuste" disabled>↶ Desfazer</button>
-        <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-redo" style="flex:1;justify-content:center;" title="Refazer ajuste" disabled>↷ Refazer</button>
+        <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-undo" style="flex:1;justify-content:center;" title="Desfazer último ajuste" disabled><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg> Desfazer</button>
+        <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-redo" style="flex:1;justify-content:center;" title="Refazer ajuste" disabled><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg> Refazer</button>
       </div>
       <div class="ctrl-row">
-        <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-online-direct-save" style="flex:1;justify-content:center;" title="Aplicar alterações">✓ Salvar</button>
-        <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-direct-restore" style="flex:1;justify-content:center;" title="Restaurar cifra original">↺ Restaurar</button>
-        <button type="button" class="btn-sm btn-danger ctrl-pill-btn" id="btn-online-direct-cancel" style="flex:1;justify-content:center;" title="Cancelar edição">✕ Cancelar</button>
+        <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-online-direct-save" style="flex:1;justify-content:center;" title="Aplicar alterações">Salvar</button>
+        <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-direct-restore" style="flex:1;justify-content:center;" title="Restaurar cifra original">Restaurar</button>
+        <button type="button" class="btn-sm btn-danger ctrl-pill-btn" id="btn-online-direct-cancel" style="flex:1;justify-content:center;" title="Cancelar edição">Cancelar</button>
       </div>
     </div>
   </div>
@@ -3468,15 +3777,15 @@
     <div class="modal-box" style="max-width:420px;">
       <div class="modal-header">
         <h3 id="chord-modal-title">Acorde</h3>
-        <button class="btn-icon btn-ghost" id="btn-close-chord-modal">✕</button>
+        <button class="btn-icon btn-ghost" id="btn-close-chord-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body" style="gap:12px;">
         <div class="chord-diagram-wrap">
           <div id="chord-svg-container"></div>
           <div class="chord-var-nav view-hidden" id="chord-var-nav">
-            <button type="button" class="btn-sm" id="btn-chord-var-prev">←</button>
+            <button type="button" class="btn-sm" id="btn-chord-var-prev" aria-label="Forma anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
             <span id="chord-var-label">Forma 1/1</span>
-            <button type="button" class="btn-sm" id="btn-chord-var-next">→</button>
+            <button type="button" class="btn-sm" id="btn-chord-var-next" aria-label="Próxima forma"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
           <div id="chord-diagram-note" style="font-size:0.78rem;color:var(--text-muted);text-align:center;"></div>
         </div>
@@ -3679,7 +3988,7 @@ Eu já escuto os teus sinais`
     let state = {
       songs: [],
       playlists: [],
-      activeTab: 'Todos',
+      activeTab: 'Todas',
       playlistsPanelOpen: false,
       recentSongIds: [],
       recentPlaylistIds: [],
@@ -3697,10 +4006,14 @@ Eu já escuto os teus sinais`
       liveModified: false,
       fontSize: 17,
       fontWeight: 500,
+      fontColors: { lyrics: '', chords: '', sections: '' },
+      activeColorTarget: 'lyrics',
       maxAllowedFontSize: 17,
       isScrolling: false,
       scrollPausedInDock: false,
       micScrollEnabled: false,
+      micSkipIntroSolos: localStorage.getItem('ciframaster_mic_skip_intro') === '1',
+      micStrictSeq: localStorage.getItem('ciframaster_mic_strict_seq') !== '0',
       detectedBpm: 0,
       scrollSpeed: 3,
       scrollAccumulator: 0,
@@ -4074,8 +4387,10 @@ Eu já escuto os teus sinais`
     const GDRIVE_FILENAME = 'ciframaster-repertorio.json';
     const GDRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
 
+    const DEFAULT_GDRIVE_CLIENT_ID = '500095451824-536fp1g3f5f8f62og16t5lg0oom9lncd.apps.googleusercontent.com';
+
     let gdriveState = {
-      clientId: '500095451824-536fp1g3f5f8f62og16t5lg0oom9lncd.apps.googleusercontent.com',
+      clientId: DEFAULT_GDRIVE_CLIENT_ID,
       accessToken: '',
       expiresAt: 0,
       userEmail: '',
@@ -4083,12 +4398,16 @@ Eu já escuto os teus sinais`
       fileId: '',
       tokenClient: null,
       syncTimer: null,
+      refreshTimer: null,
+      refreshPromise: null,
+      _pendingSyncAfterAuth: 'full',
       isSyncing: false
     };
 
     function loadGoogleDriveSession() {
       try {
-        gdriveState.clientId = (localStorage.getItem(GDRIVE_CLIENT_ID_KEY) || '').trim();
+        const savedCid = (localStorage.getItem(GDRIVE_CLIENT_ID_KEY) || '').trim();
+        gdriveState.clientId = savedCid || DEFAULT_GDRIVE_CLIENT_ID;
         gdriveState.fileId = (localStorage.getItem(GDRIVE_FILE_ID_KEY) || '').trim();
         const uRaw = localStorage.getItem(GDRIVE_USER_KEY);
         if (uRaw) {
@@ -4102,6 +4421,7 @@ Eu já escuto os teus sinais`
           if (t && t.accessToken && t.expiresAt && Date.now() < t.expiresAt - 30000) {
             gdriveState.accessToken = t.accessToken;
             gdriveState.expiresAt = t.expiresAt;
+            scheduleSilentGoogleRefresh();
           }
         }
       } catch (e) {}
@@ -4134,29 +4454,56 @@ Eu já escuto os teus sinais`
 
       if (hasToken) {
         const label = gdriveState.userEmail || gdriveState.userName || 'Conta Google conectada';
-        statusEl.innerHTML = `<span style="color:var(--success);font-weight:700;">● Conectado</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(label)}</span>`;
-        btnConnect.textContent = '☁ Conta Conectada';
+        statusEl.innerHTML = `<span style="color:var(--text);font-weight:700;">● Conectado</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(label)}</span>`;
+        btnConnect.textContent = 'Conta Conectada';
         btnConnect.classList.remove('btn-primary');
         if (btnSync) btnSync.classList.remove('view-hidden');
         if (subRow) subRow.classList.remove('view-hidden');
       } else if (hasAccount) {
-        statusEl.innerHTML = `<span style="color:var(--accent);font-weight:700;">● Sessão expirada</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(gdriveState.userEmail)}</span>`;
-        btnConnect.textContent = '☁ Reconectar';
+        statusEl.innerHTML = `<span style="color:var(--text);font-weight:700;">● Sessão expirada</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(gdriveState.userEmail)}</span>`;
+        btnConnect.textContent = 'Reconectar';
         btnConnect.classList.add('btn-primary');
         if (btnSync) btnSync.classList.add('view-hidden');
         if (subRow) subRow.classList.remove('view-hidden');
       } else {
         statusEl.textContent = 'Conecte sua conta Google para salvar e sincronizar suas cifras no Drive.';
-        btnConnect.textContent = '☁ Conectar Google';
+        btnConnect.textContent = 'Conectar Google';
         btnConnect.classList.add('btn-primary');
         if (btnSync) btnSync.classList.add('view-hidden');
         if (subRow) subRow.classList.add('view-hidden');
       }
     }
 
+    function scheduleSilentGoogleRefresh() {
+      if (gdriveState.refreshTimer) {
+        clearTimeout(gdriveState.refreshTimer);
+        gdriveState.refreshTimer = null;
+      }
+      if (!gdriveState.accessToken || !gdriveState.expiresAt || !gdriveState.userEmail) return;
+      const msUntilRefresh = Math.max(15000, (gdriveState.expiresAt - Date.now()) - 180000);
+      gdriveState.refreshTimer = setTimeout(() => {
+        trySilentGoogleRefresh();
+      }, msUntilRefresh);
+    }
+
+    async function waitForGoogleGsi(maxMs) {
+      const deadline = Date.now() + (maxMs || 2500);
+      while (Date.now() < deadline) {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) return true;
+        await new Promise(r => setTimeout(r, 150));
+      }
+      return !!(window.google && window.google.accounts && window.google.accounts.oauth2);
+    }
+
     async function handleTokenResponse(tokenResp) {
+      const syncMode = gdriveState._pendingSyncAfterAuth || 'full';
+      gdriveState._pendingSyncAfterAuth = 'full';
+      const resolveSilent = gdriveState._silentResolve;
+      gdriveState._silentResolve = null;
+
       if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
-        showToast('Não foi possível autenticar com o Google.');
+        if (resolveSilent) resolveSilent(false);
+        if (syncMode !== 'none') showToast('Não foi possível autenticar com o Google.');
         return;
       }
       const expiresIn = parseInt(tokenResp.expires_in, 10) || 3500;
@@ -4166,8 +4513,11 @@ Eu já escuto os teus sinais`
         accessToken: gdriveState.accessToken,
         expiresAt: gdriveState.expiresAt
       }));
+      scheduleSilentGoogleRefresh();
       await fetchGoogleUserInfo();
       updateGoogleDriveUI();
+      if (resolveSilent) resolveSilent(true);
+      if (syncMode === 'none') return;
       const pulled = await syncFromGoogleDrive(false);
       if (!pulled) {
         await pushToGoogleDriveNow(true);
@@ -4237,10 +4587,61 @@ Eu já escuto os teus sinais`
         gdriveState.tokenClient = window.google.accounts.oauth2.initTokenClient({
           client_id: gdriveState.clientId,
           scope: GDRIVE_SCOPES,
-          callback: handleTokenResponse
+          callback: handleTokenResponse,
+          error_callback: () => {
+            gdriveState._pendingSyncAfterAuth = 'full';
+            if (gdriveState._silentResolve) {
+              const fn = gdriveState._silentResolve;
+              gdriveState._silentResolve = null;
+              fn(false);
+            }
+          }
         });
       }
       return gdriveState.tokenClient;
+    }
+
+    async function trySilentGoogleRefresh() {
+      if (hasValidGoogleToken()) return true;
+      if (!gdriveState.userEmail) return false;
+      if (gdriveState.refreshPromise) return gdriveState.refreshPromise;
+
+      gdriveState.refreshPromise = (async () => {
+        try {
+          await fetchServerGoogleClientId();
+          const ready = await waitForGoogleGsi(2500);
+          if (!ready) return false;
+          const tc = ensureGoogleTokenClient();
+          if (!tc) return false;
+          return await new Promise((resolve) => {
+            const timeoutId = setTimeout(() => {
+              if (gdriveState._silentResolve) {
+                gdriveState._silentResolve = null;
+                gdriveState._pendingSyncAfterAuth = 'full';
+                resolve(false);
+              }
+            }, 6000);
+            gdriveState._pendingSyncAfterAuth = 'none';
+            gdriveState._silentResolve = (ok) => {
+              clearTimeout(timeoutId);
+              resolve(!!ok);
+            };
+            try {
+              tc.requestAccessToken({ prompt: '', login_hint: gdriveState.userEmail });
+            } catch (e) {
+              clearTimeout(timeoutId);
+              gdriveState._silentResolve = null;
+              gdriveState._pendingSyncAfterAuth = 'full';
+              resolve(false);
+            }
+          });
+        } catch (e) {
+          return false;
+        } finally {
+          gdriveState.refreshPromise = null;
+        }
+      })();
+      return gdriveState.refreshPromise;
     }
 
     async function connectGoogleDrive(silent) {
@@ -4249,14 +4650,20 @@ Eu já escuto os teus sinais`
         if (!silent) showToast('Login Google indisponível no momento.');
         return false;
       }
+      if (silent) return trySilentGoogleRefresh();
+      await waitForGoogleGsi(2000);
       const tc = ensureGoogleTokenClient();
       if (tc) {
         try {
-          tc.requestAccessToken({ prompt: 'consent' });
+          gdriveState._pendingSyncAfterAuth = 'full';
+          const reqOpts = gdriveState.userEmail
+            ? { prompt: 'select_account', login_hint: gdriveState.userEmail }
+            : { prompt: 'consent' };
+          tc.requestAccessToken(reqOpts);
           return true;
         } catch (e) {}
       }
-      if (!silent) openDirectGooglePopupLogin();
+      openDirectGooglePopupLogin();
       return true;
     }
 
@@ -4264,6 +4671,10 @@ Eu já escuto os teus sinais`
       const tok = gdriveState.accessToken;
       if (tok && window.google && window.google.accounts && window.google.accounts.oauth2) {
         try { window.google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {}
+      }
+      if (gdriveState.refreshTimer) {
+        clearTimeout(gdriveState.refreshTimer);
+        gdriveState.refreshTimer = null;
       }
       gdriveState.accessToken = '';
       gdriveState.expiresAt = 0;
@@ -4324,10 +4735,13 @@ Eu já escuto os teus sinais`
       return null;
     }
 
-    async function pushToGoogleDriveNow(showFeedback) {
+    async function pushToGoogleDriveNow(showFeedback, _retried) {
       if (!hasValidGoogleToken()) {
-        if (showFeedback) showToast('Conecte sua conta Google no menu para salvar no Drive.');
-        return false;
+        const refreshed = await trySilentGoogleRefresh();
+        if (!refreshed) {
+          if (showFeedback) showToast('Conecte sua conta Google no menu para salvar no Drive.');
+          return false;
+        }
       }
       if (gdriveState.isSyncing) return false;
       gdriveState.isSyncing = true;
@@ -4386,6 +4800,11 @@ Eu já escuto os teus sinais`
           gdriveState.accessToken = '';
           gdriveState.expiresAt = 0;
           localStorage.removeItem(GDRIVE_TOKEN_KEY);
+          if (!_retried && gdriveState.userEmail) {
+            gdriveState.isSyncing = false;
+            const refreshed = await trySilentGoogleRefresh();
+            if (refreshed) return pushToGoogleDriveNow(showFeedback, true);
+          }
           updateGoogleDriveUI();
           if (showFeedback) showToast('Sessão Google expirada. Clique em Reconectar.');
           return false;
@@ -4418,7 +4837,7 @@ Eu já escuto os teus sinais`
     }
 
     function scheduleGoogleDriveSave() {
-      if (!hasValidGoogleToken()) return;
+      if (!hasValidGoogleToken() && !gdriveState.userEmail) return;
       if (gdriveState.syncTimer) clearTimeout(gdriveState.syncTimer);
       gdriveState.syncTimer = setTimeout(async () => {
         const ok = await pushToGoogleDriveNow(false);
@@ -4428,10 +4847,13 @@ Eu já escuto os teus sinais`
       }, 600);
     }
 
-    async function syncFromGoogleDrive(showFeedback) {
+    async function syncFromGoogleDrive(showFeedback, _retried) {
       if (!hasValidGoogleToken()) {
-        if (showFeedback) showToast('Conecte sua conta Google primeiro.');
-        return false;
+        const refreshed = await trySilentGoogleRefresh();
+        if (!refreshed) {
+          if (showFeedback) showToast('Conecte sua conta Google primeiro.');
+          return false;
+        }
       }
       try {
         const fileId = gdriveState.fileId || await findGoogleDriveRepertoireFileId();
@@ -4443,6 +4865,13 @@ Eu já escuto os teus sinais`
         const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
           headers: { Authorization: `Bearer ${gdriveState.accessToken}` }
         });
+        if (resp.status === 401 && !_retried && gdriveState.userEmail) {
+          gdriveState.accessToken = '';
+          gdriveState.expiresAt = 0;
+          localStorage.removeItem(GDRIVE_TOKEN_KEY);
+          const refreshed = await trySilentGoogleRefresh();
+          if (refreshed) return syncFromGoogleDrive(showFeedback, true);
+        }
         if (!resp.ok) {
           if (showFeedback) showToast('Não foi possível baixar do Google Drive.');
           return false;
@@ -4524,22 +4953,31 @@ Eu já escuto os teus sinais`
     function loadFontPrefs() {
       try {
         const raw = localStorage.getItem(FONT_PREFS_KEY);
-        if (!raw) return;
-        const p = JSON.parse(raw);
-        if (p && typeof p.size === 'number' && p.size >= 10 && p.size <= 28) {
-          state.fontSize = Math.round(p.size * 2) / 2;
-        }
-        if (p && typeof p.weight === 'number' && p.weight >= 100 && p.weight <= 700) {
-          state.fontWeight = Math.round(p.weight / 50) * 50;
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p.size === 'number' && p.size >= 10 && p.size <= 28) {
+            state.fontSize = Math.round(p.size * 2) / 2;
+          }
+          if (p && typeof p.weight === 'number' && p.weight >= 100 && p.weight <= 700) {
+            state.fontWeight = Math.round(p.weight / 50) * 50;
+          }
+          if (p && p.colors && typeof p.colors === 'object') {
+            ['lyrics', 'chords', 'sections'].forEach(k => {
+              const v = typeof p.colors[k] === 'string' ? p.colors[k].trim() : '';
+              if (/^#[0-9a-fA-F]{3,8}$/.test(v)) state.fontColors[k] = v;
+            });
+          }
         }
       } catch (e) {}
+      applyReaderColors();
     }
 
     function saveFontPrefs() {
       try {
         localStorage.setItem(FONT_PREFS_KEY, JSON.stringify({
           size: state.fontSize,
-          weight: state.fontWeight
+          weight: state.fontWeight,
+          colors: state.fontColors
         }));
       } catch (e) {}
     }
@@ -4641,21 +5079,20 @@ Eu já escuto os teus sinais`
 
     function renderHome() {
       updateStyleDatalist();
-      const songsInPlaylists = new Set(state.playlists.flatMap(pl => pl.songIds || []));
-      const looseSongs = state.songs.filter(s => !songsInPlaylists.has(s.id));
-      const looseStyles = Array.from(new Set(looseSongs.map(s => (s.style || 'Outros').trim()))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const songPlaylistMap = new Map();
+      state.playlists.forEach(pl => {
+        (pl.songIds || []).forEach(id => {
+          if (!songPlaylistMap.has(id)) songPlaylistMap.set(id, pl.name);
+        });
+      });
+      const allStyles = getStylesList();
 
       const tabsEl = $('style-tabs');
-      const allTabs = [...looseStyles];
-      if (allTabs.length === 0) {
-        state.activeTab = 'Todos';
-        tabsEl.innerHTML = '';
-      } else {
-        if (!allTabs.includes(state.activeTab)) state.activeTab = allTabs[0];
-        tabsEl.innerHTML = allTabs.map(tab => `
-          <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
-        `).join('');
-      }
+      const allTabs = ['Todas', ...allStyles];
+      if (!allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
+      tabsEl.innerHTML = allTabs.map(tab => `
+        <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
+      `).join('');
 
       tabsEl.querySelectorAll('.tab-pill').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -4665,7 +5102,7 @@ Eu já escuto os teus sinais`
       });
 
       const q = state.searchQuery.trim().toLowerCase();
-      const filteredSongs = looseSongs.filter(s => {
+      const filteredSongs = state.songs.filter(s => {
         if (!q) return true;
         return (s.title || '').toLowerCase().includes(q) ||
                (s.artist || '').toLowerCase().includes(q) ||
@@ -4675,8 +5112,8 @@ Eu já escuto os teus sinais`
       const contentEl = $('home-content');
       let html = '';
 
-      // 1. ÚLTIMAS TOCADAS — Cards lado a lado (até 10 músicas), acima da pílula de Playlists
-      if ((state.activeTab === 'Todos' || state.activeTab === allTabs[0]) && !q) {
+      // 1. ÚLTIMAS TOCADAS — Cards limpos lado a lado (até 10 músicas)
+      if (state.activeTab === 'Todas' && !q) {
         let recentSongs = state.recentSongIds
           .map(id => state.songs.find(s => s.id === id))
           .filter(Boolean)
@@ -4695,7 +5132,7 @@ Eu já escuto os teus sinais`
                 <div class="recent-strip" id="recent-songs-strip">
                   ${recentSongs.map(s => `
                     <article class="recent-card" data-open-recent="${escapeHtml(s.id)}">
-                      <div class="recent-card-title-wrap"><span class="recent-card-title" data-recent-marquee="${escapeHtml(s.title || '')}">${escapeHtml(s.title)}</span></div>
+                      <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
                       <div class="recent-card-bottom">
                         <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
                         <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
@@ -4709,8 +5146,8 @@ Eu já escuto os teus sinais`
         }
       }
 
-      // 2. SEÇÃO E CARD DE PLAYLISTS — "Últimas tocadas" no topo do card, até 4 mini-cards, "Ver mais" mostra apenas o restante no mesmo padrão
-      if (state.activeTab === 'Todos' || state.activeTab === allTabs[0]) {
+      // 2. SEÇÃO E CARD DE PLAYLISTS
+      if (state.activeTab === 'Todas') {
         const filteredPls = state.playlists.filter(pl => {
           if (!q) return true;
           if ((pl.name || '').toLowerCase().includes(q)) return true;
@@ -4728,7 +5165,7 @@ Eu já escuto os teus sinais`
           return 0;
         });
 
-        const topFourPls = sortedRecentPls.slice(0, 3);
+        const topThreePls = sortedRecentPls.slice(0, 3);
         const remainingPls = sortedRecentPls.slice(3);
         const isPanelOpen = !!state.playlistsPanelOpen;
 
@@ -4738,7 +5175,7 @@ Eu já escuto os teus sinais`
             <div class="hub-pl-mini-card" data-mini-pl-card="${escapeHtml(pl.id)}">
               <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}">
                 <span class="hub-pl-mini-name">${escapeHtml(pl.name)}</span>
-                <span class="hub-pl-mini-meta">${cnt}</span>
+                <span class="hub-pl-mini-meta">${cnt} ${cnt === 1 ? 'música' : 'músicas'}</span>
               </button>
               <div class="hub-pl-mini-actions">
                 <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
@@ -4769,15 +5206,15 @@ Eu já escuto os teus sinais`
         html += `
           <section class="home-hub-section" aria-label="Playlists">
             <div class="hub-section-header">
-              <h2>Playlists</h2>
+              <h2>Playlists <span class="count-badge">${filteredPls.length}</span></h2>
+              <button type="button" class="hub-new-btn" id="btn-hub-new-playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Nova</button>
             </div>
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}">
               <div class="playlists-hub-main">
-                <div class="playlists-hub-top-label">Últimas tocadas</div>
                 <div class="playlists-hub-right">
-                  ${topFourPls.length === 0
+                  ${topThreePls.length === 0
                     ? `<div class="hub-pl-empty">Nenhuma playlist ainda</div>`
-                    : `<div class="hub-pl-cards">${topFourPls.map(renderHubMiniCard).join('')}</div>`
+                    : `<div class="hub-pl-cards">${topThreePls.map(renderHubMiniCard).join('')}</div>`
                   }
                 </div>
               </div>
@@ -4785,7 +5222,7 @@ Eu já escuto os teus sinais`
                 <div class="playlists-pill-drawer">
                   <div class="playlists-pill-drawer-head">
                     <span class="playlists-pill-drawer-label">Outras Playlists</span>
-                    <button type="button" class="btn-add-pl-pill" id="btn-pill-add-playlist">＋ Adicionar Playlist</button>
+                    <button type="button" class="btn-add-pl-pill" id="btn-pill-add-playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Nova Playlist</button>
                   </div>
                   ${remainingPls.length === 0 ? `
                     <div class="empty-state" style="padding:16px 12px;">Não há outras playlists além das 3 exibidas acima.</div>
@@ -4794,59 +5231,68 @@ Eu já escuto os teus sinais`
                   `}
                 </div>
               ` : ''}
-              <div class="playlists-hub-footer">
-                <button type="button" class="playlists-hub-more-btn" id="btn-toggle-playlists-pill" aria-expanded="${isPanelOpen ? 'true' : 'false'}">
-                  <span>${isPanelOpen ? 'Ver menos' : 'Ver mais'}</span>
-                  <span class="playlists-hub-chevron" aria-hidden="true">▾</span>
-                </button>
-              </div>
+              ${remainingPls.length > 0 || isPanelOpen ? `
+                <div class="playlists-hub-footer">
+                  <button type="button" class="playlists-hub-more-btn" id="btn-toggle-playlists-pill" aria-expanded="${isPanelOpen ? 'true' : 'false'}">
+                    <span>${isPanelOpen ? 'Ver menos' : `Ver mais (${remainingPls.length})`}</span>
+                    <svg class="ico-svg ico-svg-sm playlists-hub-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                </div>
+              ` : ''}
             </div>
           </section>
         `;
       }
 
-      // 3. CIFRAS SOLTAS AGRUPADAS POR ESTILO
+      // 3. CIFRAS AGRUPADAS POR ESTILO
       const grouped = {};
       for (const s of filteredSongs) {
         const st = (s.style || 'Outros').trim();
-        if (state.activeTab !== 'Todos' && st !== state.activeTab) continue;
+        if (state.activeTab !== 'Todas' && st !== state.activeTab) continue;
         if (!grouped[st]) grouped[st] = [];
         grouped[st].push(s);
       }
       const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
       if (groupNames.length === 0) {
-        if (state.activeTab !== 'Todos' || state.playlists.length === 0) {
-          html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu ☰ para adicionar ou restaurar exemplos.</div>`;
+        if (state.activeTab !== 'Todas' || state.playlists.length === 0 || state.songs.length === 0) {
+          html += `<div class="empty-state">Nenhuma cifra encontrada. Use o botão + acima ou o menu para adicionar.</div>`;
         }
       } else {
         for (const st of groupNames) {
           const list = grouped[st].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
           html += `<section class="section-block">
             <div class="section-title">
-              <h2>🎸 ${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
+              <h2>${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
             </div>
             <div class="songs-grid">
-              ${list.map(s => `
+              ${list.map(s => {
+                const plName = songPlaylistMap.get(s.id);
+                return `
                 <article class="song-card" data-open-song="${escapeHtml(s.id)}">
                   <div class="song-card-top">
-                    <div>
+                    <div class="song-card-info">
                       <div class="song-title">${escapeHtml(s.title)}</div>
                       <div class="song-artist">${escapeHtml(s.artist)}</div>
                     </div>
-                    <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                    <div class="song-badges-right">
+                      ${s.capo ? `<span class="capo-pill">Capo ${s.capo}ª</span>` : ''}
+                      <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                    </div>
                   </div>
                   <div class="song-meta">
-                    <span>${escapeHtml(s.style || 'Outros')}</span>
+                    <div class="song-tags-left">
+                      <span>${escapeHtml(s.style || 'Outros')}</span>
+                      ${plName ? `<span class="song-pl-tag" title="${escapeHtml(plName)}">${escapeHtml(plName)}</span>` : ''}
+                    </div>
                     <div class="song-meta-right">
-                      ${s.capo ? `<span style="color:var(--accent);font-weight:600;">Capo ${s.capo}ª</span>` : ''}
-                      <button type="button" class="btn-sm song-action-pill song-action-icon" data-edit-song="${escapeHtml(s.id)}" title="Editar cifra" aria-label="Editar cifra">✎</button>
-                      <button type="button" class="btn-sm song-action-pill" data-move-song-pl="${escapeHtml(s.id)}" title="Mover para playlist" aria-label="Mover para playlist">♫ Playlist</button>
-                      <button type="button" class="btn-sm btn-danger song-action-pill song-action-icon" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra">✕</button>
+                      <button type="button" class="btn-sm song-action-pill" data-edit-song="${escapeHtml(s.id)}" title="Editar cifra" aria-label="Editar cifra"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                      <button type="button" class="btn-sm song-action-pill" data-move-song-pl="${escapeHtml(s.id)}" title="Mover para playlist" aria-label="Mover para playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg></button>
+                      <button type="button" class="btn-sm btn-danger song-action-pill" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
                     </div>
                   </div>
                 </article>
-              `).join('')}
+              `; }).join('')}
             </div>
           </section>`;
         }
@@ -4854,7 +5300,6 @@ Eu já escuto os teus sinais`
 
       contentEl.innerHTML = html;
       bindHomeEvents();
-      syncRecentCardTitleMarquees();
     }
 
     function bindHomeEvents() {
@@ -4865,6 +5310,14 @@ Eu já escuto os teus sinais`
         togglePlPill.addEventListener('click', () => {
           state.playlistsPanelOpen = !state.playlistsPanelOpen;
           renderHome();
+        });
+      }
+
+      const hubNewPlBtn = $('btn-hub-new-playlist');
+      if (hubNewPlBtn) {
+        hubNewPlBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPlaylistModal(null);
         });
       }
 
@@ -5596,7 +6049,7 @@ Eu já escuto os teus sinais`
       const keyBadge = $('floating-top-key-badge');
       if (keyBadge && song) {
         const curKey = state.liveKey || song.key || detectKeyFromContent(song.content);
-        keyBadge.innerHTML = `<span style="color:#ffffff;">Tom:</span> <span style="color:var(--chord-color);">${escapeHtml(curKey)}</span>`;
+        keyBadge.innerHTML = `<span style="color:var(--text-muted);">Tom:</span> <span style="color:var(--chord-color);">${escapeHtml(curKey)}</span>`;
       }
       applyMarqueeIfNeeded($('floating-top-song-title'), formatArtistAndSong(song));
     }
@@ -5669,6 +6122,8 @@ Eu já escuto os teus sinais`
     let micLastAnalysis = 0;
     let micChroma = new Float32Array(12);
     let micNoiseFloor = 0.004;
+    let micPrevLvl = 0;
+    let micOnsetFrames = 0;
     let micStartedAt = 0;
     let micUserScrollUntil = 0;
     let micChordEls = [];
@@ -5687,11 +6142,14 @@ Eu já escuto os teus sinais`
     function chordIntervals(core) {
       const q = core.replace(/^[A-G][#b]?/, '').split('/')[0].toLowerCase();
       let iv;
-      if (/^(m(?!aj)|min|-)/.test(q)) iv = [[0, 1], [3, 0.85], [7, 0.8]];
-      else if (/^dim|^°|^º/.test(q)) iv = [[0, 1], [3, 0.8], [6, 0.8]];
+      if (/^dim|^°|^º/.test(q)) iv = [[0, 1], [3, 0.8], [6, 0.8]];
+      else if (/^(m(?!aj)|min|-)/.test(q)) {
+        const fifth = /b5|5-|dim/.test(q) ? 6 : 7;
+        iv = [[0, 1], [3, 0.85], [fifth, 0.8]];
+      }
       else if (/^aug|^\+/.test(q)) iv = [[0, 1], [4, 0.8], [8, 0.8]];
       else if (/^sus2/.test(q)) iv = [[0, 1], [2, 0.75], [7, 0.8]];
-      else if (/^sus|^4/.test(q)) iv = [[0, 1], [5, 0.75], [7, 0.8]];
+      else if (/^sus|^4|sus4|\(4\)/.test(q)) iv = [[0, 1], [5, 0.75], [7, 0.8]];
       else if (/^5/.test(q)) iv = [[0, 1], [7, 0.9]];
       else iv = [[0, 1], [4, 0.85], [7, 0.8]];
       if (/maj7|7m|7\+|∆/.test(q)) iv.push([11, 0.45]);
@@ -5721,9 +6179,49 @@ Eu já escuto os teus sinais`
       return { tpl, root, name: core };
     }
 
+    function isIntroOrSoloBlockText(text) {
+      const t = normalizeLineChars(text || '').trim();
+      if (!t) return false;
+      if (/^\[\s*(?:intro|introdu[çc][ãa]o|solo|riff|interl[úu]dio|tab\s*-?\s*(?:intro|solo))\b[^\]]*\]/i.test(t)) return true;
+      if (/^(?:intro|introdu[çc][ãa]o|solo|riff|interl[úu]dio)(?:\s*\d*)?\s*:/i.test(t)) return true;
+      return false;
+    }
+
     function refreshMicChordCache() {
       const cifraEl = $('cifra-content');
-      micChordEls = cifraEl ? Array.from(cifraEl.querySelectorAll('.chord-clickable')) : [];
+      if (!cifraEl) { micChordEls = []; micChordInfo = []; return; }
+      const allChords = Array.from(cifraEl.querySelectorAll('.chord-clickable'));
+      allChords.forEach(el => el.classList.remove('chord-mic-ignored'));
+
+      if (!state.micSkipIntroSolos) {
+        micChordEls = allChords;
+        micChordInfo = micChordEls.map(el => buildChordTemplate(el.dataset.chord || el.textContent));
+        return;
+      }
+
+      const blocks = Array.from(cifraEl.querySelectorAll('.cifra-row-block'));
+      const kept = [];
+      let skippingIntro = false;
+      for (const blk of blocks) {
+        const kind = blk.dataset.lineKind || '';
+        const txt = (blk.textContent || '').trim();
+        if (isIntroOrSoloBlockText(txt)) {
+          skippingIntro = true;
+          blk.querySelectorAll('.chord-clickable').forEach(el => el.classList.add('chord-mic-ignored'));
+          continue;
+        }
+        if (skippingIntro) {
+          if (kind === 'empty' || kind === 'lyric' || (kind === 'section' && txt)) {
+            skippingIntro = false;
+          } else {
+            blk.querySelectorAll('.chord-clickable').forEach(el => el.classList.add('chord-mic-ignored'));
+            continue;
+          }
+        }
+        blk.querySelectorAll('.chord-clickable').forEach(el => kept.push(el));
+      }
+      micChordEls = kept.length > 0 ? kept : allChords;
+      if (kept.length === 0) allChords.forEach(el => el.classList.remove('chord-mic-ignored'));
       micChordInfo = micChordEls.map(el => buildChordTemplate(el.dataset.chord || el.textContent));
     }
 
@@ -5761,15 +6259,16 @@ Eu já escuto os teus sinais`
         const f = b * binHz;
         const midi = 69 + 12 * Math.log2(f / 440);
         const pc = ((Math.round(midi) % 12) + 12) % 12;
-        // Low partials carry the chord identity; damp high harmonics
-        const w = f < 500 ? 1 : 500 / f;
-        raw[pc] += mag * mag * w;
+        // Bass strings anchor chord root; damp high harmonics and vocal over-dominance
+        const w = f < 220 ? 1.25 : (f < 500 ? 1 : 500 / f);
+        raw[pc] += Math.pow(mag, 1.5) * w;
       }
       let n = 0;
       for (let i = 0; i < 12; i++) { raw[i] = Math.sqrt(raw[i]); n += raw[i] * raw[i]; }
       n = Math.sqrt(n);
       if (n <= 0) return false;
-      for (let i = 0; i < 12; i++) micChroma[i] = micChroma[i] * 0.45 + (raw[i] / n) * 0.55;
+      const alpha = micOnsetFrames > 0 ? 0.75 : 0.48;
+      for (let i = 0; i < 12; i++) micChroma[i] = micChroma[i] * (1 - alpha) + (raw[i] / n) * alpha;
       let n2 = 0;
       for (let i = 0; i < 12; i++) n2 += micChroma[i] * micChroma[i];
       n2 = Math.sqrt(n2) || 1;
@@ -5848,15 +6347,31 @@ Eu já escuto os teus sinais`
       seqGlideRafId = requestAnimationFrame(seqGlideLoop);
     }
 
+    function syncAutoScrollOptsUI() {
+      const skipBtn = $('btn-auto-skip-intro');
+      const strictBtn = $('btn-auto-strict-seq');
+      if (skipBtn) {
+        skipBtn.classList.toggle('active', !!state.micSkipIntroSolos);
+        skipBtn.setAttribute('aria-pressed', state.micSkipIntroSolos ? 'true' : 'false');
+      }
+      if (strictBtn) {
+        strictBtn.classList.toggle('active', !!state.micStrictSeq);
+        strictBtn.setAttribute('aria-pressed', state.micStrictSeq ? 'true' : 'false');
+      }
+    }
+
     function setScrollModeUI(isAuto) {
       const btnPadrao = $('btn-mode-padrao');
       const btnAuto = $('btn-mode-auto');
       const speedBox = $('scroll-speed-box');
       const autoBadge = $('mic-cadence-badge');
+      const autoOpts = $('scroll-auto-opts');
       if (btnPadrao) btnPadrao.classList.toggle('active', !isAuto);
       if (btnAuto) btnAuto.classList.toggle('active', !!isAuto);
       if (speedBox) speedBox.classList.toggle('view-hidden', !!isAuto);
       if (autoBadge) autoBadge.classList.toggle('view-hidden', !isAuto);
+      if (autoOpts) autoOpts.classList.toggle('view-hidden', !isAuto);
+      if (isAuto) syncAutoScrollOptsUI();
     }
 
     function updateSeqBadge(heard) {
@@ -5864,14 +6379,14 @@ Eu já escuto os teus sinais`
       const txtEl = $('mic-cadence-text');
       if (!badge || !txtEl) return;
       const name = (i) => (micChordEls[i] ? (micChordEls[i].dataset.chord || micChordEls[i].textContent || '').trim() : '');
-      if (!micChordEls.length) { txtEl.textContent = '🎤 Sem acordes'; return; }
+      if (!micChordEls.length) { txtEl.textContent = 'Sem acordes'; return; }
       const calibrating = performance.now() - micStartedAt < 900;
-      if (calibrating) { txtEl.textContent = '🎤 Calibrando...'; return; }
+      if (calibrating) { txtEl.textContent = 'Calibrando...'; return; }
       if (seqWaitingStart) {
-        txtEl.textContent = `🎤 Toque ${name(0)}`;
+        txtEl.textContent = `Toque ${name(0)}`;
       } else {
         const n = nextDistinctIdx(seqChordIndex);
-        txtEl.textContent = `🎤 ${name(seqChordIndex)} → ${n >= 0 ? name(n) : 'Fim'}`;
+        txtEl.textContent = `${name(seqChordIndex)} → ${n >= 0 ? name(n) : 'Fim'}`;
       }
       badge.classList.toggle('hearing', !!heard);
     }
@@ -5914,36 +6429,49 @@ Eu já escuto os teus sinais`
       if (!micChordInfo.length) return;
       if (seqWaitingStart) {
         const s0 = chordScore(micChordInfo[0]);
-        if (s0 > 0.74) {
+        if (s0 > 0.68) {
           seqHold = seqHold.idx === 0 ? { idx: 0, frames: seqHold.frames + 1 } : { idx: 0, frames: 1 };
-          if (seqHold.frames >= 4) activateSequentialChord(0, now);
+          if (seqHold.frames >= 3) activateSequentialChord(0, now);
         } else seqHold = { idx: -1, frames: 0 };
         return;
       }
       const curScore = chordScore(micChordInfo[seqChordIndex]);
-      // Candidates: next 3 distinct chords ahead
+      const curLine = parseInt((micChordEls[seqChordIndex] && micChordEls[seqChordIndex].dataset.line) || '0', 10);
+      const elapsedSinceAdvance = now - seqLastAdvanceTime;
+      // Check immediate next chord; allow at most 1 missed chord (max 1 line down) only after a clear pause without match
+      const allowLineRecovery = (!state.micStrictSeq && elapsedSinceAdvance > 900) || elapsedSinceAdvance > 1400;
+      const maxCands = allowLineRecovery ? 2 : 1;
       const cands = [];
       let p = seqChordIndex;
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < maxCands; k++) {
         p = nextDistinctIdx(p);
         if (p < 0) break;
+        if (k === 1) {
+          const candLine = parseInt((micChordEls[p] && micChordEls[p].dataset.line) || '0', 10);
+          if (candLine - curLine > 4) break;
+        }
         cands.push(p);
       }
       let best = -1, bestScore = 0, bestRank = 0;
+      const hasOnset = micOnsetFrames > 0;
       cands.forEach((idx, rank) => {
         const s = chordScore(micChordInfo[idx]);
-        // farther chords need a stronger match so we never jump ahead by accident
-        const need = 0.7 + rank * 0.05;
-        const margin = 0.05 + rank * 0.05;
+        const need = (rank === 0 ? (hasOnset ? 0.63 : 0.66) : 0.74);
+        const margin = (rank === 0 ? (hasOnset ? 0.035 : 0.055) : 0.10);
         if (s > need && s > curScore + margin && s > bestScore) { best = idx; bestScore = s; bestRank = rank; }
       });
       if (best < 0) { seqHold = { idx: -1, frames: 0 }; return; }
       seqHold = seqHold.idx === best ? { idx: best, frames: seqHold.frames + 1 } : { idx: best, frames: 1 };
-      const framesNeeded = 4 + bestRank * 3; // ~180ms for the next chord, longer for skips
-      const cooldown = Math.min(700, seqAvgChordMs * 0.3);
-      if (seqHold.frames >= framesNeeded && now - seqLastAdvanceTime > cooldown) {
+      const framesNeeded = rankFramesNeeded(bestRank, hasOnset);
+      const cooldown = Math.max(600, Math.min(1100, seqAvgChordMs * 0.45));
+      if (seqHold.frames >= framesNeeded && elapsedSinceAdvance > cooldown) {
         activateSequentialChord(best, now);
       }
+    }
+
+    function rankFramesNeeded(bestRank, hasOnset) {
+      if (bestRank === 0) return hasOnset ? 3 : 4;
+      return 6;
     }
 
     function analyzeMicFrame(now) {
@@ -5960,7 +6488,11 @@ Eu já escuto os teus sinais`
         updateSeqBadge(false);
         return;
       }
-      const gate = Math.max(0.008, micNoiseFloor * 2.2);
+      const gate = Math.min(0.025, Math.max(0.006, micNoiseFloor * 1.8));
+      if (lvl > micPrevLvl * 1.65 && lvl > gate * 1.4) {
+        micOnsetFrames = 3;
+      }
+      micPrevLvl = micPrevLvl * 0.7 + lvl * 0.3;
       if (lvl < gate) {
         // Slowly adapt to a quieter/louder room during silence
         micNoiseFloor = micNoiseFloor * 0.98 + lvl * 0.02;
@@ -5969,6 +6501,7 @@ Eu já escuto os teus sinais`
         return;
       }
       if (computeChroma()) processChroma(now);
+      if (micOnsetFrames > 0) micOnsetFrames--;
       updateSeqBadge(true);
     }
 
@@ -6027,6 +6560,7 @@ Eu já escuto os teus sinais`
       if (badge) { badge.classList.remove('hearing'); }
       setScrollModeUI(false);
       if (!state.isScrolling) setPlayButtonIcon(false);
+      syncScrollPopPlaylistNav();
       const dot = $('scroll-pulse-dot');
       if (dot && !state.isScrolling) dot.classList.remove('active');
       if (!silent && wasOn) showToast('Rolagem pelo microfone desligada.');
@@ -6088,6 +6622,7 @@ Eu já escuto os teus sinais`
         }
         syncFloatingScrollControls();
         syncMiniExpandScrollButton();
+        syncScrollPopPlaylistNav();
         showToast('Fique em silêncio 1s e toque o primeiro acorde. Toque num acorde para reposicionar.');
         micRafId = requestAnimationFrame(analyzeMicFrame);
       } catch (err) {
@@ -6201,7 +6736,8 @@ function beginScrollLoop() {
       const prevBtn = $('btn-scroll-pl-prev');
       const nextBtn = $('btn-scroll-pl-next');
       if (!navRow) return;
-      const hasPl = !!state.currentPlaylistId;
+      const isAutoScrollActive = !!(state.isScrolling || state.micScrollEnabled);
+      const hasPl = !!(state.currentPlaylistId && isAutoScrollActive);
       navRow.classList.toggle('view-hidden', !hasPl);
       if (!hasPl) return;
       const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
@@ -6280,6 +6816,7 @@ function beginScrollLoop() {
         setPlayButtonIcon(true);
         syncFloatingScrollControls();
         syncMiniExpandScrollButton();
+        syncScrollPopPlaylistNav();
         syncCountdownBadgePosition();
       }
     }
@@ -6295,6 +6832,7 @@ function beginScrollLoop() {
       if (state.rafId) cancelAnimationFrame(state.rafId);
       state.rafId = null;
       setPlayButtonIcon(false);
+      syncScrollPopPlaylistNav();
       $('scroll-pulse-dot').classList.remove('active');
     }
 
@@ -6313,7 +6851,7 @@ function beginScrollLoop() {
         toggleMicAutoScroll();
         return;
       }
-      startAutoScroll(false, true);
+      startAutoScroll(true, true);
     }
 
     // FONT SIZE & WEIGHT ENGINE
@@ -6324,6 +6862,50 @@ function beginScrollLoop() {
     const MIN_FONT_WEIGHT = 100;
     const MAX_FONT_WEIGHT = 700;
     const FONT_WEIGHT_STEP = 50;
+
+    const FONT_COLOR_PALETTE = [
+      '#ffffff', '#d4d4d8', '#a1a1aa', '#52525b', '#09090b',
+      '#fbbf24', '#fb923c', '#f87171', '#38bdf8', '#34d399', '#a78bfa'
+    ];
+    let fontLivePillTimer = null;
+
+    function showFontLivePill(text) {
+      const pill = $('font-live-pill');
+      if (!pill) return;
+      pill.textContent = text;
+      pill.classList.remove('view-hidden');
+      if (fontLivePillTimer) clearTimeout(fontLivePillTimer);
+      fontLivePillTimer = setTimeout(() => {
+        pill.classList.add('view-hidden');
+      }, 750);
+    }
+
+    function getEffectiveColorForTarget(target) {
+      if (state.fontColors && state.fontColors[target]) return state.fontColors[target];
+      const isLight = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light';
+      if (target === 'lyrics') return isLight ? '#3f3f46' : '#d4d4d8';
+      if (target === 'chords') return isLight ? '#09090b' : '#ffffff';
+      return isLight ? '#52525b' : '#a1a1aa';
+    }
+
+    function applyReaderColors() {
+      const rootStyle = document.documentElement.style;
+      const c = state.fontColors || {};
+      if (c.lyrics) rootStyle.setProperty('--user-lyrics-color', c.lyrics);
+      else rootStyle.removeProperty('--user-lyrics-color');
+      if (c.chords) rootStyle.setProperty('--user-chord-color', c.chords);
+      else rootStyle.removeProperty('--user-chord-color');
+      if (c.sections) rootStyle.setProperty('--user-section-color', c.sections);
+      else rootStyle.removeProperty('--user-section-color');
+    }
+
+    function setReaderTargetColor(target, hex) {
+      if (!state.fontColors) state.fontColors = { lyrics: '', chords: '', sections: '' };
+      state.fontColors[target] = hex || '';
+      applyReaderColors();
+      saveFontPrefs();
+      syncFontPop();
+    }
 
     function applyFontSize(size, shouldRender) {
       const clamped = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, Math.round((Number(size) || DEFAULT_FONT_SIZE) * 2) / 2));
@@ -6354,24 +6936,49 @@ function beginScrollLoop() {
     }
 
     function syncFontPop() {
-      const sizeValEl = $('font-pop-size-val');
-      const weightValEl = $('font-pop-weight-val');
-      if (sizeValEl) sizeValEl.textContent = formatPxLabel(state.fontSize);
-      if (weightValEl) weightValEl.textContent = String(state.fontWeight);
+      const sizeSlider = $('font-size-slider');
+      const weightSlider = $('font-weight-slider');
+      if (sizeSlider) sizeSlider.value = String(state.fontSize);
+      if (weightSlider) weightSlider.value = String(state.fontWeight);
 
-      const fontDownBtn = $('btn-font-down');
-      const fontUpBtn = $('btn-font-up');
-      if (fontDownBtn) fontDownBtn.disabled = state.fontSize <= MIN_FONT_SIZE + 0.001;
-      if (fontUpBtn) fontUpBtn.disabled = state.fontSize >= MAX_FONT_SIZE - 0.001;
+      ['lyrics', 'chords', 'sections'].forEach(t => {
+        const dot = $('dot-color-' + t);
+        if (dot) dot.style.background = getEffectiveColorForTarget(t);
+      });
 
-      const weightDownBtn = $('btn-weight-down');
-      const weightUpBtn = $('btn-weight-up');
-      if (weightDownBtn) weightDownBtn.disabled = state.fontWeight <= MIN_FONT_WEIGHT;
-      if (weightUpBtn) weightUpBtn.disabled = state.fontWeight >= MAX_FONT_WEIGHT;
+      document.querySelectorAll('[data-color-target]').forEach(btn => {
+        const isAct = btn.dataset.colorTarget === state.activeColorTarget;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+
+      const swRow = $('font-swatches-row');
+      if (swRow) {
+        const curHex = getEffectiveColorForTarget(state.activeColorTarget).toLowerCase();
+        swRow.innerHTML = FONT_COLOR_PALETTE.map(hex => `
+          <button type="button" class="font-swatch-btn ${curHex === hex.toLowerCase() ? 'active' : ''}" data-font-swatch="${hex}" style="background:${hex};" aria-label="Cor ${hex}" title="${hex}"></button>
+        `).join('') + `
+          <label class="font-swatch-custom" title="Escolher cor personalizada" aria-label="Cor personalizada">
+            <input type="color" id="font-color-custom" value="${curHex.length === 7 ? curHex : '#ffffff'}" />
+          </label>
+        `;
+        swRow.querySelectorAll('[data-font-swatch]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setReaderTargetColor(state.activeColorTarget, btn.dataset.fontSwatch);
+          });
+        });
+        const customInp = $('font-color-custom');
+        if (customInp) {
+          customInp.addEventListener('input', (e) => {
+            setReaderTargetColor(state.activeColorTarget, e.target.value);
+          });
+        }
+      }
 
       const resetBtn = $('btn-font-reset-icon');
       if (resetBtn) {
-        const isDefault = Math.abs(state.fontSize - DEFAULT_FONT_SIZE) < 0.01 && Number(state.fontWeight) === DEFAULT_FONT_WEIGHT;
+        const hasColors = !!(state.fontColors && (state.fontColors.lyrics || state.fontColors.chords || state.fontColors.sections));
+        const isDefault = Math.abs(state.fontSize - DEFAULT_FONT_SIZE) < 0.01 && Number(state.fontWeight) === DEFAULT_FONT_WEIGHT && !hasColors;
         resetBtn.disabled = isDefault;
       }
     }
@@ -7196,6 +7803,7 @@ function beginScrollLoop() {
       $('ctrl-pop-backdrop').classList.remove('view-hidden');
       const pop = $(CTRL_POPS[which]);
       if (which === 'font') syncFontPop();
+      if (which === 'scroll') syncScrollPopPlaylistNav();
       pop.classList.remove('view-hidden');
       const btn = $(CTRL_POP_BTNS[which]);
       if (btn) btn.classList.add('active');
@@ -7387,8 +7995,8 @@ function beginScrollLoop() {
 
       pillsWrap.innerHTML =
         chords.map(c => `<button type="button" class="chord-picker-btn" data-pick-chord="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('') +
-        `<button type="button" class="chord-picker-manual-btn" id="btn-chord-picker-manual" title="Digitar acorde manualmente">✎ Manual</button>` +
-        `<button type="button" class="chord-picker-close-btn" id="btn-chord-picker-close" aria-label="Fechar">✕</button>`;
+        `<button type="button" class="chord-picker-manual-btn" id="btn-chord-picker-manual" title="Digitar acorde manualmente">Manual</button>` +
+        `<button type="button" class="chord-picker-close-btn" id="btn-chord-picker-close" aria-label="Fechar"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>`;
 
       if (manualRow) manualRow.classList.add('view-hidden');
       if (manualInp) manualInp.value = '';
@@ -7401,8 +8009,14 @@ function beginScrollLoop() {
           activeChordPickerTap = null;
           hideInlineChordPicker();
           if (t && chosen) {
-            if (t.isOnline) addOnlineInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, chosen);
-            else addInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, chosen);
+            if (t.mode === 'replace') {
+              if (t.isOnline) replaceOnlineDirectChord(chosen);
+              else replaceActiveDirectChord(chosen);
+            } else if (t.isOnline) {
+              addOnlineInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, chosen);
+            } else {
+              addInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, chosen);
+            }
           }
         });
       });
@@ -7584,6 +8198,46 @@ function beginScrollLoop() {
       state.activeDirectChord = null;
       const mover = $('direct-chord-mover');
       if (mover) mover.classList.add('view-hidden');
+      const saveRow = $('save-live-key-row');
+      if (saveRow) saveRow.classList.remove('view-hidden');
+      renderReader();
+    }
+
+    function replaceLineChordToken(line, target, newChord) {
+      const before = line.slice(0, target.start);
+      const after = line.slice(target.start + target.len);
+      const diff = newChord.length - target.len;
+      if (diff < 0) {
+        return (before + newChord + (after.trim() ? ' '.repeat(-diff) : '') + after).replace(/\s+$/, '');
+      }
+      if (diff > 0 && after.startsWith(' ')) {
+        const leadingSpaces = (after.match(/^ +/) || [''])[0].length;
+        const consume = Math.min(diff, Math.max(0, leadingSpaces - 1));
+        return before + newChord + after.slice(consume);
+      }
+      return before + newChord + after;
+    }
+
+    function replaceActiveDirectChord(newChord) {
+      const cleanChord = String(newChord || '').trim();
+      if (!cleanChord || !state.activeDirectChord) return;
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (!song) return;
+      if (state.directDraftContent === null) state.directDraftContent = song.content || '';
+
+      const lines = state.directDraftContent.replace(/\r\n/g, '\n').split('\n');
+      const { lineIdx, occ } = state.activeDirectChord;
+      if (lineIdx < 0 || lineIdx >= lines.length) return;
+
+      const line = normalizeLineChars(lines[lineIdx] || '');
+      const tokens = findChordTokensInLine(line);
+      const target = tokens.find(t => t.occ === occ);
+      if (!target) return;
+
+      pushDirectUndoSnapshot(state.directDraftContent);
+      lines[lineIdx] = replaceLineChordToken(line, target, cleanChord);
+      state.directDraftContent = lines.join('\n');
+      state.directDirty = true;
       const saveRow = $('save-live-key-row');
       if (saveRow) saveRow.classList.remove('view-hidden');
       renderReader();
@@ -8239,8 +8893,8 @@ function beginScrollLoop() {
       bodyEl.innerHTML = `
         <div class="playlist-play-bar" style="margin-bottom:4px;">
           <div class="pl-mode-group">
-            <button type="button" class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.sequenceEnabled ? 'active' : ''}" id="pl-pop-play-seq" ${validSongs.length === 0 ? 'disabled' : ''}>▶ Sequência</button>
-            <button type="button" class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.shuffleEnabled ? 'active' : ''}" id="pl-pop-play-shuf" ${validSongs.length === 0 ? 'disabled' : ''}>🔀 Aleatório</button>
+            <button type="button" class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.sequenceEnabled ? 'active' : ''}" id="pl-pop-play-seq" ${validSongs.length === 0 ? 'disabled' : ''}><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> Sequência</button>
+            <button type="button" class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.shuffleEnabled ? 'active' : ''}" id="pl-pop-play-shuf" ${validSongs.length === 0 ? 'disabled' : ''}><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg> Aleatório</button>
           </div>
         </div>
         <div class="playlist-tracks">
@@ -8386,8 +9040,8 @@ function beginScrollLoop() {
       } else {
         listEl.innerHTML = state.playlists.map(pl => `
           <button type="button" class="playlist-track-row" data-pick-move-pl="${escapeHtml(pl.id)}" style="width:100%;justify-content:space-between;text-align:left;">
-            <span class="track-title">♫ ${escapeHtml(pl.name)}</span>
-            <span style="font-size:0.78rem;color:var(--accent);font-weight:700;">Mover →</span>
+            <span class="track-title">${escapeHtml(pl.name)}</span>
+            <span style="font-size:0.78rem;color:var(--accent);font-weight:700;">Mover</span>
           </button>
         `).join('');
         listEl.querySelectorAll('[data-pick-move-pl]').forEach(btn => {
@@ -8830,6 +9484,24 @@ function beginScrollLoop() {
       renderOnlinePreviewContent();
     }
 
+    function replaceOnlineDirectChord(newChord) {
+      const cleanChord = String(newChord || '').trim();
+      const item = state.selectedOnlineSong;
+      if (!cleanChord || !item || !onlineActiveChord) return;
+      const lines = (item.content || '').replace(/\r\n/g, '\n').split('\n');
+      const { lineIdx, occ } = onlineActiveChord;
+      if (lineIdx < 0 || lineIdx >= lines.length) return;
+      const line = normalizeLineChars(lines[lineIdx] || '');
+      const tokens = findChordTokensInLine(line);
+      const target = tokens.find(t => t.occ === occ);
+      if (!target) return;
+
+      pushOnlineUndoSnapshot(item.content || '');
+      lines[lineIdx] = replaceLineChordToken(line, target, cleanChord);
+      item.content = lines.join('\n');
+      renderOnlinePreviewContent();
+    }
+
     function openOnlineDirectLineEditor(rawLineIdx, blockEl, clientX, isChordArea, onCaretMove) {
       const item = state.selectedOnlineSong;
       if (!item || !blockEl) return;
@@ -9102,9 +9774,9 @@ function beginScrollLoop() {
               <span class="track-title">${escapeHtml(s.title)} — <small style="color:var(--text-muted)">${escapeHtml(s.artist)}</small></span>
             </div>
             <div class="track-controls">
-              <button type="button" class="btn-sm" data-pld-up="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>
-              <button type="button" class="btn-sm" data-pld-down="${idx}" ${idx === state.plDraftSongIds.length - 1 ? 'disabled' : ''}>↓</button>
-              <button type="button" class="btn-sm btn-danger" data-pld-rem="${idx}">✕</button>
+              <button type="button" class="btn-sm" data-pld-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Subir"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+              <button type="button" class="btn-sm" data-pld-down="${idx}" ${idx === state.plDraftSongIds.length - 1 ? 'disabled' : ''} aria-label="Descer"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+              <button type="button" class="btn-sm btn-danger" data-pld-rem="${idx}" aria-label="Remover"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
           </div>`;
         }).join('');
@@ -9118,7 +9790,7 @@ function beginScrollLoop() {
       availEl.innerHTML = avail.map(s => `
         <div class="playlist-track-row">
           <span class="track-title">${escapeHtml(s.title)} — <small style="color:var(--text-muted)">${escapeHtml(s.artist)}</small></span>
-          <button type="button" class="btn-sm" data-pld-add="${escapeHtml(s.id)}">＋ Adicionar</button>
+          <button type="button" class="btn-sm" data-pld-add="${escapeHtml(s.id)}">Adicionar</button>
         </div>
       `).join('');
 
@@ -9152,7 +9824,7 @@ function beginScrollLoop() {
       for (const pl of state.playlists) {
         opts += `<option value="${escapeHtml(pl.id)}">Playlist: ${escapeHtml(pl.name)}</option>`;
       }
-      opts += '<option value="__new__">＋ Criar nova Playlist...</option>';
+      opts += '<option value="__new__">+ Criar nova Playlist...</option>';
       sel.innerHTML = opts;
       let savedPl = '';
       try { savedPl = localStorage.getItem(LAST_ONLINE_PLAYLIST_KEY) || ''; } catch (e) {}
@@ -9296,7 +9968,9 @@ function beginScrollLoop() {
       }
       box.innerHTML = onlineSuggestItems.map((it, idx) => {
         const isArtist = it.type === 'artist';
-        const ico = isArtist ? '🎤' : '🎵';
+        const ico = isArtist
+          ? '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>'
+          : '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
         const badge = isArtist ? 'Cantor' : 'Música';
         return `
           <button type="button" class="online-suggest-item" role="option" data-sug-idx="${idx}">
@@ -9458,8 +10132,22 @@ function beginScrollLoop() {
       await fetchServerGoogleClientId();
       updateGoogleDriveUI();
       if (hasValidGoogleToken()) {
+        scheduleSilentGoogleRefresh();
         syncFromGoogleDrive(false);
+      } else if (gdriveState.userEmail) {
+        const refreshed = await trySilentGoogleRefresh();
+        if (refreshed) syncFromGoogleDrive(false);
       }
+
+      document.addEventListener('visibilitychange', async () => {
+        if (document.hidden) return;
+        if (state.micScrollEnabled && micCtx && micCtx.state === 'suspended') {
+          micCtx.resume().catch(() => {});
+        }
+        if (gdriveState.userEmail && !hasValidGoogleToken()) {
+          await trySilentGoogleRefresh();
+        }
+      });
 
       // Drawer
       $('btn-open-drawer').addEventListener('click', openSideDrawer);
@@ -9474,6 +10162,9 @@ function beginScrollLoop() {
       });
 
       $('drawer-new-song').addEventListener('click', () => { closeSideDrawer(true); openSongModal(null); });
+      if ($('btn-header-new-song')) {
+        $('btn-header-new-song').addEventListener('click', () => openSongModal(null));
+      }
       $('drawer-new-playlist').addEventListener('click', () => { closeSideDrawer(true); openPlaylistModal(null); });
 
       let importIntoEditor = false;
@@ -9599,7 +10290,7 @@ function beginScrollLoop() {
         } else {
           popup.innerHTML = matches.map(s => {
             const pl = state.playlists.find(p => (p.songIds || []).includes(s.id));
-            const sub = pl ? `${s.artist} • ♫ ${pl.name}` : `${s.artist} • ${s.style || 'Outros'}`;
+            const sub = pl ? `${s.artist} · ${pl.name}` : `${s.artist} · ${s.style || 'Outros'}`;
             return `
               <button type="button" class="rep-popup-item" data-rep-open="${escapeHtml(s.id)}">
                 <div style="min-width:0;">
@@ -9667,6 +10358,13 @@ function beginScrollLoop() {
         e.stopPropagation();
         closeReader(true);
       });
+      if ($('btn-dock-home')) {
+        $('btn-dock-home').addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          closeReader(true);
+        });
+      }
       $('cifra-content').addEventListener('click', (e) => {
         const el = e.target.closest('.chord-clickable');
         if (!el) return;
@@ -9747,20 +10445,41 @@ function beginScrollLoop() {
         e.stopPropagation();
         openCtrlPop('font');
       });
-      $('btn-font-down').addEventListener('click', () => applyFontSize(state.fontSize - 0.5, true));
-      $('btn-font-up').addEventListener('click', () => applyFontSize(state.fontSize + 0.5, true));
-      $('btn-weight-down').addEventListener('click', () => applyFontWeight(state.fontWeight - FONT_WEIGHT_STEP));
-      $('btn-weight-up').addEventListener('click', () => applyFontWeight(state.fontWeight + FONT_WEIGHT_STEP));
+      if ($('font-size-slider')) {
+        $('font-size-slider').addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          applyFontSize(v, false);
+          showFontLivePill(formatPxLabel(state.fontSize));
+        });
+        $('font-size-slider').addEventListener('change', (e) => {
+          applyFontSize(parseFloat(e.target.value), true);
+          showFontLivePill(formatPxLabel(state.fontSize));
+        });
+      }
+      if ($('font-weight-slider')) {
+        $('font-weight-slider').addEventListener('input', (e) => {
+          const v = parseInt(e.target.value, 10);
+          applyFontWeight(v);
+          showFontLivePill(`Peso ${state.fontWeight}`);
+        });
+      }
+      document.querySelectorAll('[data-color-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeColorTarget = btn.dataset.colorTarget;
+          syncFontPop();
+        });
+      });
       $('btn-font-reset-icon').addEventListener('click', () => {
         state.fontSize = DEFAULT_FONT_SIZE;
         state.fontWeight = DEFAULT_FONT_WEIGHT;
+        state.fontColors = { lyrics: '', chords: '', sections: '' };
+        applyReaderColors();
         saveFontPrefs();
         syncFontPop();
         renderReader();
-        showToast('Fonte restaurada (17px / 500)');
+        showToast('Fonte e cores restauradas');
       });
       $('btn-close-font-pop').addEventListener('click', closeCtrlPops);
-      $('btn-font-close-pill').addEventListener('click', closeCtrlPops);
 
       $('btn-pencil-lyrics').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -9889,6 +10608,21 @@ function beginScrollLoop() {
         if (onlineDirectEditing) shiftOnlineDirectChord(1);
         else shiftActiveDirectChord(1);
       });
+      if ($('btn-direct-chord-replace')) {
+        $('btn-direct-chord-replace').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const selEl = onlineDirectEditing
+            ? ($('online-prev-content') && $('online-prev-content').querySelector('.chord-clickable.direct-chord-selected'))
+            : ($('cifra-content') && $('cifra-content').querySelector('.chord-clickable.direct-chord-selected'));
+          const rect = selEl ? selEl.getBoundingClientRect() : e.currentTarget.getBoundingClientRect();
+          openInlineChordPicker({
+            mode: 'replace',
+            isOnline: !!onlineDirectEditing,
+            clientX: rect.left + rect.width / 2,
+            clientY: rect.top
+          });
+        });
+      }
       $('btn-direct-chord-delete').addEventListener('click', (e) => {
         e.stopPropagation();
         if (onlineDirectEditing) deleteOnlineDirectChord();
@@ -9973,8 +10707,14 @@ function beginScrollLoop() {
         if (!val || !t) return;
         activeChordPickerTap = null;
         hideInlineChordPicker();
-        if (t.isOnline) addOnlineInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, val);
-        else addInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, val);
+        if (t.mode === 'replace') {
+          if (t.isOnline) replaceOnlineDirectChord(val);
+          else replaceActiveDirectChord(val);
+        } else if (t.isOnline) {
+          addOnlineInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, val);
+        } else {
+          addInlineChordAtClick(t.rawLineIdx, t.clientX, t.sliceOffset, val);
+        }
       }
       $('btn-inline-chord-manual-ok').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -10006,7 +10746,7 @@ function beginScrollLoop() {
         if (!e.target.closest('#inline-tap-pills') && !e.target.closest('#inline-chord-picker') && !e.target.closest('.cifra-row-block') && !((state.directEditMode && e.target.closest('#reader-scroll-area')) || (onlineDirectEditing && e.target.closest('#online-prev-content')))) {
           hideInlineTapUI();
         }
-        if (!e.target.closest('#direct-chord-mover') && !e.target.closest('.chord-clickable')) {
+        if (!e.target.closest('#direct-chord-mover') && !e.target.closest('.chord-clickable') && !e.target.closest('#inline-chord-picker')) {
           const mover = $('direct-chord-mover');
           if (mover && !mover.classList.contains('view-hidden')) {
             mover.classList.add('view-hidden');
@@ -10141,7 +10881,7 @@ function beginScrollLoop() {
           return;
         }
         if (state.isScrolling) stopAutoScroll();
-        else startAutoScroll();
+        else startAutoScroll(true);
       });
             $('btn-mode-padrao').addEventListener('click', () => {
         if (state.micScrollEnabled) stopMicAutoScroll(false);
@@ -10152,17 +10892,57 @@ function beginScrollLoop() {
         syncMiniExpandScrollButton();
         if (!state.micScrollEnabled) toggleMicAutoScroll();
       });
+      if ($('btn-auto-skip-intro')) {
+        $('btn-auto-skip-intro').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.micSkipIntroSolos = !state.micSkipIntroSolos;
+          try { localStorage.setItem('ciframaster_mic_skip_intro', state.micSkipIntroSolos ? '1' : '0'); } catch (err) {}
+          syncAutoScrollOptsUI();
+          if (state.micScrollEnabled) {
+            refreshMicChordCache();
+            if (seqWaitingStart) {
+              clearActiveNoteHighlights();
+              if (micChordEls[0]) micChordEls[0].classList.add('next-expected');
+            } else {
+              seqChordIndex = Math.min(seqChordIndex, Math.max(0, micChordEls.length - 1));
+              markExpected();
+            }
+            updateSeqBadge(false);
+          }
+          showToast(state.micSkipIntroSolos ? 'Intro e solos serão ignorados.' : 'Intro e solos incluídos na rolagem.');
+        });
+      }
+      if ($('btn-auto-strict-seq')) {
+        $('btn-auto-strict-seq').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.micStrictSeq = !state.micStrictSeq;
+          try { localStorage.setItem('ciframaster_mic_strict_seq', state.micStrictSeq ? '1' : '0'); } catch (err) {}
+          syncAutoScrollOptsUI();
+          showToast(state.micStrictSeq ? 'Sequência estrita ativada (não pula acordes).' : 'Recuperação de 1 acorde ativada.');
+        });
+      }
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
 
+      if ($('btn-minimize-scroll')) {
+        $('btn-minimize-scroll').addEventListener('click', () => {
+          closeCtrlPops();
+          syncCountdownBadgePosition();
+          $('reader-controls').classList.add('collapsed');
+          $('floating-controls-dock').classList.add('visible');
+          syncFloatingScrollControls();
+          syncMiniExpandScrollButton();
+        });
+      }
       $('btn-collapse-controls').addEventListener('click', () => {
+        state.scrollPausedInDock = false;
+        if (state.micScrollEnabled) stopMicAutoScroll(true);
+        if (state.isScrolling) stopAutoScroll();
         closeCtrlPops();
         syncCountdownBadgePosition();
-        $('reader-controls').classList.add('collapsed');
-        $('floating-controls-dock').classList.add('visible');
         syncFloatingScrollControls();
-        syncMiniExpandScrollButton();
+        expandControlsBar();
       });
       if ($('btn-scroll-pl-prev')) {
         $('btn-scroll-pl-prev').addEventListener('click', (e) => {

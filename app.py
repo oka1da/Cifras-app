@@ -206,20 +206,41 @@ async def serve_assetlinks():
         raise HTTPException(status_code=404, detail="assetlinks.json não encontrado.")
     return FileResponse(al_path, media_type="application/json")
 
+def _serve_png(filename: str):
+    icon_path = os.path.join(BASE_DIR, filename)
+    if not os.path.isfile(icon_path):
+        raise HTTPException(status_code=404, detail=f"{filename} não encontrado.")
+    return FileResponse(icon_path, media_type="image/png")
+
+
 @app.get("/launchericon-192x192.png")
 async def serve_icon_192():
-    icon_path = os.path.join(BASE_DIR, "launchericon-192x192.png")
-    if not os.path.isfile(icon_path):
-        raise HTTPException(status_code=404, detail="Ícone 192x192 não encontrado.")
-    return FileResponse(icon_path, media_type="image/png")
+    return _serve_png("launchericon-192x192.png")
 
 
 @app.get("/launchericon-512x512.png")
 async def serve_icon_512():
-    icon_path = os.path.join(BASE_DIR, "launchericon-512x512.png")
-    if not os.path.isfile(icon_path):
-        raise HTTPException(status_code=404, detail="Ícone 512x512 não encontrado.")
-    return FileResponse(icon_path, media_type="image/png")
+    return _serve_png("launchericon-512x512.png")
+
+
+@app.get("/icon-maskable-192x192.png")
+async def serve_icon_maskable_192():
+    return _serve_png("icon-maskable-192x192.png")
+
+
+@app.get("/icon-maskable-512x512.png")
+async def serve_icon_maskable_512():
+    return _serve_png("icon-maskable-512x512.png")
+
+
+@app.get("/apple-touch-icon.png")
+async def serve_apple_touch_icon():
+    return _serve_png("apple-touch-icon.png")
+
+
+@app.get("/favicon-32.png")
+async def serve_favicon_32():
+    return _serve_png("favicon-32.png")
 
 
 @app.get("/api/health")
