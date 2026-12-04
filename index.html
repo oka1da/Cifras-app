@@ -8348,6 +8348,8 @@ Eu já escuto os teus sinais`
     let micCenterRafId = null;
     let micLastAnalysis = 0;
     let micChroma = new Float32Array(12);
+    let micBassChroma = new Float32Array(12);
+    let micBassStrength = 0;
     let micNoiseFloor = 0.004;
     let micPrevLvl = 0;
     let micOnsetFrames = 0;
@@ -8393,17 +8395,28 @@ Eu já escuto os teus sinais`
       const capo = state.liveCapo || 0;
       const root = (noteToIndex(m[1]) + capo + 120) % 12;
       const tpl = new Float32Array(12);
-      chordIntervals(core).forEach(([semi, w]) => { tpl[(root + semi) % 12] += w; });
+      const mask = new Uint8Array(12);
+      const ivs = chordIntervals(core);
+      ivs.forEach(([semi, w]) => {
+        const pc = (root + semi) % 12;
+        tpl[pc] += w;
+        mask[pc] = 1;
+      });
+      let bassPc = root;
       const bass = core.split('/')[1];
       if (bass) {
         const bm = bass.match(/^([A-G][#b]?)/);
-        if (bm) tpl[(noteToIndex(bm[1]) + capo + 120) % 12] += 0.5;
+        if (bm) {
+          bassPc = (noteToIndex(bm[1]) + capo + 120) % 12;
+          tpl[bassPc] += 0.55;
+          mask[bassPc] = 1;
+        }
       }
       let n = 0;
       for (let i = 0; i < 12; i++) n += tpl[i] * tpl[i];
       n = Math.sqrt(n) || 1;
       for (let i = 0; i < 12; i++) tpl[i] /= n;
-      return { tpl, root, name: core };
+      return { tpl, mask, root, bassPc, name: core };
     }
 
     function isIntroOrSoloBlockText(text) {
@@ -8454,9 +8467,58 @@ Eu já escuto os teus sinais`
 
     function chordScore(info) {
       if (!info) return 0;
-      let s = 0;
-      for (let i = 0; i < 12; i++) s += info.tpl[i] * micChroma[i];
-      return s;
+      let pos = 0;
+      let nonChordSum = 0;
+      for (let i = 0; i < 12; i++) {
+        pos += info.tpl[i] * micChroma[i];
+        if (!info.mask[i]) nonChordSum += micChroma[i];
+      }
+
+      // Penaliza notas fortes fora do acorde (ex.: G forte ao testar Bm)
+      let score = pos - 0.16 * nonChordSum;
+
+      // Ancoragem pelo grave do violão (70–230 Hz): diferencia G↔Bm, C↔Em, D↔F#m, C↔Am, etc.
+      if (micBassStrength > 0.08) {
+        const bassRoot = micBassChroma[info.bassPc];
+        let maxForeignBass = 0;
+        for (let i = 0; i < 12; i++) {
+          if (!info.mask[i] && micBassChroma[i] > maxForeignBass) {
+            maxForeignBass = micBassChroma[i];
+          }
+        }
+        score += 0.22 * bassRoot;
+        if (info.bassPc !== info.root) score += 0.06 * micBassChroma[info.root];
+        score -= 0.24 * maxForeignBass;
+      }
+
+      // Guarda de tônica ausente: impede acorde sem tônica real vencer só por notas compartilhadas
+      if (micChroma[info.root] < 0.15 && micBassChroma[info.bassPc] < 0.15) {
+        score -= 0.14;
+      }
+      return score;
+    }
+
+    function countSharedNotes(a, b) {
+      if (!a || !b || !a.mask || !b.mask) return 0;
+      let shared = 0;
+      for (let i = 0; i < 12; i++) {
+        if (a.mask[i] && b.mask[i]) shared++;
+      }
+      return shared;
+    }
+
+    function distinctNotesPresence(curInfo, candInfo) {
+      if (!curInfo || !candInfo || !curInfo.mask || !candInfo.mask) return 1;
+      let maxDistinct = 0;
+      let foundDistinct = false;
+      for (let i = 0; i < 12; i++) {
+        if (candInfo.mask[i] && !curInfo.mask[i]) {
+          foundDistinct = true;
+          const v = Math.max(micChroma[i], micBassChroma[i]);
+          if (v > maxDistinct) maxDistinct = v;
+        }
+      }
+      return foundDistinct ? maxDistinct : 1;
     }
 
     // Next index (after `from`) whose chord is different from chord at `from`
@@ -8474,32 +8536,70 @@ Eu já escuto os teus sinais`
       micAnalyser.getFloatFrequencyData(micFreqBuf);
       const sr = micCtx.sampleRate;
       const binHz = sr / micAnalyser.fftSize;
-      const lo = Math.max(1, Math.floor(70 / binHz));
-      const hi = Math.min(micFreqBuf.length - 1, Math.ceil(1700 / binHz));
+      const lo = Math.max(2, Math.floor(70 / binHz));
+      const hi = Math.min(micFreqBuf.length - 2, Math.ceil(1350 / binHz));
       const raw = new Float32Array(12);
+      const rawBass = new Float32Array(12);
+      let totalBassMag = 0;
+      let totalAllMag = 0;
+
       for (let b = lo; b <= hi; b++) {
         const db = micFreqBuf[b];
-        if (db < -90) continue;
-        // keep only local spectral peaks (harmonic partials), ignore broadband noise
-        if (db < micFreqBuf[b - 1] || db < micFreqBuf[b + 1]) continue;
+        if (db < -88) continue;
+        const dbPrev = micFreqBuf[b - 1];
+        const dbNext = micFreqBuf[b + 1];
+        // Mantém apenas picos espectrais locais (parciais harmônicas), ignorando ruído de banda larga
+        if (db < dbPrev || db < dbNext) continue;
+
+        // Interpolação parabólica de 3 pontos para precisão sub-Hz nos graves do violão
+        const denom = dbPrev - 2 * db + dbNext;
+        const delta = denom !== 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (dbPrev - dbNext) / denom)) : 0;
+        const f = (b + delta) * binHz;
+        if (f < 70 || f > 1350) continue;
+
         const mag = Math.pow(10, db / 20);
-        const f = b * binHz;
         const midi = 69 + 12 * Math.log2(f / 440);
         const pc = ((Math.round(midi) % 12) + 12) % 12;
-        // Bass strings anchor chord root; damp high harmonics and vocal over-dominance
-        const w = f < 220 ? 1.25 : (f < 500 ? 1 : 500 / f);
-        raw[pc] += Math.pow(mag, 1.5) * w;
+        const energy = Math.pow(mag, 1.5);
+
+        // Atenua médios-agudos (>420 Hz) para voz cantada e 3ª harmônica não dominarem o acorde
+        const w = f < 230 ? 1.35 : (f < 420 ? 1.0 : 420 / f);
+        raw[pc] += energy * w;
+        totalAllMag += energy;
+
+        // Registro grave dedicado (70–230 Hz: bordões do violão ancoram a tônica/baixo)
+        if (f <= 230) {
+          rawBass[pc] += energy;
+          totalBassMag += energy;
+        }
       }
+
       let n = 0;
       for (let i = 0; i < 12; i++) { raw[i] = Math.sqrt(raw[i]); n += raw[i] * raw[i]; }
       n = Math.sqrt(n);
       if (n <= 0) return false;
-      const alpha = micOnsetFrames > 0 ? 0.75 : 0.48;
+
+      const alpha = micOnsetFrames > 0 ? 0.72 : 0.45;
       for (let i = 0; i < 12; i++) micChroma[i] = micChroma[i] * (1 - alpha) + (raw[i] / n) * alpha;
       let n2 = 0;
       for (let i = 0; i < 12; i++) n2 += micChroma[i] * micChroma[i];
       n2 = Math.sqrt(n2) || 1;
       for (let i = 0; i < 12; i++) micChroma[i] /= n2;
+
+      let nb = 0;
+      for (let i = 0; i < 12; i++) { rawBass[i] = Math.sqrt(rawBass[i]); nb += rawBass[i] * rawBass[i]; }
+      nb = Math.sqrt(nb);
+      if (nb > 0) {
+        for (let i = 0; i < 12; i++) micBassChroma[i] = micBassChroma[i] * (1 - alpha) + (rawBass[i] / nb) * alpha;
+        let nb2 = 0;
+        for (let i = 0; i < 12; i++) nb2 += micBassChroma[i] * micBassChroma[i];
+        nb2 = Math.sqrt(nb2) || 1;
+        for (let i = 0; i < 12; i++) micBassChroma[i] /= nb2;
+        micBassStrength = totalAllMag > 0 ? Math.min(1, totalBassMag / totalAllMag) : 0;
+      } else {
+        for (let i = 0; i < 12; i++) micBassChroma[i] *= (1 - alpha);
+        micBassStrength *= (1 - alpha);
+      }
       return true;
     }
 
@@ -8662,13 +8762,14 @@ Eu já escuto os teus sinais`
       if (!micChordInfo.length) return;
       if (seqWaitingStart) {
         const s0 = chordScore(micChordInfo[0]);
-        if (s0 > 0.68) {
+        if (s0 > 0.56) {
           seqHold = seqHold.idx === 0 ? { idx: 0, frames: seqHold.frames + 1 } : { idx: 0, frames: 1 };
           if (seqHold.frames >= 3) activateSequentialChord(0, now);
         } else seqHold = { idx: -1, frames: 0 };
         return;
       }
-      const curScore = chordScore(micChordInfo[seqChordIndex]);
+      const curInfo = micChordInfo[seqChordIndex];
+      const curScore = chordScore(curInfo);
       const curLine = parseInt((micChordEls[seqChordIndex] && micChordEls[seqChordIndex].dataset.line) || '0', 10);
       const elapsedSinceAdvance = now - seqLastAdvanceTime;
       // Check immediate next chord; allow at most 1 missed chord (max 1 line down) only after a clear pause without match
@@ -8688,9 +8789,14 @@ Eu já escuto os teus sinais`
       let best = -1, bestScore = 0, bestRank = 0;
       const hasOnset = micOnsetFrames > 0;
       cands.forEach((idx, rank) => {
-        const s = chordScore(micChordInfo[idx]);
-        const need = (rank === 0 ? (hasOnset ? 0.63 : 0.66) : 0.74);
-        const margin = (rank === 0 ? (hasOnset ? 0.035 : 0.055) : 0.10);
+        const candInfo = micChordInfo[idx];
+        const s = chordScore(candInfo);
+        const shared = countSharedNotes(curInfo, candInfo);
+        const isConfusable = shared >= 2;
+        const need = (rank === 0 ? (hasOnset ? 0.50 : 0.54) : 0.64);
+        const margin = (rank === 0 ? (hasOnset ? 0.045 : 0.065) : 0.11) + (isConfusable ? 0.045 : 0);
+        // Para acordes com 2+ notas em comum (ex.: G→Bm, C→Em, D→F#m, C→Am), exige a nota diferenciadora presente
+        if (isConfusable && distinctNotesPresence(curInfo, candInfo) < 0.24) return;
         if (s > need && s > curScore + margin && s > bestScore) { best = idx; bestScore = s; bestRank = rank; }
       });
       if (best < 0) { seqHold = { idx: -1, frames: 0 }; return; }
@@ -8745,6 +8851,8 @@ Eu já escuto os teus sinais`
       seqLastAdvanceTime = 0;
       seqHold = { idx: -1, frames: 0 };
       micChroma = new Float32Array(12);
+      micBassChroma = new Float32Array(12);
+      micBassStrength = 0;
       clearActiveNoteHighlights();
       const area = $('reader-scroll-area');
       if (area) {
