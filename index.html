@@ -711,6 +711,113 @@
       border-color: var(--accent);
     }
 
+    /* ACCOUNT POPUP MODAL */
+    .acc-profile-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .acc-avatar-wrap {
+      width: 48px;
+      height: 48px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      color: var(--text);
+    }
+    .acc-avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .acc-profile-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .acc-profile-name {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .acc-profile-email {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .acc-info-list {
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .acc-info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 13px;
+      font-size: 0.84rem;
+    }
+    .acc-info-row + .acc-info-row {
+      border-top: 1px solid var(--border);
+    }
+    .acc-info-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .acc-info-val {
+      color: var(--text);
+      font-weight: 600;
+      text-align: right;
+    }
+    .acc-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .acc-status-pill.is-on {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
+    .acc-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .acc-actions button {
+      width: 100%;
+      height: 40px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+    }
+
     .section-block { margin-bottom: 26px; }
     .section-title {
       display: flex;
@@ -4065,6 +4172,49 @@
     </div>
   </div>
 
+  <!-- ACCOUNT POPUP MODAL -->
+  <div id="account-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="modal-box" style="max-width:390px;">
+      <div class="modal-header">
+        <h3 id="account-modal-title">Conta</h3>
+        <button type="button" class="btn-icon btn-ghost" id="btn-close-account-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div class="acc-profile-card">
+          <div class="acc-avatar-wrap">
+            <svg class="ico-svg" id="acc-modal-icon" style="width:24px;height:24px;" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+            <img id="acc-modal-avatar" class="view-hidden" alt="Foto da conta Google" referrerpolicy="no-referrer" />
+          </div>
+          <div class="acc-profile-meta">
+            <div class="acc-profile-name" id="acc-modal-name">Nenhuma conta conectada</div>
+            <div class="acc-profile-email" id="acc-modal-email">Conecte sua conta Google para backup na nuvem</div>
+          </div>
+        </div>
+
+        <div class="acc-info-list">
+          <div class="acc-info-row">
+            <span class="acc-info-label">Backup no Google Drive</span>
+            <span class="acc-status-pill" id="acc-modal-drive-badge">Desativado</span>
+          </div>
+          <div class="acc-info-row">
+            <span class="acc-info-label">Status da conta</span>
+            <span class="acc-info-val" id="acc-modal-session">Não conectado</span>
+          </div>
+          <div class="acc-info-row">
+            <span class="acc-info-label">Repertório salvo</span>
+            <span class="acc-info-val" id="acc-modal-repertoire">0 cifras · 0 playlists</span>
+          </div>
+        </div>
+
+        <div class="acc-actions">
+          <button type="button" class="btn-primary" id="btn-acc-connect">Conectar conta Google</button>
+          <button type="button" class="btn-primary view-hidden" id="btn-acc-sync"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sincronizar agora</button>
+          <button type="button" class="btn-danger view-hidden" id="btn-acc-disconnect">Deslogar da conta</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ONLINE SEARCH MODAL -->
   <div id="online-modal" class="modal-overlay view-hidden">
     <div class="modal-box">
@@ -4082,7 +4232,6 @@
             <option value="Todos">Todas as fontes</option>
             <option value="Cifra Club">Cifra Club</option>
             <option value="Cifras.com.br">Cifras.com.br</option>
-            <option value="Ultimate Guitar">Ultimate Guitar</option>
             <option value="Letras.mus.br">Letras.mus.br</option>
             <option value="E-Chords">E-Chords</option>
           </select>
@@ -4895,8 +5044,97 @@ Eu já escuto os teus sinais`
       if (dockAccBtn) {
         dockAccBtn.title = hasAccount
           ? (gdriveState.userName || gdriveState.userEmail || 'Conta Google conectada')
-          : 'Conectar conta Google';
+          : 'Conta Google';
       }
+
+      syncAccountModalUI();
+    }
+
+    function syncAccountModalUI() {
+      const nameEl = $('acc-modal-name');
+      const emailEl = $('acc-modal-email');
+      const driveBadge = $('acc-modal-drive-badge');
+      const sessionEl = $('acc-modal-session');
+      const repEl = $('acc-modal-repertoire');
+      const iconEl = $('acc-modal-icon');
+      const avatarEl = $('acc-modal-avatar');
+      const btnConnect = $('btn-acc-connect');
+      const btnSync = $('btn-acc-sync');
+      const btnDisconnect = $('btn-acc-disconnect');
+      if (!nameEl) return;
+
+      const hasToken = !!(gdriveState.accessToken && Date.now() < gdriveState.expiresAt - 15000);
+      const hasAccount = !!(hasToken || gdriveState.userEmail);
+      const songCount = Array.isArray(state.songs) ? state.songs.length : 0;
+      const plCount = Array.isArray(state.playlists) ? state.playlists.length : 0;
+
+      if (repEl) {
+        repEl.textContent = `${songCount} ${songCount === 1 ? 'cifra' : 'cifras'} · ${plCount} ${plCount === 1 ? 'playlist' : 'playlists'}`;
+      }
+
+      if (hasAccount && gdriveState.userPicture && avatarEl && iconEl) {
+        if (avatarEl.getAttribute('src') !== gdriveState.userPicture) {
+          avatarEl.src = gdriveState.userPicture;
+        }
+        iconEl.classList.add('view-hidden');
+        avatarEl.classList.remove('view-hidden');
+      } else if (avatarEl && iconEl) {
+        avatarEl.classList.add('view-hidden');
+        avatarEl.removeAttribute('src');
+        iconEl.classList.remove('view-hidden');
+      }
+
+      if (hasToken) {
+        nameEl.textContent = gdriveState.userName || 'Conta Google';
+        emailEl.textContent = gdriveState.userEmail || 'Sincronização ativa no Google Drive';
+        if (driveBadge) {
+          driveBadge.textContent = 'Ativado';
+          driveBadge.classList.add('is-on');
+        }
+        if (sessionEl) sessionEl.textContent = 'Conectado';
+        if (btnConnect) btnConnect.classList.add('view-hidden');
+        if (btnSync) btnSync.classList.remove('view-hidden');
+        if (btnDisconnect) btnDisconnect.classList.remove('view-hidden');
+      } else if (hasAccount) {
+        nameEl.textContent = gdriveState.userName || 'Conta Google';
+        emailEl.textContent = gdriveState.userEmail || 'Sessão expirada';
+        if (driveBadge) {
+          driveBadge.textContent = 'Desativado';
+          driveBadge.classList.remove('is-on');
+        }
+        if (sessionEl) sessionEl.textContent = 'Sessão expirada';
+        if (btnConnect) {
+          btnConnect.textContent = 'Reconectar conta Google';
+          btnConnect.classList.remove('view-hidden');
+        }
+        if (btnSync) btnSync.classList.add('view-hidden');
+        if (btnDisconnect) btnDisconnect.classList.remove('view-hidden');
+      } else {
+        nameEl.textContent = 'Nenhuma conta conectada';
+        emailEl.textContent = 'Conecte sua conta Google para salvar e sincronizar cifras';
+        if (driveBadge) {
+          driveBadge.textContent = 'Desativado';
+          driveBadge.classList.remove('is-on');
+        }
+        if (sessionEl) sessionEl.textContent = 'Não conectado';
+        if (btnConnect) {
+          btnConnect.textContent = 'Conectar conta Google';
+          btnConnect.classList.remove('view-hidden');
+        }
+        if (btnSync) btnSync.classList.add('view-hidden');
+        if (btnDisconnect) btnDisconnect.classList.add('view-hidden');
+      }
+    }
+
+    function openAccountModal() {
+      syncAccountModalUI();
+      const modal = $('account-modal');
+      if (modal) modal.classList.remove('view-hidden');
+    }
+
+    function closeAccountModal() {
+      const modal = $('account-modal');
+      if (modal) modal.classList.add('view-hidden');
     }
 
     function scheduleSilentGoogleRefresh() {
@@ -10383,10 +10621,12 @@ function beginScrollLoop() {
 
     async function loadOnlineCifraByUrl(url, fallbackMeta) {
       const statusEl = $('online-status-msg');
-      statusEl.textContent = 'Carregando cifra completa...';
+      if (statusEl) statusEl.textContent = 'Carregando cifra completa...';
       try {
         const alt = (fallbackMeta && fallbackMeta.alt_url) ? `&alt_url=${encodeURIComponent(fallbackMeta.alt_url)}` : '';
-        const resp = await fetch(`/api/cifra?url=${encodeURIComponent(url)}${alt}`);
+        const titleParam = (fallbackMeta && fallbackMeta.title) ? `&title=${encodeURIComponent(fallbackMeta.title)}` : '';
+        const artistParam = (fallbackMeta && fallbackMeta.artist) ? `&artist=${encodeURIComponent(fallbackMeta.artist)}` : '';
+        const resp = await fetch(`/api/cifra?url=${encodeURIComponent(url)}${alt}${titleParam}${artistParam}`);
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || 'Não foi possível carregar a cifra.');
         const detectedKey = data.key || detectKeyFromContent(data.content);
@@ -10686,13 +10926,43 @@ function beginScrollLoop() {
         });
       }
       if ($('btn-home-account')) {
-        $('btn-home-account').addEventListener('click', async () => {
-          const hasToken = hasValidGoogleToken();
-          if (hasToken) {
-            showToast(`Conta conectada: ${gdriveState.userEmail || gdriveState.userName || 'Google'}`);
-          } else {
-            connectGoogleDrive(false);
+        $('btn-home-account').addEventListener('click', () => {
+          openAccountModal();
+        });
+      }
+      if ($('btn-close-account-modal')) {
+        $('btn-close-account-modal').addEventListener('click', closeAccountModal);
+      }
+      if ($('account-modal')) {
+        $('account-modal').addEventListener('click', (e) => {
+          if (e.target === $('account-modal')) closeAccountModal();
+        });
+      }
+      if ($('btn-acc-connect')) {
+        $('btn-acc-connect').addEventListener('click', () => {
+          connectGoogleDrive(false);
+        });
+      }
+      if ($('btn-acc-sync')) {
+        $('btn-acc-sync').addEventListener('click', async () => {
+          showToast('Sincronizando com o Google Drive...');
+          const ok = await pushToGoogleDriveNow(true);
+          if (!ok && hasValidGoogleToken()) {
+            await syncFromGoogleDrive(true);
           }
+          syncAccountModalUI();
+        });
+      }
+      if ($('btn-acc-disconnect')) {
+        $('btn-acc-disconnect').addEventListener('click', () => {
+          disconnectGoogleDrive();
+          syncAccountModalUI();
+        });
+      }
+      if ($('acc-modal-avatar')) {
+        $('acc-modal-avatar').addEventListener('error', () => {
+          $('acc-modal-avatar').classList.add('view-hidden');
+          if ($('acc-modal-icon')) $('acc-modal-icon').classList.remove('view-hidden');
         });
       }
       if ($('home-dock-account-avatar')) {
@@ -10704,7 +10974,10 @@ function beginScrollLoop() {
       $('btn-close-drawer').addEventListener('click', () => closeSideDrawer(false));
       $('drawer-backdrop').addEventListener('click', () => closeSideDrawer(false));
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeSideDrawer();
+        if (e.key === 'Escape') {
+          closeSideDrawer();
+          closeAccountModal();
+        }
         if (!$('song-modal').classList.contains('view-hidden') && !$('ed-visual-pane').classList.contains('view-hidden') && state.selectedChordRef) {
           if (e.key === 'ArrowLeft') { e.preventDefault(); shiftSelectedChord(-1); }
           if (e.key === 'ArrowRight') { e.preventDefault(); shiftSelectedChord(1); }
@@ -10840,7 +11113,7 @@ function beginScrollLoop() {
         { title: 'Anna Júlia', artist: 'Los Hermanos', key: 'C', style: 'Rock', source: 'E-Chords' },
         { title: 'Anunciação', artist: 'Alceu Valença', key: 'G', style: 'MPB', source: 'Cifra Club' },
         { title: 'Deixa Acontecer', artist: 'Grupo Revelação', key: 'A', style: 'Pagode', source: 'Cifras.com.br' },
-        { title: 'Garota de Ipanema', artist: 'Tom Jobim & Vinícius', key: 'F', style: 'MPB', source: 'Ultimate Guitar' },
+        { title: 'Garota de Ipanema', artist: 'Tom Jobim & Vinícius', key: 'F', style: 'MPB', source: 'Cifra Club' },
         { title: 'A Casa É Sua', artist: 'Casa Worship', key: 'G', style: 'Gospel', source: 'Cifra Club' },
         { title: 'A Sua Maneira', artist: 'Capital Inicial', key: 'Bm', style: 'Rock', source: 'Cifras.com.br' },
         { title: 'Cheia de Manias', artist: 'Raça Negra', key: 'G', style: 'Pagode', source: 'Cifra Club' },
@@ -10848,7 +11121,7 @@ function beginScrollLoop() {
         { title: 'Vamos Fugir', artist: 'Skank', key: 'A', style: 'Reggae', source: 'E-Chords' },
         { title: 'Trevo (Tu)', artist: 'ANAVITÓRIA', key: 'G', style: 'Pop', source: 'Cifra Club' },
         { title: 'Ainda Bem', artist: 'Marisa Monte', key: 'C', style: 'MPB', source: 'Letras.mus.br' },
-        { title: 'Pais e Filhos', artist: 'Legião Urbana', key: 'G', style: 'Rock', source: 'Ultimate Guitar' }
+        { title: 'Pais e Filhos', artist: 'Legião Urbana', key: 'G', style: 'Rock', source: 'Cifra Club' }
       ];
 
       const HOME_STYLE_CARDS = [
@@ -11097,9 +11370,28 @@ function beginScrollLoop() {
         if (u.includes('cifraclub')) return 'Cifra Club';
         if (u.includes('cifras.com.br')) return 'Cifras.com.br';
         if (u.includes('e-chords')) return 'E-Chords';
-        if (u.includes('ultimate-guitar')) return 'Ultimate Guitar';
         if (u.includes('letras.mus.br')) return 'Letras.mus.br';
         return '';
+      }
+
+      function prioritizeCifraClubResults(items) {
+        if (!Array.isArray(items)) return [];
+        const filtered = items.filter(it => {
+          const src = getHomeSourceLabel(it).toLowerCase();
+          const u = String((it && it.url) || '').toLowerCase();
+          return !src.includes('ultimate guitar') && !u.includes('ultimate-guitar');
+        });
+        const cc = [];
+        const others = [];
+        for (const it of filtered) {
+          const src = getHomeSourceLabel(it).toLowerCase();
+          if (src === 'cifra club' || String((it && it.url) || '').toLowerCase().includes('cifraclub')) {
+            cc.push(it);
+          } else {
+            others.push(it);
+          }
+        }
+        return [...cc, ...others];
       }
 
       function homeOnlineRowsHtml(items, withRank, showSource) {
@@ -11263,7 +11555,7 @@ function beginScrollLoop() {
           if (!resp.ok) throw new Error('Servidor de busca indisponível');
           const data = await resp.json();
           if (requestId !== homeSearchRequestId) return;
-          homeSearchOnlineItems = Array.isArray(data.results) ? data.results : [];
+          homeSearchOnlineItems = prioritizeCifraClubResults(Array.isArray(data.results) ? data.results : []);
           homeSearchOnlineMessage = homeSearchOnlineItems.length ? '' : 'Nenhum resultado encontrado.';
         } catch (err) {
           if (err && err.name === 'AbortError') return;
@@ -11274,8 +11566,8 @@ function beginScrollLoop() {
             homeNorm(item.artist).includes(qn) ||
             homeNorm(item.style).includes(qn)
           );
-          homeSearchOnlineItems = fallbackMatches;
-          homeSearchOnlineMessage = fallbackMatches.length ? '' : 'Nenhum resultado encontrado.';
+          homeSearchOnlineItems = prioritizeCifraClubResults(fallbackMatches);
+          homeSearchOnlineMessage = homeSearchOnlineItems.length ? '' : 'Nenhum resultado encontrado.';
         } finally {
           if (requestId === homeSearchRequestId) {
             homeSearchAbort = null;
