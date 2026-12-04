@@ -6120,7 +6120,12 @@ Eu já escuto os teus sinais`
     const GDRIVE_USER_KEY = 'ciframaster_gdrive_user';
     const GDRIVE_FILE_ID_KEY = 'ciframaster_gdrive_file_id';
     const GDRIVE_FILENAME = 'ciframaster-repertorio.json';
-    const GDRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
+    const GDRIVE_SCOPES_LIST = [
+      'https://www.googleapis.com/auth/drive.file',
+      'https://www.googleapis.com/auth/userinfo.email',
+      'https://www.googleapis.com/auth/userinfo.profile'
+    ];
+    const GDRIVE_SCOPES = GDRIVE_SCOPES_LIST.join(' ');
 
     const DEFAULT_GDRIVE_CLIENT_ID = '500095451824-536fp1g3f5f8f62og16t5lg0oom9incd.apps.googleusercontent.com';
     const LEGACY_BROKEN_CLIENT_ID = '500095451824-536fp1g3f5f8f62og16t5lg0oom9lncd.apps.googleusercontent.com';
@@ -6140,8 +6145,35 @@ Eu já escuto os teus sinais`
       _pendingSyncAfterAuth: 'full',
       _fetchingPicture: false,
       _serverConfigLoaded: false,
+      _nativeInitialized: false,
       isSyncing: false
     };
+
+    function getNativeSocialLogin() {
+      try {
+        const cap = window.Capacitor;
+        if (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform() && cap.Plugins && cap.Plugins.SocialLogin) {
+          return cap.Plugins.SocialLogin;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function ensureNativeGoogleAuthInit() {
+      const plugin = getNativeSocialLogin();
+      if (!plugin) return null;
+      if (!gdriveState._nativeInitialized) {
+        const cid = gdriveState.clientId || DEFAULT_GDRIVE_CLIENT_ID;
+        await plugin.initialize({
+          google: {
+            webClientId: cid,
+            mode: 'online'
+          }
+        });
+        gdriveState._nativeInitialized = true;
+      }
+      return plugin;
+    }
 
     function loadGoogleDriveSession() {
       try {
@@ -6483,6 +6515,24 @@ Eu já escuto os teus sinais`
       gdriveState.refreshPromise = (async () => {
         try {
           await fetchServerGoogleClientId();
+          const nativePlugin = await ensureNativeGoogleAuthInit();
+          if (nativePlugin && typeof nativePlugin.refresh === 'function') {
+            try {
+              const res = await nativePlugin.refresh({
+                provider: 'google',
+                options: { scopes: GDRIVE_SCOPES_LIST }
+              });
+              const tok = (res && res.result && res.result.accessToken && res.result.accessToken.token)
+                || (res && res.accessToken && res.accessToken.token)
+                || '';
+              if (tok) {
+                gdriveState._pendingSyncAfterAuth = 'none';
+                await handleTokenResponse({ access_token: tok, expires_in: 3500 });
+                return true;
+              }
+            } catch (e) {}
+            return false;
+          }
           const ready = await waitForGoogleGsi(2500);
           if (!ready) return false;
           const tc = ensureGoogleTokenClient();
@@ -6525,6 +6575,46 @@ Eu já escuto os teus sinais`
         return false;
       }
       if (silent) return trySilentGoogleRefresh();
+
+      // Login nativo via Capacitor (@capgo/capacitor-social-login) no app Android/iOS
+      const nativePlugin = await ensureNativeGoogleAuthInit();
+      if (nativePlugin) {
+        try {
+          const res = await nativePlugin.login({
+            provider: 'google',
+            options: {
+              scopes: GDRIVE_SCOPES_LIST,
+              forceRefreshToken: true
+            }
+          });
+          const result = (res && res.result) || {};
+          const accessToken = (result.accessToken && result.accessToken.token) || '';
+          const profile = result.profile || {};
+          if (profile.email || profile.name || profile.imageUrl) {
+            gdriveState.userEmail = profile.email || gdriveState.userEmail;
+            gdriveState.userName = profile.name || gdriveState.userName;
+            gdriveState.userPicture = profile.imageUrl || gdriveState.userPicture;
+            localStorage.setItem(GDRIVE_USER_KEY, JSON.stringify({
+              email: gdriveState.userEmail,
+              name: gdriveState.userName,
+              picture: gdriveState.userPicture
+            }));
+          }
+          if (!accessToken) {
+            showToast('Login concluído, mas o Google não retornou o token do Drive. Tente novamente.');
+            updateGoogleDriveUI();
+            return false;
+          }
+          gdriveState._pendingSyncAfterAuth = 'full';
+          await handleTokenResponse({ access_token: accessToken, expires_in: 3500 });
+          return true;
+        } catch (err) {
+          const msg = (err && err.message) ? err.message : 'Login Google cancelado ou indisponível.';
+          showToast(msg);
+          return false;
+        }
+      }
+
       await waitForGoogleGsi(2000);
       const tc = ensureGoogleTokenClient();
       if (tc) {
@@ -6542,6 +6632,10 @@ Eu já escuto os teus sinais`
     }
 
     function disconnectGoogleDrive() {
+      const nativePlugin = getNativeSocialLogin();
+      if (nativePlugin && typeof nativePlugin.logout === 'function') {
+        nativePlugin.logout({ provider: 'google' }).catch(() => {});
+      }
       const tok = gdriveState.accessToken;
       if (tok && window.google && window.google.accounts && window.google.accounts.oauth2) {
         try { window.google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {}
