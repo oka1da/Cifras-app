@@ -12534,10 +12534,13 @@ function beginScrollLoop() {
       performOnlineSearch();
     }
 
-    // PWA INSTALL & SERVICE WORKER
+    // PWA INSTALL & SERVICE WORKER (desativado na versão Capacitor/APK para evitar conflito de cache)
     function setupPWA() {
-      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      // Service Worker desativado intencionalmente para o app nativo Capacitor
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => regs.forEach(r => r.unregister().catch(() => {})))
+          .catch(() => {});
       }
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
