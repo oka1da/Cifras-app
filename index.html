@@ -1235,9 +1235,7 @@
       overflow: hidden;
       transition: border-color 0.15s;
     }
-    .playlists-hub-card.open {
-      border-color: var(--accent);
-    }
+
     .playlists-hub-main {
       padding: 8px;
       width: 100%;
@@ -1428,9 +1426,7 @@
       background: var(--bg-elev);
       color: var(--accent);
     }
-    .playlists-hub-card.open .playlists-hub-more-btn {
-      color: var(--accent);
-    }
+
     .playlists-hub-chevron {
       font-size: 0.8rem;
       line-height: 1;
@@ -6407,7 +6403,8 @@ Eu já escuto os teus sinais`
 
       const keepHidden = !!(opts && opts.keepHidden);
       const wantScroll = !(opts && opts.autoscroll === false);
-      const cardOpen = !(opts && opts.keepScrollMenuOpen === false);
+      const keepMinimized = !!(opts && opts.keepMinimized);
+      const cardOpen = keepMinimized ? false : !(opts && opts.keepScrollMenuOpen === false);
 
       stopAutoScroll();
       recordRecentSong(song.id);
@@ -6458,9 +6455,16 @@ Eu já escuto os teus sinais`
 
       syncScrollPopPlaylistNav();
       if (wantScroll) {
-        startAutoScroll(false, cardOpen);
+        startAutoScroll(false, cardOpen, keepMinimized);
       } else if (cardOpen) {
         showScrollCardLayout();
+      } else if (keepMinimized) {
+        collapseControlsBar(false);
+        $('reader-controls').classList.add('collapsed');
+        $('floating-controls-dock').classList.add('visible');
+        syncFloatingScrollControls();
+        syncMiniExpandScrollButton();
+        syncCountdownBadgePosition();
       }
     }
 
@@ -6727,13 +6731,23 @@ Eu já escuto os teus sinais`
       const prevOrder = [...state.shuffleOrder];
       const prevPos = state.shufflePos;
       const wasMicActive = !!state.micScrollEnabled;
+      const wasAutoMode = wasMicActive || !!($('btn-mode-auto') && $('btn-mode-auto').classList.contains('active'));
+      const wasMinimized = !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'));
 
       if (wasMicActive) {
         stopMicAutoScroll(true);
       }
       stopAutoScroll();
-      // Troca de faixa pelo reprodutor: mesma abertura de sempre (autorolagem + card)
-      openSongAsPlayer(validIds[newIndex], pl.id, newIndex);
+      // Troca de faixa preservando o estado minimizado quando o card estava recolhido
+      openSongReader(validIds[newIndex], pl.id, newIndex, {
+        autoscroll: !wasAutoMode,
+        keepScrollMenuOpen: !wasMinimized,
+        keepMinimized: wasMinimized
+      });
+
+      if (wasAutoMode) {
+        setScrollModeUI(true);
+      }
 
       if (keepShuffle) {
         state.shuffleEnabled = true;
@@ -6744,7 +6758,7 @@ Eu já escuto os teus sinais`
           buildShuffleQueue(pl.id, newIndex);
         }
         renderReader();
-        showScrollCardLayout();
+        if (!wasMinimized) showScrollCardLayout();
       }
       fitLyricsToScreen($('cifra-content').textContent);
       refreshTitleMarquees();
@@ -6756,13 +6770,13 @@ Eu já escuto os teus sinais`
         areaEl.scrollTop = 0;
       }
 
-      if (wasMicActive) {
+      if (wasAutoMode) {
         setTimeout(() => {
           if ($('reader-view').classList.contains('view-hidden')) return;
-          toggleMicAutoScroll();
-          showScrollCardLayout();
+          toggleMicAutoScroll(wasMinimized);
+          if (!wasMinimized) showScrollCardLayout();
         }, 60);
-      } else {
+      } else if (!wasMinimized) {
         showScrollCardLayout();
       }
     }
@@ -7148,6 +7162,7 @@ Eu já escuto os teus sinais`
       if (autoBadge) autoBadge.classList.toggle('view-hidden', !isAuto);
       if (autoOpts) autoOpts.classList.toggle('view-hidden', !isAuto);
       if (isAuto) syncAutoScrollOptsUI();
+      syncFloatingScrollControls();
     }
 
     function updateSeqBadge(heard) {
@@ -7455,6 +7470,11 @@ function beginScrollLoop() {
 
 
     function syncFloatingScrollControls() {
+      const miniSpeedGroup = document.querySelector('#floating-controls-dock .mini-speed-group');
+      if (miniSpeedGroup) {
+        const isAutoMode = !!(state.micScrollEnabled || ($('btn-mode-auto') && $('btn-mode-auto').classList.contains('active')));
+        miniSpeedGroup.classList.toggle('view-hidden', isAutoMode);
+      }
       const pauseBtn = $('btn-mini-pause-scroll');
       if (!pauseBtn) return;
       const active = !!(state.isScrolling || state.micScrollEnabled);
@@ -12482,6 +12502,7 @@ function beginScrollLoop() {
         if (state.micScrollEnabled) {
           state.scrollPausedInDock = true;
           stopMicAutoScroll(false);
+          setScrollModeUI(true);
           syncFloatingScrollControls();
         } else if (state.isScrolling) {
           state.scrollPausedInDock = true;
