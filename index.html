@@ -1227,6 +1227,135 @@
       border-color: var(--accent);
       background: var(--accent-soft);
     }
+    .hub-header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .hub-stage-btn {
+      gap: 6px;
+      padding: 0 11px;
+    }
+    .hub-stage-btn .stage-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1.5px solid var(--text-muted);
+      background: transparent;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .hub-stage-btn.is-on {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 700;
+    }
+    .hub-stage-btn.is-on:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--accent-fg);
+    }
+    .hub-stage-btn.is-on .stage-status-dot {
+      border-color: var(--accent-fg);
+      background: var(--accent-fg);
+    }
+
+    /* STAGE MODE MODAL */
+    .stage-hero-card {
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .stage-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .stage-hero-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stage-hero-desc {
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+    .stage-opt-list {
+      display: flex;
+      flex-direction: column;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .stage-opt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+    .stage-opt-row + .stage-opt-row {
+      border-top: 1px solid var(--border);
+    }
+    .stage-opt-info {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stage-opt-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .stage-opt-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+    .stage-switch-btn {
+      width: 44px;
+      height: 26px;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      flex-shrink: 0;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .stage-switch-btn::after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transform: translateX(1px);
+      transition: transform 0.18s, background 0.18s;
+    }
+    .stage-switch-btn.is-on {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .stage-switch-btn.is-on::after {
+      background: var(--accent-fg);
+      transform: translateX(19px);
+    }
+    .stage-opt-list.is-disabled {
+      opacity: 0.55;
+    }
     .playlists-hub-card {
       width: 100%;
       background: var(--bg-card);
@@ -3211,10 +3340,89 @@
       display: none;
       transition: left 0.16s ease, right 0.16s ease, bottom 0.16s ease, transform 0.16s ease;
     }
-    #scroll-countdown-badge.aligned-with-scroll-card {
+    #scroll-countdown-badge.aligned-with-scroll-card,
+    #stage-countdown-badge.aligned-with-scroll-card {
       left: 50%;
       right: auto;
       transform: translateX(-50%);
+    }
+    #stage-countdown-badge {
+      position: fixed;
+      right: 14px;
+      bottom: calc(106px + env(safe-area-inset-bottom));
+      z-index: 999999;
+      background: var(--bg-elev);
+      border: 1.5px solid var(--accent);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 6px 4px 12px;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+      white-space: nowrap;
+      transition: left 0.16s ease, right 0.16s ease, bottom 0.16s ease, transform 0.16s ease;
+    }
+    #stage-countdown-badge.visible {
+      display: inline-flex;
+    }
+    .stage-cd-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+    #stage-countdown-badge .countdown-num {
+      color: var(--accent);
+      font-size: 0.88rem;
+    }
+    .stage-cd-cancel {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stage-cd-cancel:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .stage-delay-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 34px;
+      padding: 0 5px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .stage-delay-btn {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .stage-delay-val {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 28px;
+      text-align: center;
     }
     .scroll-deck-nav-row {
       display: grid;
@@ -3858,6 +4066,12 @@
       <div class="countdown-num" id="countdown-num">5</div>
     </div>
 
+    <div id="stage-countdown-badge" aria-live="polite" role="status">
+      <span class="stage-cd-label">Próxima em</span>
+      <span class="countdown-num" id="stage-countdown-num">10s</span>
+      <button type="button" class="stage-cd-cancel" id="btn-cancel-stage-countdown" title="Cancelar troca automática" aria-label="Cancelar troca automática"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+
     <div id="floating-controls-dock">
       <div class="mini-speed-group" title="Velocidade da rolagem">
         <button class="mini-speed-btn" id="btn-mini-speed-down" aria-label="Diminuir velocidade">−</button>
@@ -4226,6 +4440,77 @@
     </div>
   </div>
 
+  <!-- STAGE MODE MODAL -->
+  <div id="stage-mode-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="stage-mode-modal-title">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <h3 id="stage-mode-modal-title">Modo Palco</h3>
+          <span class="acc-status-pill" id="stage-modal-status-badge">Desativado</span>
+        </div>
+        <button type="button" class="btn-icon btn-ghost" id="btn-close-stage-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div class="stage-hero-card">
+          <div class="stage-hero-top">
+            <span class="stage-hero-title">Ativar Modo Palco</span>
+            <button type="button" class="stage-switch-btn" id="btn-stage-mode-toggle" role="switch" aria-checked="false" aria-label="Ativar ou desativar Modo Palco"></button>
+          </div>
+          <p class="stage-hero-desc">Ideal para tocar ao vivo sem precisar encostar na tela. Ao terminar de rolar a música (no modo Padrão ou Inteligente), abre uma contagem discreta e passa automaticamente para a próxima faixa da playlist.</p>
+        </div>
+
+        <div class="stage-opt-list" id="stage-opt-list">
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Tempo para passar de música</span>
+              <span class="stage-opt-sub">Contagem regressiva ao finalizar a cifra</span>
+            </div>
+            <div class="stage-delay-stepper" title="Tempo de contagem para a próxima música">
+              <button type="button" class="stage-delay-btn" id="btn-stage-delay-down" aria-label="Diminuir tempo">−</button>
+              <span class="stage-delay-val" id="stage-delay-val">10s</span>
+              <button type="button" class="stage-delay-btn" id="btn-stage-delay-up" aria-label="Aumentar tempo">+</button>
+            </div>
+          </div>
+
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Espera para início da rolagem</span>
+              <span class="stage-opt-sub">Contagem de 5s antes de começar a rolar ao trocar de música</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-wait-scroll" role="switch" aria-checked="true" aria-label="Espera para início da rolagem"></button>
+          </div>
+
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Iniciar card minimizado</span>
+              <span class="stage-opt-sub">Abre a música direto no menu compacto para mais espaço de leitura</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-start-min" role="switch" aria-checked="false" aria-label="Iniciar card minimizado"></button>
+          </div>
+
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Manter tela sempre acesa</span>
+              <span class="stage-opt-sub">Impede que o celular bloqueie enquanto você toca</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-keep-awake" role="switch" aria-checked="true" aria-label="Manter tela sempre acesa"></button>
+          </div>
+
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Repetir playlist ao finalizar</span>
+              <span class="stage-opt-sub">Volta para a primeira música após terminar a última faixa</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-loop-pl" role="switch" aria-checked="false" aria-label="Repetir playlist ao finalizar"></button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" id="btn-close-stage-modal-footer" style="border-radius:999px;">Concluir</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ONLINE SEARCH MODAL -->
   <div id="online-modal" class="modal-overlay view-hidden">
     <div class="modal-box">
@@ -4563,6 +4848,12 @@ Eu já escuto os teus sinais`
       micScrollEnabled: false,
       micSkipIntroSolos: localStorage.getItem('ciframaster_mic_skip_intro') === '1',
       micStrictSeq: localStorage.getItem('ciframaster_mic_strict_seq') !== '0',
+      stageMode: localStorage.getItem('ciframaster_stage_mode') === '1',
+      stageDelaySec: Math.max(3, Math.min(60, parseInt(localStorage.getItem('ciframaster_stage_delay'), 10) || 10)),
+      stageWaitBeforeScroll: localStorage.getItem('ciframaster_stage_wait_scroll') !== '0',
+      stageStartMinimized: localStorage.getItem('ciframaster_stage_start_min') === '1',
+      stageKeepAwake: localStorage.getItem('ciframaster_stage_keep_awake') !== '0',
+      stageLoopPlaylist: localStorage.getItem('ciframaster_stage_loop') === '1',
       detectedBpm: 0,
       scrollSpeed: 3,
       scrollAccumulator: 0,
@@ -4652,6 +4943,7 @@ Eu já escuto os teus sinais`
         else if (top === 'online-preview-modal') closeOnlinePreviewModal(true);
         else if (top === 'online-modal') closeOnlineModal(true);
         else if (top === 'chord-modal') closeChordModal(true);
+        else if (top === 'stage-mode-modal') closeStageModeModal(true);
         else if (top === 'reader') closeReader(true);
       } finally {
         isHandlingPopState = false;
@@ -5948,7 +6240,13 @@ Eu já escuto os teus sinais`
           <section class="home-hub-section" aria-label="Playlists">
             <div class="hub-section-header">
               <h2>Playlists <span class="count-badge">${filteredPls.length}</span></h2>
-              <button type="button" class="hub-new-btn" id="btn-hub-new-playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Nova</button>
+              <div class="hub-header-actions">
+                <button type="button" class="hub-new-btn hub-stage-btn ${state.stageMode ? 'is-on' : ''}" id="btn-hub-stage-mode" aria-pressed="${state.stageMode ? 'true' : 'false'}" title="Configurar Modo Palco">
+                  <span class="stage-status-dot" aria-hidden="true"></span>
+                  <span>Modo Palco</span>
+                </button>
+                <button type="button" class="hub-new-btn" id="btn-hub-new-playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Nova</button>
+              </div>
             </div>
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}">
               <div class="playlists-hub-main">
@@ -6062,6 +6360,14 @@ Eu já escuto os teus sinais`
         togglePlPill.addEventListener('click', () => {
           state.playlistsPanelOpen = !state.playlistsPanelOpen;
           renderHome();
+        });
+      }
+
+      const hubStageBtn = $('btn-hub-stage-mode');
+      if (hubStageBtn) {
+        hubStageBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openStageModeModal();
         });
       }
 
@@ -6393,8 +6699,20 @@ Eu já escuto os teus sinais`
     // 🔀 Aleatório, próxima/anterior e restauração do card) passa por aqui, então o
     // reprodutor sempre abre com: autorolagem rodando + card de rolagem aberto +
     // botões próxima/anterior apenas quando a origem é uma playlist.
+    function getInitialTopScrollOffset(areaEl) {
+      const h = (areaEl && areaEl.clientHeight) || window.innerHeight || 600;
+      return Math.max(0, Math.round(h * 0.28));
+    }
+
     function openSongAsPlayer(songId, playlistId, playlistIdx) {
-      openSongReader(songId, playlistId, playlistIdx, { autoscroll: true, keepScrollMenuOpen: true });
+      const startMin = !!(state.stageMode && state.stageStartMinimized);
+      const skipCd = !!(state.stageMode && !state.stageWaitBeforeScroll);
+      openSongReader(songId, playlistId, playlistIdx, {
+        autoscroll: true,
+        keepScrollMenuOpen: !startMin,
+        keepMinimized: startMin,
+        skipCountdown: skipCd
+      });
     }
 
     function openSongReader(songId, playlistId, playlistIdx, opts) {
@@ -6404,8 +6722,10 @@ Eu já escuto os teus sinais`
       const keepHidden = !!(opts && opts.keepHidden);
       const wantScroll = !(opts && opts.autoscroll === false);
       const keepMinimized = !!(opts && opts.keepMinimized);
+      const skipCountdown = !!(opts && opts.skipCountdown);
       const cardOpen = keepMinimized ? false : !(opts && opts.keepScrollMenuOpen === false);
 
+      stopStageNextCountdown();
       stopAutoScroll();
       recordRecentSong(song.id);
       if (playlistId) recordRecentPlaylist(playlistId);
@@ -6435,7 +6755,7 @@ Eu já escuto os teus sinais`
       $('reader-view').classList.remove('view-hidden');
       pushNav('reader');
 
-      if (!keepHidden && !wantScroll) {
+      if (!keepHidden && !wantScroll && !keepMinimized && !cardOpen) {
         expandControlsBar();
       }
       renderReader();
@@ -6447,15 +6767,16 @@ Eu já escuto os teus sinais`
       });
       fitLyricsToScreen($('cifra-content').textContent);
       const areaEl = $('reader-scroll-area');
-      const initialCenterOffset = Math.max(0, Math.round((areaEl.clientHeight || window.innerHeight || 600) * 0.28));
+      const initialCenterOffset = getInitialTopScrollOffset(areaEl);
       lastReaderScrollTop = initialCenterOffset;
       areaEl.scrollTop = initialCenterOffset;
       const bandEl = $('reader-focus-band');
       if (bandEl) bandEl.classList.add('active');
 
+      syncStageWakeLock();
       syncScrollPopPlaylistNav();
       if (wantScroll) {
-        startAutoScroll(false, cardOpen, keepMinimized);
+        startAutoScroll(skipCountdown, cardOpen, keepMinimized);
       } else if (cardOpen) {
         showScrollCardLayout();
       } else if (keepMinimized) {
@@ -6469,6 +6790,8 @@ Eu já escuto os teus sinais`
     }
 
     function closeReader(skipHistory) {
+      stopStageNextCountdown();
+      releaseStageWakeLock();
       closeCtrlPops();
       stopMicAutoScroll(true);
       stopAutoScroll();
@@ -6734,6 +7057,7 @@ Eu já escuto os teus sinais`
       const wasAutoMode = wasMicActive || !!($('btn-mode-auto') && $('btn-mode-auto').classList.contains('active'));
       const wasMinimized = !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'));
 
+      stopStageNextCountdown();
       if (wasMicActive) {
         stopMicAutoScroll(true);
       }
@@ -6742,7 +7066,8 @@ Eu já escuto os teus sinais`
       openSongReader(validIds[newIndex], pl.id, newIndex, {
         autoscroll: !wasAutoMode,
         keepScrollMenuOpen: !wasMinimized,
-        keepMinimized: wasMinimized
+        keepMinimized: wasMinimized,
+        skipCountdown: !!(state.stageMode && !state.stageWaitBeforeScroll)
       });
 
       if (wasAutoMode) {
@@ -6763,11 +7088,12 @@ Eu já escuto os teus sinais`
       fitLyricsToScreen($('cifra-content').textContent);
       refreshTitleMarquees();
 
-      // Always start at the very beginning of the song when switching tracks
+      // Começa a cifra sempre lá de cima em ambos os modos (mesmo padrão da abertura)
       const areaEl = $('reader-scroll-area');
       if (areaEl) {
-        lastReaderScrollTop = 0;
-        areaEl.scrollTop = 0;
+        const topOffset = getInitialTopScrollOffset(areaEl);
+        lastReaderScrollTop = topOffset;
+        areaEl.scrollTop = topOffset;
       }
 
       if (wasAutoMode) {
@@ -6879,6 +7205,7 @@ Eu já escuto os teus sinais`
       $('reader-controls').classList.add('collapsed');
       $('floating-controls-dock').classList.remove('visible');
       state.scrollPausedInDock = false;
+      syncStageModeUI();
       syncScrollPopPlaylistNav();
       syncCountdownBadgePosition();
       setPlayButtonIcon(!!(state.isScrolling || state.micScrollEnabled));
@@ -6886,8 +7213,178 @@ Eu já escuto os teus sinais`
       syncMiniExpandScrollButton();
     }
 
-    // AUTO SCROLL (SUB-PIXEL + 5s COUNTDOWN)
+    // AUTO SCROLL (SUB-PIXEL + 5s COUNTDOWN) & MODO PALCO
     let scrollCountdownTimer = null;
+    let stageNextTimer = null;
+    let stageWakeLock = null;
+
+    async function requestStageWakeLock() {
+      if (!('wakeLock' in navigator) || !navigator.wakeLock) return;
+      try {
+        if (stageWakeLock && !stageWakeLock.released) return;
+        stageWakeLock = await navigator.wakeLock.request('screen');
+        stageWakeLock.addEventListener('release', () => { stageWakeLock = null; });
+      } catch (e) {}
+    }
+
+    function releaseStageWakeLock() {
+      if (stageWakeLock) {
+        try { stageWakeLock.release(); } catch (e) {}
+        stageWakeLock = null;
+      }
+    }
+
+    function syncStageWakeLock() {
+      const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+      if (readerOpen && state.stageMode && state.stageKeepAwake) {
+        requestStageWakeLock();
+      } else {
+        releaseStageWakeLock();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncStageWakeLock();
+      }
+    });
+
+    function syncStageModeUI() {
+      const on = !!state.stageMode;
+      const homeBtn = $('btn-hub-stage-mode');
+      if (homeBtn) {
+        homeBtn.classList.toggle('is-on', on);
+        homeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      const badge = $('stage-modal-status-badge');
+      if (badge) {
+        badge.textContent = on ? 'Ativado' : 'Desativado';
+        badge.classList.toggle('is-on', on);
+      }
+      const mainToggle = $('btn-stage-mode-toggle');
+      if (mainToggle) {
+        mainToggle.classList.toggle('is-on', on);
+        mainToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+      }
+      const optList = $('stage-opt-list');
+      if (optList) optList.classList.toggle('is-disabled', !on);
+
+      const valEl = $('stage-delay-val');
+      if (valEl) valEl.textContent = `${state.stageDelaySec}s`;
+
+      const waitBtn = $('btn-stage-wait-scroll');
+      if (waitBtn) {
+        waitBtn.classList.toggle('is-on', !!state.stageWaitBeforeScroll);
+        waitBtn.setAttribute('aria-checked', state.stageWaitBeforeScroll ? 'true' : 'false');
+      }
+      const minBtn = $('btn-stage-start-min');
+      if (minBtn) {
+        minBtn.classList.toggle('is-on', !!state.stageStartMinimized);
+        minBtn.setAttribute('aria-checked', state.stageStartMinimized ? 'true' : 'false');
+      }
+      const awakeBtn = $('btn-stage-keep-awake');
+      if (awakeBtn) {
+        awakeBtn.classList.toggle('is-on', !!state.stageKeepAwake);
+        awakeBtn.setAttribute('aria-checked', state.stageKeepAwake ? 'true' : 'false');
+      }
+      const loopBtn = $('btn-stage-loop-pl');
+      if (loopBtn) {
+        loopBtn.classList.toggle('is-on', !!state.stageLoopPlaylist);
+        loopBtn.setAttribute('aria-checked', state.stageLoopPlaylist ? 'true' : 'false');
+      }
+    }
+
+    function openStageModeModal() {
+      syncStageModeUI();
+      const modal = $('stage-mode-modal');
+      if (modal) {
+        modal.classList.remove('view-hidden');
+        pushNav('stage-mode-modal');
+      }
+    }
+
+    function closeStageModeModal(skipHistory) {
+      const modal = $('stage-mode-modal');
+      if (modal) modal.classList.add('view-hidden');
+      if (!skipHistory) popNav('stage-mode-modal');
+    }
+
+    function setStageDelaySec(sec) {
+      const clamped = Math.max(3, Math.min(60, parseInt(sec, 10) || 10));
+      state.stageDelaySec = clamped;
+      try { localStorage.setItem('ciframaster_stage_delay', String(clamped)); } catch (err) {}
+      syncStageModeUI();
+    }
+
+    function getNextStageTrackTarget() {
+      if (!state.currentPlaylistId) return null;
+      const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
+      if (!pl) return null;
+      const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      if (state.shuffleEnabled) {
+        if (validSongs.length > 1) return { mode: 'shuffle', validSongs };
+        return null;
+      }
+      const nextIdx = state.currentPlaylistIndex + 1;
+      if (nextIdx < validSongs.length && validSongs[nextIdx]) {
+        return { mode: 'seq', nextIdx, validSongs };
+      }
+      if (state.stageLoopPlaylist && validSongs.length > 1) {
+        return { mode: 'seq', nextIdx: 0, validSongs };
+      }
+      return null;
+    }
+
+    function stopStageNextCountdown() {
+      if (stageNextTimer) {
+        clearInterval(stageNextTimer);
+        stageNextTimer = null;
+      }
+      const badge = $('stage-countdown-badge');
+      if (badge) badge.classList.remove('visible');
+    }
+
+    function startStageNextCountdown() {
+      if (!state.stageMode) return false;
+      if (stageNextTimer) return true;
+      const target = getNextStageTrackTarget();
+      if (!target) return false;
+
+      const badge = $('stage-countdown-badge');
+      const numEl = $('stage-countdown-num');
+      if (!badge || !numEl) return false;
+
+      let remaining = Math.max(1, parseInt(state.stageDelaySec, 10) || 10);
+      numEl.textContent = `${remaining}s`;
+      badge.classList.add('visible');
+      syncCountdownBadgePosition();
+
+      stageNextTimer = setInterval(() => {
+        if (!state.stageMode || $('reader-view').classList.contains('view-hidden')) {
+          stopStageNextCountdown();
+          return;
+        }
+        remaining--;
+        if (remaining > 0) {
+          numEl.textContent = `${remaining}s`;
+        } else {
+          stopStageNextCountdown();
+          const freshTarget = getNextStageTrackTarget();
+          if (!freshTarget) return;
+          if (freshTarget.mode === 'shuffle') {
+            const nextIdx = getNextShuffleIndex(freshTarget.validSongs.length);
+            if (nextIdx !== -1 && freshTarget.validSongs[nextIdx]) {
+              showToast(`Aleatório → ${freshTarget.validSongs[nextIdx].title}`);
+              goToPlaylistTrack(nextIdx, true);
+            }
+          } else {
+            goToPlaylistTrack(freshTarget.nextIdx, false);
+          }
+          syncScrollPopPlaylistNav();
+        }
+      }, 1000);
+      return true;
+    }
 
     function setScrollSpeed(val) {
       const clamped = Math.max(1, Math.min(10, parseInt(val, 10) || 1));
@@ -7213,6 +7710,11 @@ Eu já escuto os teus sinais`
         seqGlideRafId = requestAnimationFrame(seqGlideLoop);
       }
       updateSeqBadge(true);
+      if (state.stageMode && nextDistinctIdx(targetIdx) === -1) {
+        startStageNextCountdown();
+      } else if (stageNextTimer && nextDistinctIdx(targetIdx) !== -1) {
+        stopStageNextCountdown();
+      }
     }
 
     // Decide whether the heard chroma confirms a move to an upcoming chord
@@ -7309,8 +7811,9 @@ Eu já escuto os teus sinais`
         if (micChordEls[0]) {
           micChordEls[0].classList.add('next-expected');
         }
-        lastReaderScrollTop = 0;
-        area.scrollTop = 0;
+        const topOffset = getInitialTopScrollOffset(area);
+        lastReaderScrollTop = topOffset;
+        area.scrollTop = topOffset;
       }
       micTargetScrollTop = null;
       updateSeqBadge(false);
@@ -7440,12 +7943,17 @@ function beginScrollLoop() {
           area.scrollTop += move;
         }
 
-        const effectiveEnd = Math.max(0, area.scrollHeight - area.clientHeight * 0.52);
-        const atBottom = area.scrollTop >= effectiveEnd;
+        const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
+        const atBottom = area.scrollTop >= Math.max(0, maxScroll - 2);
         if (atBottom) {
           if (state.rafId) cancelAnimationFrame(state.rafId);
           state.rafId = null;
           state.scrollAccumulator = 0;
+          if (state.stageMode) {
+            if (startStageNextCountdown()) return;
+            stopAutoScroll();
+            return;
+          }
           if (state.currentPlaylistId && state.sequenceEnabled) {
             const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
             const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
@@ -7512,19 +8020,20 @@ function beginScrollLoop() {
     }
 
     function syncCountdownBadgePosition() {
-      const badge = $('scroll-countdown-badge');
       const pop = $('scroll-pop');
-      if (!badge) return;
       const popOpen = !!(pop && !pop.classList.contains('view-hidden'));
-      if (popOpen) {
-        const popRect = pop.getBoundingClientRect();
-        const bottomPx = Math.max(116, Math.round(window.innerHeight - popRect.top + 8));
-        badge.style.bottom = bottomPx + 'px';
-        badge.classList.add('aligned-with-scroll-card');
-      } else {
-        badge.style.bottom = '';
-        badge.classList.remove('aligned-with-scroll-card');
-      }
+      const bottomPx = popOpen ? Math.max(116, Math.round(window.innerHeight - pop.getBoundingClientRect().top + 8)) : null;
+      ['scroll-countdown-badge', 'stage-countdown-badge'].forEach((id) => {
+        const badge = $(id);
+        if (!badge) return;
+        if (popOpen) {
+          badge.style.bottom = bottomPx + 'px';
+          badge.classList.add('aligned-with-scroll-card');
+        } else {
+          badge.style.bottom = '';
+          badge.classList.remove('aligned-with-scroll-card');
+        }
+      });
     }
 
     function syncScrollPopPlaylistNav() {
@@ -8591,6 +9100,7 @@ function beginScrollLoop() {
         syncFloatingScrollControls();
         syncMiniExpandScrollButton();
       }
+      syncCountdownBadgePosition();
       updateFloatingActionRowVisibility();
     }
 
@@ -8599,7 +9109,7 @@ function beginScrollLoop() {
       $('ctrl-pop-backdrop').classList.remove('view-hidden');
       const pop = $(CTRL_POPS[which]);
       if (which === 'font') syncFontPop();
-      if (which === 'scroll') syncScrollPopPlaylistNav();
+      if (which === 'scroll') { syncScrollPopPlaylistNav(); syncStageModeUI(); }
       pop.classList.remove('view-hidden');
       const btn = $(CTRL_POP_BTNS[which]);
       if (btn) btn.classList.add('active');
@@ -12454,6 +12964,79 @@ function beginScrollLoop() {
           showToast(state.micStrictSeq ? 'Sequência estrita ativada (não pula acordes).' : 'Recuperação de 1 acorde ativada.');
         });
       }
+      syncStageModeUI();
+      if ($('btn-close-stage-modal')) {
+        $('btn-close-stage-modal').addEventListener('click', () => closeStageModeModal());
+      }
+      if ($('btn-close-stage-modal-footer')) {
+        $('btn-close-stage-modal-footer').addEventListener('click', () => closeStageModeModal());
+      }
+      if ($('stage-mode-modal')) {
+        $('stage-mode-modal').addEventListener('click', (e) => {
+          if (e.target === $('stage-mode-modal')) closeStageModeModal();
+        });
+      }
+      if ($('btn-stage-mode-toggle')) {
+        $('btn-stage-mode-toggle').addEventListener('click', () => {
+          state.stageMode = !state.stageMode;
+          try { localStorage.setItem('ciframaster_stage_mode', state.stageMode ? '1' : '0'); } catch (err) {}
+          if (!state.stageMode) stopStageNextCountdown();
+          syncStageWakeLock();
+          syncStageModeUI();
+          showToast(state.stageMode ? `Modo Palco ativado (${state.stageDelaySec}s).` : 'Modo Palco desativado.');
+        });
+      }
+      if ($('btn-stage-delay-down')) {
+        $('btn-stage-delay-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setStageDelaySec(state.stageDelaySec - 1);
+        });
+      }
+      if ($('btn-stage-delay-up')) {
+        $('btn-stage-delay-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setStageDelaySec(state.stageDelaySec + 1);
+        });
+      }
+      if ($('btn-stage-wait-scroll')) {
+        $('btn-stage-wait-scroll').addEventListener('click', () => {
+          state.stageWaitBeforeScroll = !state.stageWaitBeforeScroll;
+          try { localStorage.setItem('ciframaster_stage_wait_scroll', state.stageWaitBeforeScroll ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-start-min')) {
+        $('btn-stage-start-min').addEventListener('click', () => {
+          state.stageStartMinimized = !state.stageStartMinimized;
+          try { localStorage.setItem('ciframaster_stage_start_min', state.stageStartMinimized ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-keep-awake')) {
+        $('btn-stage-keep-awake').addEventListener('click', () => {
+          state.stageKeepAwake = !state.stageKeepAwake;
+          try { localStorage.setItem('ciframaster_stage_keep_awake', state.stageKeepAwake ? '1' : '0'); } catch (err) {}
+          syncStageWakeLock();
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-loop-pl')) {
+        $('btn-stage-loop-pl').addEventListener('click', () => {
+          state.stageLoopPlaylist = !state.stageLoopPlaylist;
+          try { localStorage.setItem('ciframaster_stage_loop', state.stageLoopPlaylist ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-cancel-stage-countdown')) {
+        $('btn-cancel-stage-countdown').addEventListener('click', (e) => {
+          e.stopPropagation();
+          stopStageNextCountdown();
+          if (!state.micScrollEnabled && state.isScrolling && !state.rafId) {
+            stopAutoScroll();
+          }
+          showToast('Troca automática cancelada.');
+        });
+      }
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
@@ -12470,6 +13053,7 @@ function beginScrollLoop() {
       }
       $('btn-collapse-controls').addEventListener('click', () => {
         state.scrollPausedInDock = false;
+        stopStageNextCountdown();
         if (state.micScrollEnabled) stopMicAutoScroll(true);
         if (state.isScrolling) stopAutoScroll();
         closeCtrlPops();
@@ -12522,6 +13106,7 @@ function beginScrollLoop() {
       });
       $('btn-expand-controls').addEventListener('click', () => {
         state.scrollPausedInDock = false;
+        stopStageNextCountdown();
         if (state.micScrollEnabled) stopMicAutoScroll(true);
         if (state.isScrolling) stopAutoScroll();
         syncFloatingScrollControls();
