@@ -1104,6 +1104,149 @@ def _clean_text(s: str) -> str:
     return re.sub(r"\s+", " ", (s or "")).strip()
 
 
+_STYLE_NORMALIZE_MAP = {
+    "gospelreligioso": "Gospel",
+    "gospel/religioso": "Gospel",
+    "gospel religioso": "Gospel",
+    "gospel": "Gospel",
+    "religioso": "Gospel",
+    "louvor": "Gospel",
+    "worship": "Gospel",
+    "sertanejo": "Sertanejo",
+    "sertanejo universitario": "Sertanejo",
+    "rock": "Rock",
+    "rock and roll": "Rock",
+    "rock nacional": "Rock Nacional",
+    "pop rock": "Pop Rock",
+    "pop-rock": "Pop Rock",
+    "pop": "Pop",
+    "mpb": "MPB",
+    "bossa nova": "Bossa Nova",
+    "bossa-nova": "Bossa Nova",
+    "pagode": "Pagode",
+    "samba": "Samba",
+    "forro": "Forró",
+    "piseiro": "Forró",
+    "reggae": "Reggae",
+    "axe": "Axé",
+    "funk": "Funk",
+    "blues": "Blues",
+    "jazz": "Jazz",
+    "country": "Country",
+    "folk": "Folk",
+    "indie": "Indie",
+    "heavy metal": "Heavy Metal",
+    "metal": "Heavy Metal",
+    "punk": "Punk",
+    "punk rock": "Punk",
+    "rap": "Rap",
+    "hip hop": "Hip Hop",
+    "hip-hop-rap": "Hip Hop",
+    "romantica": "Romântica",
+    "brega": "Brega",
+    "infantil": "Infantil",
+    "jovem guarda": "Jovem Guarda",
+    "classic rock": "Rock",
+    "hard rock": "Rock",
+    "alternative": "Indie",
+    "alternativo": "Indie",
+    "soul": "Soul",
+    "r&b": "R&B",
+}
+
+_INVALID_STYLE_NAMES = {
+    "", "online", "home", "inicio", "início", "cifra club", "cifraclub",
+    "cifras", "cifras.com.br", "e-chords", "letras", "letras.mus.br",
+    "mais acessadas", "estilos", "musicas", "músicas", "artistas", "chords", "tabs",
+}
+
+
+def _normalize_style_name(raw: str) -> str:
+    txt = _clean_text(raw)
+    if not txt:
+        return ""
+    norm = unicodedata.normalize("NFD", txt.lower())
+    norm = "".join(ch for ch in norm if unicodedata.category(ch) != "Mn")
+    norm = re.sub(r"\s+", " ", norm).strip(" -/|,;")
+    if norm in _INVALID_STYLE_NAMES or len(norm) > 35:
+        return ""
+    if norm in _STYLE_NORMALIZE_MAP:
+        return _STYLE_NORMALIZE_MAP[norm]
+    norm_dash = norm.replace("-", " ")
+    if norm_dash in _STYLE_NORMALIZE_MAP:
+        return _STYLE_NORMALIZE_MAP[norm_dash]
+    return txt
+
+
+def _extract_style_from_soup(soup: BeautifulSoup, artist: str = "") -> str:
+    artist_low = _clean_text(artist).lower()
+
+    # 1) JSON-LD genre or BreadcrumbList
+    for sc in soup.find_all("script", type="application/ld+json"):
+        raw = (sc.string or sc.get_text() or "").strip()
+        if not raw:
+            continue
+        try:
+            parsed = json.loads(raw)
+        except Exception:
+            continue
+        nodes = parsed if isinstance(parsed, list) else [parsed]
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            g = node.get("genre")
+            if isinstance(g, list) and g:
+                g = g[0]
+            if isinstance(g, str):
+                st = _normalize_style_name(g)
+                if st and st.lower() != artist_low:
+                    return st
+            if node.get("@type") == "BreadcrumbList":
+                items = node.get("itemListElement") or []
+                for it in items[1:3]:
+                    if not isinstance(it, dict):
+                        continue
+                    nm = it.get("name") or (it.get("item", {}).get("name") if isinstance(it.get("item"), dict) else "")
+                    st = _normalize_style_name(nm or "")
+                    if st and st.lower() != artist_low:
+                        return st
+
+    # 2) HTML Breadcrumb links (e.g. Cifra Club: Página Inicial > Sertanejo > Artista > Música)
+    for sel in (
+        "[itemtype*='BreadcrumbList'] a",
+        "nav[aria-label*='breadcrumb' i] a",
+        ".breadcrumb a",
+        "#breadcrumb a",
+        "ol.breadcrumb a",
+    ):
+        links = soup.select(sel)
+        if len(links) >= 2:
+            for a in links[1:3]:
+                href = (a.get("href") or "").lower()
+                if "/estilos/" in href or "/mais-acessadas/" in href or len(links) >= 3:
+                    st = _normalize_style_name(a.get_text(" ", strip=True))
+                    if st and st.lower() != artist_low:
+                        return st
+
+    # 3) Explicit style/genre links or inline script genre fields
+    for a in soup.select("a[href*='/estilos/']"):
+        st = _normalize_style_name(a.get_text(" ", strip=True))
+        if st and st.lower() != artist_low:
+            return st
+
+    for sc in soup.find_all("script"):
+        raw_js = sc.string or ""
+        if not raw_js or ("genre" not in raw_js and "style" not in raw_js and "estilo" not in raw_js):
+            continue
+        m = re.search(r'"(?:genre|genreName|musicGenre|styleName|estilo)"\s*:\s*"([^"\\]{2,32})"', raw_js)
+        if m:
+            st = _normalize_style_name(m.group(1))
+            if st and st.lower() != artist_low:
+                return st
+
+    return ""
+
+
 def extract_cifraclub(soup: BeautifulSoup, current_url: str = ""):
     title_el = soup.select_one("h1.t1") or soup.select_one("h1")
     artist_el = (
@@ -1150,9 +1293,10 @@ def extract_cifraclub(soup: BeautifulSoup, current_url: str = ""):
 
     key = _clean_text(key_el.get_text(" ", strip=True)) if key_el else ""
     key = re.sub(r"^Tom:\s*", "", key, flags=re.IGNORECASE).strip()
+    style = _extract_style_from_soup(soup, artist)
     content = pre.get_text() if pre else ""
     versions = extract_cifraclub_versions(soup, current_url) if current_url else []
-    return title, artist, key, content, versions
+    return title, artist, key, style, content, versions
 
 
 def extract_cifras_com_br(soup: BeautifulSoup):
@@ -1199,17 +1343,21 @@ async def fetch_and_parse_url(url: str):
 
     soup = BeautifulSoup(html_text, "html.parser")
     versions = []
+    style = ""
     if "cifraclub.com.br" in host:
-        title, artist, key, content, versions = extract_cifraclub(soup, url)
+        title, artist, key, style, content, versions = extract_cifraclub(soup, url)
         source = "Cifra Club"
     elif "cifras.com.br" in host:
         title, artist, key, content = extract_cifras_com_br(soup)
+        style = _extract_style_from_soup(soup, artist)
         source = "Cifras.com.br"
     elif "e-chords.com" in host:
         title, artist, key, content = extract_echords(soup)
+        style = _extract_style_from_soup(soup, artist)
         source = "E-Chords"
     else:
         title, artist, key, content = extract_generic(soup)
+        style = _extract_style_from_soup(soup, artist)
         source = "Letras.mus.br" if "letras.mus.br" in host else host
 
     if not content or not content.strip():
@@ -1224,6 +1372,7 @@ async def fetch_and_parse_url(url: str):
         "title": title or "Cifra Online",
         "artist": artist or source,
         "key": key or "",
+        "style": style or "",
         "source": source,
         "url": url,
         "content": content,
