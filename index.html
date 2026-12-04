@@ -1015,23 +1015,25 @@
       gap: 6px;
     }
     .recent-toggle-btn {
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 999px;
+      height: auto;
+      padding: 2px 4px;
+      border-radius: 0;
       font-size: 0.74rem;
       font-weight: 600;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      color: var(--text);
+      background: transparent;
+      border: 0;
+      color: var(--text-muted);
       gap: 4px;
     }
     .recent-toggle-btn:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
+      border: 0;
+      background: transparent;
+      color: var(--accent);
     }
     .recent-toggle-btn.is-expanded {
-      border-color: var(--accent);
-      background: var(--accent-soft);
+      border: 0;
+      background: transparent;
+      color: var(--accent);
     }
     .recent-toggle-btn svg {
       transition: transform 0.18s ease;
@@ -1264,6 +1266,7 @@
 
     /* STAGE MODE MODAL */
     .stage-hero-card {
+      flex-shrink: 0;
       padding: 13px 14px;
       border-radius: 14px;
       background: var(--bg-card);
@@ -1289,6 +1292,7 @@
       color: var(--text-muted);
     }
     .stage-opt-list {
+      flex-shrink: 0;
       display: flex;
       flex-direction: column;
       border-radius: 14px;
@@ -1297,6 +1301,7 @@
       overflow: hidden;
     }
     .stage-opt-row {
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1397,7 +1402,7 @@
     .hub-pl-mini-card {
       position: relative;
       width: 100%;
-      padding: 8px 9px 8px 14px;
+      padding: 8px 9px 8px 12px;
       border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
@@ -1405,26 +1410,31 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 6px;
       min-width: 0;
       transition: border-color 0.15s, background 0.15s;
     }
-    .hub-pl-mini-card:hover {
-      border-color: var(--accent);
+    @media (hover: hover) {
+      .hub-pl-mini-card:not(.has-play-open):hover {
+        border-color: var(--accent);
+      }
+    }
+    .hub-pl-mini-card.has-play-open,
+    .hub-pl-mini-card.has-play-open:hover {
+      border-color: var(--border);
     }
     .hub-pl-mini-open {
       flex: 1;
       min-width: 0;
       height: auto;
-      padding: 3px 4px;
+      padding: 3px 0;
       border: 0;
       border-radius: 6px;
       background: transparent;
       color: var(--text);
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      justify-content: flex-start;
       text-align: left;
     }
     .hub-pl-mini-open:hover {
@@ -1434,6 +1444,7 @@
     .hub-pl-mini-name {
       min-width: 0;
       flex: 1;
+      display: block;
       font-size: 0.95rem;
       font-weight: 700;
       line-height: 1.25;
@@ -1441,51 +1452,64 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .hub-pl-mini-name.is-overflowing {
+      text-overflow: clip;
+      margin-left: -8px;
+      width: calc(100% + 8px);
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6px, #000 calc(100% - 8px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 6px, #000 calc(100% - 8px), transparent 100%);
+    }
+    .hub-pl-mini-name-track {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+    }
+    .hub-pl-mini-name.is-overflowing .hub-pl-mini-name-track {
+      display: inline-flex;
+      gap: 32px;
+      padding-left: 8px;
+      animation: pl-name-marquee var(--pl-marquee-dur, 12s) linear infinite;
+    }
+    @keyframes pl-name-marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(calc(-1 * var(--pl-marquee-dist, 120px))); }
+    }
     .hub-pl-mini-meta {
       font-family: var(--mono);
-      font-size: 0.74rem;
+      font-size: 0.82rem;
       font-weight: 700;
-      padding: 2px 7px;
-      min-width: 24px;
-      text-align: center;
+      height: 32px;
+      min-width: 34px;
+      padding: 0 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       border-radius: 999px;
       background: var(--bg-card);
       border: 1px solid var(--border);
-      color: var(--text-muted);
+      color: var(--text);
       flex-shrink: 0;
+      user-select: none;
     }
     .hub-pl-mini-actions {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
-    .hub-pl-mini-card > .hub-pl-mini-open,
-    .hub-pl-mini-card > .hub-pl-mini-actions {
-      transition: filter 0.16s ease, opacity 0.16s ease;
-    }
-    .hub-pl-mini-card.has-play-open > :not(.hub-pl-play-popover) {
-      filter: blur(4px);
-      opacity: 0.45;
-      pointer-events: none;
-    }
-    .hub-pl-mini-card.has-play-open {
-      border-color: var(--border);
+    .hub-pl-mini-card.has-play-open > .hub-pl-mini-actions,
+    .hub-pl-mini-card.has-play-open .hub-pl-mini-meta {
+      display: none;
     }
     .hub-pl-play-popover {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, var(--pop-y, -50%));
-      z-index: 30;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
       padding: 0;
-      border-radius: 0;
       background: transparent;
       border: 0;
-      animation: hubPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: fadeIn 0.14s ease;
     }
     .hub-pl-pill-icon {
       width: 34px;
@@ -3505,13 +3529,15 @@
       border-radius: 16px;
       width: 100%;
       max-width: 780px;
-      max-height: 90vh;
+      max-height: 88vh;
+      max-height: 88dvh;
       display: flex;
       flex-direction: column;
       box-shadow: var(--shadow);
       overflow: hidden;
     }
     .modal-header {
+      flex-shrink: 0;
       padding: 14px 18px;
       border-bottom: 1px solid var(--border);
       display: flex;
@@ -3523,12 +3549,16 @@
     .modal-body {
       padding: 16px 18px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      min-height: 0;
       flex: 1;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
     .modal-footer {
+      flex-shrink: 0;
       padding: 12px 18px;
       border-top: 1px solid var(--border);
       display: flex;
@@ -4462,7 +4492,7 @@
         <div class="stage-opt-list" id="stage-opt-list">
           <div class="stage-opt-row">
             <div class="stage-opt-info">
-              <span class="stage-opt-title">Tempo para passar de música</span>
+              <span class="stage-opt-title">Tempo para troca automática da música</span>
               <span class="stage-opt-sub">Contagem regressiva ao finalizar a cifra</span>
             </div>
             <div class="stage-delay-stepper" title="Tempo de contagem para a próxima música">
@@ -4482,10 +4512,10 @@
 
           <div class="stage-opt-row">
             <div class="stage-opt-info">
-              <span class="stage-opt-title">Iniciar card minimizado</span>
-              <span class="stage-opt-sub">Abre a música direto no menu compacto para mais espaço de leitura</span>
+              <span class="stage-opt-title">Iniciar com menus compactos</span>
+              <span class="stage-opt-sub">Abre a música direto nos menus compactos para mais espaço de leitura</span>
             </div>
-            <button type="button" class="stage-switch-btn" id="btn-stage-start-min" role="switch" aria-checked="false" aria-label="Iniciar card minimizado"></button>
+            <button type="button" class="stage-switch-btn" id="btn-stage-start-min" role="switch" aria-checked="false" aria-label="Iniciar com menus compactos"></button>
           </div>
 
           <div class="stage-opt-row">
@@ -6199,10 +6229,10 @@ Eu já escuto os teus sinais`
           return `
             <div class="hub-pl-mini-card" data-mini-pl-card="${escapeHtml(pl.id)}">
               <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}">
-                <span class="hub-pl-mini-name">${escapeHtml(pl.name)}</span>
-                <span class="hub-pl-mini-meta" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}">${cnt}</span>
+                <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
               <div class="hub-pl-mini-actions">
+                <span class="hub-pl-mini-meta" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}">${cnt}</span>
                 <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 </button>
@@ -6419,9 +6449,11 @@ Eu já escuto os teus sinais`
         window._cmMiniPlayOutsideBound = true;
         document.addEventListener('click', (ev) => {
           if (!ev.target.closest('[data-mini-pl-card]')) {
+            const hadOpen = !!document.querySelector('[data-mini-pl-card].has-play-open');
             document.querySelectorAll('[data-mini-play-pop]').forEach(p => p.classList.add('view-hidden'));
             document.querySelectorAll('[data-mini-pl-card]').forEach(c => c.classList.remove('has-play-open'));
             document.querySelectorAll('[data-mini-play-toggle], [data-mini-cfg-toggle]').forEach(b => b.classList.remove('active'));
+            if (hadOpen) syncPlaylistNameMarquees();
           }
         });
       }
@@ -6442,18 +6474,7 @@ Eu já escuto os teus sinais`
             pop.classList.toggle('view-hidden', !willOpen);
             card.classList.toggle('has-play-open', willOpen);
             btn.classList.toggle('active', willOpen);
-            if (willOpen) {
-              const cardRect = card.getBoundingClientRect();
-              const btnRect = btn.getBoundingClientRect();
-              const popW = pop.offsetWidth || 96;
-              const popH = pop.offsetHeight || 34;
-              const centerX = (btnRect.left - cardRect.left) + (btnRect.width / 2);
-              const clampedX = Math.max(popW / 2 + 4, Math.min(cardRect.width - popW / 2 - 4, centerX));
-              const aboveTop = (btnRect.top - cardRect.top) - popH - 6;
-              pop.style.left = clampedX + 'px';
-              pop.style.top = (aboveTop >= 2 ? aboveTop : (cardRect.height / 2)) + 'px';
-              pop.style.setProperty('--pop-y', aboveTop >= 2 ? '0px' : '-50%');
-            }
+            syncPlaylistNameMarquees();
           });
         });
       };
@@ -6464,8 +6485,11 @@ Eu já escuto os teus sinais`
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           closeAllMiniPlayPops(null);
+          syncPlaylistNameMarquees();
         });
       });
+
+      syncPlaylistNameMarquees();
 
       const launchPlaylistWithScrollMenu = (pl, idx, seq, shuf) => {
         const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
@@ -8491,6 +8515,8 @@ function beginScrollLoop() {
       if (!$('reader-view').classList.contains('view-hidden')) {
         fitLyricsToScreen($('cifra-content').textContent);
         refreshTitleMarquees();
+      } else {
+        syncPlaylistNameMarquees();
       }
     });
 
@@ -10288,6 +10314,33 @@ function beginScrollLoop() {
       $('playlist-view-modal').classList.add('view-hidden');
       viewingPlaylistId = null;
       if (!skipHistory) popNav('playlist-view-modal');
+    }
+
+    function syncPlaylistNameMarquees() {
+      document.querySelectorAll('[data-pl-name-marquee]').forEach(el => {
+        const raw = el.dataset.plNameMarquee || '';
+        el.classList.remove('is-overflowing');
+        el.style.removeProperty('--pl-marquee-dist');
+        el.style.removeProperty('--pl-marquee-dur');
+        el.innerHTML = `<span class="hub-pl-mini-name-track"><span>${escapeHtml(raw)}</span></span>`;
+
+        requestAnimationFrame(() => {
+          const track = el.querySelector('.hub-pl-mini-name-track');
+          const firstCopy = track && track.firstElementChild;
+          if (!track || !firstCopy) return;
+          const singleW = Math.ceil(firstCopy.getBoundingClientRect().width);
+          const availW = el.clientWidth;
+          if (availW > 20 && singleW > availW + 2) {
+            const gap = 32;
+            const dist = singleW + gap;
+            const dur = Math.max(8, Math.min(28, dist / 22)).toFixed(1) + 's';
+            track.innerHTML = `<span>${escapeHtml(raw)}</span><span>${escapeHtml(raw)}</span>`;
+            el.style.setProperty('--pl-marquee-dist', dist + 'px');
+            el.style.setProperty('--pl-marquee-dur', dur);
+            el.classList.add('is-overflowing');
+          }
+        });
+      });
     }
 
     function syncRecentCardTitleMarquees() {
