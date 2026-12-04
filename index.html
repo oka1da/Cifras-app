@@ -453,6 +453,21 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
+    .rep-popup-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px var(--pad) 6px;
+    }
+    .rep-popup-section-head .rep-popup-section-title {
+      padding: 0;
+    }
+    .rep-popup-toggle-btn-top {
+      height: 26px;
+      padding: 0 12px;
+      font-size: 0.74rem;
+    }
     .rep-popup-more-wrap {
       display: flex;
       justify-content: center;
@@ -5791,7 +5806,7 @@ Eu já escuto os teus sinais`
         });
 
       const tabsEl = $('style-tabs');
-      const extraStyles = allStyles.filter(st => st !== 'Todas' && st !== 'Playlists');
+      const extraStyles = allStyles.filter(st => st !== 'Todas' && st !== 'Playlists' && st.toLowerCase() !== 'online');
       const allTabs = ['Todas', 'Playlists', ...extraStyles];
       if (!allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
       tabsEl.innerHTML = allTabs.map(tab => `
@@ -10613,10 +10628,45 @@ function beginScrollLoop() {
           loadOnlineCifraByUrl(btn.dataset.verUrl, {
             title: meta.title,
             artist: meta.artist,
-            style: meta.style || 'Online'
+            style: meta.style || ''
           });
         });
       });
+    }
+
+    function resolveSongStyle(rawStyle, artist, title) {
+      const clean = (rawStyle || '').trim();
+      if (clean && clean.toLowerCase() !== 'online' && clean.toLowerCase() !== 'outros') {
+        return clean;
+      }
+      const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const artNorm = norm(artist);
+      const titleNorm = norm(title);
+
+      // 1) Reaproveita estilo de músicas salvas do mesmo artista
+      if (artNorm) {
+        const sameArtist = state.songs.find(s => norm(s.artist) === artNorm && s.style && norm(s.style) !== 'online' && norm(s.style) !== 'outros');
+        if (sameArtist) return sameArtist.style.trim();
+      }
+
+      // 2) Inferência por palavras-chave/artistas conhecidos
+      const hay = `${artNorm} ${titleNorm}`;
+      const rules = [
+        { style: 'Gospel', keys: ['worship', 'harpa', 'louvor', 'diante do trono', 'gabriela rocha', 'isaias saad', 'anderson freire', 'aline barros', 'fernandinho', 'morada', 'casa worship', 'preto no branco', 'thalles', 'bruna karla', 'cassiane', 'hillsong', 'elevation', 'jesus', 'deus', 'aleluia', 'santo espirito'] },
+        { style: 'Sertanejo', keys: ['chitaozinho', 'xororo', 'bruno & marrone', 'bruno e marrone', 'zeze di camargo', 'jorge & mateus', 'jorge e mateus', 'henrique & juliano', 'henrique e juliano', 'marilia mendonca', 'gusttavo lima', 'luan santana', 'matheus & kauan', 'maiara', 'milionario', 'trio parada dura', 'joao mineiro', 'leandro & leonardo', 'leonardo', 'daniel', 'ana castela', 'ze neto', 'hugo & guilherme', 'modao', 'boate azul', 'evidencias'] },
+        { style: 'Rock', keys: ['legiao urbana', 'capital inicial', 'charlie brown', 'los hermanos', 'raimundos', 'titas', 'paralamas', 'barao vermelho', 'engenheiros do hawaii', 'cazuza', 'cassia eller', 'skank', 'jota quest', 'pitty', 'cpm 22', 'detonautas', 'biquini', 'ira!', 'nirvana', 'queen', 'beatles', 'pink floyd', 'metallica', 'guns n roses', 'coldplay', 'oasis', 'red hot', 'linkin park', 'ac/dc'] },
+        { style: 'MPB', keys: ['alceu valenca', 'caetano veloso', 'djavan', 'chicobuarque', 'chico buarque', 'marisa monte', 'tribalistas', 'ze ramalho', 'gilberto gil', 'milton nascimento', 'elis regina', 'tim maia', 'seu jorge', 'maria gadu', 'lenine', 'nando reis', 'vanessa da mata', 'fagner', 'belchior', 'raul seixas', 'toquinho', 'adriana calcanhotto'] },
+        { style: 'Bossa Nova', keys: ['tom jobim', 'vinicius de moraes', 'joao gilberto', 'garota de ipanema', 'chega de saudade', 'corcovado'] },
+        { style: 'Pagode', keys: ['revelacao', 'raca negra', 'sorriso maroto', 'turma do pagode', 'exaltasamba', 'pericles', 'thiaguinho', 'dilsinho', 'ferrugem', 'mumuzinho', 'pixote', 'belo', 'menos e mais', 'jeito moleque', 'fundo de quintal', 'os morenos', 'soweto', 'katinguele'] },
+        { style: 'Samba', keys: ['zeca pagodinho', 'cartola', 'beth carvalho', 'alcione', 'jorge aragao', 'martinho da vila', 'bezerra da silva', 'paulinho da viola', 'adoniran'] },
+        { style: 'Forró', keys: ['falamansa', 'luiz gonzaga', 'dominguinhos', 'wesley safadao', 'joao gomes', 'calcinha preta', 'limao com mel', 'mastruz', 'xote', 'baiao'] },
+        { style: 'Reggae', keys: ['natiruts', 'armandinho', 'cidade negra', 'maneva', 'planta e raiz', 'bob marley', 'o rappa', 'chimarruts'] },
+        { style: 'Pop', keys: ['anavitoria', 'melim', 'vitor kley', 'tiago iorc', 'ana vilela', 'kell smith', 'sandy', 'jao', 'luisa sonza', 'anitta', 'lulu santos', 'roberto carlos', 'ed sheeran', 'bruno mars', 'taylor swift', 'adele'] }
+      ];
+      for (const r of rules) {
+        if (r.keys.some(k => hay.includes(k))) return r.style;
+      }
+      return 'Outros';
     }
 
     async function loadOnlineCifraByUrl(url, fallbackMeta) {
@@ -10630,10 +10680,17 @@ function beginScrollLoop() {
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || 'Não foi possível carregar a cifra.');
         const detectedKey = data.key || detectKeyFromContent(data.content);
+        const finalTitle = data.title || (fallbackMeta && fallbackMeta.title) || 'Cifra Online';
+        const finalArtist = data.artist || (fallbackMeta && fallbackMeta.artist) || data.source;
+        const resolvedStyle = resolveSongStyle(
+          data.style || (fallbackMeta && fallbackMeta.style) || '',
+          finalArtist,
+          finalTitle
+        );
         const item = {
-          title: data.title || (fallbackMeta && fallbackMeta.title) || 'Cifra Online',
-          artist: data.artist || (fallbackMeta && fallbackMeta.artist) || data.source,
-          style: (fallbackMeta && fallbackMeta.style) || 'Online',
+          title: finalTitle,
+          artist: finalArtist,
+          style: resolvedStyle,
           key: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
           originalKey: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
           capo: 0,
@@ -11492,7 +11549,14 @@ function beginScrollLoop() {
 
           html = `
             <section aria-label="Mais acessadas hoje">
-              <div class="rep-popup-section-title">Mais acessadas hoje</div>
+              ${isExpandedTop ? `
+                <div class="rep-popup-section-head">
+                  <div class="rep-popup-section-title">Mais acessadas hoje</div>
+                  <button type="button" class="rep-popup-toggle-btn rep-popup-toggle-btn-top is-expanded" data-act="toggle-top-more" aria-expanded="true">Ver menos</button>
+                </div>
+              ` : `
+                <div class="rep-popup-section-title">Mais acessadas hoje</div>
+              `}
               ${body}
               ${canToggleTop ? `
                 <div class="rep-popup-more-wrap">
@@ -11735,7 +11799,10 @@ function beginScrollLoop() {
         } else if (act === 'online') {
           const item = homeSearchOnlineItems[parseInt(el.dataset.idx, 10)];
           if (item && item.url) {
-            loadOnlineCifraByUrl(item.url, item);
+            const metaWithStyle = (homeSearchMode === 'style' && homeSelectedStyle && !item.style)
+              ? { ...item, style: homeSelectedStyle }
+              : item;
+            loadOnlineCifraByUrl(item.url, metaWithStyle);
           } else if (item) {
             const localSong = state.songs.find(s => homeNorm(s.title) === homeNorm(item.title));
             if (localSong) {
@@ -12814,7 +12881,7 @@ function beginScrollLoop() {
         const item = state.selectedOnlineSong;
         if (!item) return;
         if (onlineActiveInlineCommit) onlineActiveInlineCommit(true);
-        const folder = item.style || 'Online';
+        const folder = resolveSongStyle(item.style, item.artist, item.title);
         const plChoice = $('online-save-playlist').value;
         let newPlName = '';
         if (plChoice === '__new__') {
