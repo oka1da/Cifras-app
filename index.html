@@ -891,6 +891,102 @@
       font-weight: 700;
       color: var(--text);
     }
+    /* SETTINGS SIDE DRAWER (SAME STYLE AS MAIN MENU) */
+    #settings-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    #settings-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    #settings-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 295px;
+      max-width: 85vw;
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      z-index: 105;
+      transform: translateX(-100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+    }
+    #settings-modal.open { transform: translateX(0); }
+
+    .cfg-cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cfg-cat-btn {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      font-size: 0.93rem;
+      font-weight: 500;
+      color: var(--text);
+      transition: background 0.15s, color 0.15s;
+    }
+    .cfg-cat-btn:hover {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+    .cfg-cat-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .cfg-cat-chevron {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .cfg-head-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .cfg-head-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cfg-back-btn {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .cfg-back-btn:hover {
+      background: var(--accent-soft);
+      border-color: transparent;
+    }
     .cfg-row-text {
       min-width: 0;
       flex: 1;
@@ -951,6 +1047,16 @@
     }
 
     /* GUITARTUNA-STYLE TUNER CARD (OVERLAY ABOVE VISIBLE HOME DOCK) */
+    @keyframes tunerCardPopUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
     #tuner-view {
       position: fixed;
       inset: 0;
@@ -958,7 +1064,7 @@
       background: rgba(0, 0, 0, 0.58);
       backdrop-filter: blur(4px);
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
       padding: calc(12px + env(safe-area-inset-top)) 12px calc(92px + env(safe-area-inset-bottom));
       user-select: none;
@@ -977,6 +1083,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      animation: tunerCardPopUp 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .tuner-header {
       padding: 12px 14px 10px;
@@ -5240,14 +5347,31 @@
     </div>
   </div>
 
-  <!-- SETTINGS MODAL -->
-  <div id="settings-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
-    <div class="modal-box" style="max-width:400px;">
-      <div class="modal-header">
-        <h3 id="settings-modal-title">Configurações</h3>
-        <button type="button" class="btn-icon btn-ghost" id="btn-close-settings-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  <!-- SETTINGS SIDE DRAWER (SAME STYLE AS MAIN MENU) -->
+  <div id="settings-backdrop"></div>
+  <aside id="settings-modal" aria-label="Configurações">
+    <div class="drawer-header">
+      <div class="cfg-head-left">
+        <button type="button" class="cfg-back-btn view-hidden" id="btn-cfg-back" aria-label="Voltar às categorias">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <span class="cfg-head-title" id="settings-modal-title">Configurações</span>
       </div>
-      <div class="modal-body" style="gap:10px;">
+      <button type="button" class="btn-icon btn-ghost" id="btn-close-settings-modal" title="Fechar configurações" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="drawer-content">
+      <div id="cfg-view-main" class="cfg-cat-list">
+        <div class="drawer-section-label">Categorias</div>
+        <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-autoscroll">
+          <span class="cfg-cat-left">
+            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            <span>Rolagem automática</span>
+          </span>
+          <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <div id="cfg-view-autoscroll" class="view-hidden">
         <div class="cfg-group">
           <label class="cfg-row" for="cfg-auto-scroll-open">
             <div class="cfg-row-text">
@@ -5273,7 +5397,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- ONLINE SEARCH MODAL -->
   <div id="online-modal" class="modal-overlay view-hidden">
@@ -12990,7 +13114,9 @@ function beginScrollLoop() {
           closeAccountModal();
           if (tunerState.open) closeTunerView();
           const cfgModal = $('settings-modal');
-          if (cfgModal) cfgModal.classList.add('view-hidden');
+          const cfgBd = $('settings-backdrop');
+          if (cfgModal) cfgModal.classList.remove('open');
+          if (cfgBd) cfgBd.classList.remove('open');
         }
         if (!$('song-modal').classList.contains('view-hidden') && !$('ed-visual-pane').classList.contains('view-hidden') && state.selectedChordRef) {
           if (e.key === 'ArrowLeft') { e.preventDefault(); shiftSelectedChord(-1); }
@@ -13073,12 +13199,30 @@ function beginScrollLoop() {
         });
       }
 
+      let currentSettingsSection = 'main';
+
+      function setSettingsSection(section) {
+        currentSettingsSection = section || 'main';
+        const mainView = $('cfg-view-main');
+        const autoView = $('cfg-view-autoscroll');
+        const backBtn = $('btn-cfg-back');
+        const titleEl = $('settings-modal-title');
+        const isMain = currentSettingsSection === 'main';
+        if (mainView) mainView.classList.toggle('view-hidden', !isMain);
+        if (autoView) autoView.classList.toggle('view-hidden', currentSettingsSection !== 'autoscroll');
+        if (backBtn) backBtn.classList.toggle('view-hidden', isMain);
+        if (titleEl) {
+          titleEl.textContent = currentSettingsSection === 'autoscroll' ? 'Rolagem automática' : 'Configurações';
+        }
+      }
+
       function syncSettingsModalUI() {
         const chk = $('cfg-auto-scroll-open');
         const delayRow = $('cfg-auto-scroll-delay-row');
         const delayVal = $('cfg-delay-val');
         const btnDec = $('btn-cfg-delay-dec');
         const btnInc = $('btn-cfg-delay-inc');
+        const catSub = $('cfg-cat-autoscroll-sub');
         const enabled = !!state.autoScrollOnOpen;
         const sec = Number.isFinite(Number(state.autoScrollDelaySec))
           ? Math.max(0, Math.min(30, Math.round(Number(state.autoScrollDelaySec))))
@@ -13088,17 +13232,40 @@ function beginScrollLoop() {
         if (delayVal) delayVal.textContent = sec + 's';
         if (btnDec) btnDec.disabled = !enabled || sec <= 0;
         if (btnInc) btnInc.disabled = !enabled || sec >= 30;
+        if (catSub) {
+          catSub.textContent = enabled
+            ? (sec === 0 ? 'Ativada · imediato' : `Ativada · ${sec}s de espera`)
+            : 'Desativada';
+        }
       }
 
       function openSettingsModal() {
+        setSettingsSection('main');
         syncSettingsModalUI();
         const modal = $('settings-modal');
-        if (modal) modal.classList.remove('view-hidden');
+        const bd = $('settings-backdrop');
+        if (modal) modal.classList.add('open');
+        if (bd) bd.classList.add('open');
       }
 
       function closeSettingsModal() {
         const modal = $('settings-modal');
-        if (modal) modal.classList.add('view-hidden');
+        const bd = $('settings-backdrop');
+        if (modal) modal.classList.remove('open');
+        if (bd) bd.classList.remove('open');
+      }
+
+      if ($('btn-cfg-cat-autoscroll')) {
+        $('btn-cfg-cat-autoscroll').addEventListener('click', () => {
+          setSettingsSection('autoscroll');
+          syncSettingsModalUI();
+        });
+      }
+      if ($('btn-cfg-back')) {
+        $('btn-cfg-back').addEventListener('click', () => {
+          setSettingsSection('main');
+          syncSettingsModalUI();
+        });
       }
 
       if ($('drawer-settings')) {
@@ -13110,10 +13277,8 @@ function beginScrollLoop() {
       if ($('btn-close-settings-modal')) {
         $('btn-close-settings-modal').addEventListener('click', closeSettingsModal);
       }
-      if ($('settings-modal')) {
-        $('settings-modal').addEventListener('click', (e) => {
-          if (e.target === $('settings-modal')) closeSettingsModal();
-        });
+      if ($('settings-backdrop')) {
+        $('settings-backdrop').addEventListener('click', closeSettingsModal);
       }
       if ($('cfg-auto-scroll-open')) {
         syncSettingsModalUI();
