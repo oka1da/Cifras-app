@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>CifraMaster — Organizador de Cifras</title>
   <meta name="description" content="Organizador e leitor de cifras musicais com auto-rolagem, transposição em tempo real, capotraste inteligente e playlists." />
-  <meta name="theme-color" content="#1a1a18" />
+  <meta name="theme-color" content="#10100f" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -19,41 +19,41 @@
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <style>
     :root {
-      --bg: #1a1a18;
-      --bg-elev: #232321;
-      --bg-card: #1e1e1c;
-      --border: #343431;
+      --bg: #10100f;
+      --bg-elev: #1d1d1b;
+      --bg-card: #161615;
+      --border: #2a2a27;
       --text: #ffffff;
-      --text-muted: #a1a1aa;
+      --text-muted: #94949c;
       --accent: #ffffff;
       --accent-hover: #e4e4e7;
-      --accent-fg: #000000;
-      --accent-soft: rgba(255, 255, 255, 0.12);
+      --accent-fg: #09090b;
+      --accent-soft: rgba(255, 255, 255, 0.11);
       --danger: #ef4444;
       --success: #e4e4e7;
       --chord-color: #ffffff;
-      --lyrics-color: #d4d4d8;
-      --hover-tint: rgba(255, 255, 255, 0.08);
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --lyrics-color: #e4e4e7;
+      --hover-tint: rgba(255, 255, 255, 0.07);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.62);
       --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     [data-theme="light"] {
       --bg: #ffffff;
-      --bg-elev: #f4f4f5;
-      --bg-card: #fafafa;
-      --border: #e4e4e7;
+      --bg-elev: #e4e4e7;
+      --bg-card: #f0f0f2;
+      --border: #ceced4;
       --text: #09090b;
-      --text-muted: #52525b;
-      --accent: #18181b;
+      --text-muted: #4a4a52;
+      --accent: #111113;
       --accent-hover: #27272a;
       --accent-fg: #ffffff;
-      --accent-soft: rgba(24, 24, 27, 0.08);
+      --accent-soft: rgba(17, 17, 19, 0.09);
       --chord-color: #09090b;
-      --lyrics-color: #3f3f46;
-      --hover-tint: rgba(24, 24, 27, 0.06);
-      --shadow: 0 8px 24px rgba(9, 9, 11, 0.08);
+      --lyrics-color: #27272a;
+      --hover-tint: rgba(17, 17, 19, 0.07);
+      --shadow: 0 8px 24px rgba(9, 9, 11, 0.12);
     }
 
     .ico-svg {
@@ -155,14 +155,13 @@
     }
     .header-brand-row {
       width: 100%;
-      display: grid;
-      grid-template-columns: 38px 1fr auto;
+      display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
     }
     .header-brand-row .brand {
-      justify-content: center;
-      padding-left: 38px;
+      justify-content: flex-start;
     }
     .header-right-actions {
       display: inline-flex;
@@ -197,9 +196,6 @@
       stroke: currentColor;
       fill: none;
       display: block;
-    }
-    #btn-open-drawer {
-      border-radius: 999px;
     }
     .search-ico-svg {
       position: absolute;
@@ -366,14 +362,14 @@
     }
     .rep-popup-item {
       width: 100%;
-      padding: 11px var(--pad);
+      padding: 9px var(--pad);
       border: 0;
       border-radius: 0;
       background: transparent;
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      gap: 14px;
+      gap: 12px;
       text-align: left;
       font-weight: 400;
     }
@@ -421,6 +417,22 @@
       font-size: 0.72rem;
       color: var(--text-muted);
     }
+    .rep-popup-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .rep-popup-source {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
     .rep-popup-item .key-badge {
       border: 0;
       background: transparent;
@@ -429,17 +441,183 @@
       flex-shrink: 0;
     }
     .rep-popup-empty {
-      padding: 22px var(--pad);
+      padding: 20px var(--pad);
       font-size: 0.86rem;
       color: var(--text-muted);
     }
     .rep-popup-section-title {
-      padding: 16px var(--pad) 6px;
+      padding: 12px var(--pad) 6px;
       color: var(--text-muted);
       font-size: 0.74rem;
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+    }
+    .rep-popup-more-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 8px var(--pad) 4px;
+    }
+    .rep-popup-toggle-btn {
+      height: 30px;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .rep-popup-toggle-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .rep-popup-toggle-btn.is-expanded {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .rep-popup-styles-section {
+      margin-top: 10px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .rep-style-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 4px var(--pad) 16px;
+    }
+    @media (min-width: 640px) {
+      .rep-style-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    .rep-style-card {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .rep-style-card:hover {
+      border-color: var(--accent);
+      background: var(--bg-elev);
+    }
+    .rep-style-card:active {
+      transform: scale(0.97);
+    }
+    .rep-style-card-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .rep-style-card-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rep-style-card:hover .rep-style-card-ico {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .rep-style-card-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .rep-style-card-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rep-style-card-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rep-style-card-chevron {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .rep-style-view-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px var(--pad) 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+    .rep-style-view-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .rep-style-back-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .rep-style-back-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .rep-style-view-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rep-style-view-sub {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .home-styles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    @media (min-width: 640px) {
+      .home-styles-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
     }
 
     .tabs-bar {
@@ -474,8 +652,63 @@
       max-width: 1100px;
       width: 100%;
       margin: 0 auto;
-      padding: 18px 16px calc(64px + env(safe-area-inset-bottom));
+      padding: 18px 16px calc(96px + env(safe-area-inset-bottom));
       flex: 1;
+    }
+
+    /* HOME DOCK INDIVIDUAL */
+    #home-dock-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 45;
+      pointer-events: none;
+    }
+    .home-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-around;
+      width: min(92vw, 356px);
+      max-width: 356px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 9px 8px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+    .home-dock .dock-item {
+      border-radius: 16px;
+      padding: 4px 2px;
+      transition: color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .home-dock .dock-item:hover {
+      background: var(--hover-tint);
+      color: var(--accent);
+    }
+    .home-dock .dock-item:active {
+      transform: scale(0.95);
+    }
+    .home-dock-avatar-slot {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .home-dock-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      object-fit: cover;
+      border: 1.5px solid var(--border);
+      display: block;
+    }
+    .home-dock .dock-item:hover .home-dock-avatar {
+      border-color: var(--accent);
     }
 
     .section-block { margin-bottom: 26px; }
@@ -659,6 +892,31 @@
       align-items: center;
       gap: 6px;
     }
+    .recent-toggle-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      gap: 4px;
+    }
+    .recent-toggle-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .recent-toggle-btn.is-expanded {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .recent-toggle-btn svg {
+      transition: transform 0.18s ease;
+    }
+    .recent-toggle-btn.is-expanded svg {
+      transform: rotate(180deg);
+    }
     .recent-strip-wrap {
       position: relative;
       display: flex;
@@ -674,6 +932,22 @@
       scroll-snap-type: x proximity;
       scrollbar-width: none;
       width: 100%;
+    }
+    .recent-strip.is-expanded {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      overflow-x: visible;
+      padding: 1px 1px 4px 1px;
+      scroll-snap-type: none;
+    }
+    .recent-strip.is-expanded .recent-card {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+    }
+    .recent-strip-wrap.is-expanded::after {
+      display: none;
     }
     .recent-strip::-webkit-scrollbar { display: none; }
     .recent-strip-wrap.has-more::after {
@@ -1285,6 +1559,14 @@
       background: var(--accent-soft);
       color: var(--accent);
       font-weight: 700;
+    }
+    .drawer-footer {
+      padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-align: center;
+      letter-spacing: 0.01em;
     }
 
     /* READER VIEW */
@@ -3353,26 +3635,15 @@
       <button class="drawer-item" id="drawer-new-playlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg> Nova Playlist</button>
       <button class="drawer-item" id="drawer-import-file"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> Importar PDF / TXT</button>
 
-      <div class="drawer-section-label">Conta Google Drive</div>
-      <div id="drawer-google-card" style="padding:10px 12px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;margin-bottom:4px;">
-        <div id="drawer-google-status" style="font-size:0.82rem;color:var(--text-muted);line-height:1.35;">Não conectado ao Google Drive</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-sm btn-primary" id="drawer-google-connect" style="flex:1;">Conectar Google</button>
-          <button type="button" class="btn-sm view-hidden" id="drawer-google-sync" style="flex:1;"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sincronizar</button>
-        </div>
-        <div id="drawer-google-subrow" class="view-hidden" style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn-sm btn-danger" id="drawer-google-disconnect" style="font-size:0.76rem;padding:4px 10px;width:100%;">Sair da conta Google</button>
-        </div>
-      </div>
-
       <div class="drawer-section-label">Backup Local</div>
       <button class="drawer-item" id="drawer-export-json"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar Backup JSON</button>
       <button class="drawer-item" id="drawer-import-json"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar Backup JSON</button>
 
       <div class="drawer-section-label">Aplicativo</div>
-      <button class="drawer-item" id="drawer-toggle-theme"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg> Alternar Tema Claro/Escuro</button>
+      <button class="drawer-item" id="drawer-settings"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg> Configurações</button>
       <button class="drawer-item" id="drawer-force-update"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Atualizar App (Limpar Cache)</button>
     </div>
+    <footer class="drawer-footer">Desenvolvido por Jonas (oka1da)</footer>
   </aside>
 
   <!-- HOME VIEW -->
@@ -3381,12 +3652,10 @@
     <header class="home-header">
       <div class="header-top">
         <div class="header-brand-row">
-          <button class="btn-icon" id="btn-open-drawer" aria-label="Abrir menu"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
           <div class="brand">
             <span>CifraMaster</span>
           </div>
           <div class="header-right-actions">
-            <button type="button" class="btn-header-action" id="btn-header-new-song" title="Nova cifra" aria-label="Nova cifra"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
             <button type="button" class="btn-header-theme" id="btn-header-toggle-theme" title="Alternar modo escuro/claro" aria-label="Alternar modo escuro/claro"></button>
           </div>
         </div>
@@ -3403,6 +3672,30 @@
     </header>
 
     <main class="home-main" id="home-content"></main>
+
+    <div id="home-dock-wrap">
+      <nav class="home-dock" role="toolbar" aria-label="Navegação da tela inicial">
+        <button type="button" class="dock-item" id="btn-open-drawer" title="Abrir menu" aria-label="Abrir menu">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          <span class="dock-label">Menu</span>
+        </button>
+        <button type="button" class="dock-item" id="btn-home-tuner" title="Afinador" aria-label="Afinador">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg>
+          <span class="dock-label">Afinador</span>
+        </button>
+        <button type="button" class="dock-item" id="btn-home-metronome" title="Metrônomo" aria-label="Metrônomo">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/><circle cx="15" cy="10.5" r="1.2"/></svg>
+          <span class="dock-label">Metrônomo</span>
+        </button>
+        <button type="button" class="dock-item" id="btn-home-account" title="Conta Google" aria-label="Conta Google">
+          <span class="home-dock-avatar-slot">
+            <svg class="ico-svg" id="home-dock-account-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+            <img id="home-dock-account-avatar" class="home-dock-avatar view-hidden" alt="Foto da conta Google" referrerpolicy="no-referrer" />
+          </span>
+          <span class="dock-label">Conta</span>
+        </button>
+      </nav>
+    </div>
   </div>
 
   <!-- READER VIEW -->
@@ -3904,6 +4197,8 @@
     const LAST_ONLINE_PLAYLIST_KEY = 'ciframaster_last_online_playlist';
     const RECENT_SONGS_KEY = 'ciframaster_recent_songs';
     const RECENT_PLAYLISTS_KEY = 'ciframaster_recent_playlists';
+    const STYLE_USAGE_KEY = 'ciframaster_style_usage';
+    const PLAYLIST_USAGE_KEY = 'ciframaster_playlist_usage';
 
     const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const NOTES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -4079,9 +4374,13 @@ Eu já escuto os teus sinais`
       songs: [],
       playlists: [],
       activeTab: 'Todas',
+      selectedHomeStyle: null,
       playlistsPanelOpen: false,
+      recentSongsExpanded: false,
       recentSongIds: [],
       recentPlaylistIds: [],
+      styleUsage: {},
+      playlistUsage: {},
       searchQuery: '',
       expandedPlaylists: {},
       currentSongId: null,
@@ -4485,12 +4784,14 @@ Eu já escuto os teus sinais`
       expiresAt: 0,
       userEmail: '',
       userName: '',
+      userPicture: '',
       fileId: '',
       tokenClient: null,
       syncTimer: null,
       refreshTimer: null,
       refreshPromise: null,
       _pendingSyncAfterAuth: 'full',
+      _fetchingPicture: false,
       isSyncing: false
     };
 
@@ -4504,6 +4805,7 @@ Eu já escuto os teus sinais`
           const u = JSON.parse(uRaw);
           gdriveState.userEmail = u.email || '';
           gdriveState.userName = u.name || '';
+          gdriveState.userPicture = u.picture || '';
         }
         const tRaw = localStorage.getItem(GDRIVE_TOKEN_KEY);
         if (tRaw) {
@@ -4537,30 +4839,63 @@ Eu já escuto os teus sinais`
       const btnConnect = $('drawer-google-connect');
       const btnSync = $('drawer-google-sync');
       const subRow = $('drawer-google-subrow');
-      if (!statusEl || !btnConnect) return;
 
       const hasToken = !!(gdriveState.accessToken && Date.now() < gdriveState.expiresAt - 15000);
       const hasAccount = !!(hasToken || gdriveState.userEmail);
 
-      if (hasToken) {
-        const label = gdriveState.userEmail || gdriveState.userName || 'Conta Google conectada';
-        statusEl.innerHTML = `<span style="color:var(--text);font-weight:700;">● Conectado</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(label)}</span>`;
-        btnConnect.textContent = 'Conta Conectada';
-        btnConnect.classList.remove('btn-primary');
-        if (btnSync) btnSync.classList.remove('view-hidden');
-        if (subRow) subRow.classList.remove('view-hidden');
-      } else if (hasAccount) {
-        statusEl.innerHTML = `<span style="color:var(--text);font-weight:700;">● Sessão expirada</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(gdriveState.userEmail)}</span>`;
-        btnConnect.textContent = 'Reconectar';
-        btnConnect.classList.add('btn-primary');
-        if (btnSync) btnSync.classList.add('view-hidden');
-        if (subRow) subRow.classList.remove('view-hidden');
-      } else {
-        statusEl.textContent = 'Conecte sua conta Google para salvar e sincronizar suas cifras no Drive.';
-        btnConnect.textContent = 'Conectar Google';
-        btnConnect.classList.add('btn-primary');
-        if (btnSync) btnSync.classList.add('view-hidden');
-        if (subRow) subRow.classList.add('view-hidden');
+      if (statusEl && btnConnect) {
+        if (hasToken) {
+          const label = gdriveState.userEmail || gdriveState.userName || 'Conta Google conectada';
+          statusEl.innerHTML = `<span style="color:var(--text);font-weight:700;">● Conectado</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(label)}</span>`;
+          btnConnect.textContent = 'Conta Conectada';
+          btnConnect.classList.remove('btn-primary');
+          if (btnSync) btnSync.classList.remove('view-hidden');
+          if (subRow) subRow.classList.remove('view-hidden');
+        } else if (hasAccount) {
+          statusEl.innerHTML = `<span style="color:var(--text);font-weight:700;">● Sessão expirada</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(gdriveState.userEmail)}</span>`;
+          btnConnect.textContent = 'Reconectar';
+          btnConnect.classList.add('btn-primary');
+          if (btnSync) btnSync.classList.add('view-hidden');
+          if (subRow) subRow.classList.remove('view-hidden');
+        } else {
+          statusEl.textContent = 'Conecte sua conta Google para salvar e sincronizar suas cifras no Drive.';
+          btnConnect.textContent = 'Conectar Google';
+          btnConnect.classList.add('btn-primary');
+          if (btnSync) btnSync.classList.add('view-hidden');
+          if (subRow) subRow.classList.add('view-hidden');
+        }
+      }
+
+      const dockAccBtn = $('btn-home-account');
+      const dockAccIcon = $('home-dock-account-icon');
+      const dockAccAvatar = $('home-dock-account-avatar');
+      if (dockAccIcon && dockAccAvatar) {
+        if (hasAccount && gdriveState.userPicture) {
+          if (dockAccAvatar.getAttribute('src') !== gdriveState.userPicture) {
+            dockAccAvatar.src = gdriveState.userPicture;
+          }
+          dockAccAvatar.alt = gdriveState.userName ? `Foto de ${gdriveState.userName}` : 'Foto da conta Google';
+          dockAccIcon.classList.add('view-hidden');
+          dockAccAvatar.classList.remove('view-hidden');
+        } else {
+          dockAccAvatar.classList.add('view-hidden');
+          dockAccAvatar.removeAttribute('src');
+          dockAccIcon.classList.remove('view-hidden');
+          if (hasToken && !gdriveState.userPicture && !gdriveState._fetchingPicture) {
+            gdriveState._fetchingPicture = true;
+            fetchGoogleUserInfo().then(() => {
+              gdriveState._fetchingPicture = false;
+              if (gdriveState.userPicture) updateGoogleDriveUI();
+            }).catch(() => {
+              gdriveState._fetchingPicture = false;
+            });
+          }
+        }
+      }
+      if (dockAccBtn) {
+        dockAccBtn.title = hasAccount
+          ? (gdriveState.userName || gdriveState.userEmail || 'Conta Google conectada')
+          : 'Conectar conta Google';
       }
     }
 
@@ -4770,6 +5105,7 @@ Eu já escuto os teus sinais`
       gdriveState.expiresAt = 0;
       gdriveState.userEmail = '';
       gdriveState.userName = '';
+      gdriveState.userPicture = '';
       gdriveState.fileId = '';
       localStorage.removeItem(GDRIVE_TOKEN_KEY);
       localStorage.removeItem(GDRIVE_USER_KEY);
@@ -4788,9 +5124,11 @@ Eu já escuto os teus sinais`
           const info = await resp.json();
           gdriveState.userEmail = info.email || '';
           gdriveState.userName = info.name || '';
+          gdriveState.userPicture = info.picture || '';
           localStorage.setItem(GDRIVE_USER_KEY, JSON.stringify({
             email: gdriveState.userEmail,
-            name: gdriveState.userName
+            name: gdriveState.userName,
+            picture: gdriveState.userPicture
           }));
         }
       } catch (e) {}
@@ -5089,6 +5427,30 @@ Eu já escuto os teus sinais`
           if (Array.isArray(arrPl)) state.recentPlaylistIds = arrPl.slice(0, 20);
         }
       } catch (e) {}
+      try {
+        const rawSu = localStorage.getItem(STYLE_USAGE_KEY);
+        if (rawSu) {
+          const obj = JSON.parse(rawSu);
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) state.styleUsage = obj;
+        }
+      } catch (e) {}
+      try {
+        const rawPu = localStorage.getItem(PLAYLIST_USAGE_KEY);
+        if (rawPu) {
+          const obj = JSON.parse(rawPu);
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) state.playlistUsage = obj;
+        }
+      } catch (e) {}
+    }
+
+    function recordStyleUsage(styleName) {
+      const st = (styleName || '').trim();
+      if (!st || st === 'Todas' || st === 'Playlists') return;
+      const prev = state.styleUsage[st] || { count: 0, lastUsed: 0 };
+      state.styleUsage[st] = { count: (prev.count || 0) + 1, lastUsed: Date.now() };
+      try {
+        localStorage.setItem(STYLE_USAGE_KEY, JSON.stringify(state.styleUsage));
+      } catch (e) {}
     }
 
     function recordRecentSong(songId) {
@@ -5097,19 +5459,24 @@ Eu já escuto os teus sinais`
       try {
         localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds));
       } catch (e) {}
+      const song = state.songs.find(s => s.id === songId);
+      if (song) recordStyleUsage(song.style || 'Outros');
     }
 
     function recordRecentPlaylist(plId) {
       if (!plId) return;
       state.recentPlaylistIds = [plId, ...state.recentPlaylistIds.filter(id => id !== plId)].slice(0, 20);
+      const prev = state.playlistUsage[plId] || { count: 0, lastUsed: 0 };
+      state.playlistUsage[plId] = { count: (prev.count || 0) + 1, lastUsed: Date.now() };
       try {
         localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds));
+        localStorage.setItem(PLAYLIST_USAGE_KEY, JSON.stringify(state.playlistUsage));
       } catch (e) {}
     }
 
     function updateThemeColorMeta(theme) {
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#1a1a18');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#10100f');
     }
 
     function syncThemeIcon(theme) {
@@ -5176,11 +5543,18 @@ Eu já escuto os teus sinais`
         });
       });
       const homeSongs = state.songs.filter(s => !songPlaylistMap.has(s.id));
-      const allStyles = Array.from(new Set(homeSongs.map(s => (s.style || 'Outros').trim())))
-        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const allStyles = Array.from(new Set(state.songs.map(s => (s.style || 'Outros').trim()).filter(Boolean)))
+        .sort((a, b) => {
+          const ua = state.styleUsage[a] || { count: 0, lastUsed: 0 };
+          const ub = state.styleUsage[b] || { count: 0, lastUsed: 0 };
+          if ((ub.count || 0) !== (ua.count || 0)) return (ub.count || 0) - (ua.count || 0);
+          if ((ub.lastUsed || 0) !== (ua.lastUsed || 0)) return (ub.lastUsed || 0) - (ua.lastUsed || 0);
+          return a.localeCompare(b, 'pt-BR');
+        });
 
       const tabsEl = $('style-tabs');
-      const allTabs = ['Todas', ...allStyles];
+      const extraStyles = allStyles.filter(st => st !== 'Todas' && st !== 'Playlists');
+      const allTabs = ['Todas', 'Playlists', ...extraStyles];
       if (!allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
       tabsEl.innerHTML = allTabs.map(tab => `
         <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
@@ -5188,7 +5562,12 @@ Eu já escuto os teus sinais`
 
       tabsEl.querySelectorAll('.tab-pill').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.activeTab = btn.dataset.tab;
+          const nextTab = btn.dataset.tab;
+          state.activeTab = nextTab;
+          state.selectedHomeStyle = null;
+          if (nextTab && nextTab !== 'Todas' && nextTab !== 'Playlists') {
+            recordStyleUsage(nextTab);
+          }
           renderHome();
         });
       });
@@ -5214,14 +5593,18 @@ Eu já escuto os teus sinais`
           recentSongs = state.songs.slice(0, 10);
         }
         if (recentSongs.length > 0) {
-          const hasHorizontalMore = recentSongs.length > 2;
+          const isRecentExpanded = !!state.recentSongsExpanded;
+          const hasHorizontalMore = !isRecentExpanded && recentSongs.length > 2;
           html += `
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
                 <h2>Últimas tocadas</h2>
+                <button type="button" class="recent-toggle-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
+                  ${isRecentExpanded ? 'Ver menos' : 'Ver todas'}
+                </button>
               </div>
-              <div class="recent-strip-wrap ${hasHorizontalMore ? 'has-more' : ''}">
-                <div class="recent-strip" id="recent-songs-strip">
+              <div class="recent-strip-wrap ${hasHorizontalMore ? 'has-more' : ''} ${isRecentExpanded ? 'is-expanded' : ''}">
+                <div class="recent-strip ${isRecentExpanded ? 'is-expanded' : ''}" id="recent-songs-strip">
                   ${recentSongs.map(s => `
                     <article class="recent-card" data-open-recent="${escapeHtml(s.id)}">
                       <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
@@ -5239,7 +5622,7 @@ Eu já escuto os teus sinais`
       }
 
       // 2. SEÇÃO E CARD DE PLAYLISTS
-      if (state.activeTab === 'Todas') {
+      if (state.activeTab === 'Todas' || state.activeTab === 'Playlists') {
         const filteredPls = state.playlists.filter(pl => {
           if (!q) return true;
           if ((pl.name || '').toLowerCase().includes(q)) return true;
@@ -5251,14 +5634,19 @@ Eu já escuto os teus sinais`
 
         const recentOrderMap = new Map(state.recentPlaylistIds.map((id, i) => [id, i]));
         const sortedRecentPls = [...filteredPls].sort((a, b) => {
+          const ua = state.playlistUsage[a.id] || { count: 0, lastUsed: 0 };
+          const ub = state.playlistUsage[b.id] || { count: 0, lastUsed: 0 };
+          if ((ub.count || 0) !== (ua.count || 0)) return (ub.count || 0) - (ua.count || 0);
+          if ((ub.lastUsed || 0) !== (ua.lastUsed || 0)) return (ub.lastUsed || 0) - (ua.lastUsed || 0);
           const ra = recentOrderMap.has(a.id) ? recentOrderMap.get(a.id) : 9999;
           const rb = recentOrderMap.has(b.id) ? recentOrderMap.get(b.id) : 9999;
           if (ra !== rb) return ra - rb;
           return 0;
         });
 
-        const topThreePls = sortedRecentPls.slice(0, 3);
-        const remainingPls = sortedRecentPls.slice(3);
+        const showAllPlaylistsTab = state.activeTab === 'Playlists';
+        const topThreePls = showAllPlaylistsTab ? sortedRecentPls : sortedRecentPls.slice(0, 3);
+        const remainingPls = showAllPlaylistsTab ? [] : sortedRecentPls.slice(3);
         if (remainingPls.length === 0 && state.playlistsPanelOpen) {
           state.playlistsPanelOpen = false;
         }
@@ -5336,53 +5724,63 @@ Eu já escuto os teus sinais`
       }
 
       // 3. CIFRAS AGRUPADAS POR ESTILO
-      const grouped = {};
-      for (const s of filteredSongs) {
-        const st = (s.style || 'Outros').trim();
-        if (state.activeTab !== 'Todas' && st !== state.activeTab) continue;
-        if (!grouped[st]) grouped[st] = [];
-        grouped[st].push(s);
-      }
-      const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-
-      if (groupNames.length === 0) {
-        if (state.activeTab !== 'Todas' || state.playlists.length === 0 || state.songs.length === 0) {
-          html += `<div class="empty-state">Nenhuma cifra encontrada. Use o botão + acima ou o menu para adicionar.</div>`;
+      if (state.activeTab !== 'Playlists') {
+        const styleSourceSongs = state.activeTab === 'Todas'
+          ? filteredSongs
+          : state.songs.filter(s => {
+              if (!q) return true;
+              return (s.title || '').toLowerCase().includes(q) ||
+                     (s.artist || '').toLowerCase().includes(q) ||
+                     (s.style || '').toLowerCase().includes(q);
+            });
+        const grouped = {};
+        for (const s of styleSourceSongs) {
+          const st = (s.style || 'Outros').trim();
+          if (state.activeTab !== 'Todas' && st !== state.activeTab) continue;
+          if (!grouped[st]) grouped[st] = [];
+          grouped[st].push(s);
         }
-      } else {
-        for (const st of groupNames) {
-          const list = grouped[st].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-          html += `<section class="section-block">
-            <div class="section-title">
-              <h2>${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
-            </div>
-            <div class="songs-grid">
-              ${list.map(s => `
-                <article class="song-card" data-open-song="${escapeHtml(s.id)}">
-                  <div class="song-card-top">
-                    <div class="song-card-info">
-                      <div class="song-title">${escapeHtml(s.title)}</div>
-                      <div class="song-artist">${escapeHtml(s.artist)}</div>
+        const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+        if (groupNames.length === 0) {
+          if (state.activeTab !== 'Todas' || state.playlists.length === 0 || state.songs.length === 0) {
+            html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu para adicionar novas cifras.</div>`;
+          }
+        } else {
+          for (const st of groupNames) {
+            const list = grouped[st].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+            html += `<section class="section-block">
+              <div class="section-title">
+                <h2>${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
+              </div>
+              <div class="songs-grid">
+                ${list.map(s => `
+                  <article class="song-card" data-open-song="${escapeHtml(s.id)}">
+                    <div class="song-card-top">
+                      <div class="song-card-info">
+                        <div class="song-title">${escapeHtml(s.title)}</div>
+                        <div class="song-artist">${escapeHtml(s.artist)}</div>
+                      </div>
+                      <div class="song-badges-right">
+                        ${s.capo ? `<span class="capo-pill">Capo ${s.capo}ª</span>` : ''}
+                        <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                      </div>
                     </div>
-                    <div class="song-badges-right">
-                      ${s.capo ? `<span class="capo-pill">Capo ${s.capo}ª</span>` : ''}
-                      <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                    <div class="song-meta">
+                      <div class="song-tags-left">
+                        <span>${escapeHtml(s.style || 'Outros')}</span>
+                      </div>
+                      <div class="song-meta-right">
+                        <button type="button" class="btn-sm song-action-pill" data-edit-song="${escapeHtml(s.id)}" title="Editar cifra" aria-label="Editar cifra"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+                        <button type="button" class="btn-sm song-action-pill" data-move-song-pl="${escapeHtml(s.id)}" title="Mover para playlist" aria-label="Mover para playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg></button>
+                        <button type="button" class="btn-sm btn-danger song-action-pill" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+                      </div>
                     </div>
-                  </div>
-                  <div class="song-meta">
-                    <div class="song-tags-left">
-                      <span>${escapeHtml(s.style || 'Outros')}</span>
-                    </div>
-                    <div class="song-meta-right">
-                      <button type="button" class="btn-sm song-action-pill" data-edit-song="${escapeHtml(s.id)}" title="Editar cifra" aria-label="Editar cifra"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-                      <button type="button" class="btn-sm song-action-pill" data-move-song-pl="${escapeHtml(s.id)}" title="Mover para playlist" aria-label="Mover para playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg></button>
-                      <button type="button" class="btn-sm btn-danger song-action-pill" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
-                    </div>
-                  </div>
-                </article>
-              `).join('')}
-            </div>
-          </section>`;
+                  </article>
+                `).join('')}
+              </div>
+            </section>`;
+          }
         }
       }
 
@@ -5392,6 +5790,23 @@ Eu já escuto os teus sinais`
 
     function bindHomeEvents() {
       const contentEl = $('home-content');
+
+      contentEl.querySelectorAll('[data-home-style-card]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const st = btn.dataset.homeStyleCard;
+          if (!st) return;
+          state.selectedHomeStyle = st;
+          renderHome();
+        });
+      });
+
+      const homeStyleBackBtn = $('btn-home-style-back');
+      if (homeStyleBackBtn) {
+        homeStyleBackBtn.addEventListener('click', () => {
+          state.selectedHomeStyle = null;
+          renderHome();
+        });
+      }
 
       const togglePlPill = $('btn-toggle-playlists-pill');
       if (togglePlPill) {
@@ -5550,8 +5965,16 @@ Eu já escuto os teus sinais`
         });
       });
 
+      const btnToggleRecentAll = $('btn-toggle-recent-all');
+      if (btnToggleRecentAll) {
+        btnToggleRecentAll.addEventListener('click', () => {
+          state.recentSongsExpanded = !state.recentSongsExpanded;
+          renderHome();
+        });
+      }
+
       const recentStrip = $('recent-songs-strip');
-      if (recentStrip && recentStrip.parentElement) {
+      if (recentStrip && recentStrip.parentElement && !state.recentSongsExpanded) {
         const wrap = recentStrip.parentElement;
         const syncScrollIndicator = () => {
           const canScrollRight = recentStrip.scrollWidth > recentStrip.clientWidth + 4 &&
@@ -8984,6 +9407,7 @@ function beginScrollLoop() {
       if (!pl) return;
       viewingPlaylistId = pl.id;
       recordRecentPlaylist(pl.id);
+      renderHome();
       const validSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
 
       $('pl-view-modal-title').textContent = pl.name;
@@ -10249,8 +10673,34 @@ function beginScrollLoop() {
         }
       });
 
-      // Drawer
+      // Drawer & Home Dock
       $('btn-open-drawer').addEventListener('click', openSideDrawer);
+      if ($('btn-home-tuner')) {
+        $('btn-home-tuner').addEventListener('click', () => {
+          showToast('Afinador em breve!');
+        });
+      }
+      if ($('btn-home-metronome')) {
+        $('btn-home-metronome').addEventListener('click', () => {
+          showToast('Metrônomo em breve!');
+        });
+      }
+      if ($('btn-home-account')) {
+        $('btn-home-account').addEventListener('click', async () => {
+          const hasToken = hasValidGoogleToken();
+          if (hasToken) {
+            showToast(`Conta conectada: ${gdriveState.userEmail || gdriveState.userName || 'Google'}`);
+          } else {
+            connectGoogleDrive(false);
+          }
+        });
+      }
+      if ($('home-dock-account-avatar')) {
+        $('home-dock-account-avatar').addEventListener('error', () => {
+          $('home-dock-account-avatar').classList.add('view-hidden');
+          if ($('home-dock-account-icon')) $('home-dock-account-icon').classList.remove('view-hidden');
+        });
+      }
       $('btn-close-drawer').addEventListener('click', () => closeSideDrawer(false));
       $('drawer-backdrop').addEventListener('click', () => closeSideDrawer(false));
       document.addEventListener('keydown', (e) => {
@@ -10315,22 +10765,36 @@ function beginScrollLoop() {
         }
       });
 
-      $('drawer-google-connect').addEventListener('click', () => {
-        connectGoogleDrive(false);
-      });
-      $('drawer-google-sync').addEventListener('click', async () => {
-        closeSideDrawer();
-        showToast('Sincronizando com o Google Drive...');
-        const ok = await pushToGoogleDriveNow(true);
-        if (!ok && hasValidGoogleToken()) {
-          await syncFromGoogleDrive(true);
-        }
-      });
-      $('drawer-google-disconnect').addEventListener('click', () => {
-        disconnectGoogleDrive();
-      });
+      if ($('drawer-google-connect')) {
+        $('drawer-google-connect').addEventListener('click', () => {
+          connectGoogleDrive(false);
+        });
+      }
+      if ($('drawer-google-sync')) {
+        $('drawer-google-sync').addEventListener('click', async () => {
+          closeSideDrawer();
+          showToast('Sincronizando com o Google Drive...');
+          const ok = await pushToGoogleDriveNow(true);
+          if (!ok && hasValidGoogleToken()) {
+            await syncFromGoogleDrive(true);
+          }
+        });
+      }
+      if ($('drawer-google-disconnect')) {
+        $('drawer-google-disconnect').addEventListener('click', () => {
+          disconnectGoogleDrive();
+        });
+      }
 
-      $('drawer-toggle-theme').addEventListener('click', () => { toggleTheme(); });
+      if ($('drawer-settings')) {
+        $('drawer-settings').addEventListener('click', () => {
+          closeSideDrawer();
+          showToast('Configurações em breve!');
+        });
+      }
+      if ($('drawer-toggle-theme')) {
+        $('drawer-toggle-theme').addEventListener('click', () => { toggleTheme(); });
+      }
       if ($('btn-header-toggle-theme')) {
         $('btn-header-toggle-theme').addEventListener('click', (e) => { e.stopPropagation(); toggleTheme(); });
       }
@@ -10354,6 +10818,9 @@ function beginScrollLoop() {
       // Estados: 'top' = campo vazio (mais acessadas do dia) · 'typing' = autopreenchimento · 'results' = resultados.
       let homeSearchOnlineItems = [];
       let homeSearchOnlineMessage = '';
+      let homeTopExpanded = false;
+      let homeSelectedStyle = '';
+      const homeStyleCache = {};
       let homeSearchTimer = null;
       let homeSearchAbort = null;
       let homeSearchRequestId = 0;
@@ -10364,6 +10831,131 @@ function beginScrollLoop() {
       let homeSuggestAbort = null;
       let homeCurrentSuggestions = [];
       let homeNavIdx = -1;
+
+      const HOME_TOP_FALLBACK = [
+        { title: 'Evidências', artist: 'Chitãozinho & Xororó', key: 'E', style: 'Sertanejo', source: 'Cifra Club' },
+        { title: 'Tempo Perdido', artist: 'Legião Urbana', key: 'C', style: 'Rock', source: 'Cifra Club' },
+        { title: 'Boate Azul', artist: 'Bruno & Marrone', key: 'Am', style: 'Sertanejo', source: 'Cifras.com.br' },
+        { title: 'Porque Ele Vive', artist: 'Harpa Cristã', key: 'G', style: 'Gospel', source: 'Cifra Club' },
+        { title: 'Anna Júlia', artist: 'Los Hermanos', key: 'C', style: 'Rock', source: 'E-Chords' },
+        { title: 'Anunciação', artist: 'Alceu Valença', key: 'G', style: 'MPB', source: 'Cifra Club' },
+        { title: 'Deixa Acontecer', artist: 'Grupo Revelação', key: 'A', style: 'Pagode', source: 'Cifras.com.br' },
+        { title: 'Garota de Ipanema', artist: 'Tom Jobim & Vinícius', key: 'F', style: 'MPB', source: 'Ultimate Guitar' },
+        { title: 'A Casa É Sua', artist: 'Casa Worship', key: 'G', style: 'Gospel', source: 'Cifra Club' },
+        { title: 'A Sua Maneira', artist: 'Capital Inicial', key: 'Bm', style: 'Rock', source: 'Cifras.com.br' },
+        { title: 'Cheia de Manias', artist: 'Raça Negra', key: 'G', style: 'Pagode', source: 'Cifra Club' },
+        { title: 'Xote dos Milagres', artist: 'Falamansa', key: 'Em', style: 'Forró', source: 'Cifra Club' },
+        { title: 'Vamos Fugir', artist: 'Skank', key: 'A', style: 'Reggae', source: 'E-Chords' },
+        { title: 'Trevo (Tu)', artist: 'ANAVITÓRIA', key: 'G', style: 'Pop', source: 'Cifra Club' },
+        { title: 'Ainda Bem', artist: 'Marisa Monte', key: 'C', style: 'MPB', source: 'Letras.mus.br' },
+        { title: 'Pais e Filhos', artist: 'Legião Urbana', key: 'G', style: 'Rock', source: 'Ultimate Guitar' }
+      ];
+
+      const HOME_STYLE_CARDS = [
+        { name: 'Sertanejo', sub: 'Modão e hits' },
+        { name: 'Rock', sub: 'Nacional e clássico' },
+        { name: 'MPB', sub: 'Clássicos brasileiros' },
+        { name: 'Gospel', sub: 'Louvor e adoração' },
+        { name: 'Pagode', sub: 'Samba e pagode' },
+        { name: 'Pop', sub: 'Hits e pop nacional' },
+        { name: 'Forró', sub: 'Xote e pé de serra' },
+        { name: 'Reggae', sub: 'Roots e nacional' }
+      ];
+
+      const HOME_STYLE_TOP_FALLBACK = {
+        Sertanejo: [
+          { title: 'Evidências', artist: 'Chitãozinho & Xororó', key: 'E' },
+          { title: 'Boate Azul', artist: 'Bruno & Marrone', key: 'Am' },
+          { title: 'Dormi na Praça', artist: 'Bruno & Marrone', key: 'G' },
+          { title: 'Fio de Cabelo', artist: 'Chitãozinho & Xororó', key: 'G' },
+          { title: 'Sinônimos', artist: 'Chitãozinho & Xororó', key: 'E' },
+          { title: 'Choram as Rosas', artist: 'Bruno & Marrone', key: 'C' },
+          { title: 'Telefone Mudo', artist: 'Trio Parada Dura', key: 'A' },
+          { title: 'Ainda Ontem Chorei de Saudade', artist: 'João Mineiro & Marciano', key: 'C' },
+          { title: 'É o Amor', artist: 'Zezé Di Camargo & Luciano', key: 'A' },
+          { title: 'Borbulhas de Amor', artist: 'Fagner', key: 'E' }
+        ],
+        Rock: [
+          { title: 'Tempo Perdido', artist: 'Legião Urbana', key: 'C' },
+          { title: 'Pais e Filhos', artist: 'Legião Urbana', key: 'G' },
+          { title: 'Anna Júlia', artist: 'Los Hermanos', key: 'C' },
+          { title: 'A Sua Maneira', artist: 'Capital Inicial', key: 'Bm' },
+          { title: 'Mulher de Fases', artist: 'Raimundos', key: 'A' },
+          { title: 'Primeiros Erros', artist: 'Capital Inicial', key: 'D' },
+          { title: 'O Segundo Sol', artist: 'Cássia Eller', key: 'A' },
+          { title: 'Céu Azul', artist: 'Charlie Brown Jr.', key: 'C' },
+          { title: 'Só Os Loucos Sabem', artist: 'Charlie Brown Jr.', key: 'G' },
+          { title: 'Eduardo e Mônica', artist: 'Legião Urbana', key: 'E' }
+        ],
+        MPB: [
+          { title: 'Anunciação', artist: 'Alceu Valença', key: 'G' },
+          { title: 'Garota de Ipanema', artist: 'Tom Jobim & Vinícius', key: 'F' },
+          { title: 'Ainda Bem', artist: 'Marisa Monte', key: 'C' },
+          { title: 'Sozinho', artist: 'Caetano Veloso', key: 'G' },
+          { title: 'Oceano', artist: 'Djavan', key: 'D' },
+          { title: 'Chão de Giz', artist: 'Zé Ramalho', key: 'G' },
+          { title: 'Velha Infância', artist: 'Tribalistas', key: 'F#m' },
+          { title: 'Flor de Lis', artist: 'Djavan', key: 'C' },
+          { title: 'Asa Branca', artist: 'Luiz Gonzaga', key: 'G' },
+          { title: 'Você É Linda', artist: 'Caetano Veloso', key: 'G' }
+        ],
+        Gospel: [
+          { title: 'Porque Ele Vive', artist: 'Harpa Cristã', key: 'G' },
+          { title: 'A Casa É Sua', artist: 'Casa Worship', key: 'G' },
+          { title: 'Lugar Secreto', artist: 'Gabriela Rocha', key: 'C' },
+          { title: 'Ousado Amor', artist: 'Isaías Saad', key: 'E' },
+          { title: 'Ninguém Explica Deus', artist: 'Preto no Branco', key: 'C' },
+          { title: 'Me Atraiu', artist: 'Gabriela Rocha', key: 'A' },
+          { title: 'Bondade de Deus', artist: 'Isaías Saad', key: 'G' },
+          { title: 'Raridade', artist: 'Anderson Freire', key: 'G' },
+          { title: 'A Ele a Glória', artist: 'Diante do Trono', key: 'Em' },
+          { title: 'Acalma o Meu Coração', artist: 'Anderson Freire', key: 'C' }
+        ],
+        Pagode: [
+          { title: 'Deixa Acontecer', artist: 'Grupo Revelação', key: 'A' },
+          { title: 'Cheia de Manias', artist: 'Raça Negra', key: 'G' },
+          { title: 'Tá Escrito', artist: 'Grupo Revelação', key: 'C' },
+          { title: 'Péssimo Negócio', artist: 'Dilsinho', key: 'G' },
+          { title: 'A Amizade', artist: 'Fundo de Quintal', key: 'G' },
+          { title: 'Fulminante', artist: 'Mumuzinho', key: 'C' },
+          { title: 'Coração Radiante', artist: 'Grupo Revelação', key: 'A' },
+          { title: 'Sinais', artist: 'Sorriso Maroto', key: 'G' },
+          { title: 'Marrom Bombom', artist: 'Os Morenos', key: 'G' },
+          { title: 'Lancinho', artist: 'Turma do Pagode', key: 'G' }
+        ],
+        Pop: [
+          { title: 'Trevo (Tu)', artist: 'ANAVITÓRIA', key: 'G' },
+          { title: 'Pupila', artist: 'ANAVITÓRIA & Vitor Kley', key: 'G' },
+          { title: 'O Sol', artist: 'Vitor Kley', key: 'A' },
+          { title: 'Meu Abrigo', artist: 'Melim', key: 'G' },
+          { title: 'Ouvi Dizer', artist: 'Melim', key: 'C' },
+          { title: 'Trem-Bala', artist: 'Ana Vilela', key: 'G' },
+          { title: 'A Lenda', artist: 'Sandy & Junior', key: 'G' },
+          { title: 'Era Uma Vez', artist: 'Kell Smith', key: 'C' },
+          { title: 'Pra Você Guardei o Amor', artist: 'Nando Reis', key: 'D' },
+          { title: 'Amei Te Ver', artist: 'Tiago Iorc', key: 'G' }
+        ],
+        'Forró': [
+          { title: 'Xote dos Milagres', artist: 'Falamansa', key: 'Em' },
+          { title: 'Rindo à Toa', artist: 'Falamansa', key: 'G' },
+          { title: 'Xote da Alegria', artist: 'Falamansa', key: 'C' },
+          { title: 'Esperando na Janela', artist: 'Gilberto Gil', key: 'G' },
+          { title: 'Asa Branca', artist: 'Luiz Gonzaga', key: 'G' },
+          { title: 'Numa Sala de Reboco', artist: 'Luiz Gonzaga', key: 'Am' },
+          { title: 'Espumas ao Vento', artist: 'Fagner', key: 'Am' },
+          { title: 'Morena Tropicana', artist: 'Alceu Valença', key: 'Am' }
+        ],
+        Reggae: [
+          { title: 'Vamos Fugir', artist: 'Skank', key: 'A' },
+          { title: 'Presente de Um Beija-Flor', artist: 'Natiruts', key: 'G' },
+          { title: 'Liberdade Pra Dentro da Cabeça', artist: 'Natiruts', key: 'A' },
+          { title: 'Quero Ser Feliz Também', artist: 'Natiruts', key: 'Bm' },
+          { title: 'Me Namora', artist: 'Natiruts', key: 'G' },
+          { title: 'Desenho de Deus', artist: 'Armandinho', key: 'G' },
+          { title: 'Outra Vida', artist: 'Armandinho', key: 'C' },
+          { title: 'A Sombra da Maldade', artist: 'Cidade Negra', key: 'G' }
+        ]
+      };
 
       const HOME_STYLE_LIST = [
         'Sertanejo', 'Sertanejo Universitário', 'MPB', 'Rock Nacional', 'Rock', 'Pop', 'Pop Rock',
@@ -10417,6 +11009,8 @@ function beginScrollLoop() {
         popup.innerHTML = '';
         homeSearchOnlineItems = [];
         homeSearchOnlineMessage = '';
+        homeTopExpanded = false;
+        homeSelectedStyle = '';
         homeSearchMode = 'top';
         homeSuggestApiItems = [];
         homeSuggestApiQuery = '';
@@ -10441,10 +11035,18 @@ function beginScrollLoop() {
           arr.push(it);
         };
 
-        // Do seu repertório (instantâneo)
-        const repoArtists = [...new Set(state.songs.map(s => s.artist).filter(Boolean))];
-        repoArtists.filter(a => homeNorm(a).includes(qn))
+        // Do repertório e catálogo local (instantâneo: músicas e artistas)
+        const localPool = [...state.songs, ...HOME_TOP_FALLBACK];
+        const repoArtists = [...new Set(localPool.map(s => (s.artist || '').trim()).filter(Boolean))];
+        repoArtists
+          .filter(a => homeNorm(a).includes(qn))
+          .sort((a, b) => (homeNorm(b).startsWith(qn) ? 1 : 0) - (homeNorm(a).startsWith(qn) ? 1 : 0))
           .forEach(a => push(artists, { type: 'artist', label: a, query: a }, 4));
+
+        localPool
+          .filter(s => homeNorm(s.title).includes(qn) || homeNorm(s.artist).includes(qn))
+          .sort((a, b) => (homeNorm(b.title).startsWith(qn) ? 1 : 0) - (homeNorm(a.title).startsWith(qn) ? 1 : 0))
+          .forEach(s => push(songs, { type: 'song', label: s.title, sub: s.artist || '', query: `${s.title} ${s.artist || ''}`.trim() }, 5));
 
         // Da busca online (chega alguns instantes depois)
         const tokens = qn.split(/\s+/).filter(Boolean);
@@ -10488,20 +11090,38 @@ function beginScrollLoop() {
       }
 
       // ---------- Renderização ----------
-      function homeOnlineRowsHtml(items, withRank) {
-        return items.slice(0, 20).map((item, idx) => `
-          <button type="button" class="rep-popup-item" role="option" data-nav data-act="online" data-idx="${idx}">
-            ${withRank ? `<span class="rep-popup-rank">${idx + 1}</span>` : ''}
-            <div class="rep-popup-text">
-              <div class="rep-popup-main">${escapeHtml(item.title)}</div>
-              <div class="rep-popup-sub">${escapeHtml(item.artist || 'Artista não informado')}</div>
-            </div>
-            ${item.key ? `<span class="key-badge">${escapeHtml(item.key)}</span>` : ''}
-          </button>
-        `).join('');
+      function getHomeSourceLabel(item) {
+        if (!item) return '';
+        if (item.source) return String(item.source).trim();
+        const u = String(item.url || '').toLowerCase();
+        if (u.includes('cifraclub')) return 'Cifra Club';
+        if (u.includes('cifras.com.br')) return 'Cifras.com.br';
+        if (u.includes('e-chords')) return 'E-Chords';
+        if (u.includes('ultimate-guitar')) return 'Ultimate Guitar';
+        if (u.includes('letras.mus.br')) return 'Letras.mus.br';
+        return '';
       }
 
-      function homeRepoRowsHtml(list) {
+      function homeOnlineRowsHtml(items, withRank, showSource) {
+        return items.slice(0, 20).map((item, idx) => {
+          const sourceLabel = showSource ? getHomeSourceLabel(item) : '';
+          return `
+            <button type="button" class="rep-popup-item" role="option" data-nav data-act="online" data-idx="${idx}">
+              ${withRank ? `<span class="rep-popup-rank">${idx + 1}</span>` : ''}
+              <div class="rep-popup-text">
+                <div class="rep-popup-main">${escapeHtml(item.title)}</div>
+                <div class="rep-popup-sub">${escapeHtml(item.artist || 'Artista não informado')}</div>
+              </div>
+              <div class="rep-popup-meta">
+                ${sourceLabel ? `<span class="rep-popup-source">${escapeHtml(sourceLabel)}</span>` : ''}
+                ${item.key ? `<span class="key-badge">${escapeHtml(item.key)}</span>` : ''}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function homeRepoRowsHtml(list, showSource) {
         return list.map(s => {
           const pl = state.playlists.find(p => (p.songIds || []).includes(s.id));
           const sub = pl ? `${s.artist} · ${pl.name}` : `${s.artist} · ${s.style || 'Outros'}`;
@@ -10512,7 +11132,10 @@ function beginScrollLoop() {
                 <div class="rep-popup-main">${escapeHtml(s.title)}</div>
                 <div class="rep-popup-sub">${escapeHtml(sub)}</div>
               </div>
-              <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+              <div class="rep-popup-meta">
+                ${showSource ? '<span class="rep-popup-source">Repertório</span>' : ''}
+                <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+              </div>
             </button>
           `;
         }).join('');
@@ -10527,15 +11150,67 @@ function beginScrollLoop() {
         const prevScroll = popup.scrollTop;
         let html = '';
 
-        if (!q || homeSearchMode === 'top') {
+        if (homeSearchMode === 'style' && homeSelectedStyle) {
           const body = homeSearchOnlineItems.length
-            ? homeOnlineRowsHtml(homeSearchOnlineItems, true)
+            ? homeOnlineRowsHtml(homeSearchOnlineItems, true, false)
+            : `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhuma cifra encontrada neste estilo.')}</div>`;
+          html = `
+            <section aria-label="${escapeHtml(homeSelectedStyle)}">
+              <div class="rep-style-view-head">
+                <div class="rep-style-view-left">
+                  <button type="button" class="rep-style-back-btn" data-act="style-back" aria-label="Voltar">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    Voltar
+                  </button>
+                  <span class="rep-style-view-title">${escapeHtml(homeSelectedStyle)}</span>
+                </div>
+                <span class="rep-style-view-sub">Mais acessadas</span>
+              </div>
+              ${body}
+            </section>
+          `;
+        } else if (!q || homeSearchMode === 'top') {
+          const totalTop = homeSearchOnlineItems.length;
+          const canToggleTop = totalTop > 5;
+          const isExpandedTop = canToggleTop && homeTopExpanded;
+          const visibleTop = isExpandedTop ? homeSearchOnlineItems : homeSearchOnlineItems.slice(0, 5);
+          const body = visibleTop.length
+            ? homeOnlineRowsHtml(visibleTop, true)
             : `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhuma música encontrada.')}</div>`;
+
+          const styleCardsHtml = !isExpandedTop ? `
+            <section class="rep-popup-styles-section" aria-label="Estilos musicais">
+              <div class="rep-popup-section-title">Estilos musicais</div>
+              <div class="rep-style-grid">
+                ${HOME_STYLE_CARDS.map(st => `
+                  <button type="button" class="rep-style-card" data-act="style-card" data-style="${escapeHtml(st.name)}">
+                    <div class="rep-style-card-left">
+                      <span class="rep-style-card-ico">${HOME_ICONS.song}</span>
+                      <div class="rep-style-card-info">
+                        <div class="rep-style-card-name">${escapeHtml(st.name)}</div>
+                        <div class="rep-style-card-sub">${escapeHtml(st.sub)}</div>
+                      </div>
+                    </div>
+                    <svg class="ico-svg ico-svg-sm rep-style-card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                  </button>
+                `).join('')}
+              </div>
+            </section>
+          ` : '';
+
           html = `
             <section aria-label="Mais acessadas hoje">
               <div class="rep-popup-section-title">Mais acessadas hoje</div>
               ${body}
-            </section>`;
+              ${canToggleTop ? `
+                <div class="rep-popup-more-wrap">
+                  <button type="button" class="rep-popup-toggle-btn ${isExpandedTop ? 'is-expanded' : ''}" data-act="toggle-top-more" aria-expanded="${isExpandedTop ? 'true' : 'false'}">
+                    ${isExpandedTop ? 'Ver menos' : 'Ver mais'}
+                  </button>
+                </div>
+              ` : ''}
+            </section>
+            ${styleCardsHtml}`;
         } else {
           const matches = state.songs.filter(s =>
             homeNorm(s.title).includes(q) || homeNorm(s.artist).includes(q) || homeNorm(s.style).includes(q)
@@ -10563,10 +11238,10 @@ function beginScrollLoop() {
             `;
           } else {
             const online = homeSearchOnlineItems.length
-              ? homeOnlineRowsHtml(homeSearchOnlineItems, false)
+              ? homeOnlineRowsHtml(homeSearchOnlineItems, false, true)
               : `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhum resultado encontrado.')}</div>`;
             html = `
-              ${matches.length ? `<section aria-label="No repertório"><div class="rep-popup-section-title">No repertório</div>${homeRepoRowsHtml(matches.slice(0, 20))}</section>` : ''}
+              ${matches.length ? `<section aria-label="No repertório"><div class="rep-popup-section-title">No repertório</div>${homeRepoRowsHtml(matches.slice(0, 20), true)}</section>` : ''}
               <section aria-label="Resultados"><div class="rep-popup-section-title">Resultados</div>${online}</section>
             `;
           }
@@ -10593,8 +11268,14 @@ function beginScrollLoop() {
         } catch (err) {
           if (err && err.name === 'AbortError') return;
           if (requestId !== homeSearchRequestId) return;
-          homeSearchOnlineItems = [];
-          homeSearchOnlineMessage = 'Não foi possível buscar agora. Tente novamente.';
+          const qn = homeNorm(query);
+          const fallbackMatches = HOME_TOP_FALLBACK.filter(item =>
+            homeNorm(item.title).includes(qn) ||
+            homeNorm(item.artist).includes(qn) ||
+            homeNorm(item.style).includes(qn)
+          );
+          homeSearchOnlineItems = fallbackMatches;
+          homeSearchOnlineMessage = fallbackMatches.length ? '' : 'Nenhum resultado encontrado.';
         } finally {
           if (requestId === homeSearchRequestId) {
             homeSearchAbort = null;
@@ -10616,6 +11297,59 @@ function beginScrollLoop() {
         renderRepertoireSearchPopup();
         $('home-search-popup').scrollTop = 0;
         performHomeOnlineSearch(q, requestId);
+      }
+
+      async function loadHomeStyleSongs(styleName) {
+        const st = (styleName || '').trim();
+        if (!st) return;
+        cancelHomeSuggest();
+        enterRepertoireSearchMode();
+        $('home-search').value = '';
+        state.searchQuery = '';
+        homeSelectedStyle = st;
+        homeSearchMode = 'style';
+        const requestId = beginHomeSearchRequest();
+
+        if (Array.isArray(homeStyleCache[st]) && homeStyleCache[st].length > 0) {
+          homeSearchOnlineItems = homeStyleCache[st];
+          homeSearchOnlineMessage = '';
+          renderRepertoireSearchPopup();
+          $('home-search-popup').scrollTop = 0;
+          return;
+        }
+
+        homeSearchOnlineItems = [];
+        homeSearchOnlineMessage = `Carregando cifras de ${st}...`;
+        renderRepertoireSearchPopup();
+        $('home-search-popup').scrollTop = 0;
+        homeSearchAbort = new AbortController();
+        try {
+          const resp = await fetch(`/api/style?name=${encodeURIComponent(st)}`, { signal: homeSearchAbort.signal });
+          if (!resp.ok) throw new Error('Falha ao carregar estilo');
+          const data = await resp.json();
+          if (requestId !== homeSearchRequestId) return;
+          const results = Array.isArray(data.results) ? data.results : [];
+          if (results.length) {
+            homeStyleCache[st] = results;
+            homeSearchOnlineItems = results;
+            homeSearchOnlineMessage = '';
+          } else {
+            const fb = HOME_STYLE_TOP_FALLBACK[st] || [];
+            homeSearchOnlineItems = fb;
+            homeSearchOnlineMessage = fb.length ? '' : 'Nenhuma cifra encontrada neste estilo.';
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          if (requestId !== homeSearchRequestId) return;
+          const fb = HOME_STYLE_TOP_FALLBACK[st] || [];
+          homeSearchOnlineItems = fb;
+          homeSearchOnlineMessage = fb.length ? '' : 'Nenhuma cifra encontrada neste estilo.';
+        } finally {
+          if (requestId === homeSearchRequestId) {
+            homeSearchAbort = null;
+            renderRepertoireSearchPopup();
+          }
+        }
       }
 
       async function loadHomeTopSongs() {
@@ -10644,8 +11378,8 @@ function beginScrollLoop() {
         } catch (err) {
           if (err && err.name === 'AbortError') return;
           if (requestId !== homeSearchRequestId) return;
-          homeSearchOnlineItems = [];
-          homeSearchOnlineMessage = 'Não foi possível carregar agora. Digite para pesquisar.';
+          homeSearchOnlineItems = HOME_TOP_FALLBACK.slice();
+          homeSearchOnlineMessage = '';
         } finally {
           if (requestId === homeSearchRequestId) {
             homeSearchAbort = null;
@@ -10695,10 +11429,36 @@ function beginScrollLoop() {
           } else {
             openSongAsPlayer(sid, null, 0);
           }
+        } else if (act === 'toggle-top-more') {
+          homeTopExpanded = !homeTopExpanded;
+          renderRepertoireSearchPopup();
+        } else if (act === 'style-card') {
+          const styleName = el.dataset.style || '';
+          if (!styleName) return;
+          $('home-search').blur();
+          loadHomeStyleSongs(styleName);
+        } else if (act === 'style-back') {
+          homeSelectedStyle = '';
+          loadHomeTopSongs();
         } else if (act === 'online') {
           const item = homeSearchOnlineItems[parseInt(el.dataset.idx, 10)];
-          if (item && item.url) loadOnlineCifraByUrl(item.url, item);
+          if (item && item.url) {
+            loadOnlineCifraByUrl(item.url, item);
+          } else if (item) {
+            const localSong = state.songs.find(s => homeNorm(s.title) === homeNorm(item.title));
+            if (localSong) {
+              exitRepertoireSearchMode(true);
+              openSongAsPlayer(localSong.id, null, 0);
+            } else {
+              showToast(`Exemplo: ${item.title} — ${item.artist}`);
+            }
+          }
         }
+      });
+
+      window.addEventListener('ciframaster:open-style', (e) => {
+        const st = e && e.detail && e.detail.style;
+        if (st) loadHomeStyleSongs(st);
       });
 
       $('home-search').addEventListener('input', () => {
