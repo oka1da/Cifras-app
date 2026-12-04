@@ -782,6 +782,131 @@ async def api_top():
     return JSONResponse({"results": results[:25], "cached": False})
 
 
+_STYLE_CACHE = {}
+_STYLE_SLUG_MAP = {
+    "sertanejo": "sertanejo",
+    "sertanejo universitario": "sertanejo",
+    "rock": "rock",
+    "rock nacional": "rock",
+    "mpb": "mpb",
+    "gospel": "gospelreligioso",
+    "louvor": "gospelreligioso",
+    "worship": "gospelreligioso",
+    "pagode": "pagode",
+    "samba": "samba",
+    "pop": "pop",
+    "pop rock": "pop-rock",
+    "forro": "forro",
+    "piseiro": "forro",
+    "reggae": "reggae",
+    "bossa nova": "bossa-nova",
+    "axe": "axe",
+    "funk": "funk",
+    "blues": "blues",
+    "jazz": "jazz",
+    "country": "country",
+    "folk": "folk",
+    "indie": "indie",
+    "heavy metal": "heavy-metal",
+    "punk": "punk-rock",
+    "rap": "hip-hop-rap",
+    "hip hop": "hip-hop-rap",
+}
+
+
+async def fetch_cifraclub_style_top(style_name: str):
+    """Scrape Cifra Club most-accessed songs for a specific musical style."""
+    norm = unicodedata.normalize("NFD", (style_name or "").strip().lower())
+    norm = "".join(ch for ch in norm if unicodedata.category(ch) != "Mn")
+    slug = _STYLE_SLUG_MAP.get(norm) or re.sub(r"[^a-z0-9]+", "-", norm).strip("-")
+    if not slug:
+        return []
+    results = []
+    seen = set()
+    for target_url in (
+        f"https://www.cifraclub.com.br/mais-acessadas/{slug}/",
+        f"https://m.cifraclub.com.br/mais-acessadas/{slug}/",
+    ):
+        try:
+            status, html_text = await fetch_html(target_url)
+            if status != 200 or not html_text:
+                continue
+            soup = BeautifulSoup(html_text, "html.parser")
+            containers = soup.select("ol li a[href], .top-list a[href], .list-links a[href], a[href]")
+            for a in containers:
+                href = (a.get("href") or "").strip()
+                if not href or href.startswith("#") or href.startswith("javascript"):
+                    continue
+                if href.startswith("http"):
+                    parsed = urlparse(href)
+                    if "cifraclub.com.br" not in (parsed.netloc or "").lower():
+                        continue
+                    path = parsed.path
+                elif href.startswith("/"):
+                    path = href
+                else:
+                    continue
+                parts = [p for p in path.split("?")[0].split("#")[0].strip("/").split("/") if p]
+                if len(parts) != 2:
+                    continue
+                artist_slug, song_slug = parts[0].lower(), parts[1].lower()
+                if artist_slug in _CC_NON_SONG_PREFIXES or song_slug.endswith(".html"):
+                    continue
+                key = (artist_slug, song_slug)
+                if key in seen:
+                    continue
+                strong = a.select_one("strong, .song-name, b")
+                span = a.select_one("span, .artist-name, small")
+                title = _clean_text(strong.get_text(" ", strip=True)) if strong else ""
+                artist = _clean_text(span.get_text(" ", strip=True)) if span else ""
+                if not title:
+                    attr_title = _clean_text(a.get("title") or "")
+                    if " - " in attr_title:
+                        t_part, a_part = attr_title.split(" - ", 1)
+                        title = _clean_text(t_part)
+                        artist = artist or _clean_text(a_part)
+                    else:
+                        raw_txt = _clean_text(a.get_text(" ", strip=True))
+                        if " - " in raw_txt:
+                            t_part, a_part = raw_txt.split(" - ", 1)
+                            title = _clean_text(t_part)
+                            artist = artist or _clean_text(a_part)
+                        elif raw_txt and len(raw_txt) <= 80:
+                            title = raw_txt
+                if not title or len(title) < 2:
+                    continue
+                if not artist:
+                    artist = artist_slug.replace("-", " ").title()
+                seen.add(key)
+                results.append({
+                    "title": title,
+                    "artist": artist,
+                    "url": f"https://www.cifraclub.com.br/{artist_slug}/{song_slug}/",
+                    "alt_url": f"https://www.cifras.com.br/cifra/{artist_slug}/{song_slug}",
+                })
+                if len(results) >= 25:
+                    break
+            if len(results) >= 5:
+                return results
+        except Exception:
+            continue
+    return results
+
+
+@app.get("/api/style")
+async def api_style(name: str = Query(..., min_length=1)):
+    key = name.strip().lower()
+    now = time.monotonic()
+    cached = _STYLE_CACHE.get(key)
+    if cached and (now - cached["ts"]) < _TOP_CACHE_TTL:
+        return JSONResponse({"style": name, "results": cached["results"], "cached": True})
+
+    results = await fetch_cifraclub_style_top(name)
+    if results:
+        _STYLE_CACHE[key] = {"ts": now, "results": results[:25]}
+    return JSONResponse({"style": name, "results": results[:25], "cached": False})
+
+
 async def _suggest_cifraclub_solr(client: httpx.AsyncClient, q: str):
     suggestions = []
     url = f"https://solr.sscdn.co/cc/h2/?q={quote_plus(q)}&rows=12"
