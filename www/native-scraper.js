@@ -6,13 +6,24 @@
 
   const BROWSER_HEADERS = {
     'User-Agent':
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ' +
-      'AppleWebKit/537.36 (KHTML, like Gecko) ' +
-      'Chrome/126.0.0.0 Safari/537.36',
-    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-    'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7',
-    'Referer': 'https://www.google.com/'
+      'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'pt-BR,pt;q=0.9'
   };
+
+  function getSiteReferer(url) {
+    try {
+      const p = new URL(url);
+      const h = p.hostname.toLowerCase();
+      if (h.includes('cifraclub.com.br') || h.includes('sscdn.co')) return 'https://www.cifraclub.com.br/';
+      if (h.includes('cifras.com.br')) return 'https://www.cifras.com.br/';
+      if (h.includes('e-chords.com')) return 'https://www.e-chords.com/';
+      if (h.includes('letras.mus.br')) return 'https://www.letras.mus.br/';
+      return p.origin + '/';
+    } catch (e) {
+      return 'https://www.cifraclub.com.br/';
+    }
+  }
 
   const ALLOWED_DOMAINS = [
     'cifraclub.com.br',
@@ -142,7 +153,12 @@
   }
 
   async function nativeHttpGet(url, extraHeaders, responseType) {
-    const headers = Object.assign({}, BROWSER_HEADERS, extraHeaders || {});
+    const headers = Object.assign(
+      {},
+      BROWSER_HEADERS,
+      { 'Referer': getSiteReferer(url) },
+      extraHeaders || {}
+    );
     const capHttp = getCapacitorHttp();
     if (capHttp && typeof capHttp.get === 'function') {
       const res = await capHttp.get({
@@ -615,8 +631,8 @@
     let results = [];
     if (slug) {
       for (const targetUrl of [
-        `https://www.cifraclub.com.br/mais-acessadas/${slug}/`,
-        `https://m.cifraclub.com.br/mais-acessadas/${slug}/`
+        `https://m.cifraclub.com.br/mais-acessadas/${slug}/`,
+        `https://www.cifraclub.com.br/mais-acessadas/${slug}/`
       ]) {
         try {
           const res = await nativeHttpGet(targetUrl);
@@ -625,6 +641,12 @@
             if (results.length >= 5) break;
           }
         } catch (e) {}
+      }
+    }
+    if (results.length < 5 && styleName) {
+      const solrFallback = await searchCifraClubSolr(styleName, 20);
+      if (solrFallback.length) {
+        results = solrFallback.map(({ source, ...rest }) => rest);
       }
     }
     if (results.length) {
@@ -915,7 +937,11 @@
 
     const urlsToTry = [url];
     if (url.includes('www.cifraclub.com.br')) {
-      urlsToTry.push(url.replace('://www.cifraclub.com.br', '://m.cifraclub.com.br'));
+      const mUrl = url.replace('://www.cifraclub.com.br', '://m.cifraclub.com.br');
+      urlsToTry.push(mUrl);
+      if (!mUrl.replace(/\/+$/, '').endsWith('.html')) {
+        urlsToTry.push(mUrl.replace(/\/+$/, '') + '/imprimir.html');
+      }
     }
     if (url.includes('cifraclub.com.br') && !url.replace(/\/+$/, '').endsWith('.html')) {
       urlsToTry.push(url.replace(/\/+$/, '') + '/imprimir.html');

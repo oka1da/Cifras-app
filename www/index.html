@@ -14321,18 +14321,27 @@ function beginScrollLoop() {
           loadHomeTopSongs();
         } else if (act === 'online') {
           const item = homeSearchOnlineItems[parseInt(el.dataset.idx, 10)];
-          if (item && item.url) {
-            const metaWithStyle = (homeSearchMode === 'style' && homeSelectedStyle && !item.style)
-              ? { ...item, style: homeSelectedStyle }
-              : item;
-            loadOnlineCifraByUrl(item.url, metaWithStyle);
-          } else if (item) {
+          if (!item) return;
+          const metaWithStyle = (homeSearchMode === 'style' && homeSelectedStyle && !item.style)
+            ? { ...item, style: homeSelectedStyle }
+            : { ...item };
+          let targetUrl = metaWithStyle.url || '';
+          if (!targetUrl && metaWithStyle.title) {
+            const slugifyPart = (v) => homeNorm(v).replace(/&/g, ' e ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const aSlug = slugifyPart(metaWithStyle.artist || '');
+            const tSlug = slugifyPart(metaWithStyle.title || '');
+            if (aSlug && tSlug) {
+              targetUrl = `https://www.cifraclub.com.br/${aSlug}/${tSlug}/`;
+              if (!metaWithStyle.alt_url) metaWithStyle.alt_url = `https://www.cifras.com.br/cifra/${aSlug}/${tSlug}`;
+            }
+          }
+          if (targetUrl) {
+            loadOnlineCifraByUrl(targetUrl, metaWithStyle);
+          } else {
             const localSong = state.songs.find(s => homeNorm(s.title) === homeNorm(item.title));
             if (localSong) {
               exitRepertoireSearchMode(true);
               openSongAsPlayer(localSong.id, null, 0);
-            } else {
-              showToast(`Exemplo: ${item.title} — ${item.artist}`);
             }
           }
         }
