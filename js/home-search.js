@@ -190,7 +190,11 @@
         $('home-view').classList.remove('is-repertoire-searching');
         $('home-search-backdrop').classList.add('view-hidden');
         $('home-cancel-search').classList.add('view-hidden');
-        $('home-search').setAttribute('aria-expanded', 'false');
+        const searchEl = $('home-search');
+        searchEl.setAttribute('aria-expanded', 'false');
+        if (document.activeElement === searchEl) {
+          searchEl.blur();
+        }
         const popup = $('home-search-popup');
         popup.classList.add('view-hidden');
         popup.innerHTML = '';
@@ -707,6 +711,11 @@ function initHomeSearchListeners() {
       });
       $('home-search').addEventListener('focus', () => {
         onHomeSearchTyped();
+      });
+      $('home-search').addEventListener('click', () => {
+        if (!$('home-view').classList.contains('is-repertoire-searching') || $('home-search-popup').classList.contains('view-hidden')) {
+          onHomeSearchTyped();
+        }
       });
       $('home-search').addEventListener('keydown', (e) => {
         const rows = Array.from($('home-search-popup').querySelectorAll('[data-nav]'));
