@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ciframaster-v59';
+const CACHE_NAME = 'ciframaster-v60';
 const ASSETS = [
   '/',
   '/index.html',
@@ -18,6 +18,9 @@ const ASSETS = [
   '/js/chord-modal-and-direct-edit.js',
   '/js/editor-playlists.js',
   '/js/online-search.js',
+  '/js/tuner.js',
+  '/js/settings.js',
+  '/js/home-search.js',
   '/js/app.js',
   '/launchericon-192x192.png',
   '/launchericon-512x512.png',

@@ -52,7 +52,10 @@ Contém apenas a marcação HTML semântica (~1.316 linhas):
 | 6 | `js/chord-modal-and-direct-edit.js` | Diagramas SVG de acordes (`lookupChordVoicings`, `renderChordSvg`, `openChordModal`), pop-ups de **Tom / Capo / Rolagem** (`syncCtrlPops`, `openCtrlPop`, `closeCtrlPops`), e **Edição direta inline** de letra e acordes (`setDirectEditMode`, `openInlineLineEditor`, `openInlineChordPicker`, `performDirectUndo`, `performDirectRedo`). |
 | 7 | `js/editor-playlists.js` | Modal de edição completa da cifra (`openSongModal`), **Ajuste fino visual de acordes** (`renderVisualAdjuster`), importação **PDF/TXT** (`handleFileImport`, `extractPdfTextExact`), e modais de **Playlists** (`openPlaylistViewModal`, `openPlaylistModal`, `openMoveToPlaylistModal`). |
 | 8 | `js/online-search.js` | **Busca online de cifras**, sugestões, preview online com edição direta (`renderOnlinePreviewContent`, `loadOnlineCifraByUrl`, `performOnlineSearch`), e registro PWA (`setupPWA`). |
-| 9 | `js/app.js` | Bloco `DOMContentLoaded`: inicialização do app, **Afinador** completo (`detectPitchYIN`, `renderTunerControls`, `tunerTick`, `startTunerMic`, `openTunerView`), **Configurações** (`setSettingsSection`, `syncSettingsModalUI`, `startCfgMicTest`, listeners das 5 categorias), busca da Home (`renderRepertoireSearchPopup`, `performHomeOnlineSearch`) e ligação dos eventos da interface. |
+| 9 | `js/tuner.js` | **Afinador** completo (`TUNER_PRESETS`, `tunerState`, `detectPitchYIN`, `renderTunerControls`, `updateTunerPinUI`, `drawTunerTrail`, `tunerTick`, `startTunerMic`, `openTunerView`, `initTunerListeners`). |
+| 10 | `js/settings.js` | **Configurações** (`setSettingsSection`, `syncSettingsModalUI`, `openSettingsModal`, `closeSettingsModal`, `startCfgMicTest`/`stopCfgMicTest`, `initSettingsListeners` — cobre Tela inicial, Aparência, Rolagem, Microfone e Contas/Sync). |
+| 11 | `js/home-search.js` | **Busca unificada da Home** (`enterRepertoireSearchMode`, `exitRepertoireSearchMode`, `renderRepertoireSearchPopup`, `performHomeOnlineSearch`, `loadHomeStyleSongs`, `loadHomeTopSongs`, `onHomeSearchTyped`, `initHomeSearchListeners`). |
+| 12 | `js/app.js` | Bloco `DOMContentLoaded`: inicialização do app e ligação dos eventos do leitor, editor de cifras, playlists e Modo Palco. |
 
 ---
 
@@ -60,9 +63,10 @@ Contém apenas a marcação HTML semântica (~1.316 linhas):
 
 - **Cores / tema escuro e claro**: `css/base.css`
 - **Tela inicial (Últimas tocadas, Playlists, Estilos)**: `css/home.css`, `css/home-sections.css`, `js/home.js`
-- **Configurações (Tela inicial, Aparência, Rolagem, Microfone, Sync)**: `index.html` (`#settings-modal`), `css/settings.css`, `js/state.js` (prefs), `js/app.js` (`setSettingsSection` / `syncSettingsModalUI`)
+- **Busca da Tela inicial (estilos populares, top músicas, sugestões)**: `css/home.css`, `js/home-search.js`
+- **Configurações (Tela inicial, Aparência, Rolagem, Microfone, Sync)**: `index.html` (`#settings-modal`), `css/settings.css`, `js/state.js` (prefs), `js/settings.js`
 - **Conta Google e Backup no Drive**: `index.html` (`#account-modal`), `css/settings.css`, `js/storage-drive.js`
-- **Afinador e desenho do violão**: `index.html` (`#tuner-view`), `css/tuner.css`, `js/app.js` (bloco do afinador)
+- **Afinador e desenho do violão**: `index.html` (`#tuner-view`), `css/tuner.css`, `js/tuner.js`
 - **Leitor, zoom `A−/A+`, rolagem e Modo Palco**: `index.html` (`#reader-view`, `#stage-mode-modal`), `css/reader.css`, `js/reader.js`
 - **Edição direta de letra/acordes e diagramas**: `js/chord-modal-and-direct-edit.js`
 - **Modal de editar cifra / Playlists / PDF**: `js/editor-playlists.js`
