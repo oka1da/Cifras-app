@@ -1166,9 +1166,21 @@
       font-size: 0.82rem !important;
       font-weight: 700;
       background: var(--bg-elev);
+      color: var(--text);
       box-shadow: var(--shadow);
       white-space: nowrap;
       flex-shrink: 0;
+    }
+    .ctrl-pill-btn.btn-primary {
+      background: var(--accent) !important;
+      color: var(--accent-fg) !important;
+      border-color: var(--accent) !important;
+    }
+    .ctrl-pill-btn.btn-primary:hover,
+    .ctrl-pill-btn.btn-primary:active {
+      background: var(--accent-hover) !important;
+      border-color: var(--accent-hover) !important;
+      color: var(--accent-fg) !important;
     }
     .ctrl-pill-btn.btn-danger {
       background: var(--bg-elev);

@@ -792,19 +792,32 @@ _STYLE_SLUG_MAP = {
 }
 
 
-async def fetch_cifraclub_style_top(style_name: str):
-    """Scrape Cifra Club most-accessed songs for a specific musical style."""
+async def fetch_cifraclub_style_top(style_name: str, mode: str = "top"):
+    """Scrape Cifra Club songs for a specific musical style ('top' = Mais acessadas, 'all' = lista completa)."""
     norm = unicodedata.normalize("NFD", (style_name or "").strip().lower())
     norm = "".join(ch for ch in norm if unicodedata.category(ch) != "Mn")
     slug = _STYLE_SLUG_MAP.get(norm) or re.sub(r"[^a-z0-9]+", "-", norm).strip("-")
     if not slug:
         return []
+    is_all = (mode or "top").strip().lower() == "all"
+    limit = 100 if is_all else 25
     results = []
     seen = set()
-    for target_url in (
-        f"https://www.cifraclub.com.br/mais-acessadas/{slug}/",
-        f"https://m.cifraclub.com.br/mais-acessadas/{slug}/",
-    ):
+
+    if is_all:
+        urls = (
+            f"https://www.cifraclub.com.br/mais-acessadas/{slug}/",
+            f"https://www.cifraclub.com.br/estilos/{slug}/",
+            f"https://m.cifraclub.com.br/mais-acessadas/{slug}/",
+            f"https://m.cifraclub.com.br/estilos/{slug}/",
+        )
+    else:
+        urls = (
+            f"https://www.cifraclub.com.br/mais-acessadas/{slug}/",
+            f"https://m.cifraclub.com.br/mais-acessadas/{slug}/",
+        )
+
+    for target_url in urls:
         try:
             status, html_text = await fetch_html(target_url)
             if status != 200 or not html_text:
@@ -862,27 +875,72 @@ async def fetch_cifraclub_style_top(style_name: str):
                     "url": f"https://www.cifraclub.com.br/{artist_slug}/{song_slug}/",
                     "alt_url": f"https://www.cifras.com.br/cifra/{artist_slug}/{song_slug}",
                 })
-                if len(results) >= 25:
+                if len(results) >= limit:
                     break
-            if len(results) >= 5:
-                return results
+            if (not is_all and len(results) >= 5) or len(results) >= limit:
+                return results[:limit]
         except Exception:
             continue
-    return results
+
+    # In 'all' mode, supplement with Cifra Club Solr if HTML returned fewer than 40 songs
+    if is_all and len(results) < 40:
+        try:
+            async with httpx.AsyncClient(follow_redirects=True) as client:
+                solr_url = f"https://solr.sscdn.co/cc/h2/?q={quote_plus(style_name)}&rows=60"
+                resp = await client.get(
+                    solr_url,
+                    headers={**HEADERS, "Referer": "https://www.cifraclub.com.br/"},
+                    timeout=5.0,
+                )
+                if resp.status_code == 200:
+                    raw = resp.text.strip()
+                    if not raw.startswith("{"):
+                        m = re.search(r"(\{.*\})", raw, re.DOTALL)
+                        if m:
+                            raw = m.group(1)
+                    data = json.loads(raw)
+                    for d in data.get("response", {}).get("docs", []):
+                        dns = (d.get("dns") or "").strip("/").lower()
+                        song_slug = (d.get("url") or "").strip("/").lower()
+                        title = _clean_text(d.get("txt") or "")
+                        artist = _clean_text(d.get("art") or "")
+                        if not dns or not song_slug or not title:
+                            continue
+                        key = (dns, song_slug)
+                        if key in seen:
+                            continue
+                        seen.add(key)
+                        results.append({
+                            "title": title,
+                            "artist": artist or dns.replace("-", " ").title(),
+                            "url": f"https://www.cifraclub.com.br/{dns}/{song_slug}/",
+                            "alt_url": f"https://www.cifras.com.br/cifra/{dns}/{song_slug}",
+                        })
+                        if len(results) >= limit:
+                            break
+        except Exception:
+            pass
+
+    return results[:limit]
 
 
 @app.get("/api/style")
-async def api_style(name: str = Query(..., min_length=1)):
-    key = name.strip().lower()
+async def api_style(
+    name: str = Query(..., min_length=1),
+    mode: str = Query("top", description="top = Mais acessadas, all = Ver todas"),
+):
+    clean_mode = "all" if (mode or "").strip().lower() == "all" else "top"
+    key = f"{name.strip().lower()}::{clean_mode}"
+    limit = 100 if clean_mode == "all" else 25
     now = time.monotonic()
     cached = _STYLE_CACHE.get(key)
     if cached and (now - cached["ts"]) < _TOP_CACHE_TTL:
-        return JSONResponse({"style": name, "results": cached["results"], "cached": True})
+        return JSONResponse({"style": name, "mode": clean_mode, "results": cached["results"], "cached": True})
 
-    results = await fetch_cifraclub_style_top(name)
+    results = await fetch_cifraclub_style_top(name, clean_mode)
     if results:
-        _STYLE_CACHE[key] = {"ts": now, "results": results[:25]}
-    return JSONResponse({"style": name, "results": results[:25], "cached": False})
+        _STYLE_CACHE[key] = {"ts": now, "results": results[:limit]}
+    return JSONResponse({"style": name, "mode": clean_mode, "results": results[:limit], "cached": False})
 
 
 async def _suggest_cifraclub_solr(client: httpx.AsyncClient, q: str):

@@ -6,6 +6,7 @@
       let homeSearchOnlineMessage = '';
       let homeTopExpanded = false;
       let homeSelectedStyle = '';
+      let homeStyleMode = 'top';
       const homeStyleCache = {};
       let homeSearchTimer = null;
       let homeSearchAbort = null;
@@ -307,11 +308,12 @@
         return [...cc, ...others];
       }
 
-      function homeOnlineRowsHtml(items, withRank, showSource) {
-        return items.slice(0, 20).map((item, idx) => {
+      function homeOnlineRowsHtml(items, withRank, showSource, maxItems) {
+        const limit = Number.isFinite(maxItems) ? maxItems : 25;
+        return items.slice(0, limit).map((item, idx) => {
           const sourceLabel = showSource ? getHomeSourceLabel(item) : '';
           return `
-            <button type="button" class="rep-popup-item" role="option" data-nav data-act="online" data-idx="${idx}">
+            <div class="rep-popup-item" role="option" tabindex="0" data-nav data-act="online" data-idx="${idx}">
               ${withRank ? `<span class="rep-popup-rank">${idx + 1}</span>` : ''}
               <div class="rep-popup-text">
                 <div class="rep-popup-main">${escapeHtml(item.title)}</div>
@@ -320,8 +322,12 @@
               <div class="rep-popup-meta">
                 ${sourceLabel ? `<span class="rep-popup-source">${escapeHtml(sourceLabel)}</span>` : ''}
                 ${item.key ? `<span class="key-badge">${escapeHtml(item.key)}</span>` : ''}
+                <button type="button" class="rep-popup-save-btn" data-act="online-save" data-idx="${idx}" title="Abrir cifra para salvar" aria-label="Salvar ${escapeHtml(item.title)}">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  <span>Salvar</span>
+                </button>
               </div>
-            </button>
+            </div>
           `;
         }).join('');
       }
@@ -356,8 +362,9 @@
         let html = '';
 
         if (homeSearchMode === 'style' && homeSelectedStyle) {
+          const isAllMode = homeStyleMode === 'all';
           const body = homeSearchOnlineItems.length
-            ? homeOnlineRowsHtml(homeSearchOnlineItems, true, false)
+            ? homeOnlineRowsHtml(homeSearchOnlineItems, true, false, isAllMode ? 100 : 25)
             : `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhuma cifra encontrada neste estilo.')}</div>`;
           html = `
             <section aria-label="${escapeHtml(homeSelectedStyle)}">
@@ -369,7 +376,11 @@
                   </button>
                   <span class="rep-style-view-title">${escapeHtml(homeSelectedStyle)}</span>
                 </div>
-                <span class="rep-style-view-sub">Mais acessadas</span>
+                ${homeSearchOnlineItems.length ? `<span class="rep-style-view-count">${homeSearchOnlineItems.length} cifras</span>` : ''}
+              </div>
+              <div class="rep-style-mode-bar" role="tablist" aria-label="Filtro do estilo">
+                <button type="button" class="rep-style-mode-btn ${!isAllMode ? 'active' : ''}" data-act="style-mode" data-mode="top" role="tab" aria-selected="${!isAllMode ? 'true' : 'false'}">Mais acessadas</button>
+                <button type="button" class="rep-style-mode-btn ${isAllMode ? 'active' : ''}" data-act="style-mode" data-mode="all" role="tab" aria-selected="${isAllMode ? 'true' : 'false'}">Ver todas</button>
               </div>
               ${body}
             </section>
@@ -511,19 +522,22 @@
         performHomeOnlineSearch(q, requestId);
       }
 
-      async function loadHomeStyleSongs(styleName) {
+      async function loadHomeStyleSongs(styleName, mode) {
         const st = (styleName || '').trim();
         if (!st) return;
+        const cleanMode = mode === 'all' ? 'all' : 'top';
         cancelHomeSuggest();
         enterRepertoireSearchMode();
         $('home-search').value = '';
         state.searchQuery = '';
         homeSelectedStyle = st;
+        homeStyleMode = cleanMode;
         homeSearchMode = 'style';
+        const cacheKey = `${st}::${cleanMode}`;
         const requestId = beginHomeSearchRequest();
 
-        if (Array.isArray(homeStyleCache[st]) && homeStyleCache[st].length > 0) {
-          homeSearchOnlineItems = homeStyleCache[st];
+        if (Array.isArray(homeStyleCache[cacheKey]) && homeStyleCache[cacheKey].length > 0) {
+          homeSearchOnlineItems = homeStyleCache[cacheKey];
           homeSearchOnlineMessage = '';
           renderRepertoireSearchPopup();
           $('home-search-popup').scrollTop = 0;
@@ -531,18 +545,20 @@
         }
 
         homeSearchOnlineItems = [];
-        homeSearchOnlineMessage = `Carregando cifras de ${st}...`;
+        homeSearchOnlineMessage = cleanMode === 'all'
+          ? `Carregando lista completa de ${st} no Cifra Club...`
+          : `Carregando mais acessadas de ${st}...`;
         renderRepertoireSearchPopup();
         $('home-search-popup').scrollTop = 0;
         homeSearchAbort = new AbortController();
         try {
-          const resp = await fetch(`/api/style?name=${encodeURIComponent(st)}`, { signal: homeSearchAbort.signal });
+          const resp = await fetch(`/api/style?name=${encodeURIComponent(st)}&mode=${encodeURIComponent(cleanMode)}`, { signal: homeSearchAbort.signal });
           if (!resp.ok) throw new Error('Falha ao carregar estilo');
           const data = await resp.json();
           if (requestId !== homeSearchRequestId) return;
           const results = Array.isArray(data.results) ? data.results : [];
           if (results.length) {
-            homeStyleCache[st] = results;
+            homeStyleCache[cacheKey] = results;
             homeSearchOnlineItems = results;
             homeSearchOnlineMessage = '';
           } else {
@@ -650,24 +666,32 @@ function initHomeSearchListeners() {
           const styleName = el.dataset.style || '';
           if (!styleName) return;
           $('home-search').blur();
-          loadHomeStyleSongs(styleName);
+          loadHomeStyleSongs(styleName, 'top');
+        } else if (act === 'style-mode') {
+          const nextMode = el.dataset.mode === 'all' ? 'all' : 'top';
+          if (homeSelectedStyle && nextMode !== homeStyleMode) {
+            loadHomeStyleSongs(homeSelectedStyle, nextMode);
+          }
         } else if (act === 'style-back') {
           homeSelectedStyle = '';
+          homeStyleMode = 'top';
           loadHomeTopSongs();
-        } else if (act === 'online') {
+        } else if (act === 'online' || act === 'online-save') {
           const item = homeSearchOnlineItems[parseInt(el.dataset.idx, 10)];
+          const isDirectSave = act === 'online-save';
           if (item && item.url) {
             const metaWithStyle = (homeSearchMode === 'style' && homeSelectedStyle && !item.style)
               ? { ...item, style: homeSelectedStyle }
               : item;
+            if (isDirectSave) showToast(`Abrindo "${item.title}" para salvar...`, 'info');
             loadOnlineCifraByUrl(item.url, metaWithStyle);
           } else if (item) {
             const localSong = state.songs.find(s => homeNorm(s.title) === homeNorm(item.title));
-            if (localSong) {
+            if (localSong && !isDirectSave) {
               exitRepertoireSearchMode(true);
               openSongAsPlayer(localSong.id, null, 0);
             } else {
-              showToast(`Exemplo: ${item.title} — ${item.artist}`);
+              runHomeSearch(`${item.title} ${item.artist || ''}`.trim());
             }
           }
         }
