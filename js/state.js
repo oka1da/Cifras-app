@@ -618,6 +618,7 @@ Eu já escuto os teus sinais`
         else if (top === 'online-modal') closeOnlineModal(true);
         else if (top === 'chord-modal') closeChordModal(true);
         else if (top === 'stage-mode-modal') closeStageModeModal(true);
+        else if (top === 'home-search') exitRepertoireSearchMode(true, true);
         else if (top === 'reader') closeReader(true);
       } finally {
         isHandlingPopState = false;
