@@ -408,16 +408,25 @@
         syncSettingsModalUI();
         const modal = $('settings-modal');
         const bd = $('settings-backdrop');
+        const wasOpen = !!(modal && modal.classList.contains('open'));
         if (modal) modal.classList.add('open');
         if (bd) bd.classList.add('open');
+        if (!wasOpen && typeof pushNav === 'function') pushNav('settings');
       }
 
-      function closeSettingsModal() {
+      function closeSettingsModal(skipHistory) {
         stopCfgMicTest();
         const modal = $('settings-modal');
         const bd = $('settings-backdrop');
+        const wasOpen = !!(modal && modal.classList.contains('open'));
         if (modal) modal.classList.remove('open');
         if (bd) bd.classList.remove('open');
+        if (!wasOpen) return;
+        if (skipHistory === 'replace') {
+          if (typeof markNavReplace === 'function') markNavReplace('settings');
+          return;
+        }
+        if (skipHistory !== true && typeof popNav === 'function') popNav('settings');
       }
 
 
@@ -713,7 +722,7 @@ function initSettingsListeners() {
       };
       if ($('btn-cfg-sync-open-account')) {
         $('btn-cfg-sync-open-account').addEventListener('click', () => {
-          closeSettingsModal();
+          closeSettingsModal('replace');
           openAccountModal();
         });
       }
@@ -830,7 +839,7 @@ function initSettingsListeners() {
 
       if ($('drawer-settings')) {
         $('drawer-settings').addEventListener('click', () => {
-          closeSideDrawer();
+          closeSideDrawer('replace');
           openSettingsModal();
         });
       }

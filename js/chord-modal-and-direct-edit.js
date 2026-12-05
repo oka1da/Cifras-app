@@ -302,8 +302,10 @@
     }
 
     function closeChordModal(skipHistory) {
-      $('chord-modal').classList.add('view-hidden');
-      if (!skipHistory) popNav('chord-modal');
+      const modal = $('chord-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (modal) modal.classList.add('view-hidden');
+      if (wasOpen && skipHistory !== true) popNav('chord-modal');
     }
 
     function replaceChordTokenInLine(line, targetOcc, newTok, matchOldCore) {
@@ -602,7 +604,11 @@
       }
     }
 
-    function closeCtrlPops() {
+    function closeCtrlPops(skipHistory) {
+      const anyPopOpen = Object.values(CTRL_POPS).some(id => {
+        const el = $(id);
+        return !!(el && !el.classList.contains('view-hidden'));
+      }) || !!($('ctrl-pop-backdrop') && !$('ctrl-pop-backdrop').classList.contains('view-hidden'));
       const scrollCardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
       ['ctrl-pop-backdrop'].concat(Object.values(CTRL_POPS)).forEach(id => {
         const el = $(id);
@@ -615,17 +621,24 @@
       // Card fechado durante a rolagem: o menu compacto assume, com o botão de restaurar
       const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
       const controlsCollapsed = !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
-      if (scrollCardWasOpen && readerOpen && controlsCollapsed && (state.isScrolling || state.micScrollEnabled)) {
-        $('floating-controls-dock').classList.add('visible');
-        syncFloatingScrollControls();
-        syncMiniExpandScrollButton();
+      if (scrollCardWasOpen && readerOpen && controlsCollapsed) {
+        if (state.isScrolling || state.micScrollEnabled) {
+          $('floating-controls-dock').classList.add('visible');
+          syncFloatingScrollControls();
+          syncMiniExpandScrollButton();
+        } else {
+          expandControlsBar();
+        }
       }
       syncCountdownBadgePosition();
       updateFloatingActionRowVisibility();
+      if (anyPopOpen && skipHistory !== true && typeof popNav === 'function') {
+        popNav('ctrl-pop');
+      }
     }
 
     function openCtrlPop(which) {
-      closeCtrlPops();
+      closeCtrlPops(true);
       $('ctrl-pop-backdrop').classList.remove('view-hidden');
       const pop = $(CTRL_POPS[which]);
       if (which === 'font') syncFontPop();
@@ -641,6 +654,7 @@
         pop.style.bottom = Math.max(12, Math.round(window.innerHeight - top + 10)) + 'px';
       }
       updateFloatingActionRowVisibility();
+      if (typeof pushNav === 'function') pushNav('ctrl-pop');
     }
 
     function toggleCtrlPop(which) {
@@ -649,8 +663,8 @@
       else openCtrlPop(which);
     }
 
-    function hidePencilPopups() {
-      closeCtrlPops();
+    function hidePencilPopups(skipHistory) {
+      closeCtrlPops(skipHistory === true);
       const menu = $('pencil-menu-popover');
       const mover = $('direct-chord-mover');
       if (menu) menu.classList.add('view-hidden');
@@ -711,9 +725,10 @@
       renderReader();
     }
 
-    function setDirectEditMode(mode, cancelChanges) {
+    function setDirectEditMode(mode, cancelChanges, skipHistory) {
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
+      const wasEditing = !!state.directEditMode;
       state.directEditMode = mode || null;
       if (state.directEditMode) {
         if (state.directDraftContent === null) {
@@ -723,7 +738,8 @@
         state.directRedoStack = [];
         state.inlineEditingLineIdx = null;
         state.activeDirectChord = null;
-        hidePencilPopups();
+        hidePencilPopups(true);
+        if (!wasEditing && typeof pushNav === 'function') pushNav('direct-edit');
         showToast('Edição direta ativada: toque na letra para digitar, na área de acordes para digitar ou adicionar (＋), ou em um acorde para mover/deletar.');
       } else {
         state.inlineEditingLineIdx = null;
@@ -735,7 +751,8 @@
           state.directRedoStack = [];
           showToast('Edição cancelada.');
         }
-        hidePencilPopups();
+        hidePencilPopups(true);
+        if (wasEditing && skipHistory !== true && typeof popNav === 'function') popNav('direct-edit');
       }
       syncEditButtonAppearance();
       renderReader();

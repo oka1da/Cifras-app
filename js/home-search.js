@@ -236,8 +236,12 @@
           state.searchQuery = '';
           $('home-search').value = '';
         }
-        if (wasSearching && !skipHistory && typeof popNav === 'function') {
-          popNav('home-search');
+        if (wasSearching) {
+          if (skipHistory === 'replace') {
+            if (typeof markNavReplace === 'function') markNavReplace('home-search');
+          } else if (skipHistory !== true && typeof popNav === 'function') {
+            popNav('home-search');
+          }
         }
       }
 
@@ -680,7 +684,7 @@ function initHomeSearchListeners() {
           runHomeSearch(it.query || it.label);
         } else if (act === 'rep') {
           const sid = el.dataset.id;
-          exitRepertoireSearchMode(true);
+          exitRepertoireSearchMode(true, 'replace');
           const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
           if (pl) {
             const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
@@ -718,7 +722,7 @@ function initHomeSearchListeners() {
           } else if (item) {
             const localSong = state.songs.find(s => homeNorm(s.title) === homeNorm(item.title));
             if (localSong && !isDirectSave) {
-              exitRepertoireSearchMode(true);
+              exitRepertoireSearchMode(true, 'replace');
               openSongAsPlayer(localSong.id, null, 0);
             } else {
               runHomeSearch(`${item.title} ${item.artist || ''}`.trim());

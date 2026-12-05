@@ -78,7 +78,7 @@
       }
       if ($('btn-acc-open-sync-cfg')) {
         $('btn-acc-open-sync-cfg').addEventListener('click', () => {
-          closeAccountModal();
+          closeAccountModal('replace');
           openSettingsModal('sync');
         });
       }
@@ -113,11 +113,11 @@
         }
       });
 
-      $('drawer-new-song').addEventListener('click', () => { closeSideDrawer(true); openSongModal(null); });
+      $('drawer-new-song').addEventListener('click', () => { closeSideDrawer('replace'); openSongModal(null); });
       if ($('btn-header-new-song')) {
         $('btn-header-new-song').addEventListener('click', () => openSongModal(null));
       }
-      $('drawer-new-playlist').addEventListener('click', () => { closeSideDrawer(true); openPlaylistModal(null); });
+      $('drawer-new-playlist').addEventListener('click', () => { closeSideDrawer('replace'); openPlaylistModal(null); });
 
       let importIntoEditor = false;
       $('drawer-import-file').addEventListener('click', () => {
@@ -216,13 +216,13 @@
       $('btn-back-home').addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        closeReader(true);
+        closeReader(false);
       });
       if ($('btn-dock-home')) {
         $('btn-dock-home').addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
-          closeReader(true);
+          closeReader(false);
         });
       }
       $('cifra-content').addEventListener('click', (e) => {
@@ -278,10 +278,17 @@
           document.exitFullscreen().catch(() => {});
         }
         hideInlineTapUI();
-        closeCtrlPops();
         if (state.directEditMode) {
+          closeCtrlPops();
           setDirectEditMode(null, true);
         } else {
+          const hadCtrlPop = typeof navStack !== 'undefined' && navStack[navStack.length - 1] === 'ctrl-pop';
+          if (hadCtrlPop) {
+            closeCtrlPops(true);
+            if (typeof markNavReplace === 'function') markNavReplace('ctrl-pop');
+          } else {
+            closeCtrlPops(true);
+          }
           setDirectEditMode('lyrics');
         }
       });
@@ -717,8 +724,11 @@
         state.directUndoStack = [];
         state.directRedoStack = [];
         state.activeDirectChord = null;
+        const wasDirectEdit = !!state.directEditMode;
         state.directEditMode = null;
-        hidePencilPopups();
+        hidePencilPopups(wasDirectEdit);
+        if (wasDirectEdit && typeof popNavTo === 'function') popNavTo('direct-edit');
+        else if (wasDirectEdit && typeof popNav === 'function') popNav('direct-edit');
         syncEditButtonAppearance();
         saveData();
         renderReader();

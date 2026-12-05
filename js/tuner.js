@@ -530,17 +530,19 @@
         const preset = getTunerPreset();
         const curStr = tunerState.selectedIdx >= 0 ? preset.strings[tunerState.selectedIdx] : null;
         updateTunerPinUI(0, curStr, 0, false);
+        if (typeof pushNav === 'function') pushNav('tuner');
         startTunerMic();
         tunerState.rafId = requestAnimationFrame(tunerTick);
       }
 
-      function closeTunerView() {
+      function closeTunerView(skipHistory) {
         if (!tunerState.open) return;
         tunerState.open = false;
         stopTunerMic();
         if ($('btn-home-tuner')) $('btn-home-tuner').classList.remove('active');
         if ($('tuner-tuning-menu')) $('tuner-tuning-menu').classList.add('view-hidden');
         $('tuner-view').classList.add('view-hidden');
+        if (skipHistory !== true && typeof popNav === 'function') popNav('tuner');
       }
 
 

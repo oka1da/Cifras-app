@@ -1,13 +1,22 @@
     // DRAWER
     function openSideDrawer() {
-      $('side-drawer').classList.add('open');
+      const dr = $('side-drawer');
+      if (dr && dr.classList.contains('open')) return;
+      dr.classList.add('open');
       $('drawer-backdrop').classList.add('open');
       pushNav('drawer');
     }
     function closeSideDrawer(skipHistory) {
-      $('side-drawer').classList.remove('open');
-      $('drawer-backdrop').classList.remove('open');
-      if (!skipHistory) popNav('drawer');
+      const dr = $('side-drawer');
+      const wasOpen = !!(dr && dr.classList.contains('open'));
+      if (dr) dr.classList.remove('open');
+      if ($('drawer-backdrop')) $('drawer-backdrop').classList.remove('open');
+      if (!wasOpen) return;
+      if (skipHistory === 'replace') {
+        if (typeof markNavReplace === 'function') markNavReplace('drawer');
+        return;
+      }
+      if (skipHistory !== true) popNav('drawer');
     }
 
     // HOME RENDERING

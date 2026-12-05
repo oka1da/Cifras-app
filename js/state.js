@@ -578,9 +578,20 @@ Eu já escuto os teus sinais`
     const navStack = [];
     let isHandlingPopState = false;
     let ignoreNextPop = 0;
+    let navPendingReplaceTag = null;
 
     function pushNav(tag) {
-      if (navStack[navStack.length - 1] === tag) return;
+      if (navStack[navStack.length - 1] === tag) {
+        navPendingReplaceTag = null;
+        return;
+      }
+      if (navPendingReplaceTag && navStack[navStack.length - 1] === navPendingReplaceTag) {
+        navStack[navStack.length - 1] = tag;
+        navPendingReplaceTag = null;
+        try { history.replaceState({ cmNav: tag }, ''); } catch (e) {}
+        return;
+      }
+      navPendingReplaceTag = null;
       if (navStack[navStack.length - 1] === 'drawer' && tag !== 'drawer') {
         navStack[navStack.length - 1] = tag;
         try { history.replaceState({ cmNav: tag }, ''); } catch (e) {}
@@ -590,13 +601,33 @@ Eu já escuto os teus sinais`
       try { history.pushState({ cmNav: tag }, ''); } catch (e) {}
     }
 
+    function markNavReplace(tag) {
+      if (navStack[navStack.length - 1] === tag) {
+        navPendingReplaceTag = tag;
+      }
+    }
+
     function popNav(tag) {
       if (isHandlingPopState) return;
       const idx = navStack.lastIndexOf(tag);
       if (idx !== -1) {
         navStack.splice(idx, 1);
+        if (navPendingReplaceTag === tag) navPendingReplaceTag = null;
         ignoreNextPop++;
         try { history.back(); } catch (e) { ignoreNextPop = Math.max(0, ignoreNextPop - 1); }
+      }
+    }
+
+    function popNavTo(tag) {
+      if (isHandlingPopState) return;
+      const idx = navStack.lastIndexOf(tag);
+      if (idx === -1) return;
+      const count = navStack.length - idx;
+      navStack.splice(idx);
+      navPendingReplaceTag = null;
+      if (count > 0) {
+        ignoreNextPop++;
+        try { history.go(-count); } catch (e) { ignoreNextPop = Math.max(0, ignoreNextPop - 1); }
       }
     }
 
@@ -607,18 +638,24 @@ Eu já escuto os teus sinais`
       }
       if (navStack.length === 0) return;
       const top = navStack.pop();
+      if (navPendingReplaceTag === top) navPendingReplaceTag = null;
       isHandlingPopState = true;
       try {
-        if (top === 'drawer') closeSideDrawer(true);
+        if (top === 'ctrl-pop') closeCtrlPops(true);
+        else if (top === 'direct-edit') setDirectEditMode(null, true, true);
+        else if (top === 'chord-modal') closeChordModal(true);
+        else if (top === 'tuner') closeTunerView(true);
+        else if (top === 'account-modal') closeAccountModal(true);
+        else if (top === 'settings') closeSettingsModal(true);
+        else if (top === 'drawer') closeSideDrawer(true);
+        else if (top === 'home-search') exitRepertoireSearchMode(true, true);
         else if (top === 'song-modal') closeSongModal(true);
         else if (top === 'playlist-modal') closePlaylistModal(true);
         else if (top === 'playlist-view-modal') closePlaylistViewModal(true);
         else if (top === 'move-pl-modal') closeMoveToPlaylistModal(true);
         else if (top === 'online-preview-modal') closeOnlinePreviewModal(true);
         else if (top === 'online-modal') closeOnlineModal(true);
-        else if (top === 'chord-modal') closeChordModal(true);
         else if (top === 'stage-mode-modal') closeStageModeModal(true);
-        else if (top === 'home-search') exitRepertoireSearchMode(true, true);
         else if (top === 'reader') closeReader(true);
       } finally {
         isHandlingPopState = false;

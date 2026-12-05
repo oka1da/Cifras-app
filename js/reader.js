@@ -102,12 +102,13 @@
       state.directRedoStack = [];
       state.activeDirectChord = null;
       state.inlineEditingLineIdx = null;
-      hidePencilPopups();
+      const wasReaderOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+      hidePencilPopups(true);
       syncEditButtonAppearance();
 
       $('home-view').classList.add('view-hidden');
       $('reader-view').classList.remove('view-hidden');
-      pushNav('reader');
+      if (!wasReaderOpen) pushNav('reader');
 
       if (!keepHidden && !wantScroll && !keepMinimized && !cardOpen) {
         expandControlsBar();
@@ -164,7 +165,8 @@
       }
       stopStageNextCountdown();
       releaseStageWakeLock();
-      closeCtrlPops();
+      state.directEditMode = null;
+      closeCtrlPops(true);
       stopMicAutoScroll(true);
       stopAutoScroll();
       $('floating-controls-dock').classList.remove('visible');
@@ -185,7 +187,10 @@
       const homeCancel = $('home-cancel-search');
       if (homeCancel) homeCancel.classList.add('view-hidden');
       if (hs) hs.setAttribute('aria-expanded', 'false');
-      if (!skipHistory) popNav('reader');
+      if (skipHistory !== true) {
+        if (typeof popNavTo === 'function') popNavTo('reader');
+        else popNav('reader');
+      }
       renderHome();
     }
 
@@ -552,8 +557,8 @@
       topBarCollapsed = false;
       syncFloatingTopTitle();
     }
-    function collapseControlsBar(hideFloatingDock) {
-      closeCtrlPops();
+    function collapseControlsBar(hideFloatingDock, skipPopHistory) {
+      closeCtrlPops(skipPopHistory === true);
       $('reader-controls').classList.add('collapsed');
       if (hideFloatingDock) {
         $('floating-controls-dock').classList.remove('visible');
@@ -575,6 +580,7 @@
       if (pop) {
         pop.classList.remove('view-hidden');
         pop.style.bottom = '18px';
+        if (typeof pushNav === 'function') pushNav('ctrl-pop');
       }
       $('reader-controls').classList.add('collapsed');
       $('floating-controls-dock').classList.remove('visible');
@@ -685,8 +691,9 @@
 
     function closeStageModeModal(skipHistory) {
       const modal = $('stage-mode-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       if (modal) modal.classList.add('view-hidden');
-      if (!skipHistory) popNav('stage-mode-modal');
+      if (wasOpen && skipHistory !== true) popNav('stage-mode-modal');
     }
 
     function setStageDelaySec(sec) {
@@ -1569,7 +1576,7 @@ function beginScrollLoop() {
         $('scroll-pulse-dot').classList.add('active');
         collapseTopBar();
         // keepDockOpen: retomar pelo menu compacto NÃO pode esconder o menu
-        collapseControlsBar(!keepScrollMenuOpen && !keepDockOpen);
+        collapseControlsBar(!keepScrollMenuOpen && !keepDockOpen, !!keepScrollMenuOpen);
 
         clearInterval(scrollCountdownTimer);
         scrollCountdownTimer = null;

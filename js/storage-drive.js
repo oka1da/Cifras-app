@@ -283,12 +283,23 @@
     function openAccountModal() {
       syncAccountModalUI();
       const modal = $('account-modal');
-      if (modal) modal.classList.remove('view-hidden');
+      if (!modal) return;
+      const wasOpen = !modal.classList.contains('view-hidden');
+      modal.classList.remove('view-hidden');
+      if (!wasOpen && typeof pushNav === 'function') pushNav('account-modal');
     }
 
-    function closeAccountModal() {
+    function closeAccountModal(skipHistory) {
       const modal = $('account-modal');
-      if (modal) modal.classList.add('view-hidden');
+      if (!modal) return;
+      const wasOpen = !modal.classList.contains('view-hidden');
+      modal.classList.add('view-hidden');
+      if (!wasOpen) return;
+      if (skipHistory === 'replace') {
+        if (typeof markNavReplace === 'function') markNavReplace('account-modal');
+        return;
+      }
+      if (skipHistory !== true && typeof popNav === 'function') popNav('account-modal');
     }
 
     function scheduleSilentGoogleRefresh() {
