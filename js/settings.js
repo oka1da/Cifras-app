@@ -351,24 +351,38 @@
         const showRes = pp.showResumeCard !== false;
         const resSize = pp.resumeCardSize || 'normal';
         const resDur = Math.max(5, Math.min(120, Math.round(Number(pp.resumeDurationMin) || 30)));
+        const resAuto = pp.resumeAutoScroll !== false;
+        const resDelay = Number.isFinite(Number(pp.resumeScrollDelaySec))
+          ? Math.max(0, Math.min(15, Math.round(Number(pp.resumeScrollDelaySec))))
+          : 3;
         const chkRes = $('cfg-player-show-resume');
         const chkResScroll = $('cfg-player-resume-scroll');
+        const chkResAuto = $('cfg-player-resume-autoscroll');
         const resDurVal = $('cfg-resume-dur-val');
         const btnResDec = $('btn-cfg-resume-dur-dec');
         const btnResInc = $('btn-cfg-resume-dur-inc');
+        const resDelayVal = $('cfg-resume-delay-val');
+        const btnResDelayDec = $('btn-cfg-resume-delay-dec');
+        const btnResDelayInc = $('btn-cfg-resume-delay-inc');
         if (chkRes) chkRes.checked = showRes;
         if (chkResScroll) { chkResScroll.checked = pp.resumeRestoreScroll !== false; chkResScroll.disabled = !showRes; }
+        if (chkResAuto) { chkResAuto.checked = resAuto; chkResAuto.disabled = !showRes; }
         if (resDurVal) resDurVal.textContent = `${resDur}m`;
         if (btnResDec) btnResDec.disabled = !showRes || resDur <= 5;
         if (btnResInc) btnResInc.disabled = !showRes || resDur >= 120;
+        if (resDelayVal) resDelayVal.textContent = `${resDelay}s`;
+        if (btnResDelayDec) btnResDelayDec.disabled = !showRes || !resAuto || resDelay <= 0;
+        if (btnResDelayInc) btnResDelayInc.disabled = !showRes || !resAuto || resDelay >= 15;
         document.querySelectorAll('[data-resume-size]').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.resumeSize === resSize);
           btn.disabled = !showRes;
         });
-        ['cfg-player-resume-size-row', 'cfg-player-resume-dur-row', 'cfg-player-resume-scroll-row'].forEach(id => {
+        ['cfg-player-resume-size-row', 'cfg-player-resume-dur-row', 'cfg-player-resume-scroll-row', 'cfg-player-resume-autoscroll-row'].forEach(id => {
           const r = $(id);
           if (r) r.classList.toggle('is-disabled', !showRes);
         });
+        const delayRowRes = $('cfg-player-resume-delay-row');
+        if (delayRowRes) delayRowRes.classList.toggle('is-disabled', !showRes || !resAuto);
       }
 
       function openSettingsModal(initialSection) {
@@ -597,6 +611,25 @@ function initSettingsListeners() {
           applyPlayerPrefChange({ resumeRestoreScroll: on }, on ? 'Posição da letra será restaurada.' : 'Ao retomar, iniciará no topo da cifra.');
         });
       }
+      if ($('cfg-player-resume-autoscroll')) {
+        $('cfg-player-resume-autoscroll').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyPlayerPrefChange({ resumeAutoScroll: on }, on ? 'Rolagem automática será retomada ao voltar.' : 'Ao retomar, a rolagem ficará pausada.');
+        });
+      }
+      const updateResumeDelay = (delta) => {
+        const cur = Number.isFinite(Number(state.playerPrefs && state.playerPrefs.resumeScrollDelaySec))
+          ? Math.round(Number(state.playerPrefs.resumeScrollDelaySec))
+          : 3;
+        const next = Math.max(0, Math.min(15, cur + delta));
+        applyPlayerPrefChange({ resumeScrollDelaySec: next });
+      };
+      if ($('btn-cfg-resume-delay-dec')) {
+        $('btn-cfg-resume-delay-dec').addEventListener('click', () => updateResumeDelay(-1));
+      }
+      if ($('btn-cfg-resume-delay-inc')) {
+        $('btn-cfg-resume-delay-inc').addEventListener('click', () => updateResumeDelay(1));
+      }
       if ($('btn-cfg-player-reset')) {
         $('btn-cfg-player-reset').addEventListener('click', () => {
           state.playerPrefs = {
@@ -608,7 +641,9 @@ function initSettingsListeners() {
             showResumeCard: true,
             resumeCardSize: 'normal',
             resumeDurationMin: 30,
-            resumeRestoreScroll: true
+            resumeRestoreScroll: true,
+            resumeAutoScroll: true,
+            resumeScrollDelaySec: 3
           };
           savePlayerPrefs();
           applyPlayerPrefs();

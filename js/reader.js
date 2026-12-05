@@ -21,7 +21,12 @@
         renderHome();
         return;
       }
-      openSongAsPlayer(s.songId, s.playlistId || null, s.playlistIdx || 0);
+      const pp = state.playerPrefs || loadPlayerPrefs();
+      openSongReader(s.songId, s.playlistId || null, s.playlistIdx || 0, {
+        autoscroll: false,
+        keepScrollMenuOpen: false,
+        keepMinimized: false
+      });
       if (s.liveKey) state.liveKey = s.liveKey;
       state.liveCapo = Number.isFinite(Number(s.liveCapo)) ? Number(s.liveCapo) : 0;
       if (Number.isFinite(Number(s.scrollSpeed))) {
@@ -34,12 +39,17 @@
         if (miniVal) miniVal.textContent = String(state.scrollSpeed);
       }
       renderReader();
-      const pp = state.playerPrefs || loadPlayerPrefs();
       if (pp.resumeRestoreScroll !== false && Number.isFinite(Number(s.scrollTop)) && Number(s.scrollTop) > 0) {
         requestAnimationFrame(() => {
           const areaEl = $('reader-scroll-area');
           if (areaEl) areaEl.scrollTop = Number(s.scrollTop);
         });
+      }
+      if (pp.resumeAutoScroll !== false) {
+        const delaySec = Number.isFinite(Number(pp.resumeScrollDelaySec))
+          ? Math.max(0, Math.min(15, Math.round(Number(pp.resumeScrollDelaySec))))
+          : 3;
+        startAutoScroll(delaySec === 0, false, true, delaySec);
       }
       const meta = [`Tom ${state.liveKey}`];
       if (state.liveCapo > 0) meta.push(`Capo ${state.liveCapo}`);
@@ -1545,7 +1555,7 @@ function beginScrollLoop() {
       if (expBtn) expBtn.classList.toggle('view-hidden', !show);
     }
 
-    function startAutoScroll(skipCountdown, keepScrollMenuOpen, keepDockOpen) {
+    function startAutoScroll(skipCountdown, keepScrollMenuOpen, keepDockOpen, customDelaySec) {
       // Preserva o estado de UI de onde o play foi disparado:
       // card aberto -> card continua aberto; card fechado/menu compacto -> menu continua na tela.
       const cardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
@@ -1566,8 +1576,11 @@ function beginScrollLoop() {
         const badge = $('scroll-countdown-badge');
         badge.classList.remove('visible');
 
-        const delaySec = Number.isFinite(Number(state.autoScrollDelaySec))
-          ? Math.max(0, Math.min(30, Math.round(Number(state.autoScrollDelaySec))))
+        const rawDelay = (typeof customDelaySec !== 'undefined' && Number.isFinite(Number(customDelaySec)))
+          ? Number(customDelaySec)
+          : Number(state.autoScrollDelaySec);
+        const delaySec = Number.isFinite(rawDelay)
+          ? Math.max(0, Math.min(30, Math.round(rawDelay)))
           : 5;
 
         if (skipCountdown || delaySec <= 0) {

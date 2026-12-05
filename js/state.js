@@ -319,7 +319,9 @@ Eu já escuto os teus sinais`
         showResumeCard: true,
         resumeCardSize: 'normal',
         resumeDurationMin: 30,
-        resumeRestoreScroll: true
+        resumeRestoreScroll: true,
+        resumeAutoScroll: true,
+        resumeScrollDelaySec: 3
       };
       try {
         const raw = localStorage.getItem(PLAYER_PREFS_KEY);
@@ -332,6 +334,9 @@ Eu já escuto os teus sinais`
         const resumeDurationMin = Number.isFinite(Number(p.resumeDurationMin))
           ? Math.max(5, Math.min(120, Math.round(Number(p.resumeDurationMin) / 5) * 5))
           : 30;
+        const resumeScrollDelaySec = Number.isFinite(Number(p.resumeScrollDelaySec))
+          ? Math.max(0, Math.min(15, Math.round(Number(p.resumeScrollDelaySec))))
+          : 3;
         return {
           bgColor: bg,
           btnSize,
@@ -341,7 +346,9 @@ Eu já escuto os teus sinais`
           showResumeCard: p.showResumeCard !== false,
           resumeCardSize,
           resumeDurationMin,
-          resumeRestoreScroll: p.resumeRestoreScroll !== false
+          resumeRestoreScroll: p.resumeRestoreScroll !== false,
+          resumeAutoScroll: p.resumeAutoScroll !== false,
+          resumeScrollDelaySec
         };
       } catch (e) {
         return defaults;

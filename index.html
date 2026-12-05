@@ -1134,6 +1134,27 @@
               <span class="cfg-switch-slider" aria-hidden="true"></span>
             </span>
           </label>
+          <label class="cfg-subrow" id="cfg-player-resume-autoscroll-row" for="cfg-player-resume-autoscroll" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Continuar rolagem ao retomar</div>
+              <div class="cfg-row-sub">Retoma a rolagem automática ao clicar no card</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-player-resume-autoscroll" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <div class="cfg-subrow" id="cfg-player-resume-delay-row">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Tempo para voltar a rolar</div>
+              <div class="cfg-row-sub">Contagem antes de rolar (0s = imediato)</div>
+            </div>
+            <div class="cfg-stepper">
+              <button type="button" class="cfg-step-btn" id="btn-cfg-resume-delay-dec" aria-label="Diminuir tempo de espera">−</button>
+              <span class="cfg-step-val" id="cfg-resume-delay-val" style="min-width:38px;">3s</span>
+              <button type="button" class="cfg-step-btn" id="btn-cfg-resume-delay-inc" aria-label="Aumentar tempo de espera">+</button>
+            </div>
+          </div>
         </div>
 
         <div class="cfg-reset-row">
