@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>CifraMaster — Organizador de Cifras</title>
   <meta name="description" content="Organizador e leitor de cifras musicais com auto-rolagem, transposição em tempo real, capotraste inteligente e playlists." />
-  <meta name="theme-color" content="#18181b" />
+  <meta name="theme-color" content="#212226" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -845,6 +845,13 @@
           </span>
           <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </button>
+        <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-theme">
+          <span class="cfg-cat-left">
+            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 8l6-3"/><path d="M12 12l8-4"/><path d="M12 16l7-3.5"/></svg>
+            <span>Tema</span>
+          </span>
+          <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
         <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-appearance">
           <span class="cfg-cat-left">
             <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
@@ -967,6 +974,181 @@
               <button type="button" class="btn-ghost btn-sm" id="btn-cfg-home-order-reset" style="height:36px;border-radius:10px;">Restaurar ordem</button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div id="cfg-view-theme" class="cfg-subview-stack view-hidden">
+        <div class="cfg-group">
+          <div class="cfg-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Modo de exibição</div>
+              <div class="cfg-row-sub">Alterna entre o seu tema escuro e o seu tema claro favoritos</div>
+            </div>
+            <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Modo do tema">
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-theme-dark" data-theme-mode-btn="dark">Escuro</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-theme-light" data-theme-mode-btn="light">Claro</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-row" style="cursor:default;padding-bottom:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Modo escuro</div>
+              <div class="cfg-row-sub">Escolha um dos 4 modelos para o tema escuro</div>
+            </div>
+          </div>
+          <div class="cfg-theme-grid" id="cfg-theme-grid-dark" role="group" aria-label="Modelos de tema escuro">
+            <button type="button" class="cfg-theme-card" data-theme-pick="dark:grafite" data-theme-mode="dark" data-theme-variant="grafite" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#212226;--tp-card:#2a2b30;--tp-elev:#32343a;--tp-border:#42444d;--tp-text:#f3f4f6;--tp-muted:#a8abb5;--tp-chord:#ffffff;" aria-hidden="true">
+                <div class="cfg-theme-prev-card">
+                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
+                  <span class="cfg-theme-prev-pill">G</span>
+                </div>
+                <div class="cfg-theme-prev-dock"></div>
+              </div>
+              <div class="cfg-theme-meta">
+                <div class="cfg-theme-text">
+                  <div class="cfg-theme-name">Grafite</div>
+                  <div class="cfg-theme-sub">Cinza moderno</div>
+                </div>
+                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </div>
+            </button>
+
+            <button type="button" class="cfg-theme-card" data-theme-pick="dark:amoled" data-theme-mode="dark" data-theme-variant="amoled" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#000000;--tp-card:#111114;--tp-elev:#1a1a1f;--tp-border:#2a2a32;--tp-text:#ffffff;--tp-muted:#9ca3af;--tp-chord:#ffffff;" aria-hidden="true">
+                <div class="cfg-theme-prev-card">
+                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
+                  <span class="cfg-theme-prev-pill">G</span>
+                </div>
+                <div class="cfg-theme-prev-dock"></div>
+              </div>
+              <div class="cfg-theme-meta">
+                <div class="cfg-theme-text">
+                  <div class="cfg-theme-name">AMOLED</div>
+                  <div class="cfg-theme-sub">Preto absoluto</div>
+                </div>
+                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </div>
+            </button>
+
+            <button type="button" class="cfg-theme-card" data-theme-pick="dark:ardosia" data-theme-mode="dark" data-theme-variant="ardosia" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#161b22;--tp-card:#1f2630;--tp-elev:#28313e;--tp-border:#374252;--tp-text:#f0f6fc;--tp-muted:#8b9bb0;--tp-chord:#7dd3fc;" aria-hidden="true">
+                <div class="cfg-theme-prev-card">
+                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
+                  <span class="cfg-theme-prev-pill">G</span>
+                </div>
+                <div class="cfg-theme-prev-dock"></div>
+              </div>
+              <div class="cfg-theme-meta">
+                <div class="cfg-theme-text">
+                  <div class="cfg-theme-name">Ardósia</div>
+                  <div class="cfg-theme-sub">Azul noturno</div>
+                </div>
+                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </div>
+            </button>
+
+            <button type="button" class="cfg-theme-card" data-theme-pick="dark:carvao" data-theme-mode="dark" data-theme-variant="carvao" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#1f1d1b;--tp-card:#292623;--tp-elev:#34302c;--tp-border:#46403a;--tp-text:#f5f2ed;--tp-muted:#aca49a;--tp-chord:#fbbf24;" aria-hidden="true">
+                <div class="cfg-theme-prev-card">
+                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
+                  <span class="cfg-theme-prev-pill">G</span>
+                </div>
+                <div class="cfg-theme-prev-dock"></div>
+              </div>
+              <div class="cfg-theme-meta">
+                <div class="cfg-theme-text">
+                  <div class="cfg-theme-name">Carvão</div>
+                  <div class="cfg-theme-sub">Quente estúdio</div>
+                </div>
+                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-row" style="cursor:default;padding-bottom:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Modo claro</div>
+              <div class="cfg-row-sub">Escolha um dos 4 modelos para o tema claro</div>
+            </div>
+          </div>
+          <div class="cfg-theme-grid" id="cfg-theme-grid-light" role="group" aria-label="Modelos de tema claro">
+            <button type="button" class="cfg-theme-card" data-theme-pick="light:classico" data-theme-mode="light" data-theme-variant="classico" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#f2f3f5;--tp-card:#ffffff;--tp-elev:#e6e8ec;--tp-border:#d4d7de;--tp-text:#14151a;--tp-muted:#525663;--tp-chord:#111113;" aria-hidden="true">
+                <div class="cfg-theme-prev-card">
+                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
+                  <span class="cfg-theme-prev-pill">G</span>
+                </div>
+                <div class="cfg-theme-prev-dock"></div>
+              </div>
+              <div class="cfg-theme-meta">
+                <div class="cfg-theme-text">
+                  <div class="cfg-theme-name">Clássico</div>
+                  <div class="cfg-theme-sub">Branco limpo</div>
+                </div>
+                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </div>
+            </button>
+
+            <button type="button" class="cfg-theme-card" data-theme-pick="light:papel" data-theme-mode="light" data-theme-variant="papel" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#f4efe6;--tp-card:#fbf8f2;--tp-elev:#eae2d3;--tp-border:#d9cebc;--tp-text:#231f1a;--tp-muted:#6b6257;--tp-chord:#9a3412;" aria-hidden="true">
+                <div class="cfg-theme-prev-card">
+                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
+                  <span class="cfg-theme-prev-pill">G</span>
+                </div>
+                <div class="cfg-theme-prev-dock"></div>
+              </div>
+              <div class="cfg-theme-meta">
+                <div class="cfg-theme-text">
+                  <div class="cfg-theme-name">Papel</div>
+                  <div class="cfg-theme-sub">Sépia suave</div>
+                </div>
+                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </div>
+            </button>
+
+            <button type="button" class="cfg-theme-card" data-theme-pick="light:suave" data-theme-mode="light" data-theme-variant="suave" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#e5e7eb;--tp-card:#f3f4f6;--tp-elev:#dcdfe5;--tp-border:#c5cad3;--tp-text:#111827;--tp-muted:#4b5563;--tp-chord:#0f172a;" aria-hidden="true">
+                <div class="cfg-theme-prev-card">
+                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
+                  <span class="cfg-theme-prev-pill">G</span>
+                </div>
+                <div class="cfg-theme-prev-dock"></div>
+              </div>
+              <div class="cfg-theme-meta">
+                <div class="cfg-theme-text">
+                  <div class="cfg-theme-name">Cinza Suave</div>
+                  <div class="cfg-theme-sub">Prata fosco</div>
+                </div>
+                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </div>
+            </button>
+
+            <button type="button" class="cfg-theme-card" data-theme-pick="light:gelo" data-theme-mode="light" data-theme-variant="gelo" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#eef2f7;--tp-card:#ffffff;--tp-elev:#e2e8f0;--tp-border:#cbd5e1;--tp-text:#0f172a;--tp-muted:#475569;--tp-chord:#1d4ed8;" aria-hidden="true">
+                <div class="cfg-theme-prev-card">
+                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
+                  <span class="cfg-theme-prev-pill">G</span>
+                </div>
+                <div class="cfg-theme-prev-dock"></div>
+              </div>
+              <div class="cfg-theme-meta">
+                <div class="cfg-theme-text">
+                  <div class="cfg-theme-name">Gelo</div>
+                  <div class="cfg-theme-sub">Azul claro</div>
+                </div>
+                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="cfg-reset-row">
+          <button type="button" class="btn-sm btn-ghost" id="btn-cfg-theme-reset">Restaurar padrão</button>
         </div>
       </div>
 
