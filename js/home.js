@@ -146,7 +146,6 @@
         if (Number(activeResume.liveCapo) > 0) pills.push(`<span class="resume-pill">Capo ${Number(activeResume.liveCapo)}ª</span>`);
         if (resolvedStyle && resolvedStyle.toLowerCase() !== 'online') pills.push(`<span class="resume-pill">${escapeHtml(resolvedStyle)}</span>`);
         if (resumePl) pills.push(`<span class="resume-pill resume-pill-playlist" title="Playlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>${escapeHtml(resumePl.name)}</span>`);
-        if (Number(activeResume.scrollSpeed) > 0) pills.push(`<span class="resume-pill">Vel. ${Number(activeResume.scrollSpeed)}</span>`);
         html += `
           <section class="resume-section ${sizeCls}" id="resume-playing-section" aria-label="Continuar tocando">
             <div class="resume-card" id="resume-playing-card">
