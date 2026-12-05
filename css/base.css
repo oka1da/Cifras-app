@@ -1,25 +1,80 @@
-    :root {
-      --bg: #18181b;
-      --bg-elev: #27272c;
-      --bg-card: #202024;
-      --border: #36363d;
-      --text: #f4f4f5;
-      --text-muted: #a1a1aa;
-      --accent: #f4f4f5;
-      --accent-hover: #e4e4e7;
-      --accent-fg: #18181b;
-      --accent-soft: rgba(244, 244, 245, 0.11);
+    /* === MODO ESCURO (4 MODELOS) === */
+    :root,
+    [data-theme="dark"][data-theme-variant="grafite"] {
+      --bg: #212226;
+      --bg-elev: #32343a;
+      --bg-card: #2a2b30;
+      --border: #42444d;
+      --text: #f3f4f6;
+      --text-muted: #a8abb5;
+      --accent: #f3f4f6;
+      --accent-hover: #e2e4e9;
+      --accent-fg: #212226;
+      --accent-soft: rgba(243, 244, 246, 0.12);
       --danger: #ef4444;
       --success: #22c55e;
       --chord-color: #ffffff;
-      --lyrics-color: #e4e4e7;
-      --hover-tint: rgba(244, 244, 245, 0.07);
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      --lyrics-color: #e5e7eb;
+      --hover-tint: rgba(243, 244, 246, 0.08);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
       --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    [data-theme="light"] {
+    [data-theme="dark"][data-theme-variant="amoled"] {
+      --bg: #000000;
+      --bg-elev: #1a1a1f;
+      --bg-card: #111114;
+      --border: #2a2a32;
+      --text: #ffffff;
+      --text-muted: #9ca3af;
+      --accent: #ffffff;
+      --accent-hover: #e5e7eb;
+      --accent-fg: #000000;
+      --accent-soft: rgba(255, 255, 255, 0.12);
+      --chord-color: #ffffff;
+      --lyrics-color: #e5e7eb;
+      --hover-tint: rgba(255, 255, 255, 0.08);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    }
+
+    [data-theme="dark"][data-theme-variant="ardosia"] {
+      --bg: #161b22;
+      --bg-elev: #28313e;
+      --bg-card: #1f2630;
+      --border: #374252;
+      --text: #f0f6fc;
+      --text-muted: #8b9bb0;
+      --accent: #f0f6fc;
+      --accent-hover: #dbe6f2;
+      --accent-fg: #161b22;
+      --accent-soft: rgba(240, 246, 252, 0.11);
+      --chord-color: #7dd3fc;
+      --lyrics-color: #e2e8f0;
+      --hover-tint: rgba(240, 246, 252, 0.07);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    [data-theme="dark"][data-theme-variant="carvao"] {
+      --bg: #1f1d1b;
+      --bg-elev: #34302c;
+      --bg-card: #292623;
+      --border: #46403a;
+      --text: #f5f2ed;
+      --text-muted: #aca49a;
+      --accent: #f5f2ed;
+      --accent-hover: #e6dfd5;
+      --accent-fg: #1f1d1b;
+      --accent-soft: rgba(245, 242, 237, 0.11);
+      --chord-color: #fbbf24;
+      --lyrics-color: #ebe6df;
+      --hover-tint: rgba(245, 242, 237, 0.07);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    }
+
+    /* === MODO CLARO (4 MODELOS) === */
+    [data-theme="light"],
+    [data-theme="light"][data-theme-variant="classico"] {
       --bg: #f2f3f5;
       --bg-elev: #e6e8ec;
       --bg-card: #ffffff;
@@ -33,6 +88,57 @@
       --chord-color: #111113;
       --lyrics-color: #2c2e36;
       --hover-tint: rgba(24, 24, 27, 0.06);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+    }
+
+    [data-theme="light"][data-theme-variant="papel"] {
+      --bg: #f4efe6;
+      --bg-elev: #eae2d3;
+      --bg-card: #fbf8f2;
+      --border: #d9cebc;
+      --text: #231f1a;
+      --text-muted: #6b6257;
+      --accent: #2c251d;
+      --accent-hover: #3f362b;
+      --accent-fg: #fbf8f2;
+      --accent-soft: rgba(44, 37, 29, 0.08);
+      --chord-color: #9a3412;
+      --lyrics-color: #332d26;
+      --hover-tint: rgba(44, 37, 29, 0.06);
+      --shadow: 0 8px 24px rgba(44, 37, 29, 0.10);
+    }
+
+    [data-theme="light"][data-theme-variant="suave"] {
+      --bg: #e5e7eb;
+      --bg-elev: #dcdfe5;
+      --bg-card: #f3f4f6;
+      --border: #c5cad3;
+      --text: #111827;
+      --text-muted: #4b5563;
+      --accent: #1f2937;
+      --accent-hover: #374151;
+      --accent-fg: #f9fafb;
+      --accent-soft: rgba(31, 41, 55, 0.09);
+      --chord-color: #0f172a;
+      --lyrics-color: #1f2937;
+      --hover-tint: rgba(31, 41, 55, 0.06);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+    }
+
+    [data-theme="light"][data-theme-variant="gelo"] {
+      --bg: #eef2f7;
+      --bg-elev: #e2e8f0;
+      --bg-card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #1e293b;
+      --accent-hover: #334155;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(30, 41, 59, 0.08);
+      --chord-color: #1d4ed8;
+      --lyrics-color: #1e293b;
+      --hover-tint: rgba(30, 41, 59, 0.06);
       --shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
     }
 
