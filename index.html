@@ -331,29 +331,6 @@
       <button type="button" class="reader-zoom-btn" id="btn-reader-zoom-up" title="Aumentar letra e acordes" aria-label="Aumentar letra e acordes">A+</button>
     </div>
 
-    <div id="inline-tap-pills" class="view-hidden" role="group" aria-label="Adicionar acorde">
-      <button type="button" class="inline-mini-pill" id="btn-inline-add-chord" title="Adicionar acorde" aria-label="Adicionar acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
-      <button type="button" class="inline-mini-pill view-hidden" id="btn-inline-edit-line"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</button>
-    </div>
-
-    <div id="inline-chord-picker" class="view-hidden" role="dialog" aria-label="Selecionar acorde no tom">
-      <div class="chord-picker-pills" id="inline-chord-picker-pills"></div>
-      <div class="chord-picker-manual-row view-hidden" id="inline-chord-manual-row">
-        <input type="text" id="inline-chord-manual-input" class="chord-picker-manual-input" placeholder="Ex: G, Am7, D/F#..." autocomplete="off" spellcheck="false" />
-        <button type="button" class="btn-sm btn-primary chord-picker-manual-ok" id="btn-inline-chord-manual-ok" aria-label="Confirmar acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>
-      </div>
-    </div>
-
-    <div id="inline-tap-marker" class="view-hidden" aria-hidden="true"></div>
-
-    <div id="direct-chord-mover" class="view-hidden" role="group" aria-label="Mover acorde selecionado">
-      <button type="button" class="direct-arrow-pill" id="btn-direct-chord-left" aria-label="Mover acorde para esquerda"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-      <button type="button" class="direct-arrow-pill" id="btn-direct-chord-right" aria-label="Mover acorde para direita"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-      <button type="button" class="direct-arrow-pill" id="btn-direct-chord-replace" aria-label="Substituir acorde" title="Substituir acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>
-      <button type="button" class="direct-delete-pill" id="btn-direct-chord-delete" aria-label="Deletar acorde" title="Deletar acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
-      <button type="button" class="direct-close-pill" id="btn-direct-chord-close" aria-label="Fechar controle do acorde" title="Fechar"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-    </div>
-
 
     <div id="reader-focus-band" aria-hidden="true"></div>
 
@@ -557,6 +534,30 @@
 
       </div>
     </div>
+  </div>
+
+  <!-- GLOBAL DIRECT EDIT OVERLAYS (READER + ONLINE PREVIEW) -->
+  <div id="inline-tap-pills" class="view-hidden" role="group" aria-label="Adicionar acorde">
+    <button type="button" class="inline-mini-pill" id="btn-inline-add-chord" title="Adicionar acorde" aria-label="Adicionar acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+    <button type="button" class="inline-mini-pill view-hidden" id="btn-inline-edit-line"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</button>
+  </div>
+
+  <div id="inline-chord-picker" class="view-hidden" role="dialog" aria-label="Selecionar acorde no tom">
+    <div class="chord-picker-pills" id="inline-chord-picker-pills"></div>
+    <div class="chord-picker-manual-row view-hidden" id="inline-chord-manual-row">
+      <input type="text" id="inline-chord-manual-input" class="chord-picker-manual-input" placeholder="Ex: G, Am7, D/F#..." autocomplete="off" spellcheck="false" />
+      <button type="button" class="btn-sm btn-primary chord-picker-manual-ok" id="btn-inline-chord-manual-ok" aria-label="Confirmar acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></button>
+    </div>
+  </div>
+
+  <div id="inline-tap-marker" class="view-hidden" aria-hidden="true"></div>
+
+  <div id="direct-chord-mover" class="view-hidden" role="group" aria-label="Mover acorde selecionado">
+    <button type="button" class="direct-arrow-pill" id="btn-direct-chord-left" aria-label="Mover acorde para esquerda"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button type="button" class="direct-arrow-pill" id="btn-direct-chord-right" aria-label="Mover acorde para direita"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button type="button" class="direct-arrow-pill" id="btn-direct-chord-replace" aria-label="Substituir acorde" title="Substituir acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>
+    <button type="button" class="direct-delete-pill" id="btn-direct-chord-delete" aria-label="Deletar acorde" title="Deletar acorde"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+    <button type="button" class="direct-close-pill" id="btn-direct-chord-close" aria-label="Fechar controle do acorde" title="Fechar"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
   </div>
 
   <!-- SONG EDITOR MODAL -->
@@ -1568,53 +1569,79 @@
     </div>
   </div>
 
-  <!-- ONLINE CIFRA PREVIEW POP-UP MODAL -->
-  <div id="online-preview-modal" class="modal-overlay view-hidden" style="z-index:100020;">
-    <div class="modal-box" style="max-width:760px;">
-      <div class="modal-header">
-        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-          <button type="button" class="btn-sm" id="btn-back-online-preview" style="border-radius:999px;flex-shrink:0;" title="Voltar para a pesquisa"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Voltar</button>
-          <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-            <strong id="online-prev-title"></strong>
-            <span id="online-prev-artist" style="color:var(--text-muted);font-size:0.84rem;margin-left:6px;"></span>
-          </div>
+  <!-- ONLINE CIFRA PREVIEW (TELA CHEIA) -->
+  <div id="online-preview-modal" class="modal-overlay online-preview-fullscreen view-hidden" style="z-index:100020;" role="dialog" aria-modal="true" aria-label="Prévia da cifra">
+    <div class="modal-box online-preview-shell">
+      <div class="online-preview-header">
+        <button type="button" class="btn-icon btn-ghost online-prev-back-btn" id="btn-back-online-preview" title="Voltar para a pesquisa" aria-label="Voltar para a pesquisa">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="online-preview-titles">
+          <strong id="online-prev-title"></strong>
+          <span id="online-prev-artist"></span>
         </div>
-        <button type="button" class="btn-icon btn-ghost" id="btn-close-online-preview" title="Fechar prévia" aria-label="Fechar prévia"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button type="button" class="btn-icon btn-ghost" id="btn-close-online-preview" title="Fechar prévia" aria-label="Fechar prévia">
+          <svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
-      <div class="modal-body" style="gap:10px;">
-        <div id="online-versions-bar" class="view-hidden" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"></div>
-        <div id="online-save-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <select id="online-save-playlist" class="ctrl-select" style="flex:1;min-width:160px;padding:6px 10px;">
-            <option value="">Sem Playlist</option>
-          </select>
-          <input type="text" id="online-new-playlist-name" class="view-hidden" placeholder="Nome da nova playlist..." style="flex:1;min-width:160px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:0.86rem;" />
-        </div>
+
+      <div class="online-preview-toolbar">
+        <div id="online-versions-bar" class="online-versions-bar view-hidden"></div>
         <div class="online-pill-bar">
           <div class="online-key-pill" title="Transpor tom antes de salvar">
-            <span style="color:var(--text-muted);font-weight:700;font-size:0.7rem;text-transform:uppercase;">Tom</span>
+            <span class="online-key-lbl">Tom</span>
             <button type="button" class="btn-sm" id="btn-online-key-down" aria-label="Diminuir meio tom">−½</button>
             <span class="online-key-val" id="online-key-val">C</span>
             <button type="button" class="btn-sm" id="btn-online-key-up" aria-label="Aumentar meio tom">+½</button>
           </div>
           <div class="online-key-pill" title="Definir capotraste antes de salvar">
-            <span style="color:var(--text-muted);font-weight:700;font-size:0.7rem;text-transform:uppercase;">Capo</span>
+            <span class="online-key-lbl">Capo</span>
             <button type="button" class="btn-sm" id="btn-online-capo-down" aria-label="Diminuir casa do capo">−</button>
             <span class="online-key-val" id="online-capo-val">0</span>
             <button type="button" class="btn-sm" id="btn-online-capo-up" aria-label="Aumentar casa do capo">+</button>
           </div>
           <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">Remover Tabs</button>
           <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">Remover Intro/Solo</button>
-          <button type="button" class="btn-sm online-pill-btn" id="btn-online-mode-edit" title="Editar letra e acordes diretamente">Editar Letra/acordes</button>
         </div>
+      </div>
 
-        <!-- PRÉVIA / EDIÇÃO DIRETA COM QUEBRA DE LINHA IGUAL AO LEITOR -->
+      <!-- ÁREA DA CIFRA EM TELA CHEIA (MESMO MOTOR DO LEITOR) -->
+      <div id="online-prev-scroll" class="online-prev-scroll">
         <div id="online-prev-content" class="online-prev-reader"></div>
       </div>
-      <div class="modal-footer">
-        <button type="button" id="btn-cancel-online-preview">Voltar à Pesquisa</button>
-        <button type="button" class="btn-primary" id="btn-save-online-song">Salvar Cifra</button>
+
+      <!-- BARRA INFERIOR: PLAYLIST INTELIGENTE · EDITAR · SALVAR -->
+      <div class="online-preview-footer" id="online-preview-footer">
+        <button type="button" class="online-pl-trigger" id="btn-online-playlist-picker" aria-haspopup="dialog" aria-expanded="false" title="Escolher playlist">
+          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
+          <span class="online-pl-trigger-label" id="online-pl-trigger-label">Sem playlist</span>
+          <svg class="ico-svg ico-svg-sm online-pl-trigger-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+        </button>
+        <button type="button" class="online-edit-dock-btn" id="btn-online-edit-dock" title="Editar letra e acordes em tela cheia" aria-label="Editar cifra">
+          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          <span>Editar</span>
+        </button>
+        <button type="button" class="btn-primary online-save-primary-btn" id="btn-save-online-song">Salvar</button>
       </div>
     </div>
+
+    <!-- SELETOR INTELIGENTE DE PLAYLIST (POP-UP ACIMA DA BARRA INFERIOR) -->
+    <div id="online-pl-backdrop" class="online-pl-backdrop view-hidden" aria-hidden="true"></div>
+    <div id="online-playlist-popover" class="online-playlist-popover view-hidden" role="dialog" aria-label="Escolher playlist para salvar">
+      <div class="online-pl-pop-head">
+        <span>Salvar em playlist</span>
+        <button type="button" class="btn-icon btn-ghost online-pl-pop-close" id="btn-close-online-pl-pop" aria-label="Fechar">
+          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="online-pl-pop-list" id="online-pl-pop-list"></div>
+      <div class="online-pl-pop-create">
+        <input type="text" id="online-new-playlist-name" placeholder="Nova playlist..." autocomplete="off" />
+        <button type="button" class="btn-sm btn-primary" id="btn-online-pl-create">Criar</button>
+      </div>
+    </div>
+
+    <!-- BARRA FLUTUANTE DA EDIÇÃO DIRETA (IGUAL AO LEITOR) -->
     <div id="online-direct-bottom-bar" class="view-hidden">
       <div class="ctrl-row view-hidden" id="online-direct-undo-row">
         <button type="button" class="btn-sm ctrl-pill-btn" id="btn-online-undo" style="flex:1;justify-content:center;" title="Desfazer último ajuste" disabled><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg> Desfazer</button>
