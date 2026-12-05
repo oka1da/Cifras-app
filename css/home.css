@@ -596,3 +596,11 @@
       border-color: var(--accent);
     }
 
+
+/* Teste temporário de deploy da branch Teste-divisão-de-recursos */
+.tab-pill[data-tab="Todas"],
+.tab-pill[data-tab="Todas"].active {
+  background: #dc2626 !important;
+  border-color: #ef4444 !important;
+  color: #ffffff !important;
+}
