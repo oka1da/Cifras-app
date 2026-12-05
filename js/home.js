@@ -71,7 +71,13 @@
       });
 
       const contentEl = $('home-content');
+      const blocks = { recent: '', resume: '', playlists: '', styles: '' };
       let html = '';
+      const reorderMode = !!state.homeReorderMode;
+      if (reorderMode) {
+        state.activeTab = 'Todas';
+        state.searchQuery = '';
+      }
 
       // 1. ÚLTIMAS TOCADAS — Cards limpos lado a lado (até 10 músicas)
       const pp = state.playerPrefs || loadPlayerPrefs();
@@ -124,12 +130,22 @@
       }
 
       // 1.5. CONTINUAR TOCANDO — Card abaixo de Últimas tocadas
+      blocks.recent = html;
+      html = '';
       if (activeResume) {
         const sizeCls = `resume-size-${pp.resumeCardSize || 'normal'}`;
+        const resumeSong = state.songs.find(x => x.id === activeResume.songId) || null;
+        const resolvedStyle = (typeof resolveSongStyle === 'function')
+          ? resolveSongStyle(activeResume.style || (resumeSong && resumeSong.style) || '', activeResume.artist || (resumeSong && resumeSong.artist) || '', activeResume.title || '')
+          : (activeResume.style || '');
+        const resumePl = (activeResume.playlistId && state.playlists.find(p => p.id === activeResume.playlistId))
+          || state.playlists.find(p => (p.songIds || []).includes(activeResume.songId))
+          || null;
         const pills = [];
         if (activeResume.liveKey) pills.push(`<span class="resume-pill resume-pill-key">Tom ${escapeHtml(activeResume.liveKey)}</span>`);
         if (Number(activeResume.liveCapo) > 0) pills.push(`<span class="resume-pill">Capo ${Number(activeResume.liveCapo)}ª</span>`);
-        if (activeResume.style) pills.push(`<span class="resume-pill">${escapeHtml(activeResume.style)}</span>`);
+        if (resolvedStyle && resolvedStyle.toLowerCase() !== 'online') pills.push(`<span class="resume-pill">${escapeHtml(resolvedStyle)}</span>`);
+        if (resumePl) pills.push(`<span class="resume-pill resume-pill-playlist" title="Playlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>${escapeHtml(resumePl.name)}</span>`);
         if (Number(activeResume.scrollSpeed) > 0) pills.push(`<span class="resume-pill">Vel. ${Number(activeResume.scrollSpeed)}</span>`);
         html += `
           <section class="resume-section ${sizeCls}" id="resume-playing-section" aria-label="Continuar tocando">
@@ -158,7 +174,18 @@
             </div>
           </section>
         `;
+      } else if (reorderMode) {
+        html += `
+          <section class="resume-section resume-placeholder" aria-label="Continuar tocando (exemplo)">
+            <div class="resume-card resume-card-placeholder">
+              <div class="resume-card-top"><span class="resume-card-eyebrow">Continuar tocando</span></div>
+              <div class="resume-placeholder-body">Aparece aqui quando houver uma música em andamento</div>
+            </div>
+          </section>
+        `;
       }
+      blocks.resume = html;
+      html = '';
 
       // 2. SEÇÃO E CARD DE PLAYLISTS
       if (state.activeTab === 'Todas' || state.activeTab === 'Playlists') {
@@ -273,6 +300,8 @@
       }
 
       // 3. CIFRAS AGRUPADAS POR ESTILO
+      blocks.playlists = html;
+      html = '';
       if (state.activeTab !== 'Playlists') {
         const styleSourceSongs = state.activeTab === 'Todas'
           ? filteredSongs
@@ -333,8 +362,145 @@
         }
       }
 
+      blocks.styles = html;
+      html = '';
+      const order = sanitizeHomeSectionOrder(hp.sectionOrder);
+      const lastIdxWithContent = order.reduce((acc, k, i) => (blocks[k] ? i : acc), -1);
+      if (reorderMode) {
+        html += `
+          <div class="home-reorder-banner" role="status">
+            <div class="home-reorder-banner-text">
+              <strong>Modo de reorganização</strong>
+              <span>Arraste pelo ícone <b>⠿</b> ou use ▲ ▼ para trocar os cards de lugar</span>
+            </div>
+            <button type="button" class="btn-primary btn-sm" id="btn-home-reorder-done">Concluir</button>
+          </div>`;
+      }
+      order.forEach((key, i) => {
+        if (!blocks[key]) return;
+        if (!reorderMode) {
+          html += `<div class="home-block" data-home-block="${key}">${blocks[key]}</div>`;
+          return;
+        }
+        html += `
+          <div class="home-block is-reorderable" data-home-block="${key}">
+            <div class="home-block-handle" data-reorder-handle="${key}">
+              <span class="home-block-grip" aria-hidden="true">⠿</span>
+              <span class="home-block-label">${escapeHtml(HOME_SECTION_LABELS[key] || key)}</span>
+              <span class="home-block-arrows">
+                <button type="button" class="home-block-arrow" data-reorder-move="up" data-reorder-key="${key}" aria-label="Mover para cima" ${i === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="home-block-arrow" data-reorder-move="down" data-reorder-key="${key}" aria-label="Mover para baixo" ${i === lastIdxWithContent ? 'disabled' : ''}>▼</button>
+              </span>
+            </div>
+            <div class="home-block-body">${blocks[key]}</div>
+          </div>`;
+      });
+
+      contentEl.classList.toggle('is-reordering', reorderMode);
       contentEl.innerHTML = html;
       bindHomeEvents();
+      if (reorderMode) bindHomeReorderEvents();
+    }
+
+    function enterHomeReorderMode() {
+      state.homeReorderMode = true;
+      if (typeof closeSettingsModal === 'function') closeSettingsModal();
+      renderHome();
+      const el = $('home-content');
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      showToast('Arraste os cards ou use ▲ ▼ para reorganizar.', 'info');
+    }
+
+    function exitHomeReorderMode() {
+      state.homeReorderMode = false;
+      renderHome();
+      showToast('Ordem da tela inicial salva!', 'success');
+    }
+
+    function moveHomeSection(key, delta) {
+      const hp = state.homePrefs || loadHomePrefs();
+      const order = sanitizeHomeSectionOrder(hp.sectionOrder);
+      const visible = order.filter(k => document.querySelector(`[data-home-block="${k}"]`));
+      const vi = visible.indexOf(key);
+      const target = visible[vi + delta];
+      if (vi < 0 || !target) return;
+      const a = order.indexOf(key);
+      const b = order.indexOf(target);
+      order.splice(a, 1);
+      order.splice(order.indexOf(target) + (delta > 0 ? 1 : 0), 0, key);
+      state.homePrefs = Object.assign({}, hp, { sectionOrder: order });
+      saveHomePrefs();
+      renderHome();
+    }
+
+    function bindHomeReorderEvents() {
+      const contentEl = $('home-content');
+      const done = $('btn-home-reorder-done');
+      if (done) done.addEventListener('click', exitHomeReorderMode);
+
+      contentEl.querySelectorAll('[data-reorder-move]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveHomeSection(btn.dataset.reorderKey, btn.dataset.reorderMove === 'up' ? -1 : 1);
+        });
+        btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      });
+
+      contentEl.querySelectorAll('[data-reorder-handle]').forEach(handle => {
+        handle.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('[data-reorder-move]')) return;
+          e.preventDefault();
+          const block = handle.closest('.home-block');
+          if (!block) return;
+          const startY = e.clientY;
+          block.classList.add('is-dragging');
+          try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+          const onMove = (ev) => {
+            const dy = ev.clientY - startY;
+            block.style.transform = `translateY(${dy}px)`;
+            const blocksEls = Array.from(contentEl.querySelectorAll('.home-block.is-reorderable')).filter(b => b !== block);
+            const myRect = block.getBoundingClientRect();
+            const myMid = myRect.top + myRect.height / 2;
+            for (const other of blocksEls) {
+              const r = other.getBoundingClientRect();
+              const mid = r.top + r.height / 2;
+              const before = other.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING;
+              if (before && myMid < mid) {
+                const prevTop = block.getBoundingClientRect().top;
+                contentEl.insertBefore(block, other);
+                const newTop = block.getBoundingClientRect().top;
+                block.dataset.dragOffset = String((Number(block.dataset.dragOffset) || 0) + (prevTop - newTop));
+                block.style.transform = `translateY(${dy + (Number(block.dataset.dragOffset) || 0)}px)`;
+                break;
+              } else if (!before && myMid > mid) {
+                const prevTop = block.getBoundingClientRect().top;
+                contentEl.insertBefore(block, other.nextSibling);
+                const newTop = block.getBoundingClientRect().top;
+                block.dataset.dragOffset = String((Number(block.dataset.dragOffset) || 0) + (prevTop - newTop));
+                block.style.transform = `translateY(${dy + (Number(block.dataset.dragOffset) || 0)}px)`;
+                break;
+              }
+            }
+          };
+          const onUp = () => {
+            handle.removeEventListener('pointermove', onMove);
+            handle.removeEventListener('pointerup', onUp);
+            handle.removeEventListener('pointercancel', onUp);
+            block.classList.remove('is-dragging');
+            block.style.transform = '';
+            delete block.dataset.dragOffset;
+            const newVisible = Array.from(contentEl.querySelectorAll('.home-block.is-reorderable')).map(b => b.dataset.homeBlock);
+            const hp = state.homePrefs || loadHomePrefs();
+            const hidden = sanitizeHomeSectionOrder(hp.sectionOrder).filter(k => !newVisible.includes(k));
+            state.homePrefs = Object.assign({}, hp, { sectionOrder: sanitizeHomeSectionOrder([...newVisible, ...hidden]) });
+            saveHomePrefs();
+            renderHome();
+          };
+          handle.addEventListener('pointermove', onMove);
+          handle.addEventListener('pointerup', onUp);
+          handle.addEventListener('pointercancel', onUp);
+        });
+      });
     }
 
     function bindHomeEvents() {

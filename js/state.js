@@ -179,6 +179,21 @@ Eu já escuto os teus sinais`
     ];
 
     const HOME_PREFS_KEY = 'ciframaster_home_prefs';
+    const HOME_SECTION_KEYS = ['recent', 'resume', 'playlists', 'styles'];
+    const HOME_SECTION_LABELS = {
+      recent: 'Últimas tocadas',
+      resume: 'Continuar tocando',
+      playlists: 'Playlists',
+      styles: 'Cifras por estilo'
+    };
+    function sanitizeHomeSectionOrder(order) {
+      const out = [];
+      if (Array.isArray(order)) {
+        order.forEach(k => { if (HOME_SECTION_KEYS.includes(k) && !out.includes(k)) out.push(k); });
+      }
+      HOME_SECTION_KEYS.forEach(k => { if (!out.includes(k)) out.push(k); });
+      return out;
+    }
     function loadHomePrefs() {
       const defaults = {
         showRecent: true,
@@ -186,7 +201,8 @@ Eu já escuto os teus sinais`
         showStyleTabs: true,
         showStageBtn: true,
         playlistsLimit: 3,
-        sortMode: 'freq'
+        sortMode: 'freq',
+        sectionOrder: HOME_SECTION_KEYS.slice()
       };
       try {
         const raw = localStorage.getItem(HOME_PREFS_KEY);
@@ -199,7 +215,8 @@ Eu já escuto os teus sinais`
           showStyleTabs: p.showStyleTabs !== false,
           showStageBtn: p.showStageBtn !== false,
           playlistsLimit: Number.isFinite(Number(p.playlistsLimit)) ? Math.max(1, Math.min(10, Math.round(Number(p.playlistsLimit)))) : 3,
-          sortMode: p.sortMode === 'alpha' ? 'alpha' : 'freq'
+          sortMode: p.sortMode === 'alpha' ? 'alpha' : 'freq',
+          sectionOrder: sanitizeHomeSectionOrder(p.sectionOrder)
         };
       } catch (e) {
         return defaults;

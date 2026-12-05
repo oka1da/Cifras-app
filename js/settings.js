@@ -753,6 +753,19 @@ function initSettingsListeners() {
       if ($('btn-cfg-pl-limit-inc')) {
         $('btn-cfg-pl-limit-inc').addEventListener('click', () => updatePlaylistsLimit(1));
       }
+      if ($('btn-cfg-home-reorder')) {
+        $('btn-cfg-home-reorder').addEventListener('click', () => {
+          enterHomeReorderMode();
+        });
+      }
+      if ($('btn-cfg-home-order-reset')) {
+        $('btn-cfg-home-order-reset').addEventListener('click', () => {
+          state.homePrefs = Object.assign({}, state.homePrefs || loadHomePrefs(), { sectionOrder: HOME_SECTION_KEYS.slice() });
+          saveHomePrefs();
+          renderHome();
+          showToast('Ordem padrão da tela inicial restaurada.', 'success');
+        });
+      }
       if ($('btn-cfg-sort-freq')) {
         $('btn-cfg-sort-freq').addEventListener('click', () => {
           applyHomePrefChange({ sortMode: 'freq' }, 'Ordenação por mais usadas.');
