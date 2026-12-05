@@ -863,3 +863,176 @@
       letter-spacing: 0.01em;
     }
 
+
+/* CONTINUAR TOCANDO — CARD ABAIXO DE ÚLTIMAS TOCADAS */
+@keyframes resumeArrowPulse {
+  0%, 100% {
+    opacity: 0.4;
+    transform: translateX(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(4px);
+  }
+}
+@keyframes resumeCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.resume-section {
+  margin: 0 0 16px;
+  animation: resumeCardIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.resume-card {
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+}
+.resume-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 6px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+.resume-card-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.resume-card-head-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.resume-head-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+.resume-head-btn:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.resume-head-btn:active {
+  transform: scale(0.9);
+}
+.resume-card-body {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.12s ease;
+}
+.resume-card-body:hover {
+  background: var(--accent-soft);
+}
+.resume-card-body:active {
+  transform: scale(0.99);
+}
+.resume-card-info {
+  min-width: 0;
+  flex: 1;
+}
+.resume-card-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.resume-card-artist {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.resume-card-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.resume-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.resume-pill-key {
+  color: var(--chord-color);
+  border-color: var(--border);
+}
+.resume-arrow-cue {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.resume-arrow-cue svg {
+  animation: resumeArrowPulse 1.15s ease-in-out infinite;
+}
+/* Size variants from Configurações → Reprodutor de cifras */
+.resume-section.resume-size-compact .resume-card-body {
+  padding: 8px 12px;
+}
+.resume-section.resume-size-compact .resume-card-title {
+  font-size: 0.86rem;
+}
+.resume-section.resume-size-compact .resume-card-pills {
+  margin-top: 4px;
+}
+.resume-section.resume-size-compact .resume-arrow-cue {
+  width: 30px;
+  height: 30px;
+}
+.resume-section.resume-size-large .resume-card-body {
+  padding: 16px 16px;
+}
+.resume-section.resume-size-large .resume-card-title {
+  font-size: 1.08rem;
+}
+.resume-section.resume-size-large .resume-arrow-cue {
+  width: 42px;
+  height: 42px;
+}

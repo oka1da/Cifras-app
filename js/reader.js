@@ -15,6 +15,38 @@
       return Math.max(0, Math.round(h * 0.28));
     }
 
+    function resumeLastSession() {
+      const s = getActiveResumeSession();
+      if (!s) {
+        renderHome();
+        return;
+      }
+      openSongAsPlayer(s.songId, s.playlistId || null, s.playlistIdx || 0);
+      if (s.liveKey) state.liveKey = s.liveKey;
+      state.liveCapo = Number.isFinite(Number(s.liveCapo)) ? Number(s.liveCapo) : 0;
+      if (Number.isFinite(Number(s.scrollSpeed))) {
+        state.scrollSpeed = Math.max(1, Math.min(10, Number(s.scrollSpeed)));
+        const spdInp = $('scroll-speed');
+        const spdVal = $('scroll-speed-val');
+        const miniVal = $('mini-speed-val');
+        if (spdInp) spdInp.value = String(state.scrollSpeed);
+        if (spdVal) spdVal.textContent = String(state.scrollSpeed);
+        if (miniVal) miniVal.textContent = String(state.scrollSpeed);
+      }
+      renderReader();
+      const pp = state.playerPrefs || loadPlayerPrefs();
+      if (pp.resumeRestoreScroll !== false && Number.isFinite(Number(s.scrollTop)) && Number(s.scrollTop) > 0) {
+        requestAnimationFrame(() => {
+          const areaEl = $('reader-scroll-area');
+          if (areaEl) areaEl.scrollTop = Number(s.scrollTop);
+        });
+      }
+      const meta = [`Tom ${state.liveKey}`];
+      if (state.liveCapo > 0) meta.push(`Capo ${state.liveCapo}`);
+      meta.push(`Vel. ${state.scrollSpeed}`);
+      showToast(`Retomando: ${s.title} (${meta.join(' · ')})`, 'info');
+    }
+
     function openSongAsPlayer(songId, playlistId, playlistIdx) {
       const startMin = !!(state.stageMode && state.stageStartMinimized);
       const skipCd = !!(state.stageMode && !state.stageWaitBeforeScroll);
@@ -102,6 +134,24 @@
     }
 
     function closeReader(skipHistory) {
+      // Save live playing session for "Continuar tocando" before closing
+      const activeSong = state.songs.find(s => s.id === state.currentSongId);
+      if (activeSong && $('reader-view') && !$('reader-view').classList.contains('view-hidden')) {
+        const scrollArea = $('reader-scroll-area');
+        saveResumeSession({
+          songId: activeSong.id,
+          title: activeSong.title || 'Sem título',
+          artist: activeSong.artist || '',
+          style: activeSong.style || '',
+          liveKey: state.liveKey || activeSong.key || 'C',
+          liveCapo: Number(state.liveCapo) || 0,
+          scrollSpeed: Number(state.scrollSpeed) || 3,
+          scrollTop: scrollArea ? Math.round(scrollArea.scrollTop) : 0,
+          playlistId: state.currentPlaylistId || null,
+          playlistIdx: Number(state.currentPlaylistIndex) || 0,
+          savedAt: Date.now()
+        });
+      }
       stopStageNextCountdown();
       releaseStageWakeLock();
       closeCtrlPops();

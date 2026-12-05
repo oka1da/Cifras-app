@@ -74,13 +74,22 @@
       let html = '';
 
       // 1. ÚLTIMAS TOCADAS — Cards limpos lado a lado (até 10 músicas)
+      const pp = state.playerPrefs || loadPlayerPrefs();
+      const activeResume = (pp.showResumeCard !== false && state.activeTab === 'Todas' && !q)
+        ? getActiveResumeSession()
+        : null;
+      if (activeResume) scheduleResumeExpiryTimer();
+
       if (hp.showRecent && state.activeTab === 'Todas' && !q) {
         let recentSongs = state.recentSongIds
+          .filter(id => !activeResume || id !== activeResume.songId)
           .map(id => state.songs.find(s => s.id === id))
           .filter(Boolean)
           .slice(0, 10);
         if (recentSongs.length === 0 && state.songs.length > 0) {
-          recentSongs = state.songs.slice(0, 10);
+          recentSongs = state.songs
+            .filter(s => !activeResume || s.id !== activeResume.songId)
+            .slice(0, 10);
         }
         if (recentSongs.length > 0) {
           const isRecentExpanded = !!state.recentSongsExpanded;
@@ -112,6 +121,43 @@
             </section>
           `;
         }
+      }
+
+      // 1.5. CONTINUAR TOCANDO — Card abaixo de Últimas tocadas
+      if (activeResume) {
+        const sizeCls = `resume-size-${pp.resumeCardSize || 'normal'}`;
+        const pills = [];
+        if (activeResume.liveKey) pills.push(`<span class="resume-pill resume-pill-key">Tom ${escapeHtml(activeResume.liveKey)}</span>`);
+        if (Number(activeResume.liveCapo) > 0) pills.push(`<span class="resume-pill">Capo ${Number(activeResume.liveCapo)}ª</span>`);
+        if (activeResume.style) pills.push(`<span class="resume-pill">${escapeHtml(activeResume.style)}</span>`);
+        if (Number(activeResume.scrollSpeed) > 0) pills.push(`<span class="resume-pill">Vel. ${Number(activeResume.scrollSpeed)}</span>`);
+        html += `
+          <section class="resume-section ${sizeCls}" id="resume-playing-section" aria-label="Continuar tocando">
+            <div class="resume-card" id="resume-playing-card">
+              <div class="resume-card-top">
+                <span class="resume-card-eyebrow">Continuar tocando</span>
+                <div class="resume-card-head-btns">
+                  <button type="button" class="resume-head-btn" id="btn-resume-settings" title="Configurar Continuar tocando" aria-label="Configurar Continuar tocando">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  </button>
+                  <button type="button" class="resume-head-btn" id="btn-resume-dismiss" title="Dispensar" aria-label="Dispensar Continuar tocando">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  </button>
+                </div>
+              </div>
+              <button type="button" class="resume-card-body" id="btn-resume-play" aria-label="Continuar tocando ${escapeHtml(activeResume.title)}">
+                <div class="resume-card-info">
+                  <div class="resume-card-title">${escapeHtml(activeResume.title)}</div>
+                  ${activeResume.artist ? `<div class="resume-card-artist">${escapeHtml(activeResume.artist)}</div>` : ''}
+                  <div class="resume-card-pills">${pills.join('')}</div>
+                </div>
+                <span class="resume-arrow-cue" aria-hidden="true">
+                  <svg class="ico-svg" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </span>
+              </button>
+            </div>
+          </section>
+        `;
       }
 
       // 2. SEÇÃO E CARD DE PLAYLISTS
@@ -521,6 +567,30 @@
           e.stopPropagation();
           const step = Math.max(160, Math.round(recentStrip.clientWidth * 0.72));
           recentStrip.scrollBy({ left: step, behavior: 'smooth' });
+        });
+      }
+
+      const btnResumePlay = $('btn-resume-play');
+      if (btnResumePlay) {
+        btnResumePlay.addEventListener('click', () => {
+          resumeLastSession();
+        });
+      }
+      const btnResumeSettings = $('btn-resume-settings');
+      if (btnResumeSettings) {
+        btnResumeSettings.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof openSettingsModal === 'function') openSettingsModal('player');
+        });
+      }
+      const btnResumeDismiss = $('btn-resume-dismiss');
+      if (btnResumeDismiss) {
+        btnResumeDismiss.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cur = getActiveResumeSession();
+          clearResumeSession();
+          if (cur && cur.songId) recordRecentSong(cur.songId);
+          renderHome();
         });
       }
 

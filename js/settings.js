@@ -346,6 +346,29 @@
         if (chkPZoom) chkPZoom.checked = pp.showZoomBtns !== false;
         if (chkPTop) chkPTop.checked = pp.showTopBar !== false;
         if (chkPFocus) chkPFocus.checked = pp.showFocusBand !== false;
+
+        // Continuar tocando (dentro de Reprodutor de cifras)
+        const showRes = pp.showResumeCard !== false;
+        const resSize = pp.resumeCardSize || 'normal';
+        const resDur = Math.max(5, Math.min(120, Math.round(Number(pp.resumeDurationMin) || 30)));
+        const chkRes = $('cfg-player-show-resume');
+        const chkResScroll = $('cfg-player-resume-scroll');
+        const resDurVal = $('cfg-resume-dur-val');
+        const btnResDec = $('btn-cfg-resume-dur-dec');
+        const btnResInc = $('btn-cfg-resume-dur-inc');
+        if (chkRes) chkRes.checked = showRes;
+        if (chkResScroll) { chkResScroll.checked = pp.resumeRestoreScroll !== false; chkResScroll.disabled = !showRes; }
+        if (resDurVal) resDurVal.textContent = `${resDur}m`;
+        if (btnResDec) btnResDec.disabled = !showRes || resDur <= 5;
+        if (btnResInc) btnResInc.disabled = !showRes || resDur >= 120;
+        document.querySelectorAll('[data-resume-size]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.resumeSize === resSize);
+          btn.disabled = !showRes;
+        });
+        ['cfg-player-resume-size-row', 'cfg-player-resume-dur-row', 'cfg-player-resume-scroll-row'].forEach(id => {
+          const r = $(id);
+          if (r) r.classList.toggle('is-disabled', !showRes);
+        });
       }
 
       function openSettingsModal(initialSection) {
@@ -543,12 +566,54 @@ function initSettingsListeners() {
           applyPlayerPrefChange({ showFocusBand: on }, on ? 'Faixa de foco ativada.' : 'Faixa de foco oculta.');
         });
       }
+      if ($('cfg-player-show-resume')) {
+        $('cfg-player-show-resume').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyPlayerPrefChange({ showResumeCard: on }, on ? 'Card "Continuar tocando" ativado.' : 'Card "Continuar tocando" oculto.');
+          renderHome();
+        });
+      }
+      document.querySelectorAll('[data-resume-size]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyPlayerPrefChange({ resumeCardSize: btn.dataset.resumeSize });
+          renderHome();
+        });
+      });
+      const updateResumeDuration = (delta) => {
+        const cur = Math.round(Number((state.playerPrefs && state.playerPrefs.resumeDurationMin) || 30));
+        const next = Math.max(5, Math.min(120, cur + delta));
+        applyPlayerPrefChange({ resumeDurationMin: next });
+        scheduleResumeExpiryTimer();
+      };
+      if ($('btn-cfg-resume-dur-dec')) {
+        $('btn-cfg-resume-dur-dec').addEventListener('click', () => updateResumeDuration(-5));
+      }
+      if ($('btn-cfg-resume-dur-inc')) {
+        $('btn-cfg-resume-dur-inc').addEventListener('click', () => updateResumeDuration(5));
+      }
+      if ($('cfg-player-resume-scroll')) {
+        $('cfg-player-resume-scroll').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyPlayerPrefChange({ resumeRestoreScroll: on }, on ? 'Posição da letra será restaurada.' : 'Ao retomar, iniciará no topo da cifra.');
+        });
+      }
       if ($('btn-cfg-player-reset')) {
         $('btn-cfg-player-reset').addEventListener('click', () => {
-          state.playerPrefs = { bgColor: '', btnSize: 'normal', showZoomBtns: true, showTopBar: true, showFocusBand: true };
+          state.playerPrefs = {
+            bgColor: '',
+            btnSize: 'normal',
+            showZoomBtns: true,
+            showTopBar: true,
+            showFocusBand: true,
+            showResumeCard: true,
+            resumeCardSize: 'normal',
+            resumeDurationMin: 30,
+            resumeRestoreScroll: true
+          };
           savePlayerPrefs();
           applyPlayerPrefs();
           syncSettingsModalUI();
+          renderHome();
           showToast('Reprodutor restaurado para o padrão!', 'success');
         });
       }

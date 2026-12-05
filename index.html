@@ -1091,6 +1091,51 @@
           </label>
         </div>
 
+        <div class="cfg-group">
+          <label class="cfg-row" for="cfg-player-show-resume">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Card "Continuar tocando"</div>
+              <div class="cfg-row-sub">Guarda tom, capo, estilo e rolagem ao voltar para a tela inicial</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-player-show-resume" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <div class="cfg-subrow" id="cfg-player-resume-size-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Tamanho do card</div>
+              <div class="cfg-row-sub">Ajusta o tamanho do aviso "Continuar tocando" na tela inicial</div>
+            </div>
+            <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Tamanho do card Continuar tocando">
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-resume-size="compact">Compacto</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-resume-size="normal">Normal</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-resume-size="large">Grande</button>
+            </div>
+          </div>
+          <div class="cfg-subrow" id="cfg-player-resume-dur-row">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Tempo para sumir</div>
+              <div class="cfg-row-sub">Duração máxima sem tocar antes do card desaparecer</div>
+            </div>
+            <div class="cfg-stepper">
+              <button type="button" class="cfg-step-btn" id="btn-cfg-resume-dur-dec" aria-label="Diminuir tempo">−</button>
+              <span class="cfg-step-val" id="cfg-resume-dur-val" style="min-width:46px;">30m</span>
+              <button type="button" class="cfg-step-btn" id="btn-cfg-resume-dur-inc" aria-label="Aumentar tempo">+</button>
+            </div>
+          </div>
+          <label class="cfg-subrow" id="cfg-player-resume-scroll-row" for="cfg-player-resume-scroll" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Restaurar posição da letra</div>
+              <div class="cfg-row-sub">Volta exatamente no trecho onde você parou</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-player-resume-scroll" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+        </div>
+
         <div class="cfg-reset-row">
           <button type="button" class="btn-sm btn-ghost" id="btn-cfg-player-reset">Restaurar padrão</button>
         </div>

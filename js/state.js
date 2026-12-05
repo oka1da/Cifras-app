@@ -306,13 +306,20 @@ Eu já escuto os teus sinais`
     }
 
     const PLAYER_PREFS_KEY = 'ciframaster_player_prefs';
+    const RESUME_SESSION_KEY = 'ciframaster_resume_session';
+    let _resumeExpiryTimer = null;
+
     function loadPlayerPrefs() {
       const defaults = {
         bgColor: '',
         btnSize: 'normal',
         showZoomBtns: true,
         showTopBar: true,
-        showFocusBand: true
+        showFocusBand: true,
+        showResumeCard: true,
+        resumeCardSize: 'normal',
+        resumeDurationMin: 30,
+        resumeRestoreScroll: true
       };
       try {
         const raw = localStorage.getItem(PLAYER_PREFS_KEY);
@@ -321,12 +328,20 @@ Eu já escuto os teus sinais`
         if (!p || typeof p !== 'object') return defaults;
         const bg = typeof p.bgColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(p.bgColor.trim()) ? p.bgColor.trim() : '';
         const btnSize = ['compact', 'normal', 'large'].includes(p.btnSize) ? p.btnSize : 'normal';
+        const resumeCardSize = ['compact', 'normal', 'large'].includes(p.resumeCardSize) ? p.resumeCardSize : 'normal';
+        const resumeDurationMin = Number.isFinite(Number(p.resumeDurationMin))
+          ? Math.max(5, Math.min(120, Math.round(Number(p.resumeDurationMin) / 5) * 5))
+          : 30;
         return {
           bgColor: bg,
           btnSize,
           showZoomBtns: p.showZoomBtns !== false,
           showTopBar: p.showTopBar !== false,
-          showFocusBand: p.showFocusBand !== false
+          showFocusBand: p.showFocusBand !== false,
+          showResumeCard: p.showResumeCard !== false,
+          resumeCardSize,
+          resumeDurationMin,
+          resumeRestoreScroll: p.resumeRestoreScroll !== false
         };
       } catch (e) {
         return defaults;
@@ -336,6 +351,58 @@ Eu já escuto os teus sinais`
       try {
         localStorage.setItem(PLAYER_PREFS_KEY, JSON.stringify(state.playerPrefs));
       } catch (e) {}
+    }
+    function saveResumeSession(session) {
+      if (!session || !session.songId) return;
+      try {
+        localStorage.setItem(RESUME_SESSION_KEY, JSON.stringify(session));
+      } catch (e) {}
+      scheduleResumeExpiryTimer();
+    }
+    function clearResumeSession() {
+      if (_resumeExpiryTimer) {
+        clearTimeout(_resumeExpiryTimer);
+        _resumeExpiryTimer = null;
+      }
+      try { localStorage.removeItem(RESUME_SESSION_KEY); } catch (e) {}
+    }
+    function getActiveResumeSession() {
+      try {
+        const raw = localStorage.getItem(RESUME_SESSION_KEY);
+        if (!raw) return null;
+        const s = JSON.parse(raw);
+        if (!s || !s.songId || !s.savedAt) return null;
+        const pp = (typeof state !== 'undefined' && state.playerPrefs) ? state.playerPrefs : loadPlayerPrefs();
+        const maxMs = Math.max(5, Math.min(120, Number(pp.resumeDurationMin) || 30)) * 60 * 1000;
+        if (Date.now() - Number(s.savedAt) > maxMs) {
+          clearResumeSession();
+          return null;
+        }
+        if (typeof state !== 'undefined' && Array.isArray(state.songs) && !state.songs.some(x => x.id === s.songId)) {
+          clearResumeSession();
+          return null;
+        }
+        return s;
+      } catch (e) {
+        return null;
+      }
+    }
+    function scheduleResumeExpiryTimer() {
+      if (_resumeExpiryTimer) {
+        clearTimeout(_resumeExpiryTimer);
+        _resumeExpiryTimer = null;
+      }
+      const s = getActiveResumeSession();
+      if (!s) return;
+      const pp = (typeof state !== 'undefined' && state.playerPrefs) ? state.playerPrefs : loadPlayerPrefs();
+      const maxMs = Math.max(5, Math.min(120, Number(pp.resumeDurationMin) || 30)) * 60 * 1000;
+      const remaining = Math.max(500, maxMs - (Date.now() - Number(s.savedAt)) + 250);
+      _resumeExpiryTimer = setTimeout(() => {
+        clearResumeSession();
+        if (typeof renderHome === 'function' && $('home-view') && !$('home-view').classList.contains('view-hidden')) {
+          renderHome();
+        }
+      }, remaining);
     }
     function applyPlayerPrefs() {
       const pp = (typeof state !== 'undefined' && state.playerPrefs) ? state.playerPrefs : loadPlayerPrefs();
