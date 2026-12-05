@@ -219,7 +219,7 @@
 
     /* SEÇÃO E CARD DE PLAYLISTS */
     .home-hub-section {
-      margin-bottom: 24px;
+      margin-bottom: 28px;
     }
     .hub-section-header {
       display: flex;
@@ -886,8 +886,25 @@
   }
 }
 .resume-section {
-  margin: 0 0 16px;
+  margin: 0 0 28px;
   animation: resumeCardIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.resume-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.resume-header h2 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
 .resume-card {
   border-radius: 16px;
@@ -896,22 +913,6 @@
   overflow: hidden;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
   animation: resumeCardPulse 3.2s ease-in-out infinite;
-}
-.resume-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px 6px 14px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-elev);
-}
-.resume-card-eyebrow {
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 .resume-card-head-btns {
   display: inline-flex;
@@ -1018,9 +1019,6 @@
   color: var(--accent-fg);
 }
 /* Size variants from Configurações → Reprodutor de cifras */
-.resume-section.resume-size-compact .resume-card-top {
-  padding: 6px 10px 5px 12px;
-}
 .resume-section.resume-size-compact .resume-card-body {
   padding: 10px 12px;
   gap: 10px;
