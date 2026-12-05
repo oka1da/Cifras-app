@@ -231,26 +231,14 @@
       text-align: center;
       font-size: 0.8rem;
     }
-    .online-prev-reader {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      max-height: 52vh;
-      overflow-y: auto;
-      overflow-x: hidden;
-      font-family: var(--mono);
-      font-size: 14px;
-      line-height: 1.85;
-      white-space: pre;
-      font-variant-ligatures: none;
-      font-feature-settings: "liga" 0, "calt" 0;
-    }
-    #online-preview-modal.is-online-direct-editing {
+    /* ONLINE PREVIEW EM TELA CHEIA */
+    #online-preview-modal.online-preview-fullscreen {
       padding: 0;
       background: var(--bg);
+      align-items: stretch;
+      justify-content: stretch;
     }
-    #online-preview-modal.is-online-direct-editing .modal-box {
+    #online-preview-modal .online-preview-shell {
       width: 100vw;
       max-width: 100vw;
       height: 100vh;
@@ -260,35 +248,338 @@
       border: 0;
       background: var(--bg);
       box-shadow: none;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
-    #online-preview-modal.is-online-direct-editing .modal-header,
-    #online-preview-modal.is-online-direct-editing #online-versions-bar,
-    #online-preview-modal.is-online-direct-editing #online-save-row,
-    #online-preview-modal.is-online-direct-editing #btn-online-mode-edit,
-    #online-preview-modal.is-online-direct-editing .modal-footer {
-      display: none !important;
+    .online-preview-header {
+      padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
     }
-    #online-preview-modal.is-online-direct-editing .modal-body {
-      padding: calc(10px + env(safe-area-inset-top)) 0 0;
+    .online-prev-back-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .online-preview-titles {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .online-preview-titles strong {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    .online-preview-titles span {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    .online-preview-toolbar {
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+    .online-versions-bar {
+      display: flex;
+      align-items: center;
       gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .online-versions-bar::-webkit-scrollbar { display: none; }
+    .online-key-lbl {
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+    }
+    .online-prev-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 18px 28px;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      transition: padding 0.18s ease;
+    }
+    .online-prev-reader {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 0;
+      max-height: none;
+      overflow: visible;
+      color: var(--user-lyrics-color, var(--lyrics-color));
+      font-family: var(--user-cifra-font, var(--mono));
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.85;
+      white-space: pre;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+      user-select: text;
+    }
+    .online-preview-footer {
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .online-pl-trigger {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .online-pl-trigger.has-playlist {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .online-pl-trigger-label {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .online-pl-trigger-chev {
+      flex-shrink: 0;
+      opacity: 0.75;
+      transition: transform 0.16s ease;
+    }
+    .online-pl-trigger[aria-expanded="true"] .online-pl-trigger-chev {
+      transform: rotate(180deg);
+    }
+    .online-edit-dock-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .online-edit-dock-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .online-save-primary-btn {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* SELETOR INTELIGENTE DE PLAYLIST (POPOVER) */
+    .online-pl-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100024;
+      background: rgba(0, 0, 0, 0.45);
+    }
+    .online-playlist-popover {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(68px + env(safe-area-inset-bottom));
+      max-width: 440px;
+      margin: 0 auto;
+      z-index: 100026;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 18px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.16s ease;
     }
-    #online-preview-modal.is-online-direct-editing .online-pill-bar {
-      padding: 0 12px 8px;
-      justify-content: center;
+    .online-pl-pop-head {
+      padding: 11px 12px 10px 16px;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .online-pl-pop-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+    }
+    .online-pl-pop-list {
+      padding: 8px;
+      max-height: 42vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .online-pl-opt {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+    .online-pl-opt:hover {
+      border-color: var(--accent);
+    }
+    .online-pl-opt.is-selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .online-pl-opt-info {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .online-pl-opt-name {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .online-pl-opt-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .online-pl-opt-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       flex-shrink: 0;
     }
-    #online-preview-modal.is-online-direct-editing .online-prev-reader {
+    .online-pl-opt-count {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+    }
+    .online-pl-opt-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.75);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .online-pl-opt.is-selected .online-pl-opt-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .online-pl-pop-create {
+      padding: 8px 10px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .online-pl-pop-create input {
       flex: 1;
-      max-height: none;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-      padding: 14px 42px 135px;
-      font-size: 13px;
+      min-width: 0;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0 13px;
+      font-size: 0.82rem;
+      color: var(--text);
+      outline: none;
+    }
+    .online-pl-pop-create input:focus {
+      border-color: var(--accent);
+    }
+    .online-pl-pop-create button {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* EDIÇÃO DIRETA ONLINE (MESMO COMPORTAMENTO DO EDITAR DO LEITOR) */
+    #online-preview-modal.is-online-direct-editing .online-preview-header,
+    #online-preview-modal.is-online-direct-editing #online-versions-bar,
+    #online-preview-modal.is-online-direct-editing .online-preview-footer {
+      display: none !important;
+    }
+    #online-preview-modal.is-online-direct-editing .online-preview-toolbar {
+      padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    #online-preview-modal.is-online-direct-editing .online-pill-bar {
+      justify-content: center;
+    }
+    #online-preview-modal.is-online-direct-editing .online-prev-scroll {
+      padding: 24px 42px 170px;
     }
     #online-direct-bottom-bar {
       position: fixed;
