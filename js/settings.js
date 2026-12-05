@@ -98,6 +98,7 @@
         if (currentSettingsSection !== 'mic') stopCfgMicTest();
         const mainView = $('cfg-view-main');
         const homeView = $('cfg-view-home');
+        const themeView = $('cfg-view-theme');
         const appView = $('cfg-view-appearance');
         const playerView = $('cfg-view-player');
         const autoView = $('cfg-view-autoscroll');
@@ -108,6 +109,7 @@
         const isMain = currentSettingsSection === 'main';
         if (mainView) mainView.classList.toggle('view-hidden', !isMain);
         if (homeView) homeView.classList.toggle('view-hidden', currentSettingsSection !== 'home');
+        if (themeView) themeView.classList.toggle('view-hidden', currentSettingsSection !== 'theme');
         if (appView) appView.classList.toggle('view-hidden', currentSettingsSection !== 'appearance');
         if (playerView) playerView.classList.toggle('view-hidden', currentSettingsSection !== 'player');
         if (autoView) autoView.classList.toggle('view-hidden', currentSettingsSection !== 'autoscroll');
@@ -118,6 +120,8 @@
           titleEl.textContent =
             currentSettingsSection === 'home'
               ? 'Tela inicial'
+              : currentSettingsSection === 'theme'
+                ? 'Tema'
               : currentSettingsSection === 'appearance'
                 ? 'Aparência da cifra'
                 : currentSettingsSection === 'player'
@@ -190,6 +194,20 @@
         if (btnPlInc) btnPlInc.disabled = plLimit >= 10;
         if (btnSortFreq) btnSortFreq.classList.toggle('active', sortMode === 'freq');
         if (btnSortAlpha) btnSortAlpha.classList.toggle('active', sortMode === 'alpha');
+
+        // Tema (modo + variante)
+        const curThemeMode = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light' ? 'light' : 'dark';
+        const curThemeVariant = document.documentElement.getAttribute('data-theme-variant')
+          || (typeof getThemeVariant === 'function' ? getThemeVariant(curThemeMode) : (curThemeMode === 'light' ? 'classico' : 'grafite'));
+        const btnThemeDark = $('btn-cfg-theme-dark');
+        const btnThemeLight = $('btn-cfg-theme-light');
+        if (btnThemeDark) btnThemeDark.classList.toggle('active', curThemeMode === 'dark');
+        if (btnThemeLight) btnThemeLight.classList.toggle('active', curThemeMode === 'light');
+        document.querySelectorAll('#cfg-view-theme [data-theme-pick]').forEach(btn => {
+          const isMatch = btn.dataset.themeMode === curThemeMode && btn.dataset.themeVariant === curThemeVariant;
+          btn.classList.toggle('is-active', isMatch);
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
 
         // Contas e sincronização
         const sp = state.syncPrefs || {
@@ -408,6 +426,39 @@ function initSettingsListeners() {
         $('btn-cfg-cat-home').addEventListener('click', () => {
           setSettingsSection('home');
           syncSettingsModalUI();
+        });
+      }
+      if ($('btn-cfg-cat-theme')) {
+        $('btn-cfg-cat-theme').addEventListener('click', () => {
+          setSettingsSection('theme');
+          syncSettingsModalUI();
+        });
+      }
+      if ($('btn-cfg-theme-dark')) {
+        $('btn-cfg-theme-dark').addEventListener('click', () => {
+          if (typeof applyTheme === 'function') applyTheme('dark');
+        });
+      }
+      if ($('btn-cfg-theme-light')) {
+        $('btn-cfg-theme-light').addEventListener('click', () => {
+          if (typeof applyTheme === 'function') applyTheme('light');
+        });
+      }
+      document.querySelectorAll('#cfg-view-theme [data-theme-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (typeof applyTheme === 'function') {
+            applyTheme(btn.dataset.themeMode, btn.dataset.themeVariant);
+          }
+        });
+      });
+      if ($('btn-cfg-theme-reset')) {
+        $('btn-cfg-theme-reset').addEventListener('click', () => {
+          try {
+            localStorage.setItem('ciframaster_theme_dark_variant', 'grafite');
+            localStorage.setItem('ciframaster_theme_light_variant', 'classico');
+          } catch (err) {}
+          if (typeof applyTheme === 'function') applyTheme('dark', 'grafite', true);
+          showToast('Tema padrão restaurado (Grafite).', 'success');
         });
       }
       if ($('btn-cfg-cat-appearance')) {

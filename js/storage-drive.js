@@ -579,7 +579,10 @@
           payloadObj.prefs = {
             homePrefs: state.homePrefs,
             autoScrollOnOpen: !!state.autoScrollOnOpen,
-            autoScrollDelaySec: state.autoScrollDelaySec
+            autoScrollDelaySec: state.autoScrollDelaySec,
+            theme: document.documentElement.getAttribute('data-theme') || 'dark',
+            themeDarkVariant: getThemeVariant('dark'),
+            themeLightVariant: getThemeVariant('light')
           };
         }
         const payload = JSON.stringify(payloadObj, null, 2);
@@ -725,6 +728,15 @@
             if (Number.isFinite(Number(data.prefs.autoScrollDelaySec))) {
               state.autoScrollDelaySec = Math.max(0, Math.min(30, Math.round(Number(data.prefs.autoScrollDelaySec))));
               try { localStorage.setItem('ciframaster_auto_scroll_delay', String(state.autoScrollDelaySec)); } catch (e) {}
+            }
+            if (data.prefs.themeDarkVariant && THEME_VARIANTS.dark[data.prefs.themeDarkVariant]) {
+              try { localStorage.setItem(THEME_DARK_VARIANT_KEY, data.prefs.themeDarkVariant); } catch (e) {}
+            }
+            if (data.prefs.themeLightVariant && THEME_VARIANTS.light[data.prefs.themeLightVariant]) {
+              try { localStorage.setItem(THEME_LIGHT_VARIANT_KEY, data.prefs.themeLightVariant); } catch (e) {}
+            }
+            if (data.prefs.theme === 'dark' || data.prefs.theme === 'light') {
+              applyTheme(data.prefs.theme, getThemeVariant(data.prefs.theme), true);
             }
           }
           saveData(true);
@@ -913,9 +925,41 @@
       } catch (e) {}
     }
 
-    function updateThemeColorMeta(theme) {
+    const THEME_DARK_VARIANT_KEY = 'ciframaster_theme_dark_variant';
+    const THEME_LIGHT_VARIANT_KEY = 'ciframaster_theme_light_variant';
+    const THEME_VARIANTS = {
+      dark: {
+        grafite: { label: 'Grafite', bg: '#212226' },
+        amoled:  { label: 'AMOLED',  bg: '#000000' },
+        ardosia: { label: 'Ardósia', bg: '#161b22' },
+        carvao:  { label: 'Carvão',  bg: '#1f1d1b' }
+      },
+      light: {
+        classico: { label: 'Clássico',    bg: '#f2f3f5' },
+        papel:    { label: 'Papel',       bg: '#f4efe6' },
+        suave:    { label: 'Cinza Suave', bg: '#e5e7eb' },
+        gelo:     { label: 'Gelo',        bg: '#eef2f7' }
+      }
+    };
+
+    function getDefaultThemeVariant(mode) {
+      return mode === 'light' ? 'classico' : 'grafite';
+    }
+
+    function getThemeVariant(mode) {
+      const m = mode === 'light' ? 'light' : 'dark';
+      const key = m === 'light' ? THEME_LIGHT_VARIANT_KEY : THEME_DARK_VARIANT_KEY;
+      let saved = '';
+      try { saved = localStorage.getItem(key) || ''; } catch (e) {}
+      return (THEME_VARIANTS[m] && THEME_VARIANTS[m][saved]) ? saved : getDefaultThemeVariant(m);
+    }
+
+    function updateThemeColorMeta(theme, variant) {
+      const m = theme === 'light' ? 'light' : 'dark';
+      const v = (THEME_VARIANTS[m] && THEME_VARIANTS[m][variant]) ? variant : getThemeVariant(m);
+      const bg = (THEME_VARIANTS[m] && THEME_VARIANTS[m][v] && THEME_VARIANTS[m][v].bg) || (m === 'light' ? '#f2f3f5' : '#212226');
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f3f5' : '#18181b');
+      if (meta) meta.setAttribute('content', bg);
     }
 
     function syncThemeIcon(theme) {
@@ -932,21 +976,36 @@
         btn.setAttribute('aria-label', 'Mudar para modo escuro');
       }
     }
+
+    function applyTheme(mode, variant, silent) {
+      const m = mode === 'light' ? 'light' : 'dark';
+      const v = (variant && THEME_VARIANTS[m] && THEME_VARIANTS[m][variant]) ? variant : getThemeVariant(m);
+      document.documentElement.setAttribute('data-theme', m);
+      document.documentElement.setAttribute('data-theme-variant', v);
+      updateThemeColorMeta(m, v);
+      syncThemeIcon(m);
+      try {
+        localStorage.setItem(THEME_KEY, m);
+        localStorage.setItem(m === 'light' ? THEME_LIGHT_VARIANT_KEY : THEME_DARK_VARIANT_KEY, v);
+      } catch (e) {}
+      if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+      if (!silent) {
+        const label = (THEME_VARIANTS[m] && THEME_VARIANTS[m][v] && THEME_VARIANTS[m][v].label) || (m === 'dark' ? 'Escuro' : 'Claro');
+        showToast(`Tema ${label} ativado`);
+      }
+    }
+
     function initTheme() {
-      const saved = localStorage.getItem(THEME_KEY) || 'dark';
-      document.documentElement.setAttribute('data-theme', saved);
-      updateThemeColorMeta(saved);
-      syncThemeIcon(saved);
+      let saved = 'dark';
+      try { saved = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
+      applyTheme(saved, getThemeVariant(saved), true);
       loadFontPrefs();
       loadRecentSongs();
     }
+
     function toggleTheme() {
       const cur = document.documentElement.getAttribute('data-theme') || 'dark';
       const next = cur === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
-      updateThemeColorMeta(next);
-      syncThemeIcon(next);
-      localStorage.setItem(THEME_KEY, next);
-      showToast(next === 'dark' ? 'Tema Preto AMOLED ativado' : 'Tema Branco ativado');
+      applyTheme(next, getThemeVariant(next), false);
     }
 
