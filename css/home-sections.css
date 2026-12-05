@@ -1,16 +1,16 @@
-    /* ÚLTIMAS TOCADAS (CARDS ULTRA-COMPACTOS LADO A LADO - ATÉ 10 MÚSICAS) */
+    /* ÚLTIMAS TOCADAS (GRADE 2 COLUNAS — 4 PADRÃO + EXPANSÃO EM VER MAIS) */
     .recent-section {
-      margin-bottom: 24px;
+      margin-bottom: 28px;
     }
     .recent-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
     .recent-header h2 {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
@@ -23,127 +23,47 @@
       height: auto;
       padding: 2px 4px;
       border-radius: 0;
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       font-weight: 600;
       background: transparent;
       border: 0;
       color: var(--text-muted);
       gap: 4px;
     }
-    .recent-toggle-btn:hover {
-      border: 0;
-      background: transparent;
-      color: var(--accent);
-    }
+    .recent-toggle-btn:hover,
     .recent-toggle-btn.is-expanded {
       border: 0;
       background: transparent;
       color: var(--accent);
     }
-    .recent-toggle-btn svg {
-      transition: transform 0.18s ease;
-    }
-    .recent-toggle-btn.is-expanded svg {
-      transform: rotate(180deg);
-    }
-    .recent-strip-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
     .recent-strip {
-      display: flex;
-      flex-direction: row;
-      flex-wrap: nowrap;
-      gap: 8px;
-      overflow-x: auto;
-      padding: 1px 1px 4px 1px;
-      scroll-snap-type: x proximity;
-      scrollbar-width: none;
-      width: 100%;
-    }
-    .recent-strip.is-expanded {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      overflow-x: visible;
-      padding: 1px 1px 4px 1px;
-      scroll-snap-type: none;
-    }
-    .recent-strip.is-expanded .recent-card {
-      flex: none;
       width: 100%;
-      min-width: 0;
     }
-    .recent-strip-wrap.is-expanded::after,
-    .recent-strip-wrap.is-expanded .recent-scroll-cue {
-      display: none;
+    @keyframes recentExtraIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .recent-strip::-webkit-scrollbar { display: none; }
-    .recent-strip-wrap.has-more::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 3px;
-      width: 46px;
-      background: linear-gradient(to right, rgba(24, 24, 27, 0), var(--bg) 82%);
-      pointer-events: none;
-      z-index: 1;
-    }
-    [data-theme="light"] .recent-strip-wrap.has-more::after {
-      background: linear-gradient(to right, rgba(242, 243, 245, 0), var(--bg) 82%);
-    }
-    .recent-scroll-cue {
-      position: absolute;
-      right: 4px;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 2;
-      width: 28px;
-      height: 28px;
-      padding: 0;
-      border-radius: 999px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      color: var(--text);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.18s ease, border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
-    }
-    .recent-strip-wrap.has-more .recent-scroll-cue {
-      opacity: 1;
-      pointer-events: auto;
-    }
-    .recent-scroll-cue:hover {
-      border-color: var(--accent);
-      background: var(--bg-card);
-    }
-    .recent-scroll-cue:active {
-      transform: translateY(-50%) scale(0.93);
-    }
-
     .recent-card {
       position: relative;
-      flex: 0 0 calc((100% - 8px) / 2);
-      width: calc((100% - 8px) / 2);
+      width: 100%;
       min-width: 0;
-      scroll-snap-align: start;
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 11px;
+      border-radius: 13px;
+      padding: 10px 12px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 5px;
+      gap: 6px;
       min-height: 0;
       transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .recent-card.recent-card-extra {
+      animation: recentExtraIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .recent-card:hover {
       border-color: var(--accent);
@@ -161,28 +81,18 @@
     .recent-card-title {
       display: block;
       font-weight: 700;
-      font-size: 0.83rem;
+      font-size: 0.84rem;
       line-height: 1.25;
       color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .recent-card-title.is-scrolling {
-      display: inline-flex;
-      gap: 20px;
-      padding: 0;
-      animation: recent-title-scroll var(--recent-dur, 5s) linear infinite;
-    }
-    @keyframes recent-title-scroll {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(calc(-1 * var(--recent-dist, 60px))); }
-    }
     .recent-card-bottom {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
       min-width: 0;
     }
     .recent-card-artist-wrap {
@@ -202,15 +112,16 @@
     }
     .recent-card-key {
       font-family: var(--mono);
-      font-size: 0.7rem;
-      font-weight: 700;
+      font-size: 0.76rem;
+      font-weight: 800;
       line-height: 1;
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      color: var(--text);
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      border: 0;
+      color: var(--chord-color);
       flex-shrink: 0;
+      letter-spacing: -0.01em;
     }
     .recent-card-capo {
       color: var(--text);
@@ -997,6 +908,7 @@
   color: var(--text-muted);
 }
 .resume-pill-key {
+  font-family: var(--mono);
   color: var(--chord-color);
   border-color: var(--border);
 }
