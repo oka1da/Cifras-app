@@ -197,7 +197,7 @@ Eu já escuto os teus sinais`
     function loadHomePrefs() {
       const defaults = {
         showRecent: true,
-        expandRecentByDefault: false,
+        recentExpandedLimit: 10,
         showStyleTabs: true,
         showStageBtn: true,
         playlistsLimit: 3,
@@ -211,7 +211,7 @@ Eu já escuto os teus sinais`
         if (!p || typeof p !== 'object') return defaults;
         return {
           showRecent: p.showRecent !== false,
-          expandRecentByDefault: !!p.expandRecentByDefault,
+          recentExpandedLimit: Number.isFinite(Number(p.recentExpandedLimit)) ? Math.max(4, Math.min(20, Math.round(Number(p.recentExpandedLimit)))) : 10,
           showStyleTabs: p.showStyleTabs !== false,
           showStageBtn: p.showStageBtn !== false,
           playlistsLimit: Number.isFinite(Number(p.playlistsLimit)) ? Math.max(1, Math.min(10, Math.round(Number(p.playlistsLimit)))) : 3,
@@ -457,7 +457,7 @@ Eu já escuto os teus sinais`
       syncPrefs: initialSyncPrefs,
       micPrefs: initialMicPrefs,
       playerPrefs: initialPlayerPrefs,
-      recentSongsExpanded: !!initialHomePrefs.expandRecentByDefault,
+      recentSongsExpanded: false,
       recentSongIds: [],
       recentPlaylistIds: [],
       styleUsage: {},

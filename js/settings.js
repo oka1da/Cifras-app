@@ -161,15 +161,17 @@
         // Tela inicial preferences
         const hp = state.homePrefs || {
           showRecent: true,
-          expandRecentByDefault: false,
+          recentExpandedLimit: 10,
           showStyleTabs: true,
           showStageBtn: true,
           playlistsLimit: 3,
           sortMode: 'freq',
         };
         const chkRecent = $('cfg-home-show-recent');
-        const chkExpandRecent = $('cfg-home-expand-recent');
-        const expandRecentRow = $('cfg-home-expand-recent-row');
+        const recentLimitRow = $('cfg-home-recent-limit-row');
+        const recentLimitVal = $('cfg-recent-limit-val');
+        const btnRecentDec = $('btn-cfg-recent-limit-dec');
+        const btnRecentInc = $('btn-cfg-recent-limit-inc');
         const chkTabs = $('cfg-home-show-tabs');
         const chkStage = $('cfg-home-show-stage');
         const plLimitVal = $('cfg-pl-limit-val');
@@ -178,15 +180,15 @@
         const btnSortFreq = $('btn-cfg-sort-freq');
         const btnSortAlpha = $('btn-cfg-sort-alpha');
         const showRecent = hp.showRecent !== false;
+        const recentExpandedLimit = Math.max(4, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
         const plLimit = Math.max(1, Math.min(10, Math.round(Number(hp.playlistsLimit) || 3)));
         const sortMode = hp.sortMode === 'alpha' ? 'alpha' : 'freq';
 
         if (chkRecent) chkRecent.checked = showRecent;
-        if (chkExpandRecent) {
-          chkExpandRecent.checked = !!hp.expandRecentByDefault;
-          chkExpandRecent.disabled = !showRecent;
-        }
-        if (expandRecentRow) expandRecentRow.classList.toggle('is-disabled', !showRecent);
+        if (recentLimitRow) recentLimitRow.classList.toggle('is-disabled', !showRecent);
+        if (recentLimitVal) recentLimitVal.textContent = String(recentExpandedLimit);
+        if (btnRecentDec) btnRecentDec.disabled = !showRecent || recentExpandedLimit <= 4;
+        if (btnRecentInc) btnRecentInc.disabled = !showRecent || recentExpandedLimit >= 20;
         if (chkTabs) chkTabs.checked = hp.showStyleTabs !== false;
         if (chkStage) chkStage.checked = hp.showStageBtn !== false;
         if (plLimitVal) plLimitVal.textContent = String(plLimit);
@@ -781,12 +783,17 @@ function initSettingsListeners() {
           applyHomePrefChange({ showRecent: on }, on ? '"Últimas tocadas" visível na tela inicial.' : '"Últimas tocadas" oculto na tela inicial.');
         });
       }
-      if ($('cfg-home-expand-recent')) {
-        $('cfg-home-expand-recent').addEventListener('change', (e) => {
-          const on = !!e.target.checked;
-          state.recentSongsExpanded = on;
-          applyHomePrefChange({ expandRecentByDefault: on }, on ? '"Últimas tocadas" expandido em 2 colunas.' : '"Últimas tocadas" em modo compacto.');
-        });
+      const updateRecentExpandedLimit = (delta) => {
+        const cur = Math.round(Number((state.homePrefs && state.homePrefs.recentExpandedLimit) || 10));
+        const next = Math.max(4, Math.min(20, cur + delta));
+        if (next <= 4) state.recentSongsExpanded = false;
+        applyHomePrefChange({ recentExpandedLimit: next });
+      };
+      if ($('btn-cfg-recent-limit-dec')) {
+        $('btn-cfg-recent-limit-dec').addEventListener('click', () => updateRecentExpandedLimit(-2));
+      }
+      if ($('btn-cfg-recent-limit-inc')) {
+        $('btn-cfg-recent-limit-inc').addEventListener('click', () => updateRecentExpandedLimit(2));
       }
       if ($('cfg-home-show-tabs')) {
         $('cfg-home-show-tabs').addEventListener('change', (e) => {

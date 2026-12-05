@@ -39,7 +39,7 @@
         });
       });
       const homeSongs = state.songs.filter(s => !songPlaylistMap.has(s.id));
-      const hp = state.homePrefs || { showRecent: true, expandRecentByDefault: false, showStyleTabs: true, showStageBtn: true, playlistsLimit: 3, sortMode: 'freq' };
+      const hp = state.homePrefs || { showRecent: true, recentExpandedLimit: 10, showStyleTabs: true, showStageBtn: true, playlistsLimit: 3, sortMode: 'freq' };
       const allStyles = Array.from(new Set(state.songs.map(s => (s.style || 'Outros').trim()).filter(Boolean)))
         .sort((a, b) => {
           if (hp.sortMode === 'alpha') return a.localeCompare(b, 'pt-BR');
@@ -96,42 +96,42 @@
       if (activeResume) scheduleResumeExpiryTimer();
 
       if (hp.showRecent && state.activeTab === 'Todas' && !q) {
+        const recentDefaultCount = 4;
+        const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
         let recentSongs = state.recentSongIds
           .filter(id => !activeResume || id !== activeResume.songId)
           .map(id => state.songs.find(s => s.id === id))
           .filter(Boolean)
-          .slice(0, 10);
+          .slice(0, recentExpandedLimit);
         if (recentSongs.length === 0 && state.songs.length > 0) {
           recentSongs = state.songs
             .filter(s => !activeResume || s.id !== activeResume.songId)
-            .slice(0, 10);
+            .slice(0, recentExpandedLimit);
         }
         if (recentSongs.length > 0) {
-          const isRecentExpanded = !!state.recentSongsExpanded;
-          const hasHorizontalMore = !isRecentExpanded && recentSongs.length > 2;
+          const hasMoreRecent = recentSongs.length > recentDefaultCount;
+          if (!hasMoreRecent && state.recentSongsExpanded) state.recentSongsExpanded = false;
+          const isRecentExpanded = hasMoreRecent && !!state.recentSongsExpanded;
           html += `
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
                 <h2>Últimas tocadas</h2>
-                <button type="button" class="recent-toggle-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
-                  ${isRecentExpanded ? 'Ver menos' : 'Ver todas'}
-                </button>
+                ${hasMoreRecent ? `
+                  <button type="button" class="recent-toggle-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
+                    ${isRecentExpanded ? 'Ver menos' : 'Ver mais'}
+                  </button>
+                ` : ''}
               </div>
-              <div class="recent-strip-wrap ${hasHorizontalMore ? 'has-more' : ''} ${isRecentExpanded ? 'is-expanded' : ''}">
-                <div class="recent-strip ${isRecentExpanded ? 'is-expanded' : ''}" id="recent-songs-strip">
-                  ${recentSongs.map(s => `
-                    <article class="recent-card" data-open-recent="${escapeHtml(s.id)}">
-                      <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
-                      <div class="recent-card-bottom">
-                        <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
-                        <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
-                      </div>
-                    </article>
-                  `).join('')}
-                </div>
-                <button type="button" class="recent-scroll-cue" id="btn-recent-scroll-next" title="Ver próximas músicas" aria-label="Rolar últimas tocadas para a direita">
-                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                </button>
+              <div class="recent-strip ${isRecentExpanded ? 'is-expanded' : ''}" id="recent-songs-strip">
+                ${recentSongs.map((s, idx) => `
+                  <article class="recent-card ${idx >= recentDefaultCount ? 'recent-card-extra' : ''} ${idx >= recentDefaultCount && !isRecentExpanded ? 'view-hidden' : ''}" data-open-recent="${escapeHtml(s.id)}">
+                    <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
+                    <div class="recent-card-bottom">
+                      <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
+                      <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
+                    </div>
+                  </article>
+                `).join('')}
               </div>
             </section>
           `;
@@ -151,7 +151,7 @@
           || state.playlists.find(p => (p.songIds || []).includes(activeResume.songId))
           || null;
         const pills = [];
-        if (activeResume.liveKey) pills.push(`<span class="resume-pill resume-pill-key">Tom ${escapeHtml(activeResume.liveKey)}</span>`);
+        if (activeResume.liveKey) pills.push(`<span class="resume-pill resume-pill-key">${escapeHtml(activeResume.liveKey)}</span>`);
         if (Number(activeResume.liveCapo) > 0) pills.push(`<span class="resume-pill">Capo ${Number(activeResume.liveCapo)}ª</span>`);
         if (resolvedStyle && resolvedStyle.toLowerCase() !== 'online') pills.push(`<span class="resume-pill">${escapeHtml(resolvedStyle)}</span>`);
         if (resumePl) pills.push(`<span class="resume-pill resume-pill-playlist" title="Playlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>${escapeHtml(resumePl.name)}</span>`);
@@ -704,18 +704,6 @@
       });
 
       const recentStrip = $('recent-songs-strip');
-      const syncRecentScrollCue = () => {
-        if (!recentStrip || !recentStrip.parentElement) return;
-        const wrap = recentStrip.parentElement;
-        if (state.recentSongsExpanded) {
-          wrap.classList.remove('has-more');
-          return;
-        }
-        const canScrollRight = recentStrip.scrollWidth > recentStrip.clientWidth + 4 &&
-          recentStrip.scrollLeft + recentStrip.clientWidth < recentStrip.scrollWidth - 4;
-        wrap.classList.toggle('has-more', canScrollRight);
-      };
-
       const btnToggleRecentAll = $('btn-toggle-recent-all');
       if (btnToggleRecentAll) {
         btnToggleRecentAll.addEventListener('click', () => {
@@ -723,26 +711,13 @@
           const expanded = !!state.recentSongsExpanded;
           btnToggleRecentAll.classList.toggle('is-expanded', expanded);
           btnToggleRecentAll.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-          btnToggleRecentAll.textContent = expanded ? 'Ver menos' : 'Ver todas';
-          if (recentStrip && recentStrip.parentElement) {
+          btnToggleRecentAll.textContent = expanded ? 'Ver menos' : 'Ver mais';
+          if (recentStrip) {
             recentStrip.classList.toggle('is-expanded', expanded);
-            recentStrip.parentElement.classList.toggle('is-expanded', expanded);
-            requestAnimationFrame(syncRecentScrollCue);
+            recentStrip.querySelectorAll('.recent-card-extra').forEach(card => {
+              card.classList.toggle('view-hidden', !expanded);
+            });
           }
-        });
-      }
-
-      if (recentStrip && recentStrip.parentElement) {
-        recentStrip.addEventListener('scroll', syncRecentScrollCue, { passive: true });
-        requestAnimationFrame(syncRecentScrollCue);
-      }
-
-      const btnRecentNext = $('btn-recent-scroll-next');
-      if (btnRecentNext && recentStrip) {
-        btnRecentNext.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const step = Math.max(160, Math.round(recentStrip.clientWidth * 0.72));
-          recentStrip.scrollBy({ left: step, behavior: 'smooth' });
         });
       }
 

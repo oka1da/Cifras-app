@@ -872,7 +872,7 @@
       } catch (e) {}
     }
 
-    const MAX_RECENT_SONGS = 10;
+    const MAX_RECENT_SONGS = 20;
 
     function loadRecentSongs() {
       try {
