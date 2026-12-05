@@ -110,6 +110,23 @@ async def serve_sw():
         media_type="application/javascript",
     )
 
+@app.get("/css/{filename}")
+async def serve_css(filename: str):
+    safe_name = os.path.basename(filename)
+    file_path = os.path.join(BASE_DIR, "css", safe_name)
+    if not safe_name.endswith(".css") or not os.path.isfile(file_path):
+        raise HTTPException(status_code=404, detail="CSS não encontrado.")
+    return FileResponse(file_path, media_type="text/css; charset=utf-8")
+
+
+@app.get("/js/{filename}")
+async def serve_js(filename: str):
+    safe_name = os.path.basename(filename)
+    file_path = os.path.join(BASE_DIR, "js", safe_name)
+    if not safe_name.endswith(".js") or not os.path.isfile(file_path):
+        raise HTTPException(status_code=404, detail="JS não encontrado.")
+    return FileResponse(file_path, media_type="application/javascript; charset=utf-8")
+
 @app.get("/repertorio.json")
 async def serve_repertorio():
     rep_path = os.path.join(BASE_DIR, "repertorio.json")
