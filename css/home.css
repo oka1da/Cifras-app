@@ -109,7 +109,7 @@
 
     .search-dual-wrap {
       width: 100%;
-      display: grid;
+      display: none;
       grid-template-columns: minmax(0, 1fr);
       gap: 10px;
       align-items: center;
@@ -200,6 +200,7 @@
       display: none !important;
     }
     #home-view.is-repertoire-searching .search-dual-wrap {
+      display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
     }
     #home-view.is-repertoire-searching #home-search-wrap {
@@ -555,12 +556,12 @@
       display: flex;
       align-items: stretch;
       justify-content: space-around;
-      width: min(92vw, 356px);
-      max-width: 356px;
+      width: min(94vw, 408px);
+      max-width: 408px;
       background: var(--bg-elev);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 9px 8px;
+      padding: 9px 6px;
       box-shadow: var(--shadow);
       backdrop-filter: blur(12px);
     }
