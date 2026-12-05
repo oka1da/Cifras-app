@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>CifraMaster — Organizador de Cifras</title>
   <meta name="description" content="Organizador e leitor de cifras musicais com auto-rolagem, transposição em tempo real, capotraste inteligente e playlists." />
-  <meta name="theme-color" content="#10100f" />
+  <meta name="theme-color" content="#18181b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,47 +13,47 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Fira+Code:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=Roboto+Mono:wght@100..700&family=Source+Code+Pro:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <style>
     :root {
-      --bg: #10100f;
-      --bg-elev: #1d1d1b;
-      --bg-card: #161615;
-      --border: #2a2a27;
-      --text: #ffffff;
-      --text-muted: #94949c;
-      --accent: #ffffff;
+      --bg: #18181b;
+      --bg-elev: #27272c;
+      --bg-card: #202024;
+      --border: #36363d;
+      --text: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --accent: #f4f4f5;
       --accent-hover: #e4e4e7;
-      --accent-fg: #09090b;
-      --accent-soft: rgba(255, 255, 255, 0.11);
+      --accent-fg: #18181b;
+      --accent-soft: rgba(244, 244, 245, 0.11);
       --danger: #ef4444;
-      --success: #e4e4e7;
+      --success: #22c55e;
       --chord-color: #ffffff;
       --lyrics-color: #e4e4e7;
-      --hover-tint: rgba(255, 255, 255, 0.07);
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.62);
+      --hover-tint: rgba(244, 244, 245, 0.07);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
       --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     [data-theme="light"] {
-      --bg: #ffffff;
-      --bg-elev: #e4e4e7;
-      --bg-card: #f0f0f2;
-      --border: #ceced4;
-      --text: #09090b;
-      --text-muted: #4a4a52;
-      --accent: #111113;
+      --bg: #f2f3f5;
+      --bg-elev: #e6e8ec;
+      --bg-card: #ffffff;
+      --border: #d4d7de;
+      --text: #14151a;
+      --text-muted: #525663;
+      --accent: #18181b;
       --accent-hover: #27272a;
       --accent-fg: #ffffff;
-      --accent-soft: rgba(17, 17, 19, 0.09);
-      --chord-color: #09090b;
-      --lyrics-color: #27272a;
-      --hover-tint: rgba(17, 17, 19, 0.07);
-      --shadow: 0 8px 24px rgba(9, 9, 11, 0.12);
+      --accent-soft: rgba(24, 24, 27, 0.08);
+      --chord-color: #111113;
+      --lyrics-color: #2c2e36;
+      --hover-tint: rgba(24, 24, 27, 0.06);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
     }
 
     .ico-svg {
@@ -727,11 +727,24 @@
     }
 
     /* ACCOUNT POPUP MODAL */
+    #account-modal .modal-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+    #account-modal .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    #account-modal .modal-body {
+      padding: 14px 16px 16px;
+      gap: 12px;
+    }
     .acc-profile-card {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 12px;
+      padding: 13px 14px;
       border-radius: 14px;
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -769,11 +782,10 @@
     }
     .acc-profile-email {
       font-size: 0.78rem;
+      line-height: 1.35;
       color: var(--text-muted);
       margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      word-break: break-word;
     }
     .acc-info-list {
       display: flex;
@@ -788,8 +800,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 11px 13px;
-      font-size: 0.84rem;
+      padding: 11px 14px;
+      font-size: 0.83rem;
     }
     .acc-info-row + .acc-info-row {
       border-top: 1px solid var(--border);
@@ -797,19 +809,25 @@
     .acc-info-label {
       color: var(--text-muted);
       font-weight: 500;
+      flex-shrink: 0;
     }
     .acc-info-val {
       color: var(--text);
       font-weight: 600;
       text-align: right;
+      min-width: 0;
+    }
+    .acc-info-val-mono {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
     }
     .acc-status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
+      gap: 6px;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 700;
       background: var(--bg-elev);
       border: 1px solid var(--border);
@@ -828,9 +846,241 @@
     }
     .acc-actions button {
       width: 100%;
-      height: 40px;
+      height: 41px;
       border-radius: 12px;
+      font-size: 0.86rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .cfg-sync-summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+    }
+    .cfg-sync-summary-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .cfg-sync-summary-name {
       font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cfg-sync-summary-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .cfg-sync-quick-actions {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px 12px;
+      border-top: 1px solid var(--border);
+    }
+    .cfg-sync-quick-actions button {
+      flex: 1;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .cfg-mic-test-card {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cfg-mic-test-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cfg-mic-test-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .cfg-mic-meter-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .cfg-mic-meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #22c55e 0%, #eab308 72%, #ef4444 100%);
+      transition: width 0.06s linear;
+    }
+    .cfg-range-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px;
+    }
+    .cfg-range-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cfg-range-val {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .cfg-range {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 6px;
+    }
+    .cfg-cifra-preview {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: var(--user-cifra-font, var(--mono));
+      line-height: 1.35;
+      overflow: hidden;
+      white-space: pre;
+    }
+    .cfg-cifra-prev-sec {
+      color: var(--user-section-color, var(--text-muted));
+      font-size: 0.78em;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .cfg-cifra-prev-chords {
+      color: var(--user-chord-color, var(--chord-color));
+      font-weight: 700;
+    }
+    .cfg-cifra-prev-lyrics {
+      color: var(--user-lyrics-color, var(--lyrics-color));
+    }
+    .cfg-font-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 0 14px 12px;
+    }
+    .cfg-font-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-align: left;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+    }
+    .cfg-font-chip:hover {
+      border-color: var(--accent);
+    }
+    .cfg-font-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
+    .cfg-font-chip-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .cfg-font-chip-sub {
+      font-size: 0.68rem;
+      opacity: 0.72;
+    }
+    .cfg-color-pad {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cfg-reset-row {
+      display: flex;
+      justify-content: flex-end;
+    }
+    /* READER TOP-RIGHT DIRECT ZOOM PILLS (A- / A+) */
+    #reader-zoom-pills {
+      position: fixed;
+      top: calc(56px + env(safe-area-inset-top));
+      right: 12px;
+      z-index: 44;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #reader-zoom-pills.view-hidden {
+      display: none !important;
+    }
+    .reader-zoom-btn {
+      height: 28px;
+      min-width: 34px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+    }
+    .reader-zoom-btn:hover:not(:disabled) {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .reader-zoom-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+    .reader-zoom-btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .reader-zoom-sep {
+      width: 1px;
+      height: 14px;
+      background: var(--border);
     }
 
     /* SETTINGS MODAL TOGGLE */
@@ -890,6 +1140,35 @@
       font-size: 0.84rem;
       font-weight: 700;
       color: var(--text);
+    }
+    .cfg-subview-stack:not(.view-hidden) {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cfg-seg-group {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 999px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .cfg-seg-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      transition: background 0.15s, color 0.15s;
+    }
+    .cfg-seg-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
     }
     /* SETTINGS SIDE DRAWER (SAME STYLE AS MAIN MENU) */
     #settings-backdrop {
@@ -1043,7 +1322,12 @@
       background: var(--accent-fg);
     }
     .hub-pl-extra-cards {
-      margin-top: 8px;
+      margin-top: 0;
+      animation: plExtraIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes plExtraIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* GUITARTUNA-STYLE TUNER CARD (OVERLAY ABOVE VISIBLE HOME DOCK) */
@@ -1468,7 +1752,7 @@
     .tuner-headstock-svg-wrap {
       width: 100%;
       height: 100%;
-      max-height: 205px;
+      max-height: 224px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -1476,15 +1760,17 @@
     }
     .tuner-headstock-svg {
       width: 100%;
-      max-width: 172px;
+      max-width: 196px;
       height: 100%;
-      max-height: 200px;
+      max-height: 220px;
       display: block;
     }
     .tuner-svg-string {
-      stroke: #d4d4d8;
+      fill: none;
+      stroke: #e4e4e7;
       stroke-linecap: round;
-      transition: stroke 0.15s ease, stroke-width 0.15s ease;
+      stroke-linejoin: round;
+      transition: stroke 0.15s ease, stroke-width 0.15s ease, opacity 0.15s ease;
     }
     .tuner-svg-string.active {
       stroke: var(--accent);
@@ -1752,12 +2038,12 @@
       right: 0;
       bottom: 3px;
       width: 46px;
-      background: linear-gradient(to right, rgba(16, 16, 15, 0), var(--bg) 82%);
+      background: linear-gradient(to right, rgba(24, 24, 27, 0), var(--bg) 82%);
       pointer-events: none;
       z-index: 1;
     }
     [data-theme="light"] .recent-strip-wrap.has-more::after {
-      background: linear-gradient(to right, rgba(255, 255, 255, 0), var(--bg) 82%);
+      background: linear-gradient(to right, rgba(242, 243, 245, 0), var(--bg) 82%);
     }
     .recent-scroll-cue {
       position: absolute;
@@ -2077,7 +2363,7 @@
     .playlists-hub-right {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
       min-width: 0;
     }
@@ -3171,7 +3457,7 @@
       margin: 0 auto;
       overflow-x: hidden;
       color: var(--user-lyrics-color, var(--lyrics-color));
-      font-family: var(--mono);
+      font-family: var(--user-cifra-font, var(--mono));
       font-size: 17px;
       font-weight: 500;
       line-height: 1.85;
@@ -4609,32 +4895,143 @@
       flex-shrink: 0;
     }
 
-    /* TOAST */
+    /* TOAST (PRO STYLE) */
     #toast-container {
       position: fixed;
-      top: 16px;
+      top: calc(14px + env(safe-area-inset-top));
       left: 50%;
       transform: translateX(-50%);
       z-index: 999999;
       display: flex;
       flex-direction: column;
+      align-items: center;
       gap: 8px;
       pointer-events: none;
       width: max-content;
-      max-width: 92vw;
+      max-width: min(92vw, 390px);
     }
     .toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
       background: var(--bg-elev);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 10px 16px;
-      border-radius: 12px;
-      font-size: 0.88rem;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 0.84rem;
       font-weight: 600;
-      box-shadow: var(--shadow);
-      animation: fadeIn 0.2s ease;
+      line-height: 1.3;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(14px);
+      animation: toastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+    .toast.is-leaving {
+      animation: toastOut 0.2s ease forwards;
+    }
+    .toast-ico {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .toast.toast-success {
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+    .toast.toast-success .toast-ico {
+      background: rgba(34, 197, 94, 0.16);
+      color: #22c55e;
+    }
+    .toast.toast-error {
+      border-color: rgba(239, 68, 68, 0.48);
+    }
+    .toast.toast-error .toast-ico {
+      background: rgba(239, 68, 68, 0.16);
+      color: #ef4444;
+    }
+    .toast-msg {
+      min-width: 0;
+      word-break: break-word;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-8px) scale(0.96); }
+    }
+
+    /* GLOBAL FLUID ANIMATIONS & MICRO-INTERACTIONS */
+    @keyframes modalBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes modalBoxIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cardPopIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-overlay:not(.view-hidden) {
+      animation: modalBackdropIn 0.18s ease;
+    }
+    .modal-overlay:not(.view-hidden) .modal-box {
+      animation: modalBoxIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #reader-view:not(.view-hidden) {
+      animation: viewFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .repertoire-search-popup:not(.view-hidden) {
+      animation: viewFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .recent-section,
+    .home-hub-section,
+    .section-block {
+      animation: cardPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-pill,
+    .song-card,
+    .hub-pl-mini-card,
+    .drawer-item,
+    .cfg-cat-btn,
+    .rep-popup-item,
+    .recent-card,
+    .rep-style-card,
+    .dock-item {
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-pill:active,
+    .song-card:active,
+    .hub-pl-mini-card:active,
+    .drawer-item:active,
+    .cfg-cat-btn:active,
+    .recent-card:active,
+    .rep-style-card:active,
+    .dock-item:active {
+      transform: scale(0.965);
+    }
+    .home-dock,
+    .reader-dock {
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .toast, .modal-overlay, .modal-box, #reader-view, .repertoire-search-popup,
+      .hub-pl-extra-cards, .tuner-card, .recent-section, .home-hub-section, .section-block {
+        animation: none !important;
+      }
+    }
 
     .empty-state {
       text-align: center;
@@ -4798,59 +5195,126 @@
       <div class="tuner-headstock-stage">
         <div class="tuner-pegs-col" id="tuner-pegs-left"></div>
         <div class="tuner-headstock-svg-wrap" aria-hidden="true">
-          <svg class="tuner-headstock-svg" viewBox="0 0 220 290" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg class="tuner-headstock-svg" viewBox="0 0 240 296" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="tunerWood" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#3a261c"/>
-                <stop offset="50%" stop-color="#2a1b14"/>
-                <stop offset="100%" stop-color="#1e130e"/>
+                <stop offset="0%" stop-color="#3f281d"/>
+                <stop offset="50%" stop-color="#291912"/>
+                <stop offset="100%" stop-color="#190f0b"/>
               </linearGradient>
-              <linearGradient id="tunerMetal" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#e4e4e7"/>
-                <stop offset="55%" stop-color="#a1a1aa"/>
+              <linearGradient id="tunerFretboard" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#17110e"/>
+                <stop offset="50%" stop-color="#221814"/>
+                <stop offset="100%" stop-color="#17110e"/>
+              </linearGradient>
+              <linearGradient id="tunerNut" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#faf8f3"/>
+                <stop offset="100%" stop-color="#d6d0c4"/>
+              </linearGradient>
+              <linearGradient id="tunerChrome" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f4f4f6"/>
+                <stop offset="45%" stop-color="#b8b8c2"/>
+                <stop offset="100%" stop-color="#5c5c66"/>
+              </linearGradient>
+              <linearGradient id="tunerPegBtn" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="35%" stop-color="#d4d4dc"/>
+                <stop offset="80%" stop-color="#8b8b96"/>
                 <stop offset="100%" stop-color="#52525b"/>
               </linearGradient>
+              <radialGradient id="tunerPostCap" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="55%" stop-color="#a1a1aa"/>
+                <stop offset="100%" stop-color="#3f3f46"/>
+              </radialGradient>
             </defs>
-            <!-- Left Tuning Keys -->
+
+            <!-- Left Tuning Machines (Compact Realistic 3+3) -->
             <g id="tuner-svg-keys-left">
-              <rect x="20" y="54" width="38" height="10" rx="4" fill="url(#tunerMetal)"/>
-              <ellipse cx="20" cy="59" rx="14" ry="11" fill="url(#tunerMetal)" stroke="#27272a" stroke-width="1.2"/>
-              <rect x="20" y="110" width="40" height="10" rx="4" fill="url(#tunerMetal)"/>
-              <ellipse cx="20" cy="115" rx="14" ry="11" fill="url(#tunerMetal)" stroke="#27272a" stroke-width="1.2"/>
-              <rect x="22" y="166" width="42" height="10" rx="4" fill="url(#tunerMetal)"/>
-              <ellipse cx="22" cy="171" rx="14" ry="11" fill="url(#tunerMetal)" stroke="#27272a" stroke-width="1.2"/>
+              <!-- Top-left (D4) -->
+              <rect x="48" y="61.5" width="19" height="7" rx="2.5" fill="url(#tunerChrome)"/>
+              <rect x="58.5" y="59.5" width="5.5" height="11" rx="1.5" fill="#71717a" stroke="#27272a" stroke-width="0.9"/>
+              <path d="M35 65 C35 56.5 39 53 45 54 C49.5 54.8 52 58.8 52 65 C52 71.2 49.5 75.2 45 76 C39 77 35 73.5 35 65 Z" fill="url(#tunerPegBtn)" stroke="#27272a" stroke-width="1.2"/>
+              <path d="M39 59.5 C41.5 57 45.5 56.8 48 58.5" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linecap="round"/>
+
+              <!-- Mid-left (A5) -->
+              <rect x="50" y="117.5" width="19" height="7" rx="2.5" fill="url(#tunerChrome)"/>
+              <rect x="60.5" y="115.5" width="5.5" height="11" rx="1.5" fill="#71717a" stroke="#27272a" stroke-width="0.9"/>
+              <path d="M37 121 C37 112.5 41 109 47 110 C51.5 110.8 54 114.8 54 121 C54 127.2 51.5 131.2 47 132 C41 133 37 129.5 37 121 Z" fill="url(#tunerPegBtn)" stroke="#27272a" stroke-width="1.2"/>
+              <path d="M41 115.5 C43.5 113 47.5 112.8 50 114.5" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linecap="round"/>
+
+              <!-- Bottom-left (E6) -->
+              <rect x="52" y="173.5" width="19" height="7" rx="2.5" fill="url(#tunerChrome)"/>
+              <rect x="62.5" y="171.5" width="5.5" height="11" rx="1.5" fill="#71717a" stroke="#27272a" stroke-width="0.9"/>
+              <path d="M39 177 C39 168.5 43 165 49 166 C53.5 166.8 56 170.8 56 177 C56 183.2 53.5 187.2 49 188 C43 189 39 185.5 39 177 Z" fill="url(#tunerPegBtn)" stroke="#27272a" stroke-width="1.2"/>
+              <path d="M43 171.5 C45.5 169 49.5 168.8 52 170.5" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linecap="round"/>
             </g>
-            <!-- Right Tuning Keys -->
+
+            <!-- Right Tuning Machines (Compact Realistic 3+3) -->
             <g id="tuner-svg-keys-right">
-              <rect x="162" y="54" width="38" height="10" rx="4" fill="url(#tunerMetal)"/>
-              <ellipse cx="200" cy="59" rx="14" ry="11" fill="url(#tunerMetal)" stroke="#27272a" stroke-width="1.2"/>
-              <rect x="160" y="110" width="40" height="10" rx="4" fill="url(#tunerMetal)"/>
-              <ellipse cx="200" cy="115" rx="14" ry="11" fill="url(#tunerMetal)" stroke="#27272a" stroke-width="1.2"/>
-              <rect x="156" y="166" width="42" height="10" rx="4" fill="url(#tunerMetal)"/>
-              <ellipse cx="198" cy="171" rx="14" ry="11" fill="url(#tunerMetal)" stroke="#27272a" stroke-width="1.2"/>
+              <!-- Top-right (G3) -->
+              <rect x="173" y="61.5" width="19" height="7" rx="2.5" fill="url(#tunerChrome)"/>
+              <rect x="176" y="59.5" width="5.5" height="11" rx="1.5" fill="#71717a" stroke="#27272a" stroke-width="0.9"/>
+              <path d="M205 65 C205 56.5 201 53 195 54 C190.5 54.8 188 58.8 188 65 C188 71.2 190.5 75.2 195 76 C201 77 205 73.5 205 65 Z" fill="url(#tunerPegBtn)" stroke="#27272a" stroke-width="1.2"/>
+              <path d="M201 59.5 C198.5 57 194.5 56.8 192 58.5" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linecap="round"/>
+
+              <!-- Mid-right (B2) -->
+              <rect x="171" y="117.5" width="19" height="7" rx="2.5" fill="url(#tunerChrome)"/>
+              <rect x="174" y="115.5" width="5.5" height="11" rx="1.5" fill="#71717a" stroke="#27272a" stroke-width="0.9"/>
+              <path d="M203 121 C203 112.5 199 109 193 110 C188.5 110.8 186 114.8 186 121 C186 127.2 188.5 131.2 193 132 C199 133 203 129.5 203 121 Z" fill="url(#tunerPegBtn)" stroke="#27272a" stroke-width="1.2"/>
+              <path d="M199 115.5 C196.5 113 192.5 112.8 190 114.5" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linecap="round"/>
+
+              <!-- Bottom-right (E1) -->
+              <rect x="169" y="173.5" width="19" height="7" rx="2.5" fill="url(#tunerChrome)"/>
+              <rect x="172" y="171.5" width="5.5" height="11" rx="1.5" fill="#71717a" stroke="#27272a" stroke-width="0.9"/>
+              <path d="M201 177 C201 168.5 197 165 191 166 C186.5 166.8 184 170.8 184 177 C184 183.2 186.5 187.2 191 188 C197 189 201 185.5 201 177 Z" fill="url(#tunerPegBtn)" stroke="#27272a" stroke-width="1.2"/>
+              <path d="M197 171.5 C194.5 169 190.5 168.8 188 170.5" stroke="#ffffff" stroke-opacity="0.65" stroke-width="1.2" stroke-linecap="round"/>
             </g>
-            <!-- Headstock Body -->
-            <path d="M52 24 C74 10 146 10 168 24 L158 196 C156 210 148 220 145 232 L145 290 L75 290 L75 232 C72 220 64 210 62 196 Z" fill="url(#tunerWood)" stroke="#d4d4d8" stroke-opacity="0.35" stroke-width="2"/>
-            <!-- Nut & Fretboard -->
-            <rect x="74" y="232" width="72" height="9" rx="2" fill="#f4f4f5"/>
-            <rect x="75" y="241" width="70" height="49" fill="#181210"/>
-            <line x1="75" y1="274" x2="145" y2="274" stroke="#a1a1aa" stroke-width="2" stroke-opacity="0.6"/>
-            <!-- Truss rod cover -->
-            <path d="M101 182 C104 172 116 172 119 182 L122 226 L98 226 Z" fill="#141413" stroke="#52525b" stroke-width="1"/>
-            <!-- Tuning Posts -->
-            <circle cx="78" cy="59" r="7.5" fill="url(#tunerMetal)" stroke="#18181b" stroke-width="1.5"/>
-            <circle cx="80" cy="115" r="7.5" fill="url(#tunerMetal)" stroke="#18181b" stroke-width="1.5"/>
-            <circle cx="83" cy="171" r="7.5" fill="url(#tunerMetal)" stroke="#18181b" stroke-width="1.5"/>
-            <circle cx="142" cy="59" r="7.5" fill="url(#tunerMetal)" stroke="#18181b" stroke-width="1.5"/>
-            <circle cx="140" cy="115" r="7.5" fill="url(#tunerMetal)" stroke="#18181b" stroke-width="1.5"/>
-            <circle cx="137" cy="171" r="7.5" fill="url(#tunerMetal)" stroke="#18181b" stroke-width="1.5"/>
-            <!-- 6 Strings (order: 0=E6, 1=A5, 2=D4, 3=G3, 4=B2, 5=E1) -->
-            <line id="tuner-svg-str-0" class="tuner-svg-string" x1="83" y1="171" x2="84" y2="290" stroke-width="2.4"/>
-            <line id="tuner-svg-str-1" class="tuner-svg-string" x1="80" y1="115" x2="94" y2="290" stroke-width="2.1"/>
-            <line id="tuner-svg-str-2" class="tuner-svg-string" x1="78" y1="59" x2="105" y2="290" stroke-width="1.8"/>
-            <line id="tuner-svg-str-3" class="tuner-svg-string" x1="142" y1="59" x2="115" y2="290" stroke-width="1.5"/>
-            <line id="tuner-svg-str-4" class="tuner-svg-string" x1="140" y1="115" x2="126" y2="290" stroke-width="1.25"/>
-            <line id="tuner-svg-str-5" class="tuner-svg-string" x1="137" y1="171" x2="136" y2="290" stroke-width="1.05"/>
+
+            <!-- Headstock Body (Symmetrical Acoustic Silhouette) -->
+            <path d="M64 26 C84 16 104 20 120 16 C136 20 156 16 176 26 L168 194 C166 210 157 219 156 229 L156 296 L84 296 L84 229 C83 219 74 210 72 194 Z" fill="url(#tunerWood)" stroke="#e4d8c8" stroke-opacity="0.32" stroke-width="1.8" stroke-linejoin="round"/>
+            <!-- Subtle Headstock Inner Highlight -->
+            <path d="M70 31 C88 23 106 26 120 23 C134 26 152 23 170 31" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.2" stroke-linecap="round"/>
+
+            <!-- Fretboard & Frets -->
+            <rect x="85" y="235" width="70" height="61" fill="url(#tunerFretboard)"/>
+            <line x1="85" y1="268" x2="155" y2="268" stroke="#c8c8d0" stroke-width="2" stroke-opacity="0.55"/>
+            <line x1="85" y1="295" x2="155" y2="295" stroke="#c8c8d0" stroke-width="1.8" stroke-opacity="0.4"/>
+            <!-- Nut (Pestana) -->
+            <rect x="83.5" y="227" width="73" height="8.5" rx="2" fill="url(#tunerNut)" stroke="#27272a" stroke-width="0.7"/>
+
+            <!-- Truss Rod Cover -->
+            <path d="M111 190 C114 182 126 182 129 190 L132 225 L108 225 Z" fill="#141210" stroke="#52525b" stroke-width="0.9"/>
+            <circle cx="120" cy="191" r="1.3" fill="#a1a1aa"/>
+
+            <!-- Tuning Posts (6 symmetrical bushings + shafts) -->
+            <g>
+              <circle cx="88" cy="65" r="8.5" fill="url(#tunerChrome)" stroke="#18181b" stroke-width="1.2"/>
+              <circle cx="88" cy="65" r="4.6" fill="url(#tunerPostCap)" stroke="#27272a" stroke-width="0.9"/>
+
+              <circle cx="90" cy="121" r="8.5" fill="url(#tunerChrome)" stroke="#18181b" stroke-width="1.2"/>
+              <circle cx="90" cy="121" r="4.6" fill="url(#tunerPostCap)" stroke="#27272a" stroke-width="0.9"/>
+
+              <circle cx="92" cy="177" r="8.5" fill="url(#tunerChrome)" stroke="#18181b" stroke-width="1.2"/>
+              <circle cx="92" cy="177" r="4.6" fill="url(#tunerPostCap)" stroke="#27272a" stroke-width="0.9"/>
+
+              <circle cx="152" cy="65" r="8.5" fill="url(#tunerChrome)" stroke="#18181b" stroke-width="1.2"/>
+              <circle cx="152" cy="65" r="4.6" fill="url(#tunerPostCap)" stroke="#27272a" stroke-width="0.9"/>
+
+              <circle cx="150" cy="121" r="8.5" fill="url(#tunerChrome)" stroke="#18181b" stroke-width="1.2"/>
+              <circle cx="150" cy="121" r="4.6" fill="url(#tunerPostCap)" stroke="#27272a" stroke-width="0.9"/>
+
+              <circle cx="148" cy="177" r="8.5" fill="url(#tunerChrome)" stroke="#18181b" stroke-width="1.2"/>
+              <circle cx="148" cy="177" r="4.6" fill="url(#tunerPostCap)" stroke="#27272a" stroke-width="0.9"/>
+            </g>
+
+            <!-- 6 Geometrically Straight Strings (vertical along fretboard -> crisp bend at nut -> exact post) -->
+            <polyline id="tuner-svg-str-0" class="tuner-svg-string" points="92.5,296 92.5,231 95.5,177" stroke-width="2.35"/>
+            <polyline id="tuner-svg-str-1" class="tuner-svg-string" points="103.5,296 103.5,231 93.5,121" stroke-width="2.05"/>
+            <polyline id="tuner-svg-str-2" class="tuner-svg-string" points="114.5,296 114.5,231 91.5,65" stroke-width="1.75"/>
+            <polyline id="tuner-svg-str-3" class="tuner-svg-string" points="125.5,296 125.5,231 148.5,65" stroke-width="1.45"/>
+            <polyline id="tuner-svg-str-4" class="tuner-svg-string" points="136.5,296 136.5,231 146.5,121" stroke-width="1.2"/>
+            <polyline id="tuner-svg-str-5" class="tuner-svg-string" points="147.5,296 147.5,231 144.5,177" stroke-width="1.0"/>
           </svg>
         </div>
         <div class="tuner-pegs-col" id="tuner-pegs-right"></div>
@@ -4866,6 +5330,12 @@
       <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <span id="floating-top-song-title"></span>
       <span id="floating-top-key-badge" title="Tom da música"><span style="color:var(--text-muted);">Tom:</span> <span style="color:var(--chord-color);">C</span></span>
+    </div>
+
+    <div id="reader-zoom-pills" role="group" aria-label="Tamanho da cifra">
+      <button type="button" class="reader-zoom-btn" id="btn-reader-zoom-down" title="Diminuir letra e acordes" aria-label="Diminuir letra e acordes">A−</button>
+      <span class="reader-zoom-sep" aria-hidden="true"></span>
+      <button type="button" class="reader-zoom-btn" id="btn-reader-zoom-up" title="Aumentar letra e acordes" aria-label="Aumentar letra e acordes">A+</button>
     </div>
 
     <div id="inline-tap-pills" class="view-hidden" role="group" aria-label="Adicionar acorde">
@@ -5258,6 +5728,10 @@
             <span class="acc-status-pill" id="acc-modal-drive-badge">Desativado</span>
           </div>
           <div class="acc-info-row">
+            <span class="acc-info-label">Última sincronização</span>
+            <span class="acc-info-val acc-info-val-mono" id="acc-modal-last-sync">Nunca sincronizado</span>
+          </div>
+          <div class="acc-info-row">
             <span class="acc-info-label">Status da conta</span>
             <span class="acc-info-val" id="acc-modal-session">Não conectado</span>
           </div>
@@ -5270,6 +5744,7 @@
         <div class="acc-actions">
           <button type="button" class="btn-primary" id="btn-acc-connect">Conectar conta Google</button>
           <button type="button" class="btn-primary view-hidden" id="btn-acc-sync"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Sincronizar agora</button>
+          <button type="button" class="btn-ghost" id="btn-acc-open-sync-cfg"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Preferências de sincronização</button>
           <button type="button" class="btn-danger view-hidden" id="btn-acc-disconnect">Deslogar da conta</button>
         </div>
       </div>
@@ -5339,6 +5814,14 @@
             </div>
             <button type="button" class="stage-switch-btn" id="btn-stage-loop-pl" role="switch" aria-checked="false" aria-label="Repetir playlist ao finalizar"></button>
           </div>
+
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Exibir botões de tamanho (A− / A+)</span>
+              <span class="stage-opt-sub">Mantém os botões diretos de zoom abaixo do Tom durante o Modo Palco</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-show-zoom" role="switch" aria-checked="true" aria-label="Exibir botões de tamanho no Modo Palco"></button>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
@@ -5362,6 +5845,20 @@
     <div class="drawer-content">
       <div id="cfg-view-main" class="cfg-cat-list">
         <div class="drawer-section-label">Categorias</div>
+        <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-home">
+          <span class="cfg-cat-left">
+            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4a1 1 0 0 1-1-1v-6h-4v6a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2Z"/></svg>
+            <span>Tela inicial</span>
+          </span>
+          <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-appearance">
+          <span class="cfg-cat-left">
+            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            <span>Aparência da cifra</span>
+          </span>
+          <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
         <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-autoscroll">
           <span class="cfg-cat-left">
             <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
@@ -5369,6 +5866,175 @@
           </span>
           <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </button>
+        <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-mic">
+          <span class="cfg-cat-left">
+            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            <span>Microfone</span>
+          </span>
+          <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-sync">
+          <span class="cfg-cat-left">
+            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Contas e sincronização</span>
+          </span>
+          <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <div id="cfg-view-home" class="cfg-subview-stack view-hidden">
+        <div class="cfg-group">
+          <label class="cfg-row" for="cfg-home-show-recent">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Mostrar "Últimas tocadas"</div>
+              <div class="cfg-row-sub">Exibe os cards de músicas tocadas recentemente no topo</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-home-show-recent" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" id="cfg-home-expand-recent-row" for="cfg-home-expand-recent" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Expandir em 2 colunas</div>
+              <div class="cfg-row-sub">Mantém "Últimas tocadas" sempre aberto em 2 colunas</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-home-expand-recent" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="cfg-group">
+          <label class="cfg-row" for="cfg-home-show-tabs">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Barra de estilos no topo</div>
+              <div class="cfg-row-sub">Exibe os filtros Todas, Playlists e estilos musicais</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-home-show-tabs" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-home-show-stage" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Botão "Modo Palco"</div>
+              <div class="cfg-row-sub">Exibe o atalho do Modo Palco no cabeçalho de Playlists</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-home-show-stage" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-row" style="cursor:default;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Playlists visíveis</div>
+              <div class="cfg-row-sub">Quantidade exibida antes do botão "Ver mais"</div>
+            </div>
+            <div class="cfg-stepper">
+              <button type="button" class="cfg-step-btn" id="btn-cfg-pl-limit-dec" aria-label="Diminuir playlists visíveis">−</button>
+              <span class="cfg-step-val" id="cfg-pl-limit-val">3</span>
+              <button type="button" class="cfg-step-btn" id="btn-cfg-pl-limit-inc" aria-label="Aumentar playlists visíveis">+</button>
+            </div>
+          </div>
+          <div class="cfg-subrow">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Ordenação</div>
+              <div class="cfg-row-sub">Ordem das playlists e estilos</div>
+            </div>
+            <div class="cfg-seg-group" role="group" aria-label="Ordenação da tela inicial">
+              <button type="button" class="cfg-seg-btn" id="btn-cfg-sort-freq" data-home-sort="freq">Uso</button>
+              <button type="button" class="cfg-seg-btn" id="btn-cfg-sort-alpha" data-home-sort="alpha">A–Z</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="cfg-view-appearance" class="cfg-subview-stack view-hidden">
+        <div class="cfg-group" style="padding:10px 12px;">
+          <div class="cfg-cifra-preview" id="cfg-cifra-preview">
+            <div class="cfg-cifra-prev-sec">[Refrão]</div>
+            <div class="cfg-cifra-prev-chords">C       G       Am</div>
+            <div class="cfg-cifra-prev-lyrics">Quando o sol bater</div>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-row" style="cursor:default;padding-bottom:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Fonte da cifra</div>
+              <div class="cfg-row-sub">Fontes monoespaçadas que preservam o alinhamento dos acordes</div>
+            </div>
+          </div>
+          <div class="cfg-font-grid" id="cfg-font-grid" role="radiogroup" aria-label="Fonte da cifra">
+            <button type="button" class="cfg-font-chip" data-cifra-font="roboto" style="font-family:'Roboto Mono',monospace;">
+              <span class="cfg-font-chip-name">Roboto Mono</span>
+              <span class="cfg-font-chip-sub">Padrão</span>
+            </button>
+            <button type="button" class="cfg-font-chip" data-cifra-font="jetbrains" style="font-family:'JetBrains Mono',monospace;">
+              <span class="cfg-font-chip-name">JetBrains</span>
+              <span class="cfg-font-chip-sub">Moderna</span>
+            </button>
+            <button type="button" class="cfg-font-chip" data-cifra-font="fira" style="font-family:'Fira Code',monospace;">
+              <span class="cfg-font-chip-name">Fira Code</span>
+              <span class="cfg-font-chip-sub">Limpa</span>
+            </button>
+            <button type="button" class="cfg-font-chip" data-cifra-font="courier" style="font-family:'Courier Prime',monospace;">
+              <span class="cfg-font-chip-name">Courier Prime</span>
+              <span class="cfg-font-chip-sub">Clássica</span>
+            </button>
+            <button type="button" class="cfg-font-chip" data-cifra-font="source" style="font-family:'Source Code Pro',monospace;">
+              <span class="cfg-font-chip-name">Source Code</span>
+              <span class="cfg-font-chip-sub">Suave</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-range-row">
+            <div class="cfg-range-head">
+              <div class="cfg-row-text">
+                <div class="cfg-row-title">Tamanho da cifra</div>
+                <div class="cfg-row-sub">Ajusta letra e acordes proporcionalmente</div>
+              </div>
+              <span class="cfg-range-val" id="cfg-font-size-val">17px</span>
+            </div>
+            <input type="range" class="cfg-range" id="cfg-font-size-slider" min="10" max="28" step="0.5" value="17" aria-label="Tamanho da cifra" />
+          </div>
+          <div class="cfg-subrow" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="cfg-range-head">
+              <div class="cfg-row-text">
+                <div class="cfg-row-title" style="font-size:0.83rem;">Espessura (Peso)</div>
+                <div class="cfg-row-sub">Deixa a letra mais fina ou mais encorpada</div>
+              </div>
+              <span class="cfg-range-val" id="cfg-font-weight-val">500</span>
+            </div>
+            <input type="range" class="cfg-range" id="cfg-font-weight-slider" min="100" max="700" step="50" value="500" aria-label="Peso da fonte" />
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-color-pad">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Cores da cifra</div>
+              <div class="cfg-row-sub">Escolha o elemento e personalize a cor</div>
+            </div>
+            <div class="font-color-targets" role="tablist" aria-label="Elemento para colorir">
+              <button type="button" class="font-target-pill active" data-cfg-color-target="lyrics" role="tab" aria-selected="true"><span class="color-dot" id="cfg-dot-color-lyrics"></span>Letra</button>
+              <button type="button" class="font-target-pill" data-cfg-color-target="chords" role="tab" aria-selected="false"><span class="color-dot" id="cfg-dot-color-chords"></span>Acordes</button>
+              <button type="button" class="font-target-pill" data-cfg-color-target="sections" role="tab" aria-selected="false"><span class="color-dot" id="cfg-dot-color-sections"></span>Indicativos</button>
+            </div>
+            <div class="font-swatches-row" id="cfg-font-swatches-row"></div>
+          </div>
+        </div>
+
+        <div class="cfg-reset-row">
+          <button type="button" class="btn-sm btn-ghost" id="btn-cfg-appearance-reset">Restaurar padrão</button>
+        </div>
       </div>
 
       <div id="cfg-view-autoscroll" class="view-hidden">
@@ -5394,6 +6060,152 @@
               <button type="button" class="cfg-step-btn" id="btn-cfg-delay-inc" aria-label="Aumentar tempo">+</button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div id="cfg-view-mic" class="cfg-subview-stack view-hidden">
+        <div class="cfg-group">
+          <div class="cfg-mic-test-card">
+            <div class="cfg-mic-test-top">
+              <div class="cfg-row-text">
+                <div class="cfg-row-title">Teste de entrada</div>
+                <div class="cfg-row-sub" id="cfg-mic-test-status">Verifique o sinal do microfone ao vivo</div>
+              </div>
+              <button type="button" class="btn-primary cfg-mic-test-btn" id="btn-cfg-mic-test">Testar</button>
+            </div>
+            <div class="cfg-mic-meter-track" aria-hidden="true">
+              <div class="cfg-mic-meter-fill" id="cfg-mic-meter-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-range-row">
+            <div class="cfg-range-head">
+              <div class="cfg-row-text">
+                <div class="cfg-row-title">Sensibilidade do microfone</div>
+                <div class="cfg-row-sub">Ajusta o ganho de captação no afinador e na rolagem por áudio</div>
+              </div>
+              <span class="cfg-range-val" id="cfg-mic-sens-val">6/10</span>
+            </div>
+            <input type="range" class="cfg-range" id="cfg-mic-sens" min="1" max="10" step="1" value="6" aria-label="Sensibilidade do microfone" />
+          </div>
+          <label class="cfg-subrow" for="cfg-mic-raw-audio" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Desativar cancelamento de ruído</div>
+              <div class="cfg-row-sub">Força o Android e o navegador a não filtrarem o som do instrumento</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-mic-raw-audio" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-mic-ambient-gate" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Filtro de ruído ambiente</div>
+              <div class="cfg-row-sub">Ignora ruídos baixos de fundo e conversa próxima ao aparelho</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-mic-ambient-gate" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="cfg-group">
+          <label class="cfg-row" for="cfg-mic-smooth-tuner">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Estabilizar ponteiro do afinador</div>
+              <div class="cfg-row-sub">Suaviza oscilações rápidas para uma leitura mais firme</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-mic-smooth-tuner" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <div class="cfg-subrow">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Calibração A4</div>
+              <div class="cfg-row-sub">Frequência de referência (440 Hz padrão, 432 Hz alternativo)</div>
+            </div>
+            <div class="cfg-stepper">
+              <button type="button" class="cfg-step-btn" id="btn-cfg-mic-a4-dec" aria-label="Diminuir frequência A4">−</button>
+              <span class="cfg-step-val" id="cfg-mic-a4-val" style="min-width:48px;">440Hz</span>
+              <button type="button" class="cfg-step-btn" id="btn-cfg-mic-a4-inc" aria-label="Aumentar frequência A4">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="cfg-view-sync" class="cfg-subview-stack view-hidden">
+        <div class="cfg-group">
+          <div class="cfg-sync-summary">
+            <div class="cfg-sync-summary-meta">
+              <div class="cfg-sync-summary-name" id="cfg-sync-account-name">Nenhuma conta conectada</div>
+              <div class="cfg-sync-summary-sub" id="cfg-sync-last-sync">Última sincronização: Nunca sincronizado</div>
+            </div>
+            <span class="acc-status-pill" id="cfg-sync-status-pill">Desativado</span>
+          </div>
+          <div class="cfg-sync-quick-actions">
+            <button type="button" class="btn-ghost" id="btn-cfg-sync-open-account">Gerenciar</button>
+            <button type="button" class="btn-primary view-hidden" id="btn-cfg-sync-now">Sincronizar</button>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <label class="cfg-row" for="cfg-sync-auto-edit">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Sincronizar a cada ajuste</div>
+              <div class="cfg-row-sub">Envia automaticamente para o Google Drive ao editar cifras ou playlists</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-sync-auto-edit" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-sync-on-open" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Sincronizar ao abrir o app</div>
+              <div class="cfg-row-sub">Busca a versão mais recente da nuvem automaticamente ao iniciar</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-sync-on-open" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-sync-on-resume" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Atualizar ao voltar para o app</div>
+              <div class="cfg-row-sub">Verifica atualizações no Drive quando você retorna para esta aba</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-sync-on-resume" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="cfg-group">
+          <label class="cfg-row" for="cfg-sync-include-prefs">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Incluir configurações no backup</div>
+              <div class="cfg-row-sub">Salva preferências da Tela inicial e Rolagem automática na nuvem</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-sync-include-prefs" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-sync-show-toast" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Avisar ao sincronizar</div>
+              <div class="cfg-row-sub">Exibe uma notificação discreta quando o backup automático terminar</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-sync-show-toast" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
         </div>
       </div>
     </div>
@@ -5702,14 +6514,147 @@ Eu já escuto os teus sinais`
       }
     ];
 
+    const HOME_PREFS_KEY = 'ciframaster_home_prefs';
+    function loadHomePrefs() {
+      const defaults = {
+        showRecent: true,
+        expandRecentByDefault: false,
+        showStyleTabs: true,
+        showStageBtn: true,
+        playlistsLimit: 3,
+        sortMode: 'freq'
+      };
+      try {
+        const raw = localStorage.getItem(HOME_PREFS_KEY);
+        if (!raw) return defaults;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return defaults;
+        return {
+          showRecent: p.showRecent !== false,
+          expandRecentByDefault: !!p.expandRecentByDefault,
+          showStyleTabs: p.showStyleTabs !== false,
+          showStageBtn: p.showStageBtn !== false,
+          playlistsLimit: Number.isFinite(Number(p.playlistsLimit)) ? Math.max(1, Math.min(10, Math.round(Number(p.playlistsLimit)))) : 3,
+          sortMode: p.sortMode === 'alpha' ? 'alpha' : 'freq'
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+    function saveHomePrefs() {
+      try {
+        localStorage.setItem(HOME_PREFS_KEY, JSON.stringify(state.homePrefs));
+      } catch (e) {}
+    }
+
+    const SYNC_PREFS_KEY = 'ciframaster_sync_prefs';
+    function loadSyncPrefs() {
+      const defaults = {
+        autoSyncOnEdit: true,
+        syncOnOpen: true,
+        syncOnResume: true,
+        includePrefsInBackup: true,
+        showSyncToast: true
+      };
+      try {
+        const raw = localStorage.getItem(SYNC_PREFS_KEY);
+        if (!raw) return defaults;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return defaults;
+        return {
+          autoSyncOnEdit: p.autoSyncOnEdit !== false,
+          syncOnOpen: p.syncOnOpen !== false,
+          syncOnResume: p.syncOnResume !== false,
+          includePrefsInBackup: p.includePrefsInBackup !== false,
+          showSyncToast: p.showSyncToast !== false
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+    function saveSyncPrefs() {
+      try {
+        localStorage.setItem(SYNC_PREFS_KEY, JSON.stringify(state.syncPrefs));
+      } catch (e) {}
+    }
+
+    const MIC_PREFS_KEY = 'ciframaster_mic_prefs';
+    function loadMicPrefs() {
+      const defaults = {
+        sensitivity: 6,
+        disableNoiseSuppression: true,
+        ambientGate: true,
+        smoothTuner: true,
+        a4Freq: 440
+      };
+      try {
+        const raw = localStorage.getItem(MIC_PREFS_KEY);
+        if (!raw) return defaults;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return defaults;
+        return {
+          sensitivity: Number.isFinite(Number(p.sensitivity)) ? Math.max(1, Math.min(10, Math.round(Number(p.sensitivity)))) : 6,
+          disableNoiseSuppression: p.disableNoiseSuppression !== false,
+          ambientGate: p.ambientGate !== false,
+          smoothTuner: p.smoothTuner !== false,
+          a4Freq: Number.isFinite(Number(p.a4Freq)) ? Math.max(430, Math.min(450, Math.round(Number(p.a4Freq)))) : 440
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+    function saveMicPrefs() {
+      try {
+        localStorage.setItem(MIC_PREFS_KEY, JSON.stringify(state.micPrefs));
+      } catch (e) {}
+    }
+    function getMicAudioConstraints() {
+      const raw = !state.micPrefs || state.micPrefs.disableNoiseSuppression !== false;
+      if (raw) {
+        return {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          googEchoCancellation: false,
+          googNoiseSuppression: false,
+          googAutoGainControl: false,
+          googHighpassFilter: false,
+          channelCount: 1
+        };
+      }
+      return {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      };
+    }
+    function getTunerRmsThreshold() {
+      const mp = state.micPrefs || loadMicPrefs();
+      const sens = Math.max(1, Math.min(10, Number(mp.sensitivity) || 6));
+      // sens=1 -> 0.030 (stage/noisy), sens=6 -> 0.012 (default), sens=10 -> 0.004 (quiet)
+      let base = 0.032 - (sens - 1) * (0.028 / 9);
+      if (mp.ambientGate !== false) base *= 1.25;
+      return Math.max(0.003, base);
+    }
+    function getTunerA4Ratio() {
+      const a4 = (state.micPrefs && Number(state.micPrefs.a4Freq)) || 440;
+      return Math.max(430, Math.min(450, a4)) / 440;
+    }
+
     // STATE
+    const initialHomePrefs = loadHomePrefs();
+    const initialSyncPrefs = loadSyncPrefs();
+    const initialMicPrefs = loadMicPrefs();
     let state = {
       songs: [],
       playlists: [],
       activeTab: 'Todas',
       selectedHomeStyle: null,
       playlistsPanelOpen: false,
-      recentSongsExpanded: false,
+      homePrefs: initialHomePrefs,
+      syncPrefs: initialSyncPrefs,
+      micPrefs: initialMicPrefs,
+      recentSongsExpanded: !!initialHomePrefs.expandRecentByDefault,
       recentSongIds: [],
       recentPlaylistIds: [],
       styleUsage: {},
@@ -5748,6 +6693,8 @@ Eu já escuto os teus sinais`
       stageStartMinimized: localStorage.getItem('ciframaster_stage_start_min') === '1',
       stageKeepAwake: localStorage.getItem('ciframaster_stage_keep_awake') !== '0',
       stageLoopPlaylist: localStorage.getItem('ciframaster_stage_loop') === '1',
+      stageShowZoomBtns: localStorage.getItem('ciframaster_stage_show_zoom') !== '0',
+      fontFamily: 'roboto',
       detectedBpm: 0,
       scrollSpeed: 3,
       scrollAccumulator: 0,
@@ -5781,13 +6728,43 @@ Eu já escuto os teus sinais`
         .replace(/'/g, '&#39;');
     }
 
-    function showToast(msg) {
+    function showToast(msg, type) {
       const container = $('toast-container');
+      if (!container) return;
+      const text = String(msg || '').trim();
+      if (!text) return;
+
+      let kind = type || '';
+      if (!kind) {
+        const low = text.toLowerCase();
+        if (/(erro|falha|não foi possível|nao foi possivel|inválid|invalid|negad|indispon|cancelad|sem permissão|sem permissao)/.test(low)) {
+          kind = 'error';
+        } else if (/(salv|sucesso|conectad|sincronizad|ativad|restaurad|exportad|importad|afinado|excluíd)/.test(low)) {
+          kind = 'success';
+        } else {
+          kind = 'info';
+        }
+      }
+
+      const icons = {
+        success: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+        error: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+        info: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>'
+      };
+
+      while (container.children.length >= 2) {
+        container.firstElementChild.remove();
+      }
+
       const el = document.createElement('div');
-      el.className = 'toast';
-      el.textContent = msg;
+      el.className = `toast toast-${kind}`;
+      el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+      el.innerHTML = `<span class="toast-ico">${icons[kind] || icons.info}</span><span class="toast-msg">${escapeHtml(text)}</span>`;
       container.appendChild(el);
-      setTimeout(() => { el.remove(); }, 3000);
+      setTimeout(() => {
+        el.classList.add('is-leaving');
+        setTimeout(() => { el.remove(); }, 220);
+      }, kind === 'error' ? 3600 : 2800);
     }
 
     function uid(prefix) {
@@ -6119,6 +7096,7 @@ Eu já escuto os teus sinais`
     const GDRIVE_TOKEN_KEY = 'ciframaster_gdrive_token';
     const GDRIVE_USER_KEY = 'ciframaster_gdrive_user';
     const GDRIVE_FILE_ID_KEY = 'ciframaster_gdrive_file_id';
+    const GDRIVE_LAST_SYNC_KEY = 'ciframaster_gdrive_last_sync';
     const GDRIVE_FILENAME = 'ciframaster-repertorio.json';
     const GDRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
 
@@ -6133,6 +7111,7 @@ Eu já escuto os teus sinais`
       userName: '',
       userPicture: '',
       fileId: '',
+      lastSyncAt: '',
       tokenClient: null,
       syncTimer: null,
       refreshTimer: null,
@@ -6152,6 +7131,7 @@ Eu já escuto os teus sinais`
         }
         gdriveState.clientId = savedCid || DEFAULT_GDRIVE_CLIENT_ID;
         gdriveState.fileId = (localStorage.getItem(GDRIVE_FILE_ID_KEY) || '').trim();
+        gdriveState.lastSyncAt = (localStorage.getItem(GDRIVE_LAST_SYNC_KEY) || '').trim();
         const uRaw = localStorage.getItem(GDRIVE_USER_KEY);
         if (uRaw) {
           const u = JSON.parse(uRaw);
@@ -6261,10 +7241,27 @@ Eu já escuto os teus sinais`
       syncAccountModalUI();
     }
 
+    function formatLastSyncDateTime(iso) {
+      if (!iso) return 'Nunca sincronizado';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return 'Nunca sincronizado';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function recordGoogleDriveSync(ts) {
+      const iso = ts || new Date().toISOString();
+      gdriveState.lastSyncAt = iso;
+      try { localStorage.setItem(GDRIVE_LAST_SYNC_KEY, iso); } catch (e) {}
+      syncAccountModalUI();
+      if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+    }
+
     function syncAccountModalUI() {
       const nameEl = $('acc-modal-name');
       const emailEl = $('acc-modal-email');
       const driveBadge = $('acc-modal-drive-badge');
+      const lastSyncEl = $('acc-modal-last-sync');
       const sessionEl = $('acc-modal-session');
       const repEl = $('acc-modal-repertoire');
       const iconEl = $('acc-modal-icon');
@@ -6278,6 +7275,10 @@ Eu já escuto os teus sinais`
       const hasAccount = !!(hasToken || gdriveState.userEmail);
       const songCount = Array.isArray(state.songs) ? state.songs.length : 0;
       const plCount = Array.isArray(state.playlists) ? state.playlists.length : 0;
+
+      if (lastSyncEl) {
+        lastSyncEl.textContent = formatLastSyncDateTime(gdriveState.lastSyncAt);
+      }
 
       if (repEl) {
         repEl.textContent = `${songCount} ${songCount === 1 ? 'cifra' : 'cifras'} · ${plCount} ${plCount === 1 ? 'playlist' : 'playlists'}`;
@@ -6556,10 +7557,13 @@ Eu já escuto os teus sinais`
       gdriveState.userName = '';
       gdriveState.userPicture = '';
       gdriveState.fileId = '';
+      gdriveState.lastSyncAt = '';
       localStorage.removeItem(GDRIVE_TOKEN_KEY);
       localStorage.removeItem(GDRIVE_USER_KEY);
       localStorage.removeItem(GDRIVE_FILE_ID_KEY);
+      localStorage.removeItem(GDRIVE_LAST_SYNC_KEY);
       updateGoogleDriveUI();
+      if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
       showToast('Desconectado do Google Drive.');
     }
 
@@ -6624,11 +7628,19 @@ Eu já escuto os teus sinais`
       gdriveState.isSyncing = true;
       try {
         let fileId = gdriveState.fileId || await findGoogleDriveRepertoireFileId();
-        const payload = JSON.stringify({
+        const payloadObj = {
           songs: state.songs,
           playlists: state.playlists,
           updatedAt: new Date().toISOString()
-        }, null, 2);
+        };
+        if (!state.syncPrefs || state.syncPrefs.includePrefsInBackup !== false) {
+          payloadObj.prefs = {
+            homePrefs: state.homePrefs,
+            autoScrollOnOpen: !!state.autoScrollOnOpen,
+            autoScrollDelaySec: state.autoScrollDelaySec
+          };
+        }
+        const payload = JSON.stringify(payloadObj, null, 2);
 
         const metadata = {
           name: GDRIVE_FILENAME,
@@ -6703,10 +7715,11 @@ Eu já escuto os teus sinais`
           gdriveState.fileId = resData.id;
           localStorage.setItem(GDRIVE_FILE_ID_KEY, gdriveState.fileId);
         }
-        if (showFeedback) showToast('Salvo no Google Drive!');
+        recordGoogleDriveSync();
+        if (showFeedback) showToast('Salvo no Google Drive!', 'success');
         return true;
       } catch (e) {
-        if (showFeedback) showToast('Sem conexão para salvar no Google Drive.');
+        if (showFeedback) showToast('Sem conexão para salvar no Google Drive.', 'error');
         return false;
       } finally {
         gdriveState.isSyncing = false;
@@ -6714,12 +7727,13 @@ Eu já escuto os teus sinais`
     }
 
     function scheduleGoogleDriveSave() {
+      if (state.syncPrefs && state.syncPrefs.autoSyncOnEdit === false) return;
       if (!hasValidGoogleToken() && !gdriveState.userEmail) return;
       if (gdriveState.syncTimer) clearTimeout(gdriveState.syncTimer);
       gdriveState.syncTimer = setTimeout(async () => {
         const ok = await pushToGoogleDriveNow(false);
-        if (ok) {
-          showToast('Sincronizado com o Google Drive!');
+        if (ok && (!state.syncPrefs || state.syncPrefs.showSyncToast !== false)) {
+          showToast('Sincronizado com o Google Drive!', 'success');
         }
       }, 600);
     }
@@ -6757,9 +7771,24 @@ Eu já escuto os teus sinais`
         if (Array.isArray(data.songs) && data.songs.length > 0) {
           state.songs = data.songs.map(ensureSongOriginals);
           state.playlists = Array.isArray(data.playlists) ? data.playlists : [];
+          if (data.prefs && typeof data.prefs === 'object' && (!state.syncPrefs || state.syncPrefs.includePrefsInBackup !== false)) {
+            if (data.prefs.homePrefs && typeof data.prefs.homePrefs === 'object') {
+              state.homePrefs = Object.assign({}, state.homePrefs || loadHomePrefs(), data.prefs.homePrefs);
+              saveHomePrefs();
+            }
+            if (typeof data.prefs.autoScrollOnOpen === 'boolean') {
+              state.autoScrollOnOpen = data.prefs.autoScrollOnOpen;
+              try { localStorage.setItem('ciframaster_auto_scroll_on_open', state.autoScrollOnOpen ? '1' : '0'); } catch (e) {}
+            }
+            if (Number.isFinite(Number(data.prefs.autoScrollDelaySec))) {
+              state.autoScrollDelaySec = Math.max(0, Math.min(30, Math.round(Number(data.prefs.autoScrollDelaySec))));
+              try { localStorage.setItem('ciframaster_auto_scroll_delay', String(state.autoScrollDelaySec)); } catch (e) {}
+            }
+          }
           saveData(true);
           renderHome();
-          if (showFeedback) showToast('Repertório carregado do Google Drive!');
+          recordGoogleDriveSync();
+          if (showFeedback) showToast('Repertório carregado do Google Drive!', 'success');
           return true;
         }
       } catch (e) {
@@ -6827,6 +7856,20 @@ Eu já escuto os teus sinais`
     }
 
     // THEME
+    const CIFRA_FONTS = {
+      roboto: "'Roboto Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace",
+      jetbrains: "'JetBrains Mono', 'Roboto Mono', monospace",
+      fira: "'Fira Code', 'Roboto Mono', monospace",
+      courier: "'Courier Prime', 'Courier New', monospace",
+      source: "'Source Code Pro', 'Roboto Mono', monospace"
+    };
+
+    function applyFontFamily(key) {
+      const k = CIFRA_FONTS[key] ? key : 'roboto';
+      state.fontFamily = k;
+      document.documentElement.style.setProperty('--user-cifra-font', CIFRA_FONTS[k]);
+    }
+
     function loadFontPrefs() {
       try {
         const raw = localStorage.getItem(FONT_PREFS_KEY);
@@ -6838,6 +7881,9 @@ Eu já escuto os teus sinais`
           if (p && typeof p.weight === 'number' && p.weight >= 100 && p.weight <= 700) {
             state.fontWeight = Math.round(p.weight / 50) * 50;
           }
+          if (p && typeof p.family === 'string' && CIFRA_FONTS[p.family]) {
+            state.fontFamily = p.family;
+          }
           if (p && p.colors && typeof p.colors === 'object') {
             ['lyrics', 'chords', 'sections'].forEach(k => {
               const v = typeof p.colors[k] === 'string' ? p.colors[k].trim() : '';
@@ -6846,6 +7892,7 @@ Eu já escuto os teus sinais`
           }
         }
       } catch (e) {}
+      applyFontFamily(state.fontFamily);
       applyReaderColors();
     }
 
@@ -6854,6 +7901,7 @@ Eu já escuto os teus sinais`
         localStorage.setItem(FONT_PREFS_KEY, JSON.stringify({
           size: state.fontSize,
           weight: state.fontWeight,
+          family: state.fontFamily || 'roboto',
           colors: state.fontColors
         }));
       } catch (e) {}
@@ -6925,7 +7973,7 @@ Eu já escuto os teus sinais`
 
     function updateThemeColorMeta(theme) {
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#10100f');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f3f5' : '#18181b');
     }
 
     function syncThemeIcon(theme) {
@@ -6992,8 +8040,10 @@ Eu já escuto os teus sinais`
         });
       });
       const homeSongs = state.songs.filter(s => !songPlaylistMap.has(s.id));
+      const hp = state.homePrefs || { showRecent: true, expandRecentByDefault: false, showStyleTabs: true, showStageBtn: true, playlistsLimit: 3, sortMode: 'freq' };
       const allStyles = Array.from(new Set(state.songs.map(s => (s.style || 'Outros').trim()).filter(Boolean)))
         .sort((a, b) => {
+          if (hp.sortMode === 'alpha') return a.localeCompare(b, 'pt-BR');
           const ua = state.styleUsage[a] || { count: 0, lastUsed: 0 };
           const ub = state.styleUsage[b] || { count: 0, lastUsed: 0 };
           if ((ub.count || 0) !== (ua.count || 0)) return (ub.count || 0) - (ua.count || 0);
@@ -7002,9 +8052,10 @@ Eu já escuto os teus sinais`
         });
 
       const tabsEl = $('style-tabs');
+      if (tabsEl) tabsEl.classList.toggle('view-hidden', !hp.showStyleTabs);
       const extraStyles = allStyles.filter(st => st !== 'Todas' && st !== 'Playlists' && st.toLowerCase() !== 'online');
       const allTabs = ['Todas', 'Playlists', ...extraStyles];
-      if (!allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
+      if (!hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
       tabsEl.innerHTML = allTabs.map(tab => `
         <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
       `).join('');
@@ -7033,7 +8084,7 @@ Eu já escuto os teus sinais`
       let html = '';
 
       // 1. ÚLTIMAS TOCADAS — Cards limpos lado a lado (até 10 músicas)
-      if (state.activeTab === 'Todas' && !q) {
+      if (hp.showRecent && state.activeTab === 'Todas' && !q) {
         let recentSongs = state.recentSongIds
           .map(id => state.songs.find(s => s.id === id))
           .filter(Boolean)
@@ -7086,6 +8137,7 @@ Eu já escuto os teus sinais`
 
         const recentOrderMap = new Map(state.recentPlaylistIds.map((id, i) => [id, i]));
         const sortedRecentPls = [...filteredPls].sort((a, b) => {
+          if (hp.sortMode === 'alpha') return (a.name || '').localeCompare(b.name || '', 'pt-BR');
           const ua = state.playlistUsage[a.id] || { count: 0, lastUsed: 0 };
           const ub = state.playlistUsage[b.id] || { count: 0, lastUsed: 0 };
           if ((ub.count || 0) !== (ua.count || 0)) return (ub.count || 0) - (ua.count || 0);
@@ -7097,8 +8149,9 @@ Eu já escuto os teus sinais`
         });
 
         const showAllPlaylistsTab = state.activeTab === 'Playlists';
-        const topThreePls = showAllPlaylistsTab ? sortedRecentPls : sortedRecentPls.slice(0, 3);
-        const remainingPls = showAllPlaylistsTab ? [] : sortedRecentPls.slice(3);
+        const plLimit = Math.max(1, Math.min(10, Number(hp.playlistsLimit) || 3));
+        const topThreePls = showAllPlaylistsTab ? sortedRecentPls : sortedRecentPls.slice(0, plLimit);
+        const remainingPls = showAllPlaylistsTab ? [] : sortedRecentPls.slice(plLimit);
         if (remainingPls.length === 0 && state.playlistsPanelOpen) {
           state.playlistsPanelOpen = false;
         }
@@ -7152,10 +8205,12 @@ Eu já escuto os teus sinais`
             <div class="hub-section-header">
               <h2>Playlists <span class="count-badge">${filteredPls.length}</span></h2>
               <div class="hub-header-actions">
-                <button type="button" class="hub-new-btn hub-stage-btn ${state.stageMode ? 'is-on' : ''}" id="btn-hub-stage-mode" aria-pressed="${state.stageMode ? 'true' : 'false'}" title="Configurar Modo Palco">
-                  <span class="stage-status-dot" aria-hidden="true"></span>
-                  <span>Modo Palco</span>
-                </button>
+                ${hp.showStageBtn ? `
+                  <button type="button" class="hub-new-btn hub-stage-btn ${state.stageMode ? 'is-on' : ''}" id="btn-hub-stage-mode" aria-pressed="${state.stageMode ? 'true' : 'false'}" title="Configurar Modo Palco">
+                    <span class="stage-status-dot" aria-hidden="true"></span>
+                    <span>Modo Palco</span>
+                  </button>
+                ` : ''}
                 <button type="button" class="hub-new-btn" id="btn-hub-new-playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Nova</button>
               </div>
             </div>
@@ -7825,6 +8880,7 @@ Eu já escuto os teus sinais`
       if (readerViewEl) readerViewEl.classList.toggle('is-direct-edit-mode', !!state.directEditMode);
       const scrollAreaEl = $('reader-scroll-area');
       if (scrollAreaEl) scrollAreaEl.classList.toggle('is-direct-editing', !!state.directEditMode);
+      syncReaderZoomButtonsUI();
       const effectiveFontSize = getActiveReaderFontSize();
       const rawLines = displayContent.split('\n');
       const maxWrapCols = getScreenChordCols(effectiveFontSize);
@@ -8232,6 +9288,12 @@ Eu já escuto os teus sinais`
         loopBtn.classList.toggle('is-on', !!state.stageLoopPlaylist);
         loopBtn.setAttribute('aria-checked', state.stageLoopPlaylist ? 'true' : 'false');
       }
+      const zoomBtn = $('btn-stage-show-zoom');
+      if (zoomBtn) {
+        zoomBtn.classList.toggle('is-on', state.stageShowZoomBtns !== false);
+        zoomBtn.setAttribute('aria-checked', state.stageShowZoomBtns !== false ? 'true' : 'false');
+      }
+      if (typeof syncReaderZoomButtonsUI === 'function') syncReaderZoomButtonsUI();
     }
 
     function openStageModeModal() {
@@ -8918,21 +9980,25 @@ Eu já escuto os teus sinais`
         stopAutoScroll();
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         micStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          audio: getMicAudioConstraints()
         });
         micCtx = new AudioCtx();
         if (micCtx.state === 'suspended') await micCtx.resume();
         const source = micCtx.createMediaStreamSource(micStream);
+        const gainNode = micCtx.createGain();
+        const sens = (state.micPrefs && Number(state.micPrefs.sensitivity)) || 6;
+        gainNode.gain.value = 0.5 + (sens / 10) * 1.5;
         // Gentle high-pass removes rumble/handling noise below the guitar's low E
         const hp = micCtx.createBiquadFilter();
         hp.type = 'highpass';
-        hp.frequency.value = 65;
+        hp.frequency.value = (state.micPrefs && state.micPrefs.ambientGate !== false) ? 75 : 55;
         micAnalyser = micCtx.createAnalyser();
         micAnalyser.fftSize = 8192; // ~5Hz resolution: enough to separate low notes
         micAnalyser.smoothingTimeConstant = 0.5;
         micFreqBuf = new Float32Array(micAnalyser.frequencyBinCount);
         micTimeBuf = new Float32Array(2048);
-        source.connect(hp);
+        source.connect(gainNode);
+        gainNode.connect(hp);
         hp.connect(micAnalyser);
 
         state.micScrollEnabled = true;
@@ -9254,6 +10320,20 @@ function beginScrollLoop() {
       syncFontPop();
     }
 
+    function syncReaderZoomButtonsUI() {
+      const box = $('reader-zoom-pills');
+      if (!box) return;
+      const readerHidden = $('reader-view') && $('reader-view').classList.contains('view-hidden');
+      const hideInStage = !!state.stageMode && state.stageShowZoomBtns === false;
+      const shouldHide = readerHidden || !!state.directEditMode || hideInStage;
+      box.classList.toggle('view-hidden', shouldHide);
+      const btnDown = $('btn-reader-zoom-down');
+      const btnUp = $('btn-reader-zoom-up');
+      const sz = state.fontSize || DEFAULT_FONT_SIZE;
+      if (btnDown) btnDown.disabled = sz <= MIN_FONT_SIZE;
+      if (btnUp) btnUp.disabled = sz >= MAX_FONT_SIZE;
+    }
+
     function applyFontSize(size, shouldRender) {
       const clamped = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, Math.round((Number(size) || DEFAULT_FONT_SIZE) * 2) / 2));
       state.fontSize = clamped;
@@ -9262,6 +10342,8 @@ function beginScrollLoop() {
       if (cifraEl) cifraEl.style.fontSize = getActiveReaderFontSize() + 'px';
       saveFontPrefs();
       syncFontPop();
+      syncReaderZoomButtonsUI();
+      if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
       if (shouldRender && !$('reader-view').classList.contains('view-hidden')) {
         renderReader();
       }
@@ -12557,10 +13639,14 @@ function beginScrollLoop() {
       updateGoogleDriveUI();
       if (hasValidGoogleToken()) {
         scheduleSilentGoogleRefresh();
-        syncFromGoogleDrive(false);
+        if (!state.syncPrefs || state.syncPrefs.syncOnOpen !== false) {
+          syncFromGoogleDrive(false);
+        }
       } else if (gdriveState.userEmail) {
         const refreshed = await trySilentGoogleRefresh();
-        if (refreshed) syncFromGoogleDrive(false);
+        if (refreshed && (!state.syncPrefs || state.syncPrefs.syncOnOpen !== false)) {
+          syncFromGoogleDrive(false);
+        }
       }
 
       document.addEventListener('visibilitychange', async () => {
@@ -12570,6 +13656,9 @@ function beginScrollLoop() {
         }
         if (gdriveState.userEmail && !hasValidGoogleToken()) {
           await trySilentGoogleRefresh();
+        }
+        if ((!state.syncPrefs || state.syncPrefs.syncOnResume !== false) && hasValidGoogleToken()) {
+          syncFromGoogleDrive(false);
         }
       });
 
@@ -12738,7 +13827,7 @@ function beginScrollLoop() {
         let rms = 0;
         for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
         rms = Math.sqrt(rms / buf.length);
-        if (rms < 0.012) return -1;
+        if (rms < getTunerRmsThreshold()) return -1;
 
         const half = Math.floor(buf.length / 2);
         const minLag = Math.floor(sampleRate / 1100);
@@ -12850,7 +13939,8 @@ function beginScrollLoop() {
             noteCircle.classList.remove('is-tuned');
           }
           if (freqLabel) {
-            freqLabel.textContent = targetStr ? `${targetStr.note} · ${targetStr.freq.toFixed(1)} Hz` : 'Toque uma corda';
+            const targetHz = targetStr ? targetStr.freq * getTunerA4Ratio() : 0;
+            freqLabel.textContent = targetStr ? `${targetStr.note} · ${targetHz.toFixed(1)} Hz` : 'Toque uma corda';
           }
           return;
         }
@@ -12893,7 +13983,8 @@ function beginScrollLoop() {
           noteCircle.classList.toggle('is-tuned', isTuned);
         }
         if (freqLabel) {
-          freqLabel.textContent = `${detectedFreq.toFixed(1)} Hz · alvo ${targetStr.freq.toFixed(1)} Hz`;
+          const targetHz = targetStr.freq * getTunerA4Ratio();
+          freqLabel.textContent = `${detectedFreq.toFixed(1)} Hz · alvo ${targetHz.toFixed(1)} Hz`;
         }
       }
 
@@ -12955,12 +14046,13 @@ function beginScrollLoop() {
           const freq = detectPitchYIN(tunerState.buf, tunerState.audioCtx.sampleRate);
 
           if (freq > 35 && freq < 1150) {
+            const a4Ratio = getTunerA4Ratio();
             let targetIdx = tunerState.selectedIdx;
             if (tunerState.autoMode || targetIdx < 0 || targetIdx >= preset.strings.length) {
               let bestIdx = 0;
               let bestDist = Infinity;
               preset.strings.forEach((s, idx) => {
-                const dist = Math.abs(1200 * Math.log2(freq / s.freq));
+                const dist = Math.abs(1200 * Math.log2(freq / (s.freq * a4Ratio)));
                 if (dist < bestDist) {
                   bestDist = dist;
                   bestIdx = idx;
@@ -12976,10 +14068,12 @@ function beginScrollLoop() {
             }
 
             const targetStr = preset.strings[targetIdx];
-            const rawCents = 1200 * Math.log2(freq / targetStr.freq);
+            const targetFreq = targetStr.freq * a4Ratio;
+            const rawCents = 1200 * Math.log2(freq / targetFreq);
             const clampedCents = Math.max(-250, Math.min(250, rawCents));
+            const smoothFactor = (!state.micPrefs || state.micPrefs.smoothTuner !== false) ? 0.74 : 0.38;
             tunerState.smoothCents = tunerState.hasSignal
-              ? tunerState.smoothCents * 0.72 + clampedCents * 0.28
+              ? tunerState.smoothCents * smoothFactor + clampedCents * (1 - smoothFactor)
               : clampedCents;
             tunerState.hasSignal = true;
             tunerState.lastSignalTs = now;
@@ -13027,7 +14121,7 @@ function beginScrollLoop() {
             throw new Error('Microfone indisponível');
           }
           const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+            audio: getMicAudioConstraints()
           });
           if (!tunerState.open) {
             stream.getTracks().forEach(t => t.stop());
@@ -13153,7 +14247,7 @@ function beginScrollLoop() {
             if (!Number.isFinite(idx) || !preset.strings[idx]) return;
             tunerState.selectedIdx = idx;
             const s = preset.strings[idx];
-            playTunerReferenceTone(s.freq);
+            playTunerReferenceTone(s.freq * getTunerA4Ratio());
             renderTunerControls();
             updateTunerPinUI(0, s, s.freq, false);
             return;
@@ -13200,6 +14294,12 @@ function beginScrollLoop() {
         $('btn-acc-disconnect').addEventListener('click', () => {
           disconnectGoogleDrive();
           syncAccountModalUI();
+        });
+      }
+      if ($('btn-acc-open-sync-cfg')) {
+        $('btn-acc-open-sync-cfg').addEventListener('click', () => {
+          closeAccountModal();
+          openSettingsModal('sync');
         });
       }
       if ($('acc-modal-avatar')) {
@@ -13309,18 +14409,99 @@ function beginScrollLoop() {
 
       let currentSettingsSection = 'main';
 
+      let cfgMicTestState = { active: false, stream: null, ctx: null, analyser: null, buf: null, rafId: null };
+      function stopCfgMicTest() {
+        cfgMicTestState.active = false;
+        if (cfgMicTestState.rafId) { cancelAnimationFrame(cfgMicTestState.rafId); cfgMicTestState.rafId = null; }
+        if (cfgMicTestState.stream) {
+          cfgMicTestState.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+          cfgMicTestState.stream = null;
+        }
+        if (cfgMicTestState.ctx) {
+          try { cfgMicTestState.ctx.close(); } catch (e) {}
+          cfgMicTestState.ctx = null;
+        }
+        cfgMicTestState.analyser = null;
+        cfgMicTestState.buf = null;
+        const fill = $('cfg-mic-meter-fill');
+        const btn = $('btn-cfg-mic-test');
+        const st = $('cfg-mic-test-status');
+        if (fill) fill.style.width = '0%';
+        if (btn) btn.textContent = 'Testar';
+        if (st) st.textContent = 'Verifique o sinal do microfone ao vivo';
+      }
+      async function startCfgMicTest() {
+        if (cfgMicTestState.active) { stopCfgMicTest(); return; }
+        const btn = $('btn-cfg-mic-test');
+        const st = $('cfg-mic-test-status');
+        const fill = $('cfg-mic-meter-fill');
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Microfone indisponível');
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: getMicAudioConstraints() });
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new Ctx();
+          if (ctx.state === 'suspended') await ctx.resume();
+          const src = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 2048;
+          src.connect(analyser);
+          cfgMicTestState = { active: true, stream, ctx, analyser, buf: new Float32Array(analyser.fftSize), rafId: null };
+          if (btn) btn.textContent = 'Parar';
+          if (st) st.textContent = 'Captando áudio ao vivo...';
+          const tick = () => {
+            if (!cfgMicTestState.active || !cfgMicTestState.analyser) return;
+            cfgMicTestState.analyser.getFloatTimeDomainData(cfgMicTestState.buf);
+            let sum = 0;
+            for (let i = 0; i < cfgMicTestState.buf.length; i++) sum += cfgMicTestState.buf[i] * cfgMicTestState.buf[i];
+            const rms = Math.sqrt(sum / cfgMicTestState.buf.length);
+            const sens = (state.micPrefs && Number(state.micPrefs.sensitivity)) || 6;
+            const gain = 0.5 + (sens / 10) * 1.5;
+            const pct = Math.min(100, Math.round(rms * gain * 520));
+            if (fill) fill.style.width = pct + '%';
+            cfgMicTestState.rafId = requestAnimationFrame(tick);
+          };
+          cfgMicTestState.rafId = requestAnimationFrame(tick);
+        } catch (err) {
+          stopCfgMicTest();
+          if (st) st.textContent = 'Permissão de microfone negada ou indisponível';
+          showToast('Não foi possível acessar o microfone.', 'error');
+        }
+      }
+
       function setSettingsSection(section) {
         currentSettingsSection = section || 'main';
+        if (currentSettingsSection !== 'mic') stopCfgMicTest();
         const mainView = $('cfg-view-main');
+        const homeView = $('cfg-view-home');
+        const appView = $('cfg-view-appearance');
         const autoView = $('cfg-view-autoscroll');
+        const micView = $('cfg-view-mic');
+        const syncView = $('cfg-view-sync');
         const backBtn = $('btn-cfg-back');
         const titleEl = $('settings-modal-title');
         const isMain = currentSettingsSection === 'main';
         if (mainView) mainView.classList.toggle('view-hidden', !isMain);
+        if (homeView) homeView.classList.toggle('view-hidden', currentSettingsSection !== 'home');
+        if (appView) appView.classList.toggle('view-hidden', currentSettingsSection !== 'appearance');
         if (autoView) autoView.classList.toggle('view-hidden', currentSettingsSection !== 'autoscroll');
+        if (micView) micView.classList.toggle('view-hidden', currentSettingsSection !== 'mic');
+        if (syncView) syncView.classList.toggle('view-hidden', currentSettingsSection !== 'sync');
         if (backBtn) backBtn.classList.toggle('view-hidden', isMain);
         if (titleEl) {
-          titleEl.textContent = currentSettingsSection === 'autoscroll' ? 'Rolagem automática' : 'Configurações';
+          titleEl.textContent =
+            currentSettingsSection === 'home'
+              ? 'Tela inicial'
+              : currentSettingsSection === 'appearance'
+                ? 'Aparência da cifra'
+                : currentSettingsSection === 'autoscroll'
+                  ? 'Rolagem automática'
+                  : currentSettingsSection === 'mic'
+                    ? 'Microfone'
+                    : currentSettingsSection === 'sync'
+                      ? 'Contas e sincronização'
+                      : 'Configurações';
         }
       }
 
@@ -13345,10 +14526,165 @@ function beginScrollLoop() {
             ? (sec === 0 ? 'Ativada · imediato' : `Ativada · ${sec}s de espera`)
             : 'Desativada';
         }
+
+        // Tela inicial preferences
+        const hp = state.homePrefs || {
+          showRecent: true,
+          expandRecentByDefault: false,
+          showStyleTabs: true,
+          showStageBtn: true,
+          playlistsLimit: 3,
+          sortMode: 'freq',
+        };
+        const chkRecent = $('cfg-home-show-recent');
+        const chkExpandRecent = $('cfg-home-expand-recent');
+        const expandRecentRow = $('cfg-home-expand-recent-row');
+        const chkTabs = $('cfg-home-show-tabs');
+        const chkStage = $('cfg-home-show-stage');
+        const plLimitVal = $('cfg-pl-limit-val');
+        const btnPlDec = $('btn-cfg-pl-limit-dec');
+        const btnPlInc = $('btn-cfg-pl-limit-inc');
+        const btnSortFreq = $('btn-cfg-sort-freq');
+        const btnSortAlpha = $('btn-cfg-sort-alpha');
+        const showRecent = hp.showRecent !== false;
+        const plLimit = Math.max(1, Math.min(10, Math.round(Number(hp.playlistsLimit) || 3)));
+        const sortMode = hp.sortMode === 'alpha' ? 'alpha' : 'freq';
+
+        if (chkRecent) chkRecent.checked = showRecent;
+        if (chkExpandRecent) {
+          chkExpandRecent.checked = !!hp.expandRecentByDefault;
+          chkExpandRecent.disabled = !showRecent;
+        }
+        if (expandRecentRow) expandRecentRow.classList.toggle('is-disabled', !showRecent);
+        if (chkTabs) chkTabs.checked = hp.showStyleTabs !== false;
+        if (chkStage) chkStage.checked = hp.showStageBtn !== false;
+        if (plLimitVal) plLimitVal.textContent = String(plLimit);
+        if (btnPlDec) btnPlDec.disabled = plLimit <= 1;
+        if (btnPlInc) btnPlInc.disabled = plLimit >= 10;
+        if (btnSortFreq) btnSortFreq.classList.toggle('active', sortMode === 'freq');
+        if (btnSortAlpha) btnSortAlpha.classList.toggle('active', sortMode === 'alpha');
+
+        // Contas e sincronização
+        const sp = state.syncPrefs || {
+          autoSyncOnEdit: true,
+          syncOnOpen: true,
+          syncOnResume: true,
+          includePrefsInBackup: true,
+          showSyncToast: true
+        };
+        const syncAccName = $('cfg-sync-account-name');
+        const syncLastEl = $('cfg-sync-last-sync');
+        const syncPill = $('cfg-sync-status-pill');
+        const btnSyncNow = $('btn-cfg-sync-now');
+        const btnSyncOpenAcc = $('btn-cfg-sync-open-account');
+        const hasToken = !!(gdriveState.accessToken && Date.now() < gdriveState.expiresAt - 15000);
+        const hasAccount = !!(hasToken || gdriveState.userEmail);
+
+        if (syncAccName) {
+          syncAccName.textContent = hasAccount
+            ? (gdriveState.userName || gdriveState.userEmail || 'Conta Google')
+            : 'Nenhuma conta conectada';
+        }
+        if (syncLastEl) {
+          syncLastEl.textContent = `Última sincronização: ${formatLastSyncDateTime(gdriveState.lastSyncAt)}`;
+        }
+        if (syncPill) {
+          syncPill.textContent = hasToken ? 'Ativado' : (hasAccount ? 'Expirada' : 'Desativado');
+          syncPill.classList.toggle('is-on', hasToken);
+        }
+        if (btnSyncNow) btnSyncNow.classList.toggle('view-hidden', !hasToken);
+        if (btnSyncOpenAcc) btnSyncOpenAcc.textContent = hasAccount ? 'Gerenciar' : 'Conectar conta';
+
+        const chkAutoEdit = $('cfg-sync-auto-edit');
+        const chkOnOpen = $('cfg-sync-on-open');
+        const chkOnResume = $('cfg-sync-on-resume');
+        const chkIncludePrefs = $('cfg-sync-include-prefs');
+        const chkShowToast = $('cfg-sync-show-toast');
+        if (chkAutoEdit) chkAutoEdit.checked = sp.autoSyncOnEdit !== false;
+        if (chkOnOpen) chkOnOpen.checked = sp.syncOnOpen !== false;
+        if (chkOnResume) chkOnResume.checked = sp.syncOnResume !== false;
+        if (chkIncludePrefs) chkIncludePrefs.checked = sp.includePrefsInBackup !== false;
+        if (chkShowToast) chkShowToast.checked = sp.showSyncToast !== false;
+
+        // Microfone
+        const mp = state.micPrefs || loadMicPrefs();
+        const sens = Math.max(1, Math.min(10, Math.round(Number(mp.sensitivity) || 6)));
+        const a4 = Math.max(430, Math.min(450, Math.round(Number(mp.a4Freq) || 440)));
+        const sensRange = $('cfg-mic-sens');
+        const sensVal = $('cfg-mic-sens-val');
+        const chkRaw = $('cfg-mic-raw-audio');
+        const chkGate = $('cfg-mic-ambient-gate');
+        const chkSmooth = $('cfg-mic-smooth-tuner');
+        const a4Val = $('cfg-mic-a4-val');
+        const btnA4Dec = $('btn-cfg-mic-a4-dec');
+        const btnA4Inc = $('btn-cfg-mic-a4-inc');
+        if (sensRange) sensRange.value = String(sens);
+        if (sensVal) sensVal.textContent = `${sens}/10`;
+        if (chkRaw) chkRaw.checked = mp.disableNoiseSuppression !== false;
+        if (chkGate) chkGate.checked = mp.ambientGate !== false;
+        if (chkSmooth) chkSmooth.checked = mp.smoothTuner !== false;
+        if (a4Val) a4Val.textContent = `${a4}Hz`;
+        if (btnA4Dec) btnA4Dec.disabled = a4 <= 430;
+        if (btnA4Inc) btnA4Inc.disabled = a4 >= 450;
+
+        // Aparência da cifra
+        const curSize = state.fontSize || DEFAULT_FONT_SIZE;
+        const curWeight = state.fontWeight || DEFAULT_FONT_WEIGHT;
+        const curFamily = state.fontFamily || 'roboto';
+        const cfgPrev = $('cfg-cifra-preview');
+        if (cfgPrev) {
+          cfgPrev.style.fontSize = Math.min(20, Math.max(11, curSize * 0.85)) + 'px';
+          cfgPrev.style.fontWeight = String(curWeight);
+        }
+        const cfgSizeSlider = $('cfg-font-size-slider');
+        const cfgSizeVal = $('cfg-font-size-val');
+        const cfgWeightSlider = $('cfg-font-weight-slider');
+        const cfgWeightVal = $('cfg-font-weight-val');
+        if (cfgSizeSlider) cfgSizeSlider.value = String(curSize);
+        if (cfgSizeVal) cfgSizeVal.textContent = formatPxLabel(curSize);
+        if (cfgWeightSlider) cfgWeightSlider.value = String(curWeight);
+        if (cfgWeightVal) cfgWeightVal.textContent = String(curWeight);
+
+        document.querySelectorAll('#cfg-font-grid [data-cifra-font]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.cifraFont === curFamily);
+        });
+        ['lyrics', 'chords', 'sections'].forEach(t => {
+          const dot = $('cfg-dot-color-' + t);
+          if (dot) dot.style.background = getEffectiveColorForTarget(t);
+        });
+        document.querySelectorAll('[data-cfg-color-target]').forEach(btn => {
+          const isAct = btn.dataset.cfgColorTarget === state.activeColorTarget;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+        const cfgSwRow = $('cfg-font-swatches-row');
+        if (cfgSwRow) {
+          const curHex = getEffectiveColorForTarget(state.activeColorTarget).toLowerCase();
+          cfgSwRow.innerHTML = FONT_COLOR_PALETTE.map(hex => `
+            <button type="button" class="font-swatch-btn ${curHex === hex.toLowerCase() ? 'active' : ''}" data-cfg-swatch="${hex}" style="background:${hex};" aria-label="Cor ${hex}" title="${hex}"></button>
+          `).join('') + `
+            <label class="font-swatch-custom" title="Escolher cor personalizada" aria-label="Cor personalizada">
+              <input type="color" id="cfg-font-color-custom" value="${curHex.length === 7 ? curHex : '#ffffff'}" />
+            </label>
+          `;
+          cfgSwRow.querySelectorAll('[data-cfg-swatch]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              setReaderTargetColor(state.activeColorTarget, btn.dataset.cfgSwatch);
+              syncSettingsModalUI();
+            });
+          });
+          const customInp = $('cfg-font-color-custom');
+          if (customInp) {
+            customInp.addEventListener('input', (e) => {
+              setReaderTargetColor(state.activeColorTarget, e.target.value);
+              syncSettingsModalUI();
+            });
+          }
+        }
       }
 
-      function openSettingsModal() {
-        setSettingsSection('main');
+      function openSettingsModal(initialSection) {
+        setSettingsSection(initialSection || 'main');
         syncSettingsModalUI();
         const modal = $('settings-modal');
         const bd = $('settings-backdrop');
@@ -13357,15 +14693,40 @@ function beginScrollLoop() {
       }
 
       function closeSettingsModal() {
+        stopCfgMicTest();
         const modal = $('settings-modal');
         const bd = $('settings-backdrop');
         if (modal) modal.classList.remove('open');
         if (bd) bd.classList.remove('open');
       }
 
+      if ($('btn-cfg-cat-home')) {
+        $('btn-cfg-cat-home').addEventListener('click', () => {
+          setSettingsSection('home');
+          syncSettingsModalUI();
+        });
+      }
+      if ($('btn-cfg-cat-appearance')) {
+        $('btn-cfg-cat-appearance').addEventListener('click', () => {
+          setSettingsSection('appearance');
+          syncSettingsModalUI();
+        });
+      }
       if ($('btn-cfg-cat-autoscroll')) {
         $('btn-cfg-cat-autoscroll').addEventListener('click', () => {
           setSettingsSection('autoscroll');
+          syncSettingsModalUI();
+        });
+      }
+      if ($('btn-cfg-cat-mic')) {
+        $('btn-cfg-cat-mic').addEventListener('click', () => {
+          setSettingsSection('mic');
+          syncSettingsModalUI();
+        });
+      }
+      if ($('btn-cfg-cat-sync')) {
+        $('btn-cfg-cat-sync').addEventListener('click', () => {
+          setSettingsSection('sync');
           syncSettingsModalUI();
         });
       }
@@ -13373,6 +14734,212 @@ function beginScrollLoop() {
         $('btn-cfg-back').addEventListener('click', () => {
           setSettingsSection('main');
           syncSettingsModalUI();
+        });
+      }
+
+      // Listeners da categoria Microfone
+      const applyMicPrefChange = (patch, toastMsg) => {
+        state.micPrefs = Object.assign({}, state.micPrefs || loadMicPrefs(), patch);
+        saveMicPrefs();
+        syncSettingsModalUI();
+        if (toastMsg) showToast(toastMsg, 'info');
+      };
+      if ($('btn-cfg-mic-test')) {
+        $('btn-cfg-mic-test').addEventListener('click', () => startCfgMicTest());
+      }
+      if ($('cfg-mic-sens')) {
+        $('cfg-mic-sens').addEventListener('input', (e) => {
+          const val = Math.max(1, Math.min(10, Math.round(Number(e.target.value) || 6)));
+          applyMicPrefChange({ sensitivity: val });
+        });
+      }
+      if ($('cfg-mic-raw-audio')) {
+        $('cfg-mic-raw-audio').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyMicPrefChange(
+            { disableNoiseSuppression: on },
+            on ? 'Cancelamento de ruído desativado (áudio puro para instrumentos).' : 'Filtros padrão do sistema ativados.'
+          );
+        });
+      }
+      if ($('cfg-mic-ambient-gate')) {
+        $('cfg-mic-ambient-gate').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyMicPrefChange({ ambientGate: on }, on ? 'Filtro de ruído ambiente ativado.' : 'Filtro de ruído ambiente desativado.');
+        });
+      }
+      if ($('cfg-mic-smooth-tuner')) {
+        $('cfg-mic-smooth-tuner').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyMicPrefChange({ smoothTuner: on }, on ? 'Estabilização do ponteiro ativada.' : 'Modo de resposta rápida ativado.');
+        });
+      }
+      const updateMicA4 = (delta) => {
+        const cur = Math.round(Number((state.micPrefs && state.micPrefs.a4Freq) || 440));
+        const next = Math.max(430, Math.min(450, cur + delta));
+        applyMicPrefChange({ a4Freq: next });
+      };
+      if ($('btn-cfg-mic-a4-dec')) {
+        $('btn-cfg-mic-a4-dec').addEventListener('click', () => updateMicA4(-1));
+      }
+      if ($('btn-cfg-mic-a4-inc')) {
+        $('btn-cfg-mic-a4-inc').addEventListener('click', () => updateMicA4(1));
+      }
+
+      // Listeners da categoria Aparência da cifra
+      if ($('cfg-font-grid')) {
+        $('cfg-font-grid').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cifra-font]');
+          if (!btn) return;
+          applyFontFamily(btn.dataset.cifraFont);
+          saveFontPrefs();
+          syncSettingsModalUI();
+          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
+        });
+      }
+      if ($('cfg-font-size-slider')) {
+        $('cfg-font-size-slider').addEventListener('input', (e) => {
+          applyFontSize(parseFloat(e.target.value), false);
+        });
+        $('cfg-font-size-slider').addEventListener('change', (e) => {
+          applyFontSize(parseFloat(e.target.value), true);
+        });
+      }
+      if ($('cfg-font-weight-slider')) {
+        $('cfg-font-weight-slider').addEventListener('input', (e) => {
+          applyFontWeight(parseInt(e.target.value, 10));
+          syncSettingsModalUI();
+        });
+      }
+      document.querySelectorAll('[data-cfg-color-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeColorTarget = btn.dataset.cfgColorTarget;
+          syncSettingsModalUI();
+        });
+      });
+      if ($('btn-cfg-appearance-reset')) {
+        $('btn-cfg-appearance-reset').addEventListener('click', () => {
+          state.fontSize = DEFAULT_FONT_SIZE;
+          state.fontWeight = DEFAULT_FONT_WEIGHT;
+          state.fontColors = { lyrics: '', chords: '', sections: '' };
+          applyFontFamily('roboto');
+          applyReaderColors();
+          saveFontPrefs();
+          syncFontPop();
+          syncSettingsModalUI();
+          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
+          showToast('Aparência da cifra restaurada!', 'success');
+        });
+      }
+
+      // Listeners da categoria Contas e sincronização
+      const applySyncPrefChange = (patch, toastMsg) => {
+        state.syncPrefs = Object.assign({}, state.syncPrefs || loadSyncPrefs(), patch);
+        saveSyncPrefs();
+        syncSettingsModalUI();
+        if (toastMsg) showToast(toastMsg, 'info');
+      };
+      if ($('btn-cfg-sync-open-account')) {
+        $('btn-cfg-sync-open-account').addEventListener('click', () => {
+          closeSettingsModal();
+          openAccountModal();
+        });
+      }
+      if ($('btn-cfg-sync-now')) {
+        $('btn-cfg-sync-now').addEventListener('click', async () => {
+          showToast('Sincronizando com o Google Drive...', 'info');
+          const ok = await pushToGoogleDriveNow(true);
+          if (!ok && hasValidGoogleToken()) {
+            await syncFromGoogleDrive(true);
+          }
+          syncSettingsModalUI();
+        });
+      }
+      if ($('cfg-sync-auto-edit')) {
+        $('cfg-sync-auto-edit').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applySyncPrefChange({ autoSyncOnEdit: on }, on ? 'Sincronização automática a cada ajuste ativada.' : 'Sincronização automática pausada (use Sincronizar agora).');
+        });
+      }
+      if ($('cfg-sync-on-open')) {
+        $('cfg-sync-on-open').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applySyncPrefChange({ syncOnOpen: on }, on ? 'Sincronização ao abrir ativada.' : 'Sincronização ao abrir desativada.');
+        });
+      }
+      if ($('cfg-sync-on-resume')) {
+        $('cfg-sync-on-resume').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applySyncPrefChange({ syncOnResume: on }, on ? 'Atualização ao voltar para o app ativada.' : 'Atualização ao voltar para o app desativada.');
+        });
+      }
+      if ($('cfg-sync-include-prefs')) {
+        $('cfg-sync-include-prefs').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applySyncPrefChange({ includePrefsInBackup: on }, on ? 'Configurações incluídas no backup do Drive.' : 'Backup salvará apenas cifras e playlists.');
+        });
+      }
+      if ($('cfg-sync-show-toast')) {
+        $('cfg-sync-show-toast').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applySyncPrefChange({ showSyncToast: on }, on ? 'Notificações de sincronização ativadas.' : 'Sincronização silenciosa ativada.');
+        });
+      }
+
+      // Listeners da categoria Tela inicial
+      const applyHomePrefChange = (patch, toastMsg) => {
+        state.homePrefs = Object.assign({}, state.homePrefs || loadHomePrefs(), patch);
+        saveHomePrefs();
+        syncSettingsModalUI();
+        renderHome();
+        if (toastMsg) showToast(toastMsg, 'info');
+      };
+      if ($('cfg-home-show-recent')) {
+        $('cfg-home-show-recent').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyHomePrefChange({ showRecent: on }, on ? '"Últimas tocadas" visível na tela inicial.' : '"Últimas tocadas" oculto na tela inicial.');
+        });
+      }
+      if ($('cfg-home-expand-recent')) {
+        $('cfg-home-expand-recent').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          state.recentSongsExpanded = on;
+          applyHomePrefChange({ expandRecentByDefault: on }, on ? '"Últimas tocadas" expandido em 2 colunas.' : '"Últimas tocadas" em modo compacto.');
+        });
+      }
+      if ($('cfg-home-show-tabs')) {
+        $('cfg-home-show-tabs').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          if (!on) state.homeTab = 'all';
+          applyHomePrefChange({ showStyleTabs: on }, on ? 'Barra de estilos visível.' : 'Barra de estilos oculta.');
+        });
+      }
+      if ($('cfg-home-show-stage')) {
+        $('cfg-home-show-stage').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyHomePrefChange({ showStageBtn: on }, on ? 'Botão "Modo Palco" visível.' : 'Botão "Modo Palco" oculto.');
+        });
+      }
+      const updatePlaylistsLimit = (delta) => {
+        const cur = Math.round(Number((state.homePrefs && state.homePrefs.playlistsLimit) || 3));
+        const next = Math.max(1, Math.min(10, cur + delta));
+        state.playlistsExpanded = false;
+        applyHomePrefChange({ playlistsLimit: next });
+      };
+      if ($('btn-cfg-pl-limit-dec')) {
+        $('btn-cfg-pl-limit-dec').addEventListener('click', () => updatePlaylistsLimit(-1));
+      }
+      if ($('btn-cfg-pl-limit-inc')) {
+        $('btn-cfg-pl-limit-inc').addEventListener('click', () => updatePlaylistsLimit(1));
+      }
+      if ($('btn-cfg-sort-freq')) {
+        $('btn-cfg-sort-freq').addEventListener('click', () => {
+          applyHomePrefChange({ sortMode: 'freq' }, 'Ordenação por mais usadas.');
+        });
+      }
+      if ($('btn-cfg-sort-alpha')) {
+        $('btn-cfg-sort-alpha').addEventListener('click', () => {
+          applyHomePrefChange({ sortMode: 'alpha' }, 'Ordenação alfabética (A–Z).');
         });
       }
 
@@ -14223,8 +15790,28 @@ function beginScrollLoop() {
           document.exitFullscreen().catch(() => {});
         }
         hideInlineTapUI();
-        toggleCtrlPop('edit');
+        closeCtrlPops();
+        if (state.directEditMode) {
+          setDirectEditMode(null, true);
+        } else {
+          setDirectEditMode('lyrics');
+        }
       });
+
+      if ($('btn-reader-zoom-down')) {
+        $('btn-reader-zoom-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) - 1, true);
+          showFontLivePill(formatPxLabel(state.fontSize));
+        });
+      }
+      if ($('btn-reader-zoom-up')) {
+        $('btn-reader-zoom-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) + 1, true);
+          showFontLivePill(formatPxLabel(state.fontSize));
+        });
+      }
 
       $('btn-cancel-direct-edit').addEventListener('click', () => {
         setDirectEditMode(null, true);
@@ -14786,6 +16373,13 @@ function beginScrollLoop() {
         $('btn-stage-loop-pl').addEventListener('click', () => {
           state.stageLoopPlaylist = !state.stageLoopPlaylist;
           try { localStorage.setItem('ciframaster_stage_loop', state.stageLoopPlaylist ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-show-zoom')) {
+        $('btn-stage-show-zoom').addEventListener('click', () => {
+          state.stageShowZoomBtns = state.stageShowZoomBtns === false ? true : false;
+          try { localStorage.setItem('ciframaster_stage_show_zoom', state.stageShowZoomBtns ? '1' : '0'); } catch (err) {}
           syncStageModeUI();
         });
       }
