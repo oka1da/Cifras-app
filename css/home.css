@@ -217,7 +217,7 @@
       top: var(--search-top, 64px);
       left: 0;
       right: 0;
-      bottom: 0;
+      bottom: var(--kb-inset, 0px);
       width: 100%;
       max-height: none;
       overflow-y: auto;
@@ -228,7 +228,7 @@
       border-radius: 0;
       box-shadow: none;
       z-index: 125;
-      padding: 2px 0 calc(28px + env(safe-area-inset-bottom));
+      padding: 2px 0 calc(40px + env(safe-area-inset-bottom));
       display: block;
     }
     .rep-popup-item {
