@@ -740,6 +740,19 @@ function initHomeSearchListeners() {
         }
       });
 
+      const btnHomeSearch = $('btn-home-search');
+      if (btnHomeSearch) {
+        btnHomeSearch.addEventListener('click', (e) => {
+          e.stopPropagation();
+          enterRepertoireSearchMode();
+          const inp = $('home-search');
+          if (inp) inp.focus();
+          if ($('home-search-popup').classList.contains('view-hidden')) {
+            onHomeSearchTyped();
+          }
+        });
+      }
+
       $('home-cancel-search').addEventListener('click', () => {
         $('home-search').blur();
         exitRepertoireSearchMode(true);
@@ -749,7 +762,7 @@ function initHomeSearchListeners() {
         exitRepertoireSearchMode(true);
       });
       document.addEventListener('click', (e) => {
-        if (e.target.closest('#online-preview-modal')) return;
+        if (e.target.closest('#online-preview-modal') || e.target.closest('#btn-home-search')) return;
         if (!e.target.closest('#home-search-wrap') && $('home-view').classList.contains('is-repertoire-searching')) {
           exitRepertoireSearchMode(true);
         }
