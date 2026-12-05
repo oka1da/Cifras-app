@@ -653,6 +653,8 @@ Eu já escuto os teus sinais`
         else if (top === 'playlist-modal') closePlaylistModal(true);
         else if (top === 'playlist-view-modal') closePlaylistViewModal(true);
         else if (top === 'move-pl-modal') closeMoveToPlaylistModal(true);
+        else if (top === 'online-pl-pop') closeOnlinePlaylistPopover(true);
+        else if (top === 'online-direct-edit') exitOnlineDirectEdit(true, true);
         else if (top === 'online-preview-modal') closeOnlinePreviewModal(true);
         else if (top === 'online-modal') closeOnlineModal(true);
         else if (top === 'stage-mode-modal') closeStageModeModal(true);

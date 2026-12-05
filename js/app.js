@@ -637,7 +637,7 @@
           const menu = $('pencil-menu-popover');
           if (menu && !menu.classList.contains('view-hidden')) menu.classList.add('view-hidden');
         }
-        if (!e.target.closest('#inline-tap-pills') && !e.target.closest('#inline-chord-picker') && !e.target.closest('.cifra-row-block') && !((state.directEditMode && e.target.closest('#reader-scroll-area')) || (onlineDirectEditing && e.target.closest('#online-prev-content')))) {
+        if (!e.target.closest('#inline-tap-pills') && !e.target.closest('#inline-chord-picker') && !e.target.closest('.cifra-row-block') && !((state.directEditMode && e.target.closest('#reader-scroll-area')) || (onlineDirectEditing && e.target.closest('#online-prev-scroll')))) {
           hideInlineTapUI();
         }
         if (!e.target.closest('#direct-chord-mover') && !e.target.closest('.chord-clickable') && !e.target.closest('#inline-chord-picker')) {
@@ -1115,14 +1115,38 @@
         showToast('Playlist salva!');
       });
 
-      // Online search modal & preview pop-up
+      // Online search modal & preview fullscreen
       $('btn-close-online-modal').addEventListener('click', () => closeOnlineModal());
       $('btn-close-online-preview').addEventListener('click', () => closeOnlinePreviewModal());
       $('btn-back-online-preview').addEventListener('click', () => closeOnlinePreviewModal());
-      $('btn-cancel-online-preview').addEventListener('click', () => closeOnlinePreviewModal());
-      $('online-preview-modal').addEventListener('click', (e) => {
-        if (e.target === $('online-preview-modal')) closeOnlinePreviewModal();
-      });
+      if ($('btn-online-playlist-picker')) {
+        $('btn-online-playlist-picker').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pop = $('online-playlist-popover');
+          if (pop && !pop.classList.contains('view-hidden')) closeOnlinePlaylistPopover();
+          else openOnlinePlaylistPopover();
+        });
+      }
+      if ($('btn-close-online-pl-pop')) {
+        $('btn-close-online-pl-pop').addEventListener('click', () => closeOnlinePlaylistPopover());
+      }
+      if ($('online-pl-backdrop')) {
+        $('online-pl-backdrop').addEventListener('click', () => closeOnlinePlaylistPopover());
+      }
+      if ($('btn-online-pl-create')) {
+        $('btn-online-pl-create').addEventListener('click', () => createAndSelectOnlinePlaylist());
+      }
+      if ($('online-new-playlist-name')) {
+        $('online-new-playlist-name').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            createAndSelectOnlinePlaylist();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeOnlinePlaylistPopover();
+          }
+        });
+      }
       $('online-search-form').addEventListener('submit', (e) => {
         e.preventDefault();
         hideOnlineSuggestions();
@@ -1163,16 +1187,6 @@
         if (($('online-search-input').value || '').trim()) performOnlineSearch();
         else renderOnlineResults();
       });
-      $('online-save-playlist').addEventListener('change', (e) => {
-        const val = e.target.value;
-        const isNew = val === '__new__';
-        $('online-new-playlist-name').classList.toggle('view-hidden', !isNew);
-        if (isNew) {
-          $('online-new-playlist-name').focus();
-        } else {
-          try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, val); } catch (err) {}
-        }
-      });
 
       $('btn-online-strip-tabs').addEventListener('click', () => {
         const item = state.selectedOnlineSong;
@@ -1202,9 +1216,13 @@
         showToast(`${res.removed} linha(s) de Intro/Solo removida(s)!`);
       });
 
-      $('btn-online-mode-edit').addEventListener('click', () => {
-        enterOnlineDirectEdit();
-      });
+      if ($('btn-online-edit-dock')) {
+        $('btn-online-edit-dock').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (onlineDirectEditing) exitOnlineDirectEdit(true);
+          else enterOnlineDirectEdit();
+        });
+      }
       $('btn-online-direct-save').addEventListener('click', () => exitOnlineDirectEdit(false));
       $('btn-online-direct-cancel').addEventListener('click', () => exitOnlineDirectEdit(true));
       $('btn-online-direct-restore').addEventListener('click', () => restoreOnlineOriginal());
@@ -1225,6 +1243,7 @@
         performOnlineRedo();
       });
 
+      // Mesma interação de edição direta do leitor (sem duplicar touchend + click)
       $('online-prev-content').addEventListener('mousedown', (e) => {
         if (!onlineDirectEditing || !onlineActiveInlineCommit) return;
         if (e.target.closest('.inline-direct-editable')) return;
@@ -1240,39 +1259,10 @@
           suppressBlurUntil = performance.now() + 450;
         }
       }, { capture: true, passive: true });
-      let onlineTouchMoved = false;
-      $('online-prev-content').addEventListener('touchmove', () => {
-        onlineTouchMoved = true;
-      }, { capture: true, passive: true });
-      $('online-prev-content').addEventListener('touchend', (e) => {
-        const moved = onlineTouchMoved;
-        onlineTouchMoved = false;
-        if (moved || !onlineDirectEditing) return;
-        const t = e.changedTouches && e.changedTouches[0];
-        if (!t) return;
-        const hitEl = document.elementFromPoint(t.clientX, t.clientY);
-        if (!hitEl || !hitEl.closest('#online-prev-content')) return;
-        if (hitEl.closest('#inline-tap-pills') || hitEl.closest('#inline-chord-picker') || hitEl.closest('#direct-chord-mover')) return;
-        const chordEl = hitEl.closest('.chord-clickable');
-        if (chordEl) {
-          if (onlineActiveInlineCommit) onlineActiveInlineCommit(true);
-          suppressBlurUntil = 0;
-          hideInlineTapUI();
-          onlineActiveChord = {
-            lineIdx: parseInt(chordEl.dataset.line, 10) || 0,
-            occ: parseInt(chordEl.dataset.occ, 10) || 0
-          };
-          renderOnlinePreviewContent();
-          return;
-        }
-        if (hitEl.closest('.inline-direct-editable')) return;
-        const block = hitEl.closest('.cifra-row-block');
-        if (block) {
-          handleOnlineDirectBlockTap(block, t.clientX, t.clientY);
-        }
-      }, { capture: true, passive: true });
       $('online-prev-content').addEventListener('click', (e) => {
         if (!onlineDirectEditing) return;
+        if (e.target.closest('.inline-line-editor-box') || e.target.closest('.inline-direct-editable')) return;
+
         const chordEl = e.target.closest('.chord-clickable');
         if (chordEl) {
           e.stopPropagation();
@@ -1286,31 +1276,38 @@
           renderOnlinePreviewContent();
           return;
         }
-        if (e.target.closest('.inline-direct-editable')) return;
+
         const block = e.target.closest('.cifra-row-block');
-        if (block) {
-          e.stopPropagation();
-          handleOnlineDirectBlockTap(block, e.clientX, e.clientY);
-          return;
-        }
-        // Forward clicks in side margins to nearest block
-        const blocks = Array.from($('online-prev-content').querySelectorAll('.cifra-row-block'));
-        let best = null, bestDist = Infinity;
-        for (const b of blocks) {
-          const r = b.getBoundingClientRect();
-          if (e.clientY >= r.top && e.clientY <= r.bottom) { best = b; bestDist = 0; break; }
-          const d = e.clientY < r.top ? (r.top - e.clientY) : (e.clientY - r.bottom);
-          if (d < bestDist) { bestDist = d; best = b; }
-        }
-        if (best && bestDist < 80) {
-          e.stopPropagation();
-          handleOnlineDirectBlockTap(best, e.clientX, e.clientY);
-        }
+        if (!block) return;
+        e.stopPropagation();
+        handleOnlineDirectBlockTap(block, e.clientX, e.clientY);
       }, true);
-      $('online-prev-content').addEventListener('scroll', () => {
-        if (onlineDirectEditing && onlineActiveChord) positionOnlineDirectChordMover();
-        hideInlineTapUI();
-      }, { passive: true });
+
+      // Encaminha toques nas margens laterais (42px) para a linha mais próxima — igual ao #reader-scroll-area
+      const onlinePrevScrollEl = $('online-prev-scroll');
+      if (onlinePrevScrollEl) {
+        onlinePrevScrollEl.addEventListener('scroll', () => {
+          if (onlineDirectEditing && onlineActiveChord) positionOnlineDirectChordMover();
+          hideInlineTapUI();
+        }, { passive: true });
+        onlinePrevScrollEl.addEventListener('click', (e) => {
+          if (!onlineDirectEditing) return;
+          if (e.target.closest('.cifra-row-block') || e.target.closest('.inline-direct-editable')) return;
+          const blocks = Array.from($('online-prev-content').querySelectorAll('.cifra-row-block'));
+          if (!blocks.length) return;
+          let best = null, bestDist = Infinity;
+          for (const b of blocks) {
+            const r = b.getBoundingClientRect();
+            if (e.clientY >= r.top && e.clientY <= r.bottom) { best = b; bestDist = 0; break; }
+            const d = e.clientY < r.top ? (r.top - e.clientY) : (e.clientY - r.bottom);
+            if (d < bestDist) { bestDist = d; best = b; }
+          }
+          if (best && bestDist < 80) {
+            e.stopPropagation();
+            handleOnlineDirectBlockTap(best, e.clientX, e.clientY);
+          }
+        });
+      }
 
       function transposeOnlineSong(semitones) {
         const item = state.selectedOnlineSong;
@@ -1349,16 +1346,7 @@
         if (!item) return;
         if (onlineActiveInlineCommit) onlineActiveInlineCommit(true);
         const folder = resolveSongStyle(item.style, item.artist, item.title);
-        const plChoice = $('online-save-playlist').value;
-        let newPlName = '';
-        if (plChoice === '__new__') {
-          newPlName = $('online-new-playlist-name').value.trim();
-          if (!newPlName) {
-            showToast('Digite o nome da nova playlist.');
-            $('online-new-playlist-name').focus();
-            return;
-          }
-        }
+        const plChoice = typeof onlineSelectedPlaylistId === 'string' ? onlineSelectedPlaylistId : '';
 
         const newSongId = uid('song');
         const chosenCapo = Number(item.capo || 0);
@@ -1376,16 +1364,7 @@
         });
 
         let msg = `"${item.title}" salva em ${folder}!`;
-        if (plChoice === '__new__') {
-          const newPlId = uid('pl');
-          state.playlists.push({
-            id: newPlId,
-            name: newPlName,
-            songIds: [newSongId]
-          });
-          try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, newPlId); } catch (err) {}
-          msg = `"${item.title}" salva na nova playlist "${newPlName}"!`;
-        } else if (plChoice) {
+        if (plChoice) {
           const pl = state.playlists.find(p => p.id === plChoice);
           if (pl) {
             pl.songIds.push(newSongId);
@@ -1399,6 +1378,6 @@
         saveData();
         renderHome();
         closeOnlinePreviewModal();
-        showToast(msg);
+        showToast(msg, 'success');
       });
     });

@@ -1116,7 +1116,7 @@
     function positionAddChordPillAtCaret(editableEl, rawLineIdx, fallbackX) {
       if (!editableEl) return;
       const isOnline = !!onlineDirectEditing;
-      const fontSizeActive = isOnline ? 13 : getActiveReaderFontSize();
+      const fontSizeActive = isOnline ? (typeof getOnlineDirectFontSize === 'function' ? getOnlineDirectFontSize() : getActiveReaderFontSize()) : getActiveReaderFontSize();
       const charW = Math.max(6.5, fontSizeActive * 0.6);
       let caretX = typeof fallbackX === 'number' ? fallbackX : null;
       let caretTop = null;

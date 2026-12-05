@@ -63,14 +63,19 @@
       $('online-key-val').textContent = item.key || 'C';
       const capoValEl = $('online-capo-val');
       if (capoValEl) capoValEl.textContent = capo > 0 ? `${capo}ª` : '0';
-      $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key || 'C'}${capo > 0 ? ' • Capo ' + capo + 'ª' : ''})`;
+      $('online-prev-artist').textContent = `${item.artist || 'Artista não informado'} · ${item.key || 'C'}${capo > 0 ? ' · Capo ' + capo + 'ª' : ''}`;
 
       const container = $('online-prev-content');
-      const sidePad = onlineDirectEditing ? 84 : 24;
-      const fontSizePx = onlineDirectEditing ? 13 : 14;
-      const availW = Math.max(200, (container.clientWidth || Math.min(window.innerWidth - 20, 700)) - sidePad);
-      const approxCharW = fontSizePx * 0.6;
-      const maxWrapCols = Math.max(20, Math.floor(availW / approxCharW) - (onlineDirectEditing ? 2 : 0));
+      const scrollWrap = $('online-prev-scroll');
+      const baseFont = (typeof state !== 'undefined' && state.fontSize) ? state.fontSize : 16;
+      const fontSizePx = onlineDirectEditing
+        ? Math.max(11.5, Math.round((baseFont - 3) * 2) / 2)
+        : Math.max(13.5, Math.min(20, baseFont));
+      const sidePad = onlineDirectEditing ? 84 : 36;
+      const wrapW = (scrollWrap && scrollWrap.clientWidth) || window.innerWidth || 360;
+      const availW = Math.max(200, Math.min(960, wrapW - sidePad));
+      const approxCharW = Math.max(6.2, fontSizePx * 0.6);
+      const maxWrapCols = Math.max(18, Math.floor(availW / approxCharW) - 2);
 
       const shapeKey = transposeKeyName(item.key || 'C', -capo);
       const previewText = capo > 0 ? transposeContent(String(item.content || ''), -capo, shapeKey) : String(item.content || '');
@@ -199,15 +204,24 @@
 
       onlineActiveInlineCommit = null;
       container.innerHTML = blocks.join('');
+      container.style.fontSize = fontSizePx + 'px';
+      container.style.fontWeight = String((typeof state !== 'undefined' && state.fontWeight) || 500);
       container.classList.toggle('reader-direct-lyrics', onlineDirectEditing);
       container.classList.toggle('reader-direct-chords', onlineDirectEditing);
       positionOnlineDirectChordMover();
       updateOnlineDirectBarUI();
     }
 
+    function getOnlineDirectFontSize() {
+      const base = (typeof state !== 'undefined' && state.fontSize) ? state.fontSize : 16;
+      return Math.max(11.5, Math.round((base - 3) * 2) / 2);
+    }
+
     function enterOnlineDirectEdit() {
       const item = state.selectedOnlineSong;
       if (!item) return;
+      const wasEditing = !!onlineDirectEditing;
+      closeOnlinePlaylistPopover(true);
       onlineDirectEditing = true;
       onlineEditSnapshotBefore = {
         content: item.content || '',
@@ -221,11 +235,13 @@
       pendingOnlineInlineTap = null;
       hideInlineTapUI();
       $('online-preview-modal').classList.add('is-online-direct-editing');
+      if (!wasEditing && typeof pushNav === 'function') pushNav('online-direct-edit');
       renderOnlinePreviewContent();
-      showToast('Edição direta ativada: toque na letra ou acordes para editar.');
+      showToast('Edição direta ativada: toque na letra para digitar, na área de acordes para digitar ou adicionar (＋), ou em um acorde para mover/deletar.');
     }
 
-    function exitOnlineDirectEdit(cancelChanges) {
+    function exitOnlineDirectEdit(cancelChanges, skipHistory) {
+      const wasEditing = !!onlineDirectEditing;
       const item = state.selectedOnlineSong;
       if (onlineActiveInlineCommit) {
         onlineActiveInlineCommit(true);
@@ -251,6 +267,9 @@
       if (mover) mover.classList.add('view-hidden');
       $('online-preview-modal').classList.remove('is-online-direct-editing');
       renderOnlinePreviewContent();
+      if (wasEditing && skipHistory !== true && typeof popNav === 'function') {
+        popNav('online-direct-edit');
+      }
     }
 
     function performOnlineUndo() {
@@ -317,10 +336,9 @@
       const targetLineIdx = getTargetChordLineIndex(baseLines, rawLineIdx);
       const contEl = $('online-prev-content');
       const rect = contEl ? contEl.getBoundingClientRect() : { left: 42 };
-      const padLeftPx = onlineDirectEditing ? 42 : 12;
-      const charW = 13 * 0.6;
+      const charW = Math.max(6.5, getOnlineDirectFontSize() * 0.6);
       const baseOffset = (typeof sliceOffset === 'number' && !Number.isNaN(sliceOffset)) ? sliceOffset : 0;
-      let col = Math.max(0, baseOffset + Math.round((clientX - (rect.left + padLeftPx)) / charW));
+      let col = Math.max(0, baseOffset + Math.round((clientX - rect.left) / charW));
 
       let line = normalizeLineChars(baseLines[targetLineIdx] || '');
       if (col >= line.length) {
@@ -407,9 +425,11 @@
     }
 
     function replaceOnlineDirectChord(newChord) {
-      const cleanChord = String(newChord || '').trim();
+      const rawChord = String(newChord || '').trim();
       const item = state.selectedOnlineSong;
-      if (!cleanChord || !item || !onlineActiveChord) return;
+      if (!rawChord || !item || !onlineActiveChord) return;
+      const capo = Number(item.capo || 0);
+      const cleanChord = capo > 0 ? transposeChordToken(rawChord, capo, FLAT_KEYS.has(item.key || 'C')) : rawChord;
       const lines = (item.content || '').replace(/\r\n/g, '\n').split('\n');
       const { lineIdx, occ } = onlineActiveChord;
       if (lineIdx < 0 || lineIdx >= lines.length) return;
@@ -457,7 +477,7 @@
       blockEl.appendChild(editable);
 
       const rect = editable.getBoundingClientRect();
-      const charW = 13 * 0.6;
+      const charW = Math.max(6.5, getOnlineDirectFontSize() * 0.6);
       const tappedCol = (typeof clientX === 'number')
         ? Math.max(0, Math.round((clientX - rect.left) / charW))
         : initialSegment.length;
@@ -652,6 +672,8 @@
     }
 
     function openOnlinePreviewModal() {
+      const modal = $('online-preview-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       onlineDirectEditing = false;
       onlineEditSnapshotBefore = null;
       onlineUndoStack = [];
@@ -659,20 +681,28 @@
       onlineActiveChord = null;
       onlineActiveInlineCommit = null;
       pendingOnlineInlineTap = null;
-      $('online-preview-modal').classList.remove('is-online-direct-editing');
-      $('online-preview-modal').classList.remove('view-hidden');
+      closeOnlinePlaylistPopover(true);
+      modal.classList.remove('is-online-direct-editing');
+      modal.classList.remove('view-hidden');
+      const scrollEl = $('online-prev-scroll');
+      if (scrollEl) scrollEl.scrollTop = 0;
       renderOnlinePreviewContent();
       requestAnimationFrame(() => renderOnlinePreviewContent());
-      pushNav('online-preview-modal');
+      if (!wasOpen && typeof pushNav === 'function') pushNav('online-preview-modal');
     }
 
     function closeOnlinePreviewModal(skipHistory) {
+      closeOnlinePlaylistPopover(true);
       if (onlineDirectEditing) {
-        exitOnlineDirectEdit(true);
-        return;
+        exitOnlineDirectEdit(true, true);
       }
-      $('online-preview-modal').classList.add('view-hidden');
-      if (!skipHistory) popNav('online-preview-modal');
+      const modal = $('online-preview-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (modal) modal.classList.add('view-hidden');
+      if (wasOpen && skipHistory !== true) {
+        if (typeof popNavTo === 'function') popNavTo('online-preview-modal');
+        else if (typeof popNav === 'function') popNav('online-preview-modal');
+      }
     }
 
     function closeOnlineModal(skipHistory) {
@@ -739,21 +769,130 @@
     // ONLINE SEARCH MODAL (REAL BACKEND API + OFFLINE FALLBACK)
     let onlineResultsCache = [];
 
-    function populateOnlinePlaylistSelect() {
-      const sel = $('online-save-playlist');
-      const newInp = $('online-new-playlist-name');
-      let opts = '<option value="">Não adicionar a Playlist</option>';
-      for (const pl of state.playlists) {
-        opts += `<option value="${escapeHtml(pl.id)}">Playlist: ${escapeHtml(pl.name)}</option>`;
+    let onlineSelectedPlaylistId = '';
+
+    function syncOnlinePlaylistTriggerUI() {
+      const btn = $('btn-online-playlist-picker');
+      const lbl = $('online-pl-trigger-label');
+      if (!btn || !lbl) return;
+      const pl = onlineSelectedPlaylistId
+        ? state.playlists.find(p => p.id === onlineSelectedPlaylistId)
+        : null;
+      if (!pl && onlineSelectedPlaylistId) onlineSelectedPlaylistId = '';
+      if (pl) {
+        lbl.textContent = pl.name;
+        btn.classList.add('has-playlist');
+        btn.title = `Salvar na playlist: ${pl.name}`;
+      } else {
+        lbl.textContent = 'Sem playlist';
+        btn.classList.remove('has-playlist');
+        btn.title = 'Salvar apenas no repertório (toque para escolher playlist)';
       }
-      opts += '<option value="__new__">+ Criar nova Playlist...</option>';
-      sel.innerHTML = opts;
+    }
+
+    function renderOnlinePlaylistPopoverList() {
+      const listEl = $('online-pl-pop-list');
+      if (!listEl) return;
+      const checkSvg = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      const noneSelected = !onlineSelectedPlaylistId;
+      let html = `
+        <button type="button" class="online-pl-opt ${noneSelected ? 'is-selected' : ''}" data-online-pl-id="">
+          <div class="online-pl-opt-info">
+            <span class="online-pl-opt-name">Apenas no repertório</span>
+            <span class="online-pl-opt-sub">Não adicionar a nenhuma playlist</span>
+          </div>
+          <span class="online-pl-opt-right">
+            <span class="online-pl-opt-check" aria-hidden="true">${checkSvg}</span>
+          </span>
+        </button>
+      `;
+      for (const pl of state.playlists) {
+        const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+        const isSel = onlineSelectedPlaylistId === pl.id;
+        html += `
+          <button type="button" class="online-pl-opt ${isSel ? 'is-selected' : ''}" data-online-pl-id="${escapeHtml(pl.id)}">
+            <div class="online-pl-opt-info">
+              <span class="online-pl-opt-name">${escapeHtml(pl.name)}</span>
+            </div>
+            <span class="online-pl-opt-right">
+              <span class="online-pl-opt-count">${cnt}</span>
+              <span class="online-pl-opt-check" aria-hidden="true">${checkSvg}</span>
+            </span>
+          </button>
+        `;
+      }
+      listEl.innerHTML = html;
+      listEl.querySelectorAll('[data-online-pl-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const chosen = btn.dataset.onlinePlId || '';
+          onlineSelectedPlaylistId = (chosen && chosen === onlineSelectedPlaylistId) ? '' : chosen;
+          try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, onlineSelectedPlaylistId); } catch (err) {}
+          syncOnlinePlaylistTriggerUI();
+          closeOnlinePlaylistPopover();
+        });
+      });
+    }
+
+    function openOnlinePlaylistPopover() {
+      const pop = $('online-playlist-popover');
+      const bd = $('online-pl-backdrop');
+      const trig = $('btn-online-playlist-picker');
+      if (!pop) return;
+      const wasOpen = !pop.classList.contains('view-hidden');
+      renderOnlinePlaylistPopoverList();
+      pop.classList.remove('view-hidden');
+      if (bd) bd.classList.remove('view-hidden');
+      if (trig) trig.setAttribute('aria-expanded', 'true');
+      const newInp = $('online-new-playlist-name');
+      if (newInp) newInp.value = '';
+      if (!wasOpen && typeof pushNav === 'function') pushNav('online-pl-pop');
+    }
+
+    function closeOnlinePlaylistPopover(skipHistory) {
+      const pop = $('online-playlist-popover');
+      const bd = $('online-pl-backdrop');
+      const trig = $('btn-online-playlist-picker');
+      const wasOpen = !!(pop && !pop.classList.contains('view-hidden'));
+      if (pop) pop.classList.add('view-hidden');
+      if (bd) bd.classList.add('view-hidden');
+      if (trig) trig.setAttribute('aria-expanded', 'false');
+      if (wasOpen && skipHistory !== true && typeof popNav === 'function') {
+        popNav('online-pl-pop');
+      }
+    }
+
+    function createAndSelectOnlinePlaylist() {
+      const inp = $('online-new-playlist-name');
+      const name = inp ? inp.value.trim() : '';
+      if (!name) {
+        showToast('Digite o nome da nova playlist.');
+        if (inp) inp.focus();
+        return;
+      }
+      const existing = state.playlists.find(p => (p.name || '').trim().toLowerCase() === name.toLowerCase());
+      if (existing) {
+        onlineSelectedPlaylistId = existing.id;
+      } else {
+        const newPlId = uid('pl');
+        state.playlists.push({ id: newPlId, name, songIds: [] });
+        onlineSelectedPlaylistId = newPlId;
+        saveData();
+        renderHome();
+      }
+      try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, onlineSelectedPlaylistId); } catch (err) {}
+      if (inp) inp.value = '';
+      syncOnlinePlaylistTriggerUI();
+      closeOnlinePlaylistPopover();
+      showToast(`Playlist "${name}" selecionada!`, 'success');
+    }
+
+    function populateOnlinePlaylistSelect() {
       let savedPl = '';
       try { savedPl = localStorage.getItem(LAST_ONLINE_PLAYLIST_KEY) || ''; } catch (e) {}
       const stillExists = savedPl && state.playlists.some(p => p.id === savedPl);
-      sel.value = stillExists ? savedPl : '';
-      newInp.value = '';
-      newInp.classList.add('view-hidden');
+      onlineSelectedPlaylistId = stillExists ? savedPl : '';
+      syncOnlinePlaylistTriggerUI();
     }
 
     function renderOnlineVersions(versions, meta) {
@@ -827,7 +966,7 @@
 
       // Open preview modal immediately so the user gets instant feedback
       if ($('online-prev-title')) $('online-prev-title').textContent = previewTitle;
-      if ($('online-prev-artist')) $('online-prev-artist').textContent = previewArtist ? `— ${previewArtist}` : '';
+      if ($('online-prev-artist')) $('online-prev-artist').textContent = previewArtist || '';
       populateOnlinePlaylistSelect();
 
       const cacheKey = String(url || '').trim();
@@ -854,7 +993,7 @@
         };
         state.selectedOnlineSong = item;
         if ($('online-prev-title')) $('online-prev-title').textContent = item.title;
-        if ($('online-prev-artist')) $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key})`;
+        if ($('online-prev-artist')) $('online-prev-artist').textContent = `${item.artist || ''} · ${item.key}`;
         populateOnlinePlaylistSelect();
         renderOnlineVersions(Array.isArray(data.versions) ? data.versions : [], item);
         renderOnlinePreviewContent();
