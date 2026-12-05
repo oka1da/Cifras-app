@@ -1646,9 +1646,12 @@ function beginScrollLoop() {
       const hideInStage = !!state.stageMode && state.stageShowZoomBtns === false;
       const shouldHide = readerHidden || !!state.directEditMode || hideByPlayerPref || hideInStage;
       box.classList.toggle('view-hidden', shouldHide);
+      const btnReset = $('btn-reader-zoom-reset');
       const btnDown = $('btn-reader-zoom-down');
       const btnUp = $('btn-reader-zoom-up');
       const sz = state.fontSize || DEFAULT_FONT_SIZE;
+      const isDefaultSize = Math.abs(sz - DEFAULT_FONT_SIZE) < 0.01;
+      if (btnReset) btnReset.classList.toggle('view-hidden', isDefaultSize);
       if (btnDown) btnDown.disabled = sz <= MIN_FONT_SIZE;
       if (btnUp) btnUp.disabled = sz >= MAX_FONT_SIZE;
     }

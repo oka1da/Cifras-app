@@ -98,13 +98,14 @@
       $('drawer-backdrop').addEventListener('click', () => closeSideDrawer(false));
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          const cfgModal = $('settings-modal');
+          if (cfgModal && cfgModal.classList.contains('open')) {
+            closeSettingsModal();
+            return;
+          }
           closeSideDrawer();
           closeAccountModal();
           if (tunerState.open) closeTunerView();
-          const cfgModal = $('settings-modal');
-          const cfgBd = $('settings-backdrop');
-          if (cfgModal) cfgModal.classList.remove('open');
-          if (cfgBd) cfgBd.classList.remove('open');
         }
         if (!$('song-modal').classList.contains('view-hidden') && !$('ed-visual-pane').classList.contains('view-hidden') && state.selectedChordRef) {
           if (e.key === 'ArrowLeft') { e.preventDefault(); shiftSelectedChord(-1); }
@@ -285,6 +286,13 @@
         }
       });
 
+      if ($('btn-reader-zoom-reset')) {
+        $('btn-reader-zoom-reset').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyFontSize(DEFAULT_FONT_SIZE, true);
+          showFontLivePill(formatPxLabel(DEFAULT_FONT_SIZE));
+        });
+      }
       if ($('btn-reader-zoom-down')) {
         $('btn-reader-zoom-down').addEventListener('click', (e) => {
           e.stopPropagation();

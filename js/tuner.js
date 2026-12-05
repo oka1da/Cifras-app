@@ -427,6 +427,10 @@
                   playTunerConfirmChime();
                 }
                 renderTunerControls();
+                if (!tunerState.donePopupShown && tunerState.tunedSet.size >= preset.strings.length) {
+                  tunerState.donePopupShown = true;
+                  showTunerDonePopup();
+                }
               }
             } else {
               tunerState.inTuneSince = 0;
@@ -498,6 +502,16 @@
         tunerState.buf = null;
       }
 
+      function showTunerDonePopup() {
+        const ov = $('tuner-done-overlay');
+        if (ov) ov.classList.remove('view-hidden');
+      }
+
+      function hideTunerDonePopup() {
+        const ov = $('tuner-done-overlay');
+        if (ov) ov.classList.add('view-hidden');
+      }
+
       function openTunerView() {
         if (tunerState.open) {
           closeTunerView();
@@ -505,6 +519,8 @@
         }
         tunerState.open = true;
         tunerState.hasSignal = false;
+        tunerState.donePopupShown = false;
+        hideTunerDonePopup();
         tunerState.trail = [];
         tunerState.inTuneSince = 0;
         if ($('tuner-auto-toggle')) $('tuner-auto-toggle').checked = !!tunerState.autoMode;
@@ -534,6 +550,25 @@ function initTunerListeners() {
       }
       if ($('btn-tuner-back')) {
         $('btn-tuner-back').addEventListener('click', closeTunerView);
+      }
+      if ($('btn-tuner-mic-settings')) {
+        $('btn-tuner-mic-settings').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof openSettingsModal === 'function') openSettingsModal('mic');
+        });
+      }
+      if ($('btn-tuner-done-play')) {
+        $('btn-tuner-done-play').addEventListener('click', (e) => {
+          e.stopPropagation();
+          hideTunerDonePopup();
+          closeTunerView();
+        });
+      }
+      if ($('btn-tuner-done-stay')) {
+        $('btn-tuner-done-stay').addEventListener('click', (e) => {
+          e.stopPropagation();
+          hideTunerDonePopup();
+        });
       }
       if ($('btn-tuner-mic-retry')) {
         $('btn-tuner-mic-retry').addEventListener('click', startTunerMic);
