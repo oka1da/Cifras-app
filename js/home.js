@@ -148,18 +148,18 @@
         if (resumePl) pills.push(`<span class="resume-pill resume-pill-playlist" title="Playlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>${escapeHtml(resumePl.name)}</span>`);
         html += `
           <section class="resume-section ${sizeCls}" id="resume-playing-section" aria-label="Continuar tocando">
-            <div class="resume-card" id="resume-playing-card">
-              <div class="resume-card-top">
-                <span class="resume-card-eyebrow">Continuar tocando</span>
-                <div class="resume-card-head-btns">
-                  <button type="button" class="resume-head-btn" id="btn-resume-settings" title="Configurar Continuar tocando" aria-label="Configurar Continuar tocando">
-                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                  </button>
-                  <button type="button" class="resume-head-btn" id="btn-resume-dismiss" title="Dispensar" aria-label="Dispensar Continuar tocando">
-                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                  </button>
-                </div>
+            <div class="resume-header">
+              <h2>Continuar tocando</h2>
+              <div class="resume-card-head-btns">
+                <button type="button" class="resume-head-btn" id="btn-resume-settings" title="Configurar Continuar tocando" aria-label="Configurar Continuar tocando">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+                <button type="button" class="resume-head-btn" id="btn-resume-dismiss" title="Dispensar" aria-label="Dispensar Continuar tocando">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
               </div>
+            </div>
+            <div class="resume-card" id="resume-playing-card">
               <button type="button" class="resume-card-body" id="btn-resume-play" aria-label="Continuar tocando ${escapeHtml(activeResume.title)}">
                 <div class="resume-card-info">
                   <div class="resume-card-title">${escapeHtml(activeResume.title)}</div>
@@ -176,8 +176,10 @@
       } else if (reorderMode) {
         html += `
           <section class="resume-section resume-placeholder" aria-label="Continuar tocando (exemplo)">
+            <div class="resume-header">
+              <h2>Continuar tocando</h2>
+            </div>
             <div class="resume-card resume-card-placeholder">
-              <div class="resume-card-top"><span class="resume-card-eyebrow">Continuar tocando</span></div>
               <div class="resume-placeholder-body">Aparece aqui quando houver uma música em andamento</div>
             </div>
           </section>
