@@ -894,23 +894,24 @@
           <label class="cfg-row" for="cfg-home-show-recent">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Mostrar "Últimas tocadas"</div>
-              <div class="cfg-row-sub">Exibe os cards de músicas tocadas recentemente no topo</div>
+              <div class="cfg-row-sub">Exibe 4 cards em 2 colunas na tela inicial</div>
             </div>
             <span class="cfg-switch">
               <input type="checkbox" id="cfg-home-show-recent" />
               <span class="cfg-switch-slider" aria-hidden="true"></span>
             </span>
           </label>
-          <label class="cfg-subrow" id="cfg-home-expand-recent-row" for="cfg-home-expand-recent" style="cursor:pointer;">
+          <div class="cfg-subrow" id="cfg-home-recent-limit-row">
             <div class="cfg-row-text">
-              <div class="cfg-row-title" style="font-size:0.83rem;">Expandir em 2 colunas</div>
-              <div class="cfg-row-sub">Mantém "Últimas tocadas" sempre aberto em 2 colunas</div>
+              <div class="cfg-row-title" style="font-size:0.83rem;">Quantidade ao expandir</div>
+              <div class="cfg-row-sub">Total exibido ao clicar em "Ver mais" (4 por padrão)</div>
             </div>
-            <span class="cfg-switch">
-              <input type="checkbox" id="cfg-home-expand-recent" />
-              <span class="cfg-switch-slider" aria-hidden="true"></span>
-            </span>
-          </label>
+            <div class="cfg-stepper">
+              <button type="button" class="cfg-step-btn" id="btn-cfg-recent-limit-dec" aria-label="Diminuir quantidade de últimas tocadas ao expandir">−</button>
+              <span class="cfg-step-val" id="cfg-recent-limit-val">10</span>
+              <button type="button" class="cfg-step-btn" id="btn-cfg-recent-limit-inc" aria-label="Aumentar quantidade de últimas tocadas ao expandir">+</button>
+            </div>
+          </div>
         </div>
 
         <div class="cfg-group">
