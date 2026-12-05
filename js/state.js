@@ -1,0 +1,487 @@
+'use strict';
+
+    const STORAGE_KEY = 'ciframaster_v15_pwa_data';
+    const THEME_KEY = 'ciframaster_theme';
+    const FONT_PREFS_KEY = 'ciframaster_font_prefs';
+    const LAST_ONLINE_PLAYLIST_KEY = 'ciframaster_last_online_playlist';
+    const RECENT_SONGS_KEY = 'ciframaster_recent_songs';
+    const RECENT_PLAYLISTS_KEY = 'ciframaster_recent_playlists';
+    const STYLE_USAGE_KEY = 'ciframaster_style_usage';
+    const PLAYLIST_USAGE_KEY = 'ciframaster_playlist_usage';
+
+    const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const NOTES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+    const ALL_KEYS = [
+      'C','C#','Db','D','D#','Eb','E','F','F#','Gb','G','G#','Ab','A','A#','Bb','B',
+      'Cm','C#m','Dm','D#m','Ebm','Em','Fm','F#m','Gm','G#m','Am','A#m','Bbm','Bm'
+    ];
+    const FLAT_KEYS = new Set(['F','Bb','Eb','Ab','Db','Gb','Dm','Gm','Cm','Fm','Bbm','Ebm']);
+
+    // Regex rigorosa para identificar tokens de acordes
+    const CHORD_TOKEN_RE = /^[A-G](?:#|b)?(?:(?:maj|min|dim|aug|sus|add|m|M|°|º|ø|Δ|∆|\+|-)?(?:[0-9]{1,2}[+\-M°º]?|M|°|º|ø|Δ|∆|\+)?)*(?:\/(?:[#b+\-]?[0-9]{1,2}[+\-M]?))*(?:\([a-zA-Z0-9#b,+\-\/°ºøΔ∆\s]+\))*(?:\/(?:[#b+\-]?[0-9]{1,2}[+\-M]?))*(?:\/[A-G](?:#|b)?)?$/;
+
+    const SCROLL_SPEEDS = [0, 0.12, 0.20, 0.30, 0.42, 0.56, 0.72, 0.90, 1.12, 1.38, 1.68];
+
+    const EXAMPLE_SONGS = [
+      {
+        id: 'ex-tempo-perdido',
+        title: 'Tempo Perdido',
+        artist: 'Legião Urbana',
+        style: 'Rock Nacional',
+        key: 'C',
+        capo: 0,
+        content:
+`[Intro] C  Am7  Bm  Em
+
+C               Am7
+Todos os dias quando acordo
+Bm                Em
+Não tenho mais o tempo que passou
+C               Am7
+Mas tenho muito tempo
+Bm                   Em
+Temos todo o tempo do mundo
+
+C               Am7
+Todos os dias antes de dormir
+Bm                    Em
+Lembro e esqueço como foi o dia
+C               Am7
+Sempre em frente
+Bm                   Em
+Não temos tempo a perder
+
+C               Am7
+Nosso suor sagrado
+Bm                      Em
+É bem mais belo que esse sangue amargo
+C               Am7
+E tão sério
+Bm        Em
+E selvagem`
+      },
+      {
+        id: 'ex-evidencias',
+        title: 'Evidências',
+        artist: 'Chitãozinho & Xororó',
+        style: 'Sertanejo',
+        key: 'E',
+        capo: 0,
+        content:
+`[Primeira Parte]
+E                              B/D#
+Quando eu digo que deixei de te amar
+C#m                           G#m
+É porque eu te amo
+A                              F#m
+Quando eu digo que não quero mais você
+B7                            E
+É porque eu te quero
+
+[Refrão]
+E
+E nessa loucura de dizer que não te quero
+G#7
+Vou negando as aparências
+                       A
+Disfarçando as evidências
+                         F#m
+Mas pra que viver fingindo
+                         B7
+Se eu não posso enganar meu coração
+              E
+Eu sei que te amo`
+      },
+      {
+        id: 'ex-anna-julia',
+        title: 'Anna Júlia',
+        artist: 'Los Hermanos',
+        style: 'Pop Rock',
+        key: 'C',
+        capo: 0,
+        content:
+`[Primeira Parte]
+C                      Am
+Quem te vê passar assim por mim
+Dm                     G7
+Não sabe o que é sofrer
+C                      Am
+Ter que ver você assim sempre tão linda
+Dm                     G7
+Contemplar o sol do teu olhar, perder você no ar
+
+[Refrão]
+C      Am
+Ô Anna Júlia
+Dm     G7
+Ô Anna Júlia
+C      Am
+Ô Anna Júlia
+Dm     G7
+Ô Anna Júlia`
+      },
+      {
+        id: 'ex-garota-ipanema',
+        title: 'Garota de Ipanema',
+        artist: 'Tom Jobim & Vinícius',
+        style: 'Bossa Nova',
+        key: 'F',
+        capo: 0,
+        content:
+`[Primeira Parte]
+F7M
+Olha que coisa mais linda
+G7(13)
+Mais cheia de graça
+Gm7
+É ela menina que vem e que passa
+C7(b9)                  F7M   Gb7M
+Num doce balanço a caminho do mar
+
+F7M
+Moça do corpo dourado
+G7(13)
+Do sol de Ipanema
+Gm7
+O seu balançado é mais que um poema
+C7(b9)                    F7M
+É a coisa mais linda que eu já vi passar`
+      },
+      {
+        id: 'ex-anunciacao',
+        title: 'Anunciação',
+        artist: 'Alceu Valença',
+        style: 'MPB',
+        key: 'G',
+        capo: 0,
+        content:
+`[Intro] G  Am  C  G
+
+G
+Na bruma leve das paixões que vêm de dentro
+Am
+Tu vens chegando pra brincar no meu quintal
+C
+No teu cavalo, peito nu, cabelo ao vento
+G
+E o sol quarando nossas roupas no varal
+
+[Refrão]
+G
+Tu vens, tu vens
+Am           C         G
+Eu já escuto os teus sinais
+G
+Tu vens, tu vens
+Am           C         G
+Eu já escuto os teus sinais`
+      }
+    ];
+
+    const HOME_PREFS_KEY = 'ciframaster_home_prefs';
+    function loadHomePrefs() {
+      const defaults = {
+        showRecent: true,
+        expandRecentByDefault: false,
+        showStyleTabs: true,
+        showStageBtn: true,
+        playlistsLimit: 3,
+        sortMode: 'freq'
+      };
+      try {
+        const raw = localStorage.getItem(HOME_PREFS_KEY);
+        if (!raw) return defaults;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return defaults;
+        return {
+          showRecent: p.showRecent !== false,
+          expandRecentByDefault: !!p.expandRecentByDefault,
+          showStyleTabs: p.showStyleTabs !== false,
+          showStageBtn: p.showStageBtn !== false,
+          playlistsLimit: Number.isFinite(Number(p.playlistsLimit)) ? Math.max(1, Math.min(10, Math.round(Number(p.playlistsLimit)))) : 3,
+          sortMode: p.sortMode === 'alpha' ? 'alpha' : 'freq'
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+    function saveHomePrefs() {
+      try {
+        localStorage.setItem(HOME_PREFS_KEY, JSON.stringify(state.homePrefs));
+      } catch (e) {}
+    }
+
+    const SYNC_PREFS_KEY = 'ciframaster_sync_prefs';
+    function loadSyncPrefs() {
+      const defaults = {
+        autoSyncOnEdit: true,
+        syncOnOpen: true,
+        syncOnResume: true,
+        includePrefsInBackup: true,
+        showSyncToast: true
+      };
+      try {
+        const raw = localStorage.getItem(SYNC_PREFS_KEY);
+        if (!raw) return defaults;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return defaults;
+        return {
+          autoSyncOnEdit: p.autoSyncOnEdit !== false,
+          syncOnOpen: p.syncOnOpen !== false,
+          syncOnResume: p.syncOnResume !== false,
+          includePrefsInBackup: p.includePrefsInBackup !== false,
+          showSyncToast: p.showSyncToast !== false
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+    function saveSyncPrefs() {
+      try {
+        localStorage.setItem(SYNC_PREFS_KEY, JSON.stringify(state.syncPrefs));
+      } catch (e) {}
+    }
+
+    const MIC_PREFS_KEY = 'ciframaster_mic_prefs';
+    function loadMicPrefs() {
+      const defaults = {
+        sensitivity: 6,
+        disableNoiseSuppression: true,
+        ambientGate: true,
+        smoothTuner: true,
+        a4Freq: 440
+      };
+      try {
+        const raw = localStorage.getItem(MIC_PREFS_KEY);
+        if (!raw) return defaults;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return defaults;
+        return {
+          sensitivity: Number.isFinite(Number(p.sensitivity)) ? Math.max(1, Math.min(10, Math.round(Number(p.sensitivity)))) : 6,
+          disableNoiseSuppression: p.disableNoiseSuppression !== false,
+          ambientGate: p.ambientGate !== false,
+          smoothTuner: p.smoothTuner !== false,
+          a4Freq: Number.isFinite(Number(p.a4Freq)) ? Math.max(430, Math.min(450, Math.round(Number(p.a4Freq)))) : 440
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+    function saveMicPrefs() {
+      try {
+        localStorage.setItem(MIC_PREFS_KEY, JSON.stringify(state.micPrefs));
+      } catch (e) {}
+    }
+    function getMicAudioConstraints() {
+      const raw = !state.micPrefs || state.micPrefs.disableNoiseSuppression !== false;
+      if (raw) {
+        return {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          googEchoCancellation: false,
+          googNoiseSuppression: false,
+          googAutoGainControl: false,
+          googHighpassFilter: false,
+          channelCount: 1
+        };
+      }
+      return {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      };
+    }
+    function getTunerRmsThreshold() {
+      const mp = state.micPrefs || loadMicPrefs();
+      const sens = Math.max(1, Math.min(10, Number(mp.sensitivity) || 6));
+      // sens=1 -> 0.030 (stage/noisy), sens=6 -> 0.012 (default), sens=10 -> 0.004 (quiet)
+      let base = 0.032 - (sens - 1) * (0.028 / 9);
+      if (mp.ambientGate !== false) base *= 1.25;
+      return Math.max(0.003, base);
+    }
+    function getTunerA4Ratio() {
+      const a4 = (state.micPrefs && Number(state.micPrefs.a4Freq)) || 440;
+      return Math.max(430, Math.min(450, a4)) / 440;
+    }
+
+    // STATE
+    const initialHomePrefs = loadHomePrefs();
+    const initialSyncPrefs = loadSyncPrefs();
+    const initialMicPrefs = loadMicPrefs();
+    let state = {
+      songs: [],
+      playlists: [],
+      activeTab: 'Todas',
+      selectedHomeStyle: null,
+      playlistsPanelOpen: false,
+      homePrefs: initialHomePrefs,
+      syncPrefs: initialSyncPrefs,
+      micPrefs: initialMicPrefs,
+      recentSongsExpanded: !!initialHomePrefs.expandRecentByDefault,
+      recentSongIds: [],
+      recentPlaylistIds: [],
+      styleUsage: {},
+      playlistUsage: {},
+      searchQuery: '',
+      expandedPlaylists: {},
+      currentSongId: null,
+      currentPlaylistId: null,
+      currentPlaylistIndex: 0,
+      sequenceEnabled: false,
+      shuffleEnabled: false,
+      shuffleOrder: [],
+      shufflePos: 0,
+      liveKey: 'C',
+      liveCapo: 0,
+      liveModified: false,
+      fontSize: 17,
+      fontWeight: 500,
+      fontColors: { lyrics: '', chords: '', sections: '' },
+      activeColorTarget: 'lyrics',
+      maxAllowedFontSize: 17,
+      isScrolling: false,
+      autoScrollOnOpen: localStorage.getItem('ciframaster_auto_scroll_on_open') === '1',
+      autoScrollDelaySec: (() => {
+        const raw = localStorage.getItem('ciframaster_auto_scroll_delay');
+        const n = raw === null ? 5 : parseInt(raw, 10);
+        return Number.isFinite(n) ? Math.max(0, Math.min(30, n)) : 5;
+      })(),
+      scrollPausedInDock: false,
+      micScrollEnabled: false,
+      micSkipIntroSolos: localStorage.getItem('ciframaster_mic_skip_intro') === '1',
+      micStrictSeq: localStorage.getItem('ciframaster_mic_strict_seq') !== '0',
+      stageMode: localStorage.getItem('ciframaster_stage_mode') === '1',
+      stageDelaySec: Math.max(3, Math.min(60, parseInt(localStorage.getItem('ciframaster_stage_delay'), 10) || 10)),
+      stageWaitBeforeScroll: localStorage.getItem('ciframaster_stage_wait_scroll') !== '0',
+      stageStartMinimized: localStorage.getItem('ciframaster_stage_start_min') === '1',
+      stageKeepAwake: localStorage.getItem('ciframaster_stage_keep_awake') !== '0',
+      stageLoopPlaylist: localStorage.getItem('ciframaster_stage_loop') === '1',
+      stageShowZoomBtns: localStorage.getItem('ciframaster_stage_show_zoom') !== '0',
+      fontFamily: 'roboto',
+      detectedBpm: 0,
+      scrollSpeed: 3,
+      scrollAccumulator: 0,
+      lastFrameTime: 0,
+      rafId: null,
+      editingSongId: null,
+      editingPlaylistId: null,
+      plDraftSongIds: [],
+      selectedChordRef: null,
+      selectedCursor: null,
+      directEditMode: null,
+      directDraftContent: null,
+      directDirty: false,
+      directUndoStack: [],
+      directRedoStack: [],
+      activeDirectChord: null,
+      inlineEditingLineIdx: null,
+      selectedOnlineSong: null,
+      deferredInstallPrompt: null
+    };
+
+    // HELPERS
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type) {
+      const container = $('toast-container');
+      if (!container) return;
+      const text = String(msg || '').trim();
+      if (!text) return;
+
+      let kind = type || '';
+      if (!kind) {
+        const low = text.toLowerCase();
+        if (/(erro|falha|não foi possível|nao foi possivel|inválid|invalid|negad|indispon|cancelad|sem permissão|sem permissao)/.test(low)) {
+          kind = 'error';
+        } else if (/(salv|sucesso|conectad|sincronizad|ativad|restaurad|exportad|importad|afinado|excluíd)/.test(low)) {
+          kind = 'success';
+        } else {
+          kind = 'info';
+        }
+      }
+
+      const icons = {
+        success: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+        error: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+        info: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>'
+      };
+
+      while (container.children.length >= 2) {
+        container.firstElementChild.remove();
+      }
+
+      const el = document.createElement('div');
+      el.className = `toast toast-${kind}`;
+      el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+      el.innerHTML = `<span class="toast-ico">${icons[kind] || icons.info}</span><span class="toast-msg">${escapeHtml(text)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('is-leaving');
+        setTimeout(() => { el.remove(); }, 220);
+      }, kind === 'error' ? 3600 : 2800);
+    }
+
+    function uid(prefix) {
+      return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    }
+
+    // NATIVE BACK GESTURE / HISTORY API MANAGER
+    const navStack = [];
+    let isHandlingPopState = false;
+    let ignoreNextPop = 0;
+
+    function pushNav(tag) {
+      if (navStack[navStack.length - 1] === tag) return;
+      if (navStack[navStack.length - 1] === 'drawer' && tag !== 'drawer') {
+        navStack[navStack.length - 1] = tag;
+        try { history.replaceState({ cmNav: tag }, ''); } catch (e) {}
+        return;
+      }
+      navStack.push(tag);
+      try { history.pushState({ cmNav: tag }, ''); } catch (e) {}
+    }
+
+    function popNav(tag) {
+      if (isHandlingPopState) return;
+      const idx = navStack.lastIndexOf(tag);
+      if (idx !== -1) {
+        navStack.splice(idx, 1);
+        ignoreNextPop++;
+        try { history.back(); } catch (e) { ignoreNextPop = Math.max(0, ignoreNextPop - 1); }
+      }
+    }
+
+    window.addEventListener('popstate', () => {
+      if (ignoreNextPop > 0) {
+        ignoreNextPop--;
+        return;
+      }
+      if (navStack.length === 0) return;
+      const top = navStack.pop();
+      isHandlingPopState = true;
+      try {
+        if (top === 'drawer') closeSideDrawer(true);
+        else if (top === 'song-modal') closeSongModal(true);
+        else if (top === 'playlist-modal') closePlaylistModal(true);
+        else if (top === 'playlist-view-modal') closePlaylistViewModal(true);
+        else if (top === 'move-pl-modal') closeMoveToPlaylistModal(true);
+        else if (top === 'online-preview-modal') closeOnlinePreviewModal(true);
+        else if (top === 'online-modal') closeOnlineModal(true);
+        else if (top === 'chord-modal') closeChordModal(true);
+        else if (top === 'stage-mode-modal') closeStageModeModal(true);
+        else if (top === 'reader') closeReader(true);
+      } finally {
+        isHandlingPopState = false;
+      }
+    });
+

@@ -1,0 +1,597 @@
+    // SONG EDITOR & VISUAL CHORD ADJUSTER
+    function openSongModal(songId) {
+      state.editingSongId = songId || null;
+      state.selectedChordRef = null;
+      state.selectedCursor = null;
+      const song = songId ? state.songs.find(s => s.id === songId) : null;
+
+      $('song-modal-title').textContent = song ? 'Editar Cifra' : 'Nova Cifra';
+      $('ed-title').value = song ? song.title : '';
+      $('ed-artist').value = song ? song.artist : '';
+      $('ed-style').value = song ? song.style : '';
+      const k = song ? (song.key || 'C') : 'C';
+      $('ed-key').value = ALL_KEYS.includes(k) ? k : 'C';
+      $('ed-trans-select').value = ALL_KEYS.includes(k) ? k : 'C';
+      $('ed-content').value = song ? song.content : '';
+
+      $('btn-delete-song').classList.toggle('view-hidden', !song);
+      switchEditorTab('raw');
+      $('song-modal').classList.remove('view-hidden');
+      pushNav('song-modal');
+    }
+
+    function closeSongModal(skipHistory) {
+      $('song-modal').classList.add('view-hidden');
+      if (!skipHistory) popNav('song-modal');
+    }
+
+    function switchEditorTab(mode) {
+      const isVis = mode === 'visual';
+      $('ed-visual-pane').classList.toggle('view-hidden', !isVis);
+      $('ed-raw-pane').classList.toggle('view-hidden', isVis);
+      $('tab-ed-visual').classList.toggle('btn-primary', isVis);
+      $('tab-ed-raw').classList.toggle('btn-primary', !isVis);
+      if (isVis) renderVisualAdjuster();
+    }
+
+    function measureAdjCharWidth(canvas) {
+      const probe = document.createElement('span');
+      probe.textContent = '0000000000';
+      probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-family:var(--mono);font-size:14px;';
+      canvas.appendChild(probe);
+      const w = probe.getBoundingClientRect().width / 10;
+      probe.remove();
+      return w > 0 ? w : 8.4;
+    }
+
+    function insertChordAtPosition(targetLine, col, chordText) {
+      const chord = (chordText || '').trim();
+      if (!chord) return;
+      const lines = ($('ed-content').value || '').replace(/\r\n/g, '\n').split('\n');
+      let lineIdx = Math.max(0, Math.min(lines.length - 1, targetLine));
+      const safeCol = Math.max(0, col || 0);
+
+      // Se clicou em uma linha de letra, coloca o acorde na linha de acordes acima (ou cria uma)
+      const curLine = lines[lineIdx] || '';
+      if (curLine.trim() !== '' && !isChordLine(curLine)) {
+        if (lineIdx > 0 && (lines[lineIdx - 1].trim() === '' || isChordLine(lines[lineIdx - 1]))) {
+          lineIdx = lineIdx - 1;
+        } else {
+          lines.splice(lineIdx, 0, '');
+        }
+      }
+
+      let line = lines[lineIdx] || '';
+      let insertCol = safeCol;
+
+      if (insertCol >= line.length) {
+        if (line.length > 0 && insertCol === line.length && !line.endsWith(' ')) {
+          line += ' ';
+          insertCol = line.length;
+        }
+        line = line.padEnd(insertCol, ' ') + chord;
+      } else {
+        // Evita colar no meio de um acorde existente
+        if (insertCol > 0 && line[insertCol - 1] !== ' ' && line[insertCol] !== ' ') {
+          while (insertCol < line.length && line[insertCol] !== ' ') insertCol++;
+        }
+        const before = line.slice(0, insertCol);
+        const after = line.slice(insertCol);
+        const needLeftSpace = before.length > 0 && !before.endsWith(' ');
+        const padLeft = needLeftSpace ? ' ' : '';
+        insertCol = before.length + padLeft.length;
+
+        // Consome espaços à direita equivalentes ao tamanho do acorde para não deslocar os próximos acordes
+        const leadingSpaces = (after.match(/^ +/) || [''])[0].length;
+        let consume = 0;
+        if (leadingSpaces >= chord.length + 1) {
+          consume = chord.length;
+        } else if (leadingSpaces > 0) {
+          consume = Math.max(0, leadingSpaces - 1);
+        }
+        const rest = after.slice(consume);
+        const needRightSpace = rest.length > 0 && !rest.startsWith(' ');
+        line = before + padLeft + chord + (needRightSpace ? ' ' : '') + rest;
+      }
+
+      lines[lineIdx] = line;
+      $('ed-content').value = lines.join('\n');
+      state.selectedCursor = null;
+      state.selectedChordRef = { line: lineIdx, start: insertCol, len: chord.length };
+      renderVisualAdjuster();
+    }
+
+    function renderVisualAdjuster() {
+      const rawText = $('ed-content').value || '';
+      const normalizedLines = rawText.replace(/\r\n/g, '\n').split('\n').map(l => normalizeLineChars(l));
+      const normalizedText = normalizedLines.join('\n');
+      if (normalizedText !== rawText) {
+        $('ed-content').value = normalizedText;
+      }
+      const lines = normalizedLines;
+      const canvas = $('adj-canvas');
+      let html = '';
+
+      function renderChordSpan(lIdx, start, tokText) {
+        const isSel = state.selectedChordRef && state.selectedChordRef.line === lIdx && state.selectedChordRef.start === start;
+        return `<span class="adj-chord-token ${isSel ? 'selected' : ''}" data-line="${lIdx}" data-start="${start}" data-len="${tokText.length}">${escapeHtml(tokText)}</span>`;
+      }
+
+      function renderPlainWithCaret(text, caretCol) {
+        if (caretCol === null || caretCol === undefined) {
+          return text === '' ? '&nbsp;' : escapeHtml(text);
+        }
+        const padded = caretCol > text.length ? text.padEnd(caretCol, ' ') : text;
+        return escapeHtml(padded.slice(0, caretCol)) + '<span class="adj-cursor-caret"></span>' + escapeHtml(padded.slice(caretCol));
+      }
+
+      lines.forEach((line, lIdx) => {
+        const isCursorRow = state.selectedCursor && state.selectedCursor.line === lIdx;
+        const caretCol = isCursorRow ? state.selectedCursor.col : null;
+
+        if (isChordLine(line)) {
+          const regex = /[^\s|]+/g;
+          let m, last = 0, rowHtml = '';
+          let caretPlaced = false;
+          const placeCaretInGap = (segStart, segText) => {
+            if (caretCol !== null && !caretPlaced && caretCol >= segStart && caretCol <= segStart + segText.length) {
+              const rel = caretCol - segStart;
+              caretPlaced = true;
+              return escapeHtml(segText.slice(0, rel)) + '<span class="adj-cursor-caret"></span>' + escapeHtml(segText.slice(rel));
+            }
+            return escapeHtml(segText);
+          };
+
+          while ((m = regex.exec(line)) !== null) {
+            if (m.index > last) rowHtml += placeCaretInGap(last, line.slice(last, m.index));
+            const tok = m[0];
+            if (isChordToken(tok)) {
+              const { pre, core, post } = stripChordWrap(tok);
+              if (pre) rowHtml += escapeHtml(pre);
+              rowHtml += renderChordSpan(lIdx, m.index + pre.length, core);
+              if (post) rowHtml += escapeHtml(post);
+            } else if (tok.includes('-')) {
+              const parts = tok.split('-');
+              const nonEmpty = parts.filter(Boolean);
+              if (nonEmpty.length >= 2 && nonEmpty.every(p => isChordToken(p))) {
+                let offset = m.index;
+                parts.forEach((part, idx) => {
+                  if (idx > 0) { rowHtml += '-'; offset += 1; }
+                  if (part) {
+                    const { pre, core, post } = stripChordWrap(part);
+                    if (pre) rowHtml += escapeHtml(pre);
+                    rowHtml += renderChordSpan(lIdx, offset + pre.length, core);
+                    if (post) rowHtml += escapeHtml(post);
+                    offset += part.length;
+                  }
+                });
+              } else {
+                rowHtml += escapeHtml(tok);
+              }
+            } else {
+              rowHtml += escapeHtml(tok);
+            }
+            last = m.index + tok.length;
+          }
+          if (last < line.length) rowHtml += placeCaretInGap(last, line.slice(last));
+          if (caretCol !== null && !caretPlaced) {
+            const extra = Math.max(0, caretCol - line.length);
+            rowHtml += ' '.repeat(extra) + '<span class="adj-cursor-caret"></span>';
+          }
+          html += `<div class="adj-line-row ${isCursorRow ? 'cursor-line' : ''}" data-line="${lIdx}">${rowHtml || '&nbsp;'}</div>`;
+        } else {
+          html += `<div class="adj-line-row ${isCursorRow ? 'cursor-line' : ''}" data-line="${lIdx}">${renderPlainWithCaret(line, caretCol)}</div>`;
+        }
+      });
+
+      canvas.innerHTML = html;
+      canvas.querySelectorAll('.adj-chord-token').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.selectedCursor = null;
+          state.selectedChordRef = {
+            line: parseInt(el.dataset.line, 10),
+            start: parseInt(el.dataset.start, 10),
+            len: parseInt(el.dataset.len, 10)
+          };
+          updateAdjusterButtons();
+          renderVisualAdjuster();
+        });
+      });
+
+      canvas.querySelectorAll('.adj-line-row').forEach(rowEl => {
+        rowEl.addEventListener('click', (e) => {
+          if (e.target.closest('.adj-chord-token')) return;
+          const lIdx = parseInt(rowEl.dataset.line, 10);
+          const rect = rowEl.getBoundingClientRect();
+          const charW = measureAdjCharWidth(canvas);
+          const relX = Math.max(0, e.clientX - rect.left);
+          const col = Math.max(0, Math.round(relX / charW));
+          state.selectedChordRef = null;
+          state.selectedCursor = { line: lIdx, col };
+          updateAdjusterButtons();
+          renderVisualAdjuster();
+        });
+        rowEl.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.adj-chord-token')) return;
+          const lIdx = parseInt(rowEl.dataset.line, 10);
+          const rect = rowEl.getBoundingClientRect();
+          const charW = measureAdjCharWidth(canvas);
+          const relX = Math.max(0, e.clientX - rect.left);
+          const col = Math.max(0, Math.round(relX / charW));
+          const chord = prompt(`Adicionar acorde na Linha ${lIdx + 1}, Col ${col + 1}:`, 'G');
+          if (chord) insertChordAtPosition(lIdx, col, chord);
+        });
+      });
+      updateAdjusterButtons();
+    }
+
+    function updateAdjusterButtons() {
+      const ref = state.selectedChordRef;
+      const cur = state.selectedCursor;
+      const has = !!ref;
+      $('adj-left').disabled = !has;
+      $('adj-right').disabled = !has;
+      $('adj-rename').disabled = !has;
+      $('adj-remove').disabled = !has;
+      if (has) {
+        const lines = $('ed-content').value.split('\n');
+        const tok = (lines[ref.line] || '').slice(ref.start, ref.start + ref.len);
+        $('adj-selected-label').textContent = `Selecionado: ${tok} (Linha ${ref.line + 1}, Col ${ref.start + 1})`;
+      } else if (cur) {
+        $('adj-selected-label').textContent = `Posição: Linha ${cur.line + 1}, Col ${cur.col + 1} — clique em ＋ Add Acorde`;
+      } else {
+        $('adj-selected-label').textContent = 'Clique em um acorde para mover ou em qualquer lugar para adicionar';
+      }
+    }
+
+    function shiftSelectedChord(delta) {
+      const ref = state.selectedChordRef;
+      if (!ref) return;
+      const lines = $('ed-content').value.split('\n');
+      let line = lines[ref.line] || '';
+      const tok = line.slice(ref.start, ref.start + ref.len);
+      if (delta < 0) {
+        if (ref.start <= 0) return;
+        if (line[ref.start - 1] !== ' ') return;
+        line = line.slice(0, ref.start - 1) + tok + ' ' + line.slice(ref.start + ref.len);
+        ref.start -= 1;
+      } else {
+        const after = line.slice(ref.start + ref.len);
+        if (after.startsWith(' ')) {
+          line = line.slice(0, ref.start) + ' ' + tok + after.slice(1);
+        } else {
+          line = line.slice(0, ref.start) + ' ' + tok + after;
+        }
+        ref.start += 1;
+      }
+      lines[ref.line] = line;
+      $('ed-content').value = lines.join('\n');
+      renderVisualAdjuster();
+    }
+
+    function editorTransposeTo(newKey) {
+      const oldKey = $('ed-key').value || 'C';
+      const semitones = ((parseKeyRoot(newKey).idx - parseKeyRoot(oldKey).idx) % 12 + 12) % 12;
+      if (semitones === 0) {
+        $('ed-key').value = newKey;
+        $('ed-trans-select').value = newKey;
+        return;
+      }
+      $('ed-content').value = transposeContent($('ed-content').value, semitones, newKey);
+      $('ed-key').value = newKey;
+      $('ed-trans-select').value = newKey;
+      state.selectedChordRef = null;
+      if (!$('ed-visual-pane').classList.contains('view-hidden')) renderVisualAdjuster();
+      showToast(`Cifra transposta para ${newKey}`);
+    }
+
+    // PDF / TXT LOSSLESS IMPORT
+    let pdfJsLoaded = false;
+    function loadPdfJs() {
+      return new Promise((resolve, reject) => {
+        if (pdfJsLoaded && window.pdfjsLib) return resolve(window.pdfjsLib);
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+        s.onload = () => {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          pdfJsLoaded = true;
+          resolve(window.pdfjsLib);
+        };
+        s.onerror = () => reject(new Error('Falha ao carregar leitor de PDF.'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function extractPdfTextExact(arrayBuffer) {
+      const pdfjsLib = await loadPdfJs();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const pagesOut = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const tc = await page.getTextContent();
+        const rows = [];
+        for (const item of tc.items) {
+          if (!item.str) continue;
+          const x = item.transform[4];
+          const y = item.transform[5];
+          const charW = item.width && item.str.length ? item.width / item.str.length : 6;
+          let row = rows.find(r => Math.abs(r.y - y) < 4);
+          if (!row) { row = { y, items: [] }; rows.push(row); }
+          row.items.push({ x, str: item.str, charW });
+        }
+        rows.sort((a, b) => b.y - a.y);
+        const lines = rows.map(r => {
+          r.items.sort((a, b) => a.x - b.x);
+          let line = '';
+          const minX = r.items.length ? r.items[0].x : 0;
+          const avgW = 6.2;
+          for (const it of r.items) {
+            const col = Math.max(0, Math.round((it.x - minX) / avgW));
+            if (col > line.length) line += ' '.repeat(col - line.length);
+            line += it.str;
+          }
+          return line;
+        });
+        pagesOut.push(lines.join('\n'));
+      }
+      return pagesOut.join('\n\n');
+    }
+
+    async function handleFileImport(file, intoOpenEditor) {
+      if (!file) return;
+      const baseName = file.name.replace(/\.(txt|pdf)$/i, '');
+      try {
+        let text = '';
+        if (/\.pdf$/i.test(file.name)) {
+          showToast('Lendo PDF preservando posições...');
+          const buf = await file.arrayBuffer();
+          text = await extractPdfTextExact(buf);
+        } else {
+          text = await file.text();
+        }
+        const detectedKey = detectKeyFromContent(text);
+        if (!intoOpenEditor) openSongModal(null);
+        if (!$('ed-title').value) $('ed-title').value = baseName;
+        if (!$('ed-artist').value) $('ed-artist').value = 'Importado';
+        if (!$('ed-style').value) $('ed-style').value = 'Importadas';
+        $('ed-key').value = ALL_KEYS.includes(detectedKey) ? detectedKey : 'C';
+        $('ed-trans-select').value = $('ed-key').value;
+        $('ed-content').value = text;
+        switchEditorTab('raw');
+        showToast('Arquivo importado sem alterar a formatação!');
+      } catch (err) {
+        showToast('Erro ao importar arquivo: ' + err.message);
+      }
+    }
+
+    // PLAYLIST MODAL
+    let viewingPlaylistId = null;
+
+    function openPlaylistViewModal(plId) {
+      const pl = state.playlists.find(p => p.id === plId);
+      if (!pl) return;
+      viewingPlaylistId = pl.id;
+      recordRecentPlaylist(pl.id);
+      renderHome();
+      const validSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+
+      $('pl-view-modal-title').textContent = pl.name;
+      $('pl-view-modal-sub').textContent = `${validSongs.length} ${validSongs.length === 1 ? 'música' : 'músicas'}`;
+
+      const bodyEl = $('pl-view-modal-body');
+      bodyEl.innerHTML = `
+        <div class="playlist-play-bar" style="margin-bottom:4px;">
+          <div class="pl-mode-group">
+            <button type="button" class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.sequenceEnabled ? 'active' : ''}" id="pl-pop-play-seq" ${validSongs.length === 0 ? 'disabled' : ''}><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> Sequência</button>
+            <button type="button" class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.shuffleEnabled ? 'active' : ''}" id="pl-pop-play-shuf" ${validSongs.length === 0 ? 'disabled' : ''}><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg> Aleatório</button>
+          </div>
+        </div>
+        <div class="playlist-tracks">
+          ${validSongs.length === 0
+            ? `<div style="color:var(--text-muted);font-size:0.85rem;padding:12px 0;">Playlist vazia. Clique em "Editar" para adicionar cifras.</div>`
+            : validSongs.map((s, idx) => `
+                <div class="playlist-track-row">
+                  <div class="track-main" data-pop-pl-idx="${idx}">
+                    <span class="track-num">${idx + 1}</span>
+                    <div class="track-text">
+                      <div class="track-title">${escapeHtml(s.title)}</div>
+                      <div class="track-artist">${escapeHtml(s.artist)}</div>
+                    </div>
+                    <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                  </div>
+                  <div class="track-controls">
+                    <button type="button" class="btn-sm" data-pop-move-pl="${idx}::-1" ${idx === 0 ? 'disabled' : ''} title="Subir">↑</button>
+                    <button type="button" class="btn-sm" data-pop-move-pl="${idx}::1" ${idx === validSongs.length - 1 ? 'disabled' : ''} title="Descer">↓</button>
+                  </div>
+                </div>
+              `).join('')
+          }
+        </div>
+      `;
+
+      const seqBtn = $('pl-pop-play-seq');
+      if (seqBtn) {
+        seqBtn.addEventListener('click', () => {
+          if (!validSongs.length) return;
+          closePlaylistViewModal(true);
+          state.sequenceEnabled = true;
+          state.shuffleEnabled = false;
+          openSongAsPlayer(validSongs[0].id, pl.id, 0);
+        });
+      }
+      const shufBtn = $('pl-pop-play-shuf');
+      if (shufBtn) {
+        shufBtn.addEventListener('click', () => {
+          if (!validSongs.length) return;
+          closePlaylistViewModal(true);
+          state.sequenceEnabled = false;
+          state.shuffleEnabled = true;
+          const startIdx = Math.floor(Math.random() * validSongs.length);
+          openSongAsPlayer(validSongs[startIdx].id, pl.id, startIdx);
+        });
+      }
+
+      bodyEl.querySelectorAll('[data-pop-pl-idx]').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = parseInt(el.dataset.popPlIdx, 10) || 0;
+          if (validSongs[idx]) {
+            closePlaylistViewModal(true);
+            state.sequenceEnabled = false;
+            state.shuffleEnabled = false;
+            openSongAsPlayer(validSongs[idx].id, pl.id, idx);
+          }
+        });
+      });
+
+      bodyEl.querySelectorAll('[data-pop-move-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const [idxStr, dirStr] = btn.dataset.popMovePl.split('::');
+          const idx = parseInt(idxStr, 10);
+          const dir = parseInt(dirStr, 10);
+          const target = idx + dir;
+          if (target < 0 || target >= validSongs.length) return;
+          const ids = validSongs.map(x => x.id);
+          const tmp = ids[idx];
+          ids[idx] = ids[target];
+          ids[target] = tmp;
+          pl.songIds = ids;
+          saveData();
+          openPlaylistViewModal(pl.id);
+          renderHome();
+        });
+      });
+
+      $('playlist-view-modal').classList.remove('view-hidden');
+      pushNav('playlist-view-modal');
+    }
+
+    function closePlaylistViewModal(skipHistory) {
+      $('playlist-view-modal').classList.add('view-hidden');
+      viewingPlaylistId = null;
+      if (!skipHistory) popNav('playlist-view-modal');
+    }
+
+    function syncPlaylistNameMarquees(rootEl) {
+      const scope = rootEl && rootEl.querySelectorAll ? rootEl : document;
+      scope.querySelectorAll('[data-pl-name-marquee]').forEach(el => {
+        if (el.offsetParent === null) return;
+        const raw = el.dataset.plNameMarquee || '';
+        el.classList.remove('is-overflowing');
+        el.style.removeProperty('--pl-marquee-dist');
+        el.style.removeProperty('--pl-marquee-dur');
+        el.innerHTML = `<span class="hub-pl-mini-name-track"><span>${escapeHtml(raw)}</span></span>`;
+
+        requestAnimationFrame(() => {
+          const track = el.querySelector('.hub-pl-mini-name-track');
+          const firstCopy = track && track.firstElementChild;
+          if (!track || !firstCopy) return;
+          const singleW = Math.ceil(firstCopy.getBoundingClientRect().width);
+          const availW = el.clientWidth;
+          if (availW > 20 && singleW > availW + 2) {
+            const gap = 32;
+            const dist = singleW + gap;
+            const dur = Math.max(8, Math.min(28, dist / 22)).toFixed(1) + 's';
+            track.innerHTML = `<span>${escapeHtml(raw)}</span><span>${escapeHtml(raw)}</span>`;
+            el.style.setProperty('--pl-marquee-dist', dist + 'px');
+            el.style.setProperty('--pl-marquee-dur', dur);
+            el.classList.add('is-overflowing');
+          }
+        });
+      });
+    }
+
+    function syncRecentCardTitleMarquees() {
+      document.querySelectorAll('[data-recent-marquee]').forEach(el => {
+        const raw = el.dataset.recentMarquee || '';
+        const wrap = el.parentElement;
+        if (!wrap) return;
+        el.classList.remove('is-scrolling');
+        el.style.removeProperty('--recent-dist');
+        el.style.removeProperty('--recent-dur');
+        el.innerHTML = escapeHtml(raw);
+
+        requestAnimationFrame(() => {
+          const fullW = el.scrollWidth;
+          const availW = wrap.clientWidth - 10;
+          if (fullW > availW + 2 && availW > 20) {
+            const gap = 20;
+            const dist = fullW + gap;
+            const dur = Math.max(3.6, Math.min(9, dist / 24)).toFixed(1) + 's';
+            el.innerHTML = `<span>${escapeHtml(raw)}</span><span>${escapeHtml(raw)}</span>`;
+            el.style.setProperty('--recent-dist', dist + 'px');
+            el.style.setProperty('--recent-dur', dur);
+            el.classList.add('is-scrolling');
+          }
+        });
+      });
+    }
+
+    function openPlaylistModal(plId) {
+      state.editingPlaylistId = plId || null;
+      const pl = plId ? state.playlists.find(p => p.id === plId) : null;
+      $('playlist-modal-title').textContent = pl ? 'Editar Playlist' : 'Nova Playlist';
+      $('pl-name-input').value = pl ? pl.name : '';
+      state.plDraftSongIds = pl ? pl.songIds.filter(id => state.songs.some(s => s.id === id)) : [];
+      $('pl-filter-songs').value = '';
+      renderPlaylistModalLists();
+      $('playlist-modal').classList.remove('view-hidden');
+      pushNav('playlist-modal');
+    }
+
+    function closePlaylistModal(skipHistory) {
+      $('playlist-modal').classList.add('view-hidden');
+      if (!skipHistory) popNav('playlist-modal');
+    }
+
+    let movingSongId = null;
+
+    function openMoveToPlaylistModal(songId) {
+      const song = state.songs.find(s => s.id === songId);
+      if (!song) return;
+      movingSongId = songId;
+      $('move-pl-song-label').textContent = `Cifra: ${song.title} — ${song.artist}`;
+      $('move-pl-new-name').value = '';
+      const listEl = $('move-pl-list');
+      if (state.playlists.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">Nenhuma playlist criada ainda. Crie uma abaixo.</div>`;
+      } else {
+        listEl.innerHTML = state.playlists.map(pl => `
+          <button type="button" class="playlist-track-row" data-pick-move-pl="${escapeHtml(pl.id)}" style="width:100%;justify-content:space-between;text-align:left;">
+            <span class="track-title">${escapeHtml(pl.name)}</span>
+            <span style="font-size:0.78rem;color:var(--accent);font-weight:700;">Mover</span>
+          </button>
+        `).join('');
+        listEl.querySelectorAll('[data-pick-move-pl]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pl = state.playlists.find(p => p.id === btn.dataset.pickMovePl);
+            if (!pl || !movingSongId) return;
+            if (!pl.songIds.includes(movingSongId)) {
+              pl.songIds.push(movingSongId);
+            }
+            saveData();
+            closeMoveToPlaylistModal();
+            renderHome();
+            showToast(`Movida para "${pl.name}"!`);
+          });
+        });
+      }
+      $('move-pl-modal').classList.remove('view-hidden');
+      pushNav('move-pl-modal');
+    }
+
+    function closeMoveToPlaylistModal(skipHistory) {
+      $('move-pl-modal').classList.add('view-hidden');
+      movingSongId = null;
+      if (!skipHistory) popNav('move-pl-modal');
+    }
+
+    let onlineDirectEditing = false;
+    let onlineEditSnapshotBefore = null;
+    let onlineUndoStack = [];
+    let onlineRedoStack = [];
+    let onlineActiveChord = null;
+    let onlineActiveInlineCommit = null;
+    let pendingOnlineInlineTap = null;
+

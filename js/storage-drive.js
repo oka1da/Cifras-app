@@ -1,0 +1,952 @@
+    // PERSISTENCE
+    function ensureSongOriginals(song) {
+      if (!song) return song;
+      if (!song.originalKey) {
+        song.originalKey = song.key || detectKeyFromContent(song.content);
+      }
+      if (typeof song.originalCapo !== 'number') {
+        song.originalCapo = Number(song.capo || 0);
+      }
+      if (typeof song.originalContent !== 'string') {
+        song.originalContent = song.content || '';
+      }
+      return song;
+    }
+
+    function hasSavedOriginalDiff(song) {
+      if (!song) return false;
+      ensureSongOriginals(song);
+      return (song.content || '') !== (song.originalContent || '') ||
+             (song.key || '') !== (song.originalKey || '') ||
+             Number(song.capo || 0) !== Number(song.originalCapo || 0);
+    }
+
+    function createDefaultData() {
+      const songs = EXAMPLE_SONGS.map(s => ensureSongOriginals({ ...s }));
+      const playlists = [
+        {
+          id: 'pl-acustico',
+          name: 'Repertório Acústico',
+          songIds: ['ex-tempo-perdido', 'ex-anna-julia', 'ex-anunciacao']
+        }
+      ];
+      return { songs, playlists };
+    }
+
+    // GOOGLE DRIVE SYNC ENGINE
+    const GDRIVE_CLIENT_ID_KEY = 'ciframaster_gdrive_client_id';
+    const GDRIVE_TOKEN_KEY = 'ciframaster_gdrive_token';
+    const GDRIVE_USER_KEY = 'ciframaster_gdrive_user';
+    const GDRIVE_FILE_ID_KEY = 'ciframaster_gdrive_file_id';
+    const GDRIVE_LAST_SYNC_KEY = 'ciframaster_gdrive_last_sync';
+    const GDRIVE_FILENAME = 'ciframaster-repertorio.json';
+    const GDRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
+
+    const DEFAULT_GDRIVE_CLIENT_ID = '500095451824-536fp1g3f5f8f62og16t5lg0oom9incd.apps.googleusercontent.com';
+    const LEGACY_BROKEN_CLIENT_ID = '500095451824-536fp1g3f5f8f62og16t5lg0oom9lncd.apps.googleusercontent.com';
+
+    let gdriveState = {
+      clientId: DEFAULT_GDRIVE_CLIENT_ID,
+      accessToken: '',
+      expiresAt: 0,
+      userEmail: '',
+      userName: '',
+      userPicture: '',
+      fileId: '',
+      lastSyncAt: '',
+      tokenClient: null,
+      syncTimer: null,
+      refreshTimer: null,
+      refreshPromise: null,
+      _pendingSyncAfterAuth: 'full',
+      _fetchingPicture: false,
+      _serverConfigLoaded: false,
+      isSyncing: false
+    };
+
+    function loadGoogleDriveSession() {
+      try {
+        let savedCid = (localStorage.getItem(GDRIVE_CLIENT_ID_KEY) || '').trim();
+        if (savedCid === LEGACY_BROKEN_CLIENT_ID) {
+          savedCid = DEFAULT_GDRIVE_CLIENT_ID;
+          localStorage.setItem(GDRIVE_CLIENT_ID_KEY, savedCid);
+        }
+        gdriveState.clientId = savedCid || DEFAULT_GDRIVE_CLIENT_ID;
+        gdriveState.fileId = (localStorage.getItem(GDRIVE_FILE_ID_KEY) || '').trim();
+        gdriveState.lastSyncAt = (localStorage.getItem(GDRIVE_LAST_SYNC_KEY) || '').trim();
+        const uRaw = localStorage.getItem(GDRIVE_USER_KEY);
+        if (uRaw) {
+          const u = JSON.parse(uRaw);
+          gdriveState.userEmail = u.email || '';
+          gdriveState.userName = u.name || '';
+          gdriveState.userPicture = u.picture || '';
+        }
+        const tRaw = localStorage.getItem(GDRIVE_TOKEN_KEY);
+        if (tRaw) {
+          const t = JSON.parse(tRaw);
+          if (t && t.accessToken && t.expiresAt && Date.now() < t.expiresAt - 30000) {
+            gdriveState.accessToken = t.accessToken;
+            gdriveState.expiresAt = t.expiresAt;
+            scheduleSilentGoogleRefresh();
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function fetchServerGoogleClientId(force) {
+      if (gdriveState._serverConfigLoaded && !force && gdriveState.clientId) {
+        return gdriveState.clientId;
+      }
+      try {
+        const resp = await fetch('/api/google/config', { cache: 'no-store' });
+        if (resp.ok) {
+          const data = await resp.json();
+          gdriveState._serverConfigLoaded = true;
+          const serverCid = (data && data.client_id ? String(data.client_id) : '').trim().replace(/^["']|["']$/g, '');
+          if (serverCid) {
+            if (gdriveState.clientId !== serverCid) {
+              gdriveState.clientId = serverCid;
+              gdriveState.tokenClient = null;
+            }
+            localStorage.setItem(GDRIVE_CLIENT_ID_KEY, gdriveState.clientId);
+            return gdriveState.clientId;
+          }
+        }
+      } catch (e) {}
+      return gdriveState.clientId;
+    }
+
+    function updateGoogleDriveUI() {
+      const statusEl = $('drawer-google-status');
+      const btnConnect = $('drawer-google-connect');
+      const btnSync = $('drawer-google-sync');
+      const subRow = $('drawer-google-subrow');
+
+      const hasToken = !!(gdriveState.accessToken && Date.now() < gdriveState.expiresAt - 15000);
+      const hasAccount = !!(hasToken || gdriveState.userEmail);
+
+      if (statusEl && btnConnect) {
+        if (hasToken) {
+          const label = gdriveState.userEmail || gdriveState.userName || 'Conta Google conectada';
+          statusEl.innerHTML = `<span style="color:var(--text);font-weight:700;">● Conectado</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(label)}</span>`;
+          btnConnect.textContent = 'Conta Conectada';
+          btnConnect.classList.remove('btn-primary');
+          if (btnSync) btnSync.classList.remove('view-hidden');
+          if (subRow) subRow.classList.remove('view-hidden');
+        } else if (hasAccount) {
+          statusEl.innerHTML = `<span style="color:var(--text);font-weight:700;">● Sessão expirada</span><br><span style="font-size:0.78rem;word-break:break-all;">${escapeHtml(gdriveState.userEmail)}</span>`;
+          btnConnect.textContent = 'Reconectar';
+          btnConnect.classList.add('btn-primary');
+          if (btnSync) btnSync.classList.add('view-hidden');
+          if (subRow) subRow.classList.remove('view-hidden');
+        } else {
+          statusEl.textContent = 'Conecte sua conta Google para salvar e sincronizar suas cifras no Drive.';
+          btnConnect.textContent = 'Conectar Google';
+          btnConnect.classList.add('btn-primary');
+          if (btnSync) btnSync.classList.add('view-hidden');
+          if (subRow) subRow.classList.add('view-hidden');
+        }
+      }
+
+      const dockAccBtn = $('btn-home-account');
+      const dockAccIcon = $('home-dock-account-icon');
+      const dockAccAvatar = $('home-dock-account-avatar');
+      if (dockAccIcon && dockAccAvatar) {
+        if (hasAccount && gdriveState.userPicture) {
+          if (dockAccAvatar.getAttribute('src') !== gdriveState.userPicture) {
+            dockAccAvatar.src = gdriveState.userPicture;
+          }
+          dockAccAvatar.alt = gdriveState.userName ? `Foto de ${gdriveState.userName}` : 'Foto da conta Google';
+          dockAccIcon.classList.add('view-hidden');
+          dockAccAvatar.classList.remove('view-hidden');
+        } else {
+          dockAccAvatar.classList.add('view-hidden');
+          dockAccAvatar.removeAttribute('src');
+          dockAccIcon.classList.remove('view-hidden');
+          if (hasToken && !gdriveState.userPicture && !gdriveState._fetchingPicture) {
+            gdriveState._fetchingPicture = true;
+            fetchGoogleUserInfo().then(() => {
+              gdriveState._fetchingPicture = false;
+              if (gdriveState.userPicture) updateGoogleDriveUI();
+            }).catch(() => {
+              gdriveState._fetchingPicture = false;
+            });
+          }
+        }
+      }
+      if (dockAccBtn) {
+        dockAccBtn.title = hasAccount
+          ? (gdriveState.userName || gdriveState.userEmail || 'Conta Google conectada')
+          : 'Conta Google';
+      }
+
+      syncAccountModalUI();
+    }
+
+    function formatLastSyncDateTime(iso) {
+      if (!iso) return 'Nunca sincronizado';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return 'Nunca sincronizado';
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} às ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function recordGoogleDriveSync(ts) {
+      const iso = ts || new Date().toISOString();
+      gdriveState.lastSyncAt = iso;
+      try { localStorage.setItem(GDRIVE_LAST_SYNC_KEY, iso); } catch (e) {}
+      syncAccountModalUI();
+      if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+    }
+
+    function syncAccountModalUI() {
+      const nameEl = $('acc-modal-name');
+      const emailEl = $('acc-modal-email');
+      const driveBadge = $('acc-modal-drive-badge');
+      const lastSyncEl = $('acc-modal-last-sync');
+      const sessionEl = $('acc-modal-session');
+      const repEl = $('acc-modal-repertoire');
+      const iconEl = $('acc-modal-icon');
+      const avatarEl = $('acc-modal-avatar');
+      const btnConnect = $('btn-acc-connect');
+      const btnSync = $('btn-acc-sync');
+      const btnDisconnect = $('btn-acc-disconnect');
+      if (!nameEl) return;
+
+      const hasToken = !!(gdriveState.accessToken && Date.now() < gdriveState.expiresAt - 15000);
+      const hasAccount = !!(hasToken || gdriveState.userEmail);
+      const songCount = Array.isArray(state.songs) ? state.songs.length : 0;
+      const plCount = Array.isArray(state.playlists) ? state.playlists.length : 0;
+
+      if (lastSyncEl) {
+        lastSyncEl.textContent = formatLastSyncDateTime(gdriveState.lastSyncAt);
+      }
+
+      if (repEl) {
+        repEl.textContent = `${songCount} ${songCount === 1 ? 'cifra' : 'cifras'} · ${plCount} ${plCount === 1 ? 'playlist' : 'playlists'}`;
+      }
+
+      if (hasAccount && gdriveState.userPicture && avatarEl && iconEl) {
+        if (avatarEl.getAttribute('src') !== gdriveState.userPicture) {
+          avatarEl.src = gdriveState.userPicture;
+        }
+        iconEl.classList.add('view-hidden');
+        avatarEl.classList.remove('view-hidden');
+      } else if (avatarEl && iconEl) {
+        avatarEl.classList.add('view-hidden');
+        avatarEl.removeAttribute('src');
+        iconEl.classList.remove('view-hidden');
+      }
+
+      if (hasToken) {
+        nameEl.textContent = gdriveState.userName || 'Conta Google';
+        emailEl.textContent = gdriveState.userEmail || 'Sincronização ativa no Google Drive';
+        if (driveBadge) {
+          driveBadge.textContent = 'Ativado';
+          driveBadge.classList.add('is-on');
+        }
+        if (sessionEl) sessionEl.textContent = 'Conectado';
+        if (btnConnect) btnConnect.classList.add('view-hidden');
+        if (btnSync) btnSync.classList.remove('view-hidden');
+        if (btnDisconnect) btnDisconnect.classList.remove('view-hidden');
+      } else if (hasAccount) {
+        nameEl.textContent = gdriveState.userName || 'Conta Google';
+        emailEl.textContent = gdriveState.userEmail || 'Sessão expirada';
+        if (driveBadge) {
+          driveBadge.textContent = 'Desativado';
+          driveBadge.classList.remove('is-on');
+        }
+        if (sessionEl) sessionEl.textContent = 'Sessão expirada';
+        if (btnConnect) {
+          btnConnect.textContent = 'Reconectar conta Google';
+          btnConnect.classList.remove('view-hidden');
+        }
+        if (btnSync) btnSync.classList.add('view-hidden');
+        if (btnDisconnect) btnDisconnect.classList.remove('view-hidden');
+      } else {
+        nameEl.textContent = 'Nenhuma conta conectada';
+        emailEl.textContent = 'Conecte sua conta Google para salvar e sincronizar cifras';
+        if (driveBadge) {
+          driveBadge.textContent = 'Desativado';
+          driveBadge.classList.remove('is-on');
+        }
+        if (sessionEl) sessionEl.textContent = 'Não conectado';
+        if (btnConnect) {
+          btnConnect.textContent = 'Conectar conta Google';
+          btnConnect.classList.remove('view-hidden');
+        }
+        if (btnSync) btnSync.classList.add('view-hidden');
+        if (btnDisconnect) btnDisconnect.classList.add('view-hidden');
+      }
+    }
+
+    function openAccountModal() {
+      syncAccountModalUI();
+      const modal = $('account-modal');
+      if (modal) modal.classList.remove('view-hidden');
+    }
+
+    function closeAccountModal() {
+      const modal = $('account-modal');
+      if (modal) modal.classList.add('view-hidden');
+    }
+
+    function scheduleSilentGoogleRefresh() {
+      if (gdriveState.refreshTimer) {
+        clearTimeout(gdriveState.refreshTimer);
+        gdriveState.refreshTimer = null;
+      }
+      if (!gdriveState.accessToken || !gdriveState.expiresAt || !gdriveState.userEmail) return;
+      const msUntilRefresh = Math.max(15000, (gdriveState.expiresAt - Date.now()) - 180000);
+      gdriveState.refreshTimer = setTimeout(() => {
+        trySilentGoogleRefresh();
+      }, msUntilRefresh);
+    }
+
+    async function waitForGoogleGsi(maxMs) {
+      const deadline = Date.now() + (maxMs || 2500);
+      while (Date.now() < deadline) {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) return true;
+        await new Promise(r => setTimeout(r, 150));
+      }
+      return !!(window.google && window.google.accounts && window.google.accounts.oauth2);
+    }
+
+    async function handleTokenResponse(tokenResp) {
+      const syncMode = gdriveState._pendingSyncAfterAuth || 'full';
+      gdriveState._pendingSyncAfterAuth = 'full';
+      const resolveSilent = gdriveState._silentResolve;
+      gdriveState._silentResolve = null;
+
+      if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
+        if (resolveSilent) resolveSilent(false);
+        if (syncMode !== 'none') showToast('Não foi possível autenticar com o Google.');
+        return;
+      }
+      const expiresIn = parseInt(tokenResp.expires_in, 10) || 3500;
+      gdriveState.accessToken = tokenResp.access_token;
+      gdriveState.expiresAt = Date.now() + expiresIn * 1000;
+      localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({
+        accessToken: gdriveState.accessToken,
+        expiresAt: gdriveState.expiresAt
+      }));
+      scheduleSilentGoogleRefresh();
+      await fetchGoogleUserInfo();
+      updateGoogleDriveUI();
+      if (resolveSilent) resolveSilent(true);
+      if (syncMode === 'none') return;
+      const pulled = await syncFromGoogleDrive(false);
+      if (!pulled) {
+        await pushToGoogleDriveNow(true);
+      } else {
+        showToast('Conectado e sincronizado com o Google Drive!');
+      }
+    }
+
+    function openDirectGooglePopupLogin() {
+      const cid = gdriveState.clientId;
+      if (!cid) {
+        showToast('Configure o Client ID OAuth no Google Cloud para login direto.');
+        return;
+      }
+      const stateNonce = 'cm_' + Math.random().toString(36).slice(2);
+      const redirectUri = location.origin + location.pathname;
+      const authUrl =
+        'https://accounts.google.com/o/oauth2/v2/auth' +
+        '?client_id=' + encodeURIComponent(cid) +
+        '&redirect_uri=' + encodeURIComponent(redirectUri) +
+        '&response_type=token' +
+        '&scope=' + encodeURIComponent(GDRIVE_SCOPES) +
+        '&state=' + encodeURIComponent(stateNonce) +
+        '&prompt=' + encodeURIComponent('consent');
+
+      const w = 480, h = 620;
+      const left = Math.max(0, Math.round((window.screen.width - w) / 2));
+      const top = Math.max(0, Math.round((window.screen.height - h) / 2));
+      const popup = window.open(authUrl, 'google_drive_login', `width=${w},height=${h},left=${left},top=${top},scrollbars=yes,resizable=yes`);
+      if (!popup) {
+        location.href = authUrl;
+        return;
+      }
+      const timer = setInterval(() => {
+        try {
+          if (popup.closed) {
+            clearInterval(timer);
+            return;
+          }
+          if (popup.location && popup.location.origin === location.origin) {
+            const hash = popup.location.hash || '';
+            popup.close();
+            clearInterval(timer);
+            const params = new URLSearchParams(hash.replace(/^#/, ''));
+            const accessToken = params.get('access_token');
+            const expiresIn = params.get('expires_in');
+            const error = params.get('error');
+            if (error) {
+              showToast('Login Google cancelado.');
+              return;
+            }
+            if (accessToken) {
+              handleTokenResponse({ access_token: accessToken, expires_in: expiresIn });
+            }
+          }
+        } catch (e) {}
+      }, 250);
+    }
+
+    function ensureGoogleTokenClient() {
+      if (!gdriveState.clientId) return null;
+      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+        return null;
+      }
+      if (!gdriveState.tokenClient || gdriveState._boundClientId !== gdriveState.clientId) {
+        gdriveState._boundClientId = gdriveState.clientId;
+        gdriveState.tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: gdriveState.clientId,
+          scope: GDRIVE_SCOPES,
+          callback: handleTokenResponse,
+          error_callback: () => {
+            gdriveState._pendingSyncAfterAuth = 'full';
+            if (gdriveState._silentResolve) {
+              const fn = gdriveState._silentResolve;
+              gdriveState._silentResolve = null;
+              fn(false);
+            }
+          }
+        });
+      }
+      return gdriveState.tokenClient;
+    }
+
+    async function trySilentGoogleRefresh() {
+      if (hasValidGoogleToken()) return true;
+      if (!gdriveState.userEmail) return false;
+      if (gdriveState.refreshPromise) return gdriveState.refreshPromise;
+
+      gdriveState.refreshPromise = (async () => {
+        try {
+          await fetchServerGoogleClientId();
+          const ready = await waitForGoogleGsi(2500);
+          if (!ready) return false;
+          const tc = ensureGoogleTokenClient();
+          if (!tc) return false;
+          return await new Promise((resolve) => {
+            const timeoutId = setTimeout(() => {
+              if (gdriveState._silentResolve) {
+                gdriveState._silentResolve = null;
+                gdriveState._pendingSyncAfterAuth = 'full';
+                resolve(false);
+              }
+            }, 6000);
+            gdriveState._pendingSyncAfterAuth = 'none';
+            gdriveState._silentResolve = (ok) => {
+              clearTimeout(timeoutId);
+              resolve(!!ok);
+            };
+            try {
+              tc.requestAccessToken({ prompt: '', login_hint: gdriveState.userEmail });
+            } catch (e) {
+              clearTimeout(timeoutId);
+              gdriveState._silentResolve = null;
+              gdriveState._pendingSyncAfterAuth = 'full';
+              resolve(false);
+            }
+          });
+        } catch (e) {
+          return false;
+        } finally {
+          gdriveState.refreshPromise = null;
+        }
+      })();
+      return gdriveState.refreshPromise;
+    }
+
+    async function connectGoogleDrive(silent) {
+      await fetchServerGoogleClientId(!silent);
+      if (!gdriveState.clientId) {
+        if (!silent) showToast('Login Google indisponível no momento.');
+        return false;
+      }
+      if (silent) return trySilentGoogleRefresh();
+      await waitForGoogleGsi(2000);
+      const tc = ensureGoogleTokenClient();
+      if (tc) {
+        try {
+          gdriveState._pendingSyncAfterAuth = 'full';
+          const reqOpts = gdriveState.userEmail
+            ? { prompt: 'select_account', login_hint: gdriveState.userEmail }
+            : { prompt: 'consent' };
+          tc.requestAccessToken(reqOpts);
+          return true;
+        } catch (e) {}
+      }
+      openDirectGooglePopupLogin();
+      return true;
+    }
+
+    function disconnectGoogleDrive() {
+      const tok = gdriveState.accessToken;
+      if (tok && window.google && window.google.accounts && window.google.accounts.oauth2) {
+        try { window.google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {}
+      }
+      if (gdriveState.refreshTimer) {
+        clearTimeout(gdriveState.refreshTimer);
+        gdriveState.refreshTimer = null;
+      }
+      gdriveState.accessToken = '';
+      gdriveState.expiresAt = 0;
+      gdriveState.userEmail = '';
+      gdriveState.userName = '';
+      gdriveState.userPicture = '';
+      gdriveState.fileId = '';
+      gdriveState.lastSyncAt = '';
+      localStorage.removeItem(GDRIVE_TOKEN_KEY);
+      localStorage.removeItem(GDRIVE_USER_KEY);
+      localStorage.removeItem(GDRIVE_FILE_ID_KEY);
+      localStorage.removeItem(GDRIVE_LAST_SYNC_KEY);
+      updateGoogleDriveUI();
+      if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+      showToast('Desconectado do Google Drive.');
+    }
+
+    async function fetchGoogleUserInfo() {
+      if (!gdriveState.accessToken) return;
+      try {
+        const resp = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${gdriveState.accessToken}` }
+        });
+        if (resp.ok) {
+          const info = await resp.json();
+          gdriveState.userEmail = info.email || '';
+          gdriveState.userName = info.name || '';
+          gdriveState.userPicture = info.picture || '';
+          localStorage.setItem(GDRIVE_USER_KEY, JSON.stringify({
+            email: gdriveState.userEmail,
+            name: gdriveState.userName,
+            picture: gdriveState.userPicture
+          }));
+        }
+      } catch (e) {}
+    }
+
+    function hasValidGoogleToken() {
+      return !!(gdriveState.accessToken && Date.now() < gdriveState.expiresAt - 20000);
+    }
+
+    async function findGoogleDriveRepertoireFileId() {
+      if (!hasValidGoogleToken()) return null;
+      const q = encodeURIComponent(`name = '${GDRIVE_FILENAME}' and trashed = false`);
+      const url = `https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=5`;
+      const resp = await fetch(url, {
+        headers: { Authorization: `Bearer ${gdriveState.accessToken}` }
+      });
+      if (resp.status === 401) {
+        gdriveState.accessToken = '';
+        gdriveState.expiresAt = 0;
+        localStorage.removeItem(GDRIVE_TOKEN_KEY);
+        updateGoogleDriveUI();
+        return null;
+      }
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      const files = Array.isArray(data.files) ? data.files : [];
+      if (files.length > 0) {
+        gdriveState.fileId = files[0].id;
+        localStorage.setItem(GDRIVE_FILE_ID_KEY, gdriveState.fileId);
+        return gdriveState.fileId;
+      }
+      return null;
+    }
+
+    async function pushToGoogleDriveNow(showFeedback, _retried) {
+      if (!hasValidGoogleToken()) {
+        const refreshed = await trySilentGoogleRefresh();
+        if (!refreshed) {
+          if (showFeedback) showToast('Conecte sua conta Google no menu para salvar no Drive.');
+          return false;
+        }
+      }
+      if (gdriveState.isSyncing) return false;
+      gdriveState.isSyncing = true;
+      try {
+        let fileId = gdriveState.fileId || await findGoogleDriveRepertoireFileId();
+        const payloadObj = {
+          songs: state.songs,
+          playlists: state.playlists,
+          updatedAt: new Date().toISOString()
+        };
+        if (!state.syncPrefs || state.syncPrefs.includePrefsInBackup !== false) {
+          payloadObj.prefs = {
+            homePrefs: state.homePrefs,
+            autoScrollOnOpen: !!state.autoScrollOnOpen,
+            autoScrollDelaySec: state.autoScrollDelaySec
+          };
+        }
+        const payload = JSON.stringify(payloadObj, null, 2);
+
+        const metadata = {
+          name: GDRIVE_FILENAME,
+          mimeType: 'application/json'
+        };
+        const boundary = '-------ciframaster_boundary_' + Date.now();
+        const CRLF = '\r\n';
+        const multipartBody =
+          `--${boundary}${CRLF}` +
+          `Content-Type: application/json; charset=UTF-8${CRLF}${CRLF}` +
+          `${JSON.stringify(metadata)}${CRLF}` +
+          `--${boundary}${CRLF}` +
+          `Content-Type: application/json; charset=UTF-8${CRLF}${CRLF}` +
+          `${payload}${CRLF}` +
+          `--${boundary}--`;
+
+        const uploadUrl = fileId
+          ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=multipart&fields=id`
+          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id`;
+        const method = fileId ? 'PATCH' : 'POST';
+
+        let resp = await fetch(uploadUrl, {
+          method,
+          headers: {
+            Authorization: `Bearer ${gdriveState.accessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body: multipartBody
+        });
+
+        // If stored fileId was deleted externally, recreate file
+        if (resp.status === 404 && fileId) {
+          gdriveState.fileId = '';
+          localStorage.removeItem(GDRIVE_FILE_ID_KEY);
+          resp = await fetch(`https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${gdriveState.accessToken}`,
+              'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body: multipartBody
+          });
+        }
+
+        if (resp.status === 401) {
+          gdriveState.accessToken = '';
+          gdriveState.expiresAt = 0;
+          localStorage.removeItem(GDRIVE_TOKEN_KEY);
+          if (!_retried && gdriveState.userEmail) {
+            gdriveState.isSyncing = false;
+            const refreshed = await trySilentGoogleRefresh();
+            if (refreshed) return pushToGoogleDriveNow(showFeedback, true);
+          }
+          updateGoogleDriveUI();
+          if (showFeedback) showToast('Sessão Google expirada. Clique em Reconectar.');
+          return false;
+        }
+        if (!resp.ok) {
+          const errTxt = await resp.text().catch(() => '');
+          let detailMsg = '';
+          try {
+            const errJson = JSON.parse(errTxt);
+            detailMsg = (errJson && errJson.error && (errJson.error.message || errJson.error.status)) || '';
+          } catch (e) {}
+          if (showFeedback) {
+            showToast(detailMsg ? `Drive (${resp.status}): ${detailMsg.slice(0, 90)}` : `Erro ao salvar no Google Drive (${resp.status}).`);
+          }
+          return false;
+        }
+        const resData = await resp.json().catch(() => ({}));
+        if (resData && resData.id) {
+          gdriveState.fileId = resData.id;
+          localStorage.setItem(GDRIVE_FILE_ID_KEY, gdriveState.fileId);
+        }
+        recordGoogleDriveSync();
+        if (showFeedback) showToast('Salvo no Google Drive!', 'success');
+        return true;
+      } catch (e) {
+        if (showFeedback) showToast('Sem conexão para salvar no Google Drive.', 'error');
+        return false;
+      } finally {
+        gdriveState.isSyncing = false;
+      }
+    }
+
+    function scheduleGoogleDriveSave() {
+      if (state.syncPrefs && state.syncPrefs.autoSyncOnEdit === false) return;
+      if (!hasValidGoogleToken() && !gdriveState.userEmail) return;
+      if (gdriveState.syncTimer) clearTimeout(gdriveState.syncTimer);
+      gdriveState.syncTimer = setTimeout(async () => {
+        const ok = await pushToGoogleDriveNow(false);
+        if (ok && (!state.syncPrefs || state.syncPrefs.showSyncToast !== false)) {
+          showToast('Sincronizado com o Google Drive!', 'success');
+        }
+      }, 600);
+    }
+
+    async function syncFromGoogleDrive(showFeedback, _retried) {
+      if (!hasValidGoogleToken()) {
+        const refreshed = await trySilentGoogleRefresh();
+        if (!refreshed) {
+          if (showFeedback) showToast('Conecte sua conta Google primeiro.');
+          return false;
+        }
+      }
+      try {
+        const fileId = gdriveState.fileId || await findGoogleDriveRepertoireFileId();
+        if (!fileId) {
+          if (showFeedback) showToast('Nenhum arquivo encontrado no Drive ainda. Enviando repertório atual...');
+          await pushToGoogleDriveNow(showFeedback);
+          return false;
+        }
+        const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
+          headers: { Authorization: `Bearer ${gdriveState.accessToken}` }
+        });
+        if (resp.status === 401 && !_retried && gdriveState.userEmail) {
+          gdriveState.accessToken = '';
+          gdriveState.expiresAt = 0;
+          localStorage.removeItem(GDRIVE_TOKEN_KEY);
+          const refreshed = await trySilentGoogleRefresh();
+          if (refreshed) return syncFromGoogleDrive(showFeedback, true);
+        }
+        if (!resp.ok) {
+          if (showFeedback) showToast('Não foi possível baixar do Google Drive.');
+          return false;
+        }
+        const data = await resp.json();
+        if (Array.isArray(data.songs) && data.songs.length > 0) {
+          state.songs = data.songs.map(ensureSongOriginals);
+          state.playlists = Array.isArray(data.playlists) ? data.playlists : [];
+          if (data.prefs && typeof data.prefs === 'object' && (!state.syncPrefs || state.syncPrefs.includePrefsInBackup !== false)) {
+            if (data.prefs.homePrefs && typeof data.prefs.homePrefs === 'object') {
+              state.homePrefs = Object.assign({}, state.homePrefs || loadHomePrefs(), data.prefs.homePrefs);
+              saveHomePrefs();
+            }
+            if (typeof data.prefs.autoScrollOnOpen === 'boolean') {
+              state.autoScrollOnOpen = data.prefs.autoScrollOnOpen;
+              try { localStorage.setItem('ciframaster_auto_scroll_on_open', state.autoScrollOnOpen ? '1' : '0'); } catch (e) {}
+            }
+            if (Number.isFinite(Number(data.prefs.autoScrollDelaySec))) {
+              state.autoScrollDelaySec = Math.max(0, Math.min(30, Math.round(Number(data.prefs.autoScrollDelaySec))));
+              try { localStorage.setItem('ciframaster_auto_scroll_delay', String(state.autoScrollDelaySec)); } catch (e) {}
+            }
+          }
+          saveData(true);
+          renderHome();
+          recordGoogleDriveSync();
+          if (showFeedback) showToast('Repertório carregado do Google Drive!', 'success');
+          return true;
+        }
+      } catch (e) {
+        if (showFeedback) showToast('Erro ao sincronizar com o Google Drive.');
+      }
+      return false;
+    }
+
+    async function loadData() {
+      loadGoogleDriveSession();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const def = createDefaultData();
+          state.songs = def.songs;
+          state.playlists = def.playlists;
+          saveData(true);
+          if (hasValidGoogleToken()) {
+            await syncFromGoogleDrive(false);
+          }
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        state.songs = (Array.isArray(parsed.songs) && parsed.songs.length > 0 ? parsed.songs : EXAMPLE_SONGS.map(s => ({ ...s }))).map(ensureSongOriginals);
+        state.playlists = Array.isArray(parsed.playlists) ? parsed.playlists : [];
+      } catch (e) {
+        const def = createDefaultData();
+        state.songs = def.songs;
+        state.playlists = def.playlists;
+      }
+    }
+
+    function saveData(skipRemote) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          songs: state.songs,
+          playlists: state.playlists
+        }));
+        if (!skipRemote) {
+          scheduleGoogleDriveSave();
+        }
+      } catch (e) {
+        showToast('Erro ao salvar no navegador.');
+      }
+    }
+
+    function restoreExamples() {
+      let added = 0;
+      for (const ex of EXAMPLE_SONGS) {
+        if (!state.songs.some(s => s.id === ex.id)) {
+          state.songs.push({ ...ex });
+          added++;
+        }
+      }
+      if (!state.playlists.some(p => p.id === 'pl-acustico')) {
+        state.playlists.unshift({
+          id: 'pl-acustico',
+          name: 'Repertório Acústico',
+          songIds: ['ex-tempo-perdido', 'ex-anna-julia', 'ex-anunciacao']
+        });
+      }
+      saveData();
+      renderHome();
+      showToast(added > 0 ? `${added} músicas de exemplo restauradas!` : 'Todas as músicas de exemplo já estão no repertório.');
+    }
+
+    // THEME
+    const CIFRA_FONTS = {
+      roboto: "'Roboto Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace",
+      jetbrains: "'JetBrains Mono', 'Roboto Mono', monospace",
+      fira: "'Fira Code', 'Roboto Mono', monospace",
+      courier: "'Courier Prime', 'Courier New', monospace",
+      source: "'Source Code Pro', 'Roboto Mono', monospace"
+    };
+
+    function applyFontFamily(key) {
+      const k = CIFRA_FONTS[key] ? key : 'roboto';
+      state.fontFamily = k;
+      document.documentElement.style.setProperty('--user-cifra-font', CIFRA_FONTS[k]);
+    }
+
+    function loadFontPrefs() {
+      try {
+        const raw = localStorage.getItem(FONT_PREFS_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p.size === 'number' && p.size >= 10 && p.size <= 28) {
+            state.fontSize = Math.round(p.size * 2) / 2;
+          }
+          if (p && typeof p.weight === 'number' && p.weight >= 100 && p.weight <= 700) {
+            state.fontWeight = Math.round(p.weight / 50) * 50;
+          }
+          if (p && typeof p.family === 'string' && CIFRA_FONTS[p.family]) {
+            state.fontFamily = p.family;
+          }
+          if (p && p.colors && typeof p.colors === 'object') {
+            ['lyrics', 'chords', 'sections'].forEach(k => {
+              const v = typeof p.colors[k] === 'string' ? p.colors[k].trim() : '';
+              if (/^#[0-9a-fA-F]{3,8}$/.test(v)) state.fontColors[k] = v;
+            });
+          }
+        }
+      } catch (e) {}
+      applyFontFamily(state.fontFamily);
+      applyReaderColors();
+    }
+
+    function saveFontPrefs() {
+      try {
+        localStorage.setItem(FONT_PREFS_KEY, JSON.stringify({
+          size: state.fontSize,
+          weight: state.fontWeight,
+          family: state.fontFamily || 'roboto',
+          colors: state.fontColors
+        }));
+      } catch (e) {}
+    }
+
+    const MAX_RECENT_SONGS = 10;
+
+    function loadRecentSongs() {
+      try {
+        const raw = localStorage.getItem(RECENT_SONGS_KEY);
+        if (raw) {
+          const arr = JSON.parse(raw);
+          if (Array.isArray(arr)) state.recentSongIds = arr.slice(0, MAX_RECENT_SONGS);
+        }
+      } catch (e) {}
+      try {
+        const rawPl = localStorage.getItem(RECENT_PLAYLISTS_KEY);
+        if (rawPl) {
+          const arrPl = JSON.parse(rawPl);
+          if (Array.isArray(arrPl)) state.recentPlaylistIds = arrPl.slice(0, 20);
+        }
+      } catch (e) {}
+      try {
+        const rawSu = localStorage.getItem(STYLE_USAGE_KEY);
+        if (rawSu) {
+          const obj = JSON.parse(rawSu);
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) state.styleUsage = obj;
+        }
+      } catch (e) {}
+      try {
+        const rawPu = localStorage.getItem(PLAYLIST_USAGE_KEY);
+        if (rawPu) {
+          const obj = JSON.parse(rawPu);
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) state.playlistUsage = obj;
+        }
+      } catch (e) {}
+    }
+
+    function recordStyleUsage(styleName) {
+      const st = (styleName || '').trim();
+      if (!st || st === 'Todas' || st === 'Playlists') return;
+      const prev = state.styleUsage[st] || { count: 0, lastUsed: 0 };
+      state.styleUsage[st] = { count: (prev.count || 0) + 1, lastUsed: Date.now() };
+      try {
+        localStorage.setItem(STYLE_USAGE_KEY, JSON.stringify(state.styleUsage));
+      } catch (e) {}
+    }
+
+    function recordRecentSong(songId) {
+      if (!songId) return;
+      state.recentSongIds = [songId, ...state.recentSongIds.filter(id => id !== songId)].slice(0, MAX_RECENT_SONGS);
+      try {
+        localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds));
+      } catch (e) {}
+      const song = state.songs.find(s => s.id === songId);
+      if (song) recordStyleUsage(song.style || 'Outros');
+    }
+
+    function recordRecentPlaylist(plId) {
+      if (!plId) return;
+      state.recentPlaylistIds = [plId, ...state.recentPlaylistIds.filter(id => id !== plId)].slice(0, 20);
+      const prev = state.playlistUsage[plId] || { count: 0, lastUsed: 0 };
+      state.playlistUsage[plId] = { count: (prev.count || 0) + 1, lastUsed: Date.now() };
+      try {
+        localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds));
+        localStorage.setItem(PLAYLIST_USAGE_KEY, JSON.stringify(state.playlistUsage));
+      } catch (e) {}
+    }
+
+    function updateThemeColorMeta(theme) {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f3f5' : '#18181b');
+    }
+
+    function syncThemeIcon(theme) {
+      const btn = $('btn-header-toggle-theme');
+      if (!btn) return;
+      const isDark = (theme || document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+      if (isDark) {
+        btn.innerHTML = '<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+        btn.title = 'Mudar para modo claro';
+        btn.setAttribute('aria-label', 'Mudar para modo claro');
+      } else {
+        btn.innerHTML = '<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+        btn.title = 'Mudar para modo escuro';
+        btn.setAttribute('aria-label', 'Mudar para modo escuro');
+      }
+    }
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY) || 'dark';
+      document.documentElement.setAttribute('data-theme', saved);
+      updateThemeColorMeta(saved);
+      syncThemeIcon(saved);
+      loadFontPrefs();
+      loadRecentSongs();
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      updateThemeColorMeta(next);
+      syncThemeIcon(next);
+      localStorage.setItem(THEME_KEY, next);
+      showToast(next === 'dark' ? 'Tema Preto AMOLED ativado' : 'Tema Branco ativado');
+    }
+
