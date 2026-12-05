@@ -1682,3 +1682,54 @@
       50% { opacity: 0.35; transform: scale(0.75); }
     }
 
+
+/* CONFIGURAÇÕES DO REPRODUTOR DE CIFRAS (FUNDO, TAMANHO DE BOTÕES, VISIBILIDADE) */
+#reader-view,
+#reader-scroll-area {
+  background: var(--player-bg, var(--bg)) !important;
+}
+#reader-view.player-hide-topbar #floating-top-dock {
+  display: none !important;
+}
+#reader-view.player-hide-topbar #reader-zoom-pills {
+  top: calc(12px + env(safe-area-inset-top));
+}
+#reader-view.player-hide-focus #reader-focus-band {
+  display: none !important;
+}
+#reader-view[data-player-btn-size="compact"] .reader-dock {
+  padding: 5px 10px;
+}
+#reader-view[data-player-btn-size="compact"] .reader-dock .dock-item svg {
+  width: 18px;
+  height: 18px;
+}
+#reader-view[data-player-btn-size="compact"] .reader-dock .dock-label {
+  font-size: 0.64rem;
+}
+#reader-view[data-player-btn-size="compact"] .reader-zoom-btn {
+  height: 30px;
+  min-width: 38px;
+  font-size: 0.76rem;
+}
+#reader-view[data-player-btn-size="large"] .reader-dock {
+  padding: 10px 14px;
+}
+#reader-view[data-player-btn-size="large"] .reader-dock .dock-item svg {
+  width: 24px;
+  height: 24px;
+}
+#reader-view[data-player-btn-size="large"] .reader-dock .dock-label {
+  font-size: 0.78rem;
+}
+#reader-view[data-player-btn-size="large"] .reader-zoom-btn {
+  height: 42px;
+  min-width: 52px;
+  font-size: 0.94rem;
+}
+#reader-view[data-player-btn-size="large"] #floating-top-dock button,
+#reader-view[data-player-btn-size="large"] #floating-top-song-title,
+#reader-view[data-player-btn-size="large"] #floating-top-key-badge {
+  height: 40px;
+  font-size: 0.92rem;
+}

@@ -305,10 +305,57 @@ Eu já escuto os teus sinais`
       return Math.max(430, Math.min(450, a4)) / 440;
     }
 
+    const PLAYER_PREFS_KEY = 'ciframaster_player_prefs';
+    function loadPlayerPrefs() {
+      const defaults = {
+        bgColor: '',
+        btnSize: 'normal',
+        showZoomBtns: true,
+        showTopBar: true,
+        showFocusBand: true
+      };
+      try {
+        const raw = localStorage.getItem(PLAYER_PREFS_KEY);
+        if (!raw) return defaults;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return defaults;
+        const bg = typeof p.bgColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(p.bgColor.trim()) ? p.bgColor.trim() : '';
+        const btnSize = ['compact', 'normal', 'large'].includes(p.btnSize) ? p.btnSize : 'normal';
+        return {
+          bgColor: bg,
+          btnSize,
+          showZoomBtns: p.showZoomBtns !== false,
+          showTopBar: p.showTopBar !== false,
+          showFocusBand: p.showFocusBand !== false
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+    function savePlayerPrefs() {
+      try {
+        localStorage.setItem(PLAYER_PREFS_KEY, JSON.stringify(state.playerPrefs));
+      } catch (e) {}
+    }
+    function applyPlayerPrefs() {
+      const pp = (typeof state !== 'undefined' && state.playerPrefs) ? state.playerPrefs : loadPlayerPrefs();
+      const rv = $('reader-view');
+      const rootStyle = document.documentElement.style;
+      if (pp.bgColor) rootStyle.setProperty('--player-bg', pp.bgColor);
+      else rootStyle.removeProperty('--player-bg');
+      if (rv) {
+        rv.setAttribute('data-player-btn-size', pp.btnSize || 'normal');
+        rv.classList.toggle('player-hide-topbar', pp.showTopBar === false);
+        rv.classList.toggle('player-hide-focus', pp.showFocusBand === false);
+      }
+      if (typeof syncReaderZoomButtonsUI === 'function') syncReaderZoomButtonsUI();
+    }
+
     // STATE
     const initialHomePrefs = loadHomePrefs();
     const initialSyncPrefs = loadSyncPrefs();
     const initialMicPrefs = loadMicPrefs();
+    const initialPlayerPrefs = loadPlayerPrefs();
     let state = {
       songs: [],
       playlists: [],
@@ -318,6 +365,7 @@ Eu já escuto os teus sinais`
       homePrefs: initialHomePrefs,
       syncPrefs: initialSyncPrefs,
       micPrefs: initialMicPrefs,
+      playerPrefs: initialPlayerPrefs,
       recentSongsExpanded: !!initialHomePrefs.expandRecentByDefault,
       recentSongIds: [],
       recentPlaylistIds: [],

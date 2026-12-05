@@ -814,16 +814,24 @@
       return 'Outros';
     }
 
+    const onlineCifraCache = {};
+    let onlineCifraLoadReqId = 0;
+
     async function loadOnlineCifraByUrl(url, fallbackMeta) {
+      const reqId = ++onlineCifraLoadReqId;
       const statusEl = $('online-status-msg');
-      if (statusEl) statusEl.textContent = 'Carregando cifra completa...';
-      try {
-        const alt = (fallbackMeta && fallbackMeta.alt_url) ? `&alt_url=${encodeURIComponent(fallbackMeta.alt_url)}` : '';
-        const titleParam = (fallbackMeta && fallbackMeta.title) ? `&title=${encodeURIComponent(fallbackMeta.title)}` : '';
-        const artistParam = (fallbackMeta && fallbackMeta.artist) ? `&artist=${encodeURIComponent(fallbackMeta.artist)}` : '';
-        const resp = await fetch(`/api/cifra?url=${encodeURIComponent(url)}${alt}${titleParam}${artistParam}`);
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || 'Não foi possível carregar a cifra.');
+      const saveBtn = $('btn-save-online-song');
+      const previewEl = $('online-prev-content');
+      const previewTitle = (fallbackMeta && fallbackMeta.title) || 'Carregando cifra...';
+      const previewArtist = (fallbackMeta && fallbackMeta.artist) || '';
+
+      // Open preview modal immediately so the user gets instant feedback
+      if ($('online-prev-title')) $('online-prev-title').textContent = previewTitle;
+      if ($('online-prev-artist')) $('online-prev-artist').textContent = previewArtist ? `— ${previewArtist}` : '';
+      populateOnlinePlaylistSelect();
+
+      const cacheKey = String(url || '').trim();
+      const applyLoadedData = (data) => {
         const detectedKey = data.key || detectKeyFromContent(data.content);
         const finalTitle = data.title || (fallbackMeta && fallbackMeta.title) || 'Cifra Online';
         const finalArtist = data.artist || (fallbackMeta && fallbackMeta.artist) || data.source;
@@ -845,16 +853,46 @@
           originalContent: data.content
         };
         state.selectedOnlineSong = item;
-        $('online-prev-title').textContent = item.title;
-        $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key})`;
+        if ($('online-prev-title')) $('online-prev-title').textContent = item.title;
+        if ($('online-prev-artist')) $('online-prev-artist').textContent = `— ${item.artist} (Tom ${item.key})`;
         populateOnlinePlaylistSelect();
         renderOnlineVersions(Array.isArray(data.versions) ? data.versions : [], item);
         renderOnlinePreviewContent();
+        if (saveBtn) saveBtn.disabled = false;
+        if (statusEl) statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a versão, pasta/playlist e clique em Salvar.`;
+      };
+
+      if (cacheKey && onlineCifraCache[cacheKey]) {
+        applyLoadedData(onlineCifraCache[cacheKey]);
         openOnlinePreviewModal();
-        statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a versão, pasta/playlist e clique em Salvar.`;
+        return;
+      }
+
+      if (previewEl) {
+        previewEl.innerHTML = '<div style="padding:28px 16px;text-align:center;color:var(--text-muted);font-size:0.86rem;">Baixando cifra completa...</div>';
+      }
+      if (saveBtn) saveBtn.disabled = true;
+      if (statusEl) statusEl.textContent = 'Carregando cifra completa...';
+      openOnlinePreviewModal();
+
+      try {
+        const alt = (fallbackMeta && fallbackMeta.alt_url) ? `&alt_url=${encodeURIComponent(fallbackMeta.alt_url)}` : '';
+        const titleParam = (fallbackMeta && fallbackMeta.title) ? `&title=${encodeURIComponent(fallbackMeta.title)}` : '';
+        const artistParam = (fallbackMeta && fallbackMeta.artist) ? `&artist=${encodeURIComponent(fallbackMeta.artist)}` : '';
+        const resp = await fetch(`/api/cifra?url=${encodeURIComponent(url)}${alt}${titleParam}${artistParam}`);
+        const data = await resp.json();
+        if (reqId !== onlineCifraLoadReqId) return;
+        if (!resp.ok) throw new Error(data.detail || 'Não foi possível carregar a cifra.');
+        if (cacheKey) onlineCifraCache[cacheKey] = data;
+        applyLoadedData(data);
       } catch (err) {
-        statusEl.textContent = 'Erro: ' + (err.message || 'Não foi possível baixar a cifra.');
-        showToast(err.message || 'Erro ao baixar cifra.');
+        if (reqId !== onlineCifraLoadReqId) return;
+        if (saveBtn) saveBtn.disabled = false;
+        if (previewEl) {
+          previewEl.innerHTML = `<div style="padding:28px 16px;text-align:center;color:var(--danger);font-size:0.86rem;">${escapeHtml(err.message || 'Erro ao baixar cifra.')}</div>`;
+        }
+        if (statusEl) statusEl.textContent = 'Erro: ' + (err.message || 'Não foi possível baixar a cifra.');
+        showToast(err.message || 'Erro ao baixar cifra.', 'error');
       }
     }
 

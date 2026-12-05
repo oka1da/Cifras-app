@@ -304,7 +304,6 @@
 
     <div id="reader-zoom-pills" role="group" aria-label="Tamanho da cifra">
       <button type="button" class="reader-zoom-btn" id="btn-reader-zoom-down" title="Diminuir letra e acordes" aria-label="Diminuir letra e acordes">A−</button>
-      <span class="reader-zoom-sep" aria-hidden="true"></span>
       <button type="button" class="reader-zoom-btn" id="btn-reader-zoom-up" title="Aumentar letra e acordes" aria-label="Aumentar letra e acordes">A+</button>
     </div>
 
@@ -829,6 +828,13 @@
           </span>
           <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </button>
+        <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-player">
+          <span class="cfg-cat-left">
+            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span>Reprodutor de cifras</span>
+          </span>
+          <svg class="ico-svg ico-svg-sm cfg-cat-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
         <button type="button" class="cfg-cat-btn" id="btn-cfg-cat-autoscroll">
           <span class="cfg-cat-left">
             <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
@@ -925,7 +931,7 @@
       </div>
 
       <div id="cfg-view-appearance" class="cfg-subview-stack view-hidden">
-        <div class="cfg-group" style="padding:10px 12px;">
+        <div class="cfg-cifra-preview-sticky">
           <div class="cfg-cifra-preview" id="cfg-cifra-preview">
             <div class="cfg-cifra-prev-sec">[Refrão]</div>
             <div class="cfg-cifra-prev-chords">C       G       Am</div>
@@ -1004,6 +1010,69 @@
 
         <div class="cfg-reset-row">
           <button type="button" class="btn-sm btn-ghost" id="btn-cfg-appearance-reset">Restaurar padrão</button>
+        </div>
+      </div>
+
+      <div id="cfg-view-player" class="cfg-subview-stack view-hidden">
+        <div class="cfg-group">
+          <div class="cfg-color-pad">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Cor de fundo ao tocar</div>
+              <div class="cfg-row-sub">Personaliza o fundo da tela quando a cifra está aberta</div>
+            </div>
+            <div class="font-swatches-row" id="cfg-player-bg-swatches"></div>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Tamanho dos botões</div>
+              <div class="cfg-row-sub">Ajusta os controles do topo, zoom e barra inferior no reprodutor</div>
+            </div>
+            <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Tamanho dos botões do reprodutor">
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-player-size-compact" data-player-size="compact">Compacto</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-player-size-normal" data-player-size="normal">Normal</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-player-size-large" data-player-size="large">Grande</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <label class="cfg-row" for="cfg-player-show-zoom">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Botões de zoom (A− / A+)</div>
+              <div class="cfg-row-sub">Exibe os atalhos diretos de tamanho abaixo do Tom</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-player-show-zoom" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-player-show-topbar" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Barra superior (título e Tom)</div>
+              <div class="cfg-row-sub">Exibe o nome da música e o badge de Tom no topo</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-player-show-topbar" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-player-show-focus" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Faixa de foco na leitura</div>
+              <div class="cfg-row-sub">Destaca suavemente a região central durante a rolagem</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-player-show-focus" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+        </div>
+
+        <div class="cfg-reset-row">
+          <button type="button" class="btn-sm btn-ghost" id="btn-cfg-player-reset">Restaurar padrão</button>
         </div>
       </div>
 

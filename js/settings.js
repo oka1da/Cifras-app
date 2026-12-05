@@ -63,12 +63,43 @@
         }
       }
 
+      const PLAYER_BG_SWATCHES = [
+        { hex: '', label: 'Padrão do tema' },
+        { hex: '#000000', label: 'Preto puro (OLED)' },
+        { hex: '#18181b', label: 'Grafite' },
+        { hex: '#0f172a', label: 'Azul noturno' },
+        { hex: '#1f1a16', label: 'Sépia escuro' },
+        { hex: '#f7f5f0', label: 'Papel claro' }
+      ];
+
+      function updateAppearancePreviewOnly(sizeVal, weightVal) {
+        const curSize = Number.isFinite(sizeVal) ? sizeVal : (state.fontSize || DEFAULT_FONT_SIZE);
+        const curWeight = Number.isFinite(weightVal) ? weightVal : (state.fontWeight || DEFAULT_FONT_WEIGHT);
+        const cfgPrev = $('cfg-cifra-preview');
+        if (cfgPrev) {
+          cfgPrev.style.fontSize = curSize + 'px';
+          cfgPrev.style.fontWeight = String(curWeight);
+          const lyr = cfgPrev.querySelector('.cfg-cifra-prev-lyrics');
+          if (lyr) lyr.style.fontWeight = String(curWeight);
+        }
+        const cfgSizeVal = $('cfg-font-size-val');
+        const cfgWeightVal = $('cfg-font-weight-val');
+        if (cfgSizeVal) cfgSizeVal.textContent = formatPxLabel(curSize);
+        if (cfgWeightVal) cfgWeightVal.textContent = String(curWeight);
+        const cifraEl = $('cifra-content');
+        if (cifraEl) {
+          cifraEl.style.fontSize = curSize + 'px';
+          cifraEl.style.fontWeight = String(curWeight);
+        }
+      }
+
       function setSettingsSection(section) {
         currentSettingsSection = section || 'main';
         if (currentSettingsSection !== 'mic') stopCfgMicTest();
         const mainView = $('cfg-view-main');
         const homeView = $('cfg-view-home');
         const appView = $('cfg-view-appearance');
+        const playerView = $('cfg-view-player');
         const autoView = $('cfg-view-autoscroll');
         const micView = $('cfg-view-mic');
         const syncView = $('cfg-view-sync');
@@ -78,6 +109,7 @@
         if (mainView) mainView.classList.toggle('view-hidden', !isMain);
         if (homeView) homeView.classList.toggle('view-hidden', currentSettingsSection !== 'home');
         if (appView) appView.classList.toggle('view-hidden', currentSettingsSection !== 'appearance');
+        if (playerView) playerView.classList.toggle('view-hidden', currentSettingsSection !== 'player');
         if (autoView) autoView.classList.toggle('view-hidden', currentSettingsSection !== 'autoscroll');
         if (micView) micView.classList.toggle('view-hidden', currentSettingsSection !== 'mic');
         if (syncView) syncView.classList.toggle('view-hidden', currentSettingsSection !== 'sync');
@@ -88,13 +120,15 @@
               ? 'Tela inicial'
               : currentSettingsSection === 'appearance'
                 ? 'Aparência da cifra'
-                : currentSettingsSection === 'autoscroll'
-                  ? 'Rolagem automática'
-                  : currentSettingsSection === 'mic'
-                    ? 'Microfone'
-                    : currentSettingsSection === 'sync'
-                      ? 'Contas e sincronização'
-                      : 'Configurações';
+                : currentSettingsSection === 'player'
+                  ? 'Reprodutor de cifras'
+                  : currentSettingsSection === 'autoscroll'
+                    ? 'Rolagem automática'
+                    : currentSettingsSection === 'mic'
+                      ? 'Microfone'
+                      : currentSettingsSection === 'sync'
+                        ? 'Contas e sincronização'
+                        : 'Configurações';
         }
       }
 
@@ -220,23 +254,15 @@
         if (btnA4Dec) btnA4Dec.disabled = a4 <= 430;
         if (btnA4Inc) btnA4Inc.disabled = a4 >= 450;
 
-        // Aparência da cifra
+        // Aparência da cifra (tamanho real 1:1)
         const curSize = state.fontSize || DEFAULT_FONT_SIZE;
         const curWeight = state.fontWeight || DEFAULT_FONT_WEIGHT;
         const curFamily = state.fontFamily || 'roboto';
-        const cfgPrev = $('cfg-cifra-preview');
-        if (cfgPrev) {
-          cfgPrev.style.fontSize = Math.min(20, Math.max(11, curSize * 0.85)) + 'px';
-          cfgPrev.style.fontWeight = String(curWeight);
-        }
+        updateAppearancePreviewOnly(curSize, curWeight);
         const cfgSizeSlider = $('cfg-font-size-slider');
-        const cfgSizeVal = $('cfg-font-size-val');
         const cfgWeightSlider = $('cfg-font-weight-slider');
-        const cfgWeightVal = $('cfg-font-weight-val');
-        if (cfgSizeSlider) cfgSizeSlider.value = String(curSize);
-        if (cfgSizeVal) cfgSizeVal.textContent = formatPxLabel(curSize);
-        if (cfgWeightSlider) cfgWeightSlider.value = String(curWeight);
-        if (cfgWeightVal) cfgWeightVal.textContent = String(curWeight);
+        if (cfgSizeSlider && document.activeElement !== cfgSizeSlider) cfgSizeSlider.value = String(curSize);
+        if (cfgWeightSlider && document.activeElement !== cfgWeightSlider) cfgWeightSlider.value = String(curWeight);
 
         document.querySelectorAll('#cfg-font-grid [data-cifra-font]').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.cifraFont === curFamily);
@@ -270,10 +296,56 @@
           if (customInp) {
             customInp.addEventListener('input', (e) => {
               setReaderTargetColor(state.activeColorTarget, e.target.value);
-              syncSettingsModalUI();
+              ['lyrics', 'chords', 'sections'].forEach(t => {
+                const dot = $('cfg-dot-color-' + t);
+                if (dot) dot.style.background = getEffectiveColorForTarget(t);
+              });
             });
           }
         }
+
+        // Reprodutor de cifras
+        const pp = state.playerPrefs || loadPlayerPrefs();
+        const curBg = (pp.bgColor || '').toLowerCase();
+        const playerSwRow = $('cfg-player-bg-swatches');
+        if (playerSwRow) {
+          playerSwRow.innerHTML = PLAYER_BG_SWATCHES.map(sw => {
+            const isDef = !sw.hex;
+            const isAct = curBg === sw.hex.toLowerCase();
+            const bgCss = isDef ? 'linear-gradient(135deg, var(--bg) 50%, var(--bg-elev) 50%)' : sw.hex;
+            return `<button type="button" class="font-swatch-btn ${isAct ? 'active' : ''}" data-player-bg="${sw.hex}" style="background:${bgCss};" aria-label="${sw.label}" title="${sw.label}"></button>`;
+          }).join('') + `
+            <label class="font-swatch-custom" title="Cor personalizada do reprodutor" aria-label="Cor personalizada do reprodutor">
+              <input type="color" id="cfg-player-bg-custom" value="${curBg.length === 7 ? curBg : '#18181b'}" />
+            </label>
+          `;
+          playerSwRow.querySelectorAll('[data-player-bg]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.playerPrefs = Object.assign({}, state.playerPrefs || loadPlayerPrefs(), { bgColor: btn.dataset.playerBg || '' });
+              savePlayerPrefs();
+              applyPlayerPrefs();
+              syncSettingsModalUI();
+            });
+          });
+          const customBgInp = $('cfg-player-bg-custom');
+          if (customBgInp) {
+            customBgInp.addEventListener('input', (e) => {
+              state.playerPrefs = Object.assign({}, state.playerPrefs || loadPlayerPrefs(), { bgColor: e.target.value });
+              savePlayerPrefs();
+              applyPlayerPrefs();
+            });
+          }
+        }
+        const curBtnSize = pp.btnSize || 'normal';
+        document.querySelectorAll('[data-player-size]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.playerSize === curBtnSize);
+        });
+        const chkPZoom = $('cfg-player-show-zoom');
+        const chkPTop = $('cfg-player-show-topbar');
+        const chkPFocus = $('cfg-player-show-focus');
+        if (chkPZoom) chkPZoom.checked = pp.showZoomBtns !== false;
+        if (chkPTop) chkPTop.checked = pp.showTopBar !== false;
+        if (chkPFocus) chkPFocus.checked = pp.showFocusBand !== false;
       }
 
       function openSettingsModal(initialSection) {
@@ -304,6 +376,12 @@ function initSettingsListeners() {
       if ($('btn-cfg-cat-appearance')) {
         $('btn-cfg-cat-appearance').addEventListener('click', () => {
           setSettingsSection('appearance');
+          syncSettingsModalUI();
+        });
+      }
+      if ($('btn-cfg-cat-player')) {
+        $('btn-cfg-cat-player').addEventListener('click', () => {
+          setSettingsSection('player');
           syncSettingsModalUI();
         });
       }
@@ -394,7 +472,10 @@ function initSettingsListeners() {
       }
       if ($('cfg-font-size-slider')) {
         $('cfg-font-size-slider').addEventListener('input', (e) => {
-          applyFontSize(parseFloat(e.target.value), false);
+          const v = Math.round(parseFloat(e.target.value) * 2) / 2;
+          state.fontSize = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, v));
+          state.maxAllowedFontSize = state.fontSize;
+          updateAppearancePreviewOnly(state.fontSize, state.fontWeight);
         });
         $('cfg-font-size-slider').addEventListener('change', (e) => {
           applyFontSize(parseFloat(e.target.value), true);
@@ -402,8 +483,12 @@ function initSettingsListeners() {
       }
       if ($('cfg-font-weight-slider')) {
         $('cfg-font-weight-slider').addEventListener('input', (e) => {
+          const v = Math.round(parseInt(e.target.value, 10) / FONT_WEIGHT_STEP) * FONT_WEIGHT_STEP;
+          state.fontWeight = Math.max(MIN_FONT_WEIGHT, Math.min(MAX_FONT_WEIGHT, v));
+          updateAppearancePreviewOnly(state.fontSize, state.fontWeight);
+        });
+        $('cfg-font-weight-slider').addEventListener('change', (e) => {
           applyFontWeight(parseInt(e.target.value, 10));
-          syncSettingsModalUI();
         });
       }
       document.querySelectorAll('[data-cfg-color-target]').forEach(btn => {
@@ -424,6 +509,47 @@ function initSettingsListeners() {
           syncSettingsModalUI();
           if (!$('reader-view').classList.contains('view-hidden')) renderReader();
           showToast('Aparência da cifra restaurada!', 'success');
+        });
+      }
+
+      // Listeners da categoria Reprodutor de cifras
+      const applyPlayerPrefChange = (patch, toastMsg) => {
+        state.playerPrefs = Object.assign({}, state.playerPrefs || loadPlayerPrefs(), patch);
+        savePlayerPrefs();
+        applyPlayerPrefs();
+        syncSettingsModalUI();
+        if (toastMsg) showToast(toastMsg, 'info');
+      };
+      document.querySelectorAll('[data-player-size]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyPlayerPrefChange({ btnSize: btn.dataset.playerSize }, `Botões do reprodutor: ${btn.textContent}.`);
+        });
+      });
+      if ($('cfg-player-show-zoom')) {
+        $('cfg-player-show-zoom').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyPlayerPrefChange({ showZoomBtns: on }, on ? 'Botões A− / A+ visíveis no reprodutor.' : 'Botões A− / A+ ocultos no reprodutor.');
+        });
+      }
+      if ($('cfg-player-show-topbar')) {
+        $('cfg-player-show-topbar').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyPlayerPrefChange({ showTopBar: on }, on ? 'Barra superior visível.' : 'Barra superior oculta ao tocar.');
+        });
+      }
+      if ($('cfg-player-show-focus')) {
+        $('cfg-player-show-focus').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyPlayerPrefChange({ showFocusBand: on }, on ? 'Faixa de foco ativada.' : 'Faixa de foco oculta.');
+        });
+      }
+      if ($('btn-cfg-player-reset')) {
+        $('btn-cfg-player-reset').addEventListener('click', () => {
+          state.playerPrefs = { bgColor: '', btnSize: 'normal', showZoomBtns: true, showTopBar: true, showFocusBand: true };
+          savePlayerPrefs();
+          applyPlayerPrefs();
+          syncSettingsModalUI();
+          showToast('Reprodutor restaurado para o padrão!', 'success');
         });
       }
 

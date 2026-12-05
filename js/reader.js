@@ -197,6 +197,7 @@
       if (readerViewEl) readerViewEl.classList.toggle('is-direct-edit-mode', !!state.directEditMode);
       const scrollAreaEl = $('reader-scroll-area');
       if (scrollAreaEl) scrollAreaEl.classList.toggle('is-direct-editing', !!state.directEditMode);
+      if (typeof applyPlayerPrefs === 'function') applyPlayerPrefs();
       syncReaderZoomButtonsUI();
       const effectiveFontSize = getActiveReaderFontSize();
       const rawLines = displayContent.split('\n');
@@ -1641,8 +1642,9 @@ function beginScrollLoop() {
       const box = $('reader-zoom-pills');
       if (!box) return;
       const readerHidden = $('reader-view') && $('reader-view').classList.contains('view-hidden');
+      const hideByPlayerPref = state.playerPrefs && state.playerPrefs.showZoomBtns === false;
       const hideInStage = !!state.stageMode && state.stageShowZoomBtns === false;
-      const shouldHide = readerHidden || !!state.directEditMode || hideInStage;
+      const shouldHide = readerHidden || !!state.directEditMode || hideByPlayerPref || hideInStage;
       box.classList.toggle('view-hidden', shouldHide);
       const btnDown = $('btn-reader-zoom-down');
       const btnUp = $('btn-reader-zoom-up');
@@ -1660,7 +1662,7 @@ function beginScrollLoop() {
       saveFontPrefs();
       syncFontPop();
       syncReaderZoomButtonsUI();
-      if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+      if (shouldRender && typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
       if (shouldRender && !$('reader-view').classList.contains('view-hidden')) {
         renderReader();
       }

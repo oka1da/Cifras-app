@@ -1,6 +1,7 @@
     // INIT & EVENT LISTENERS
     document.addEventListener('DOMContentLoaded', async () => {
       initTheme();
+      applyPlayerPrefs();
       populateKeyAndCapoSelects();
       await loadData();
       renderHome();

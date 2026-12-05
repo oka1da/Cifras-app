@@ -322,9 +322,8 @@
               <div class="rep-popup-meta">
                 ${sourceLabel ? `<span class="rep-popup-source">${escapeHtml(sourceLabel)}</span>` : ''}
                 ${item.key ? `<span class="key-badge">${escapeHtml(item.key)}</span>` : ''}
-                <button type="button" class="rep-popup-save-btn" data-act="online-save" data-idx="${idx}" title="Abrir cifra para salvar" aria-label="Salvar ${escapeHtml(item.title)}">
-                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                  <span>Salvar</span>
+                <button type="button" class="rep-popup-save-btn" data-act="online-save" data-idx="${idx}" title="Baixar e salvar cifra" aria-label="Baixar e salvar ${escapeHtml(item.title)}">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 </button>
               </div>
             </div>
