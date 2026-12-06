@@ -871,6 +871,81 @@
     </div>
   </div>
 
+  <!-- PLAYLIST SETTINGS MODAL -->
+  <div id="playlist-settings-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="pl-settings-modal-title">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <h3 id="pl-settings-modal-title">Configurações de Playlists</h3>
+        </div>
+        <button type="button" class="btn-icon btn-ghost" id="btn-close-pl-settings-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <div class="stage-opt-list" id="pl-settings-opt-list">
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Executar playlists com rolagem</span>
+              <span class="stage-opt-sub">Ao dar play em Sequência ou Aleatório, inicia rolando no padrão com o card aberto</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-pl-cfg-autoscroll" role="switch" aria-checked="true" aria-label="Executar playlists com rolagem"></button>
+          </div>
+
+          <div class="stage-opt-row" id="pl-cfg-start-delay-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Atraso no início da rolagem</span>
+              <span class="stage-opt-sub">Contagem regressiva antes de começar a rolar cada música</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-pl-cfg-start-delay" role="switch" aria-checked="true" aria-label="Atraso no início da rolagem"></button>
+          </div>
+
+          <div class="stage-opt-row" id="pl-cfg-start-delay-sec-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Tempo de atraso inicial</span>
+              <span class="stage-opt-sub">Segundos de espera antes da rolagem começar</span>
+            </div>
+            <div class="stage-delay-stepper" title="Tempo de atraso antes da rolagem">
+              <button type="button" class="stage-delay-btn" id="btn-pl-cfg-start-delay-down" aria-label="Diminuir tempo de atraso">−</button>
+              <span class="stage-delay-val" id="pl-cfg-start-delay-val">5s</span>
+              <button type="button" class="stage-delay-btn" id="btn-pl-cfg-start-delay-up" aria-label="Aumentar tempo de atraso">+</button>
+            </div>
+          </div>
+
+          <div class="stage-opt-row" id="pl-cfg-autonext-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Passar música automaticamente</span>
+              <span class="stage-opt-sub">Avança para a próxima faixa ao finalizar a rolagem da cifra</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-pl-cfg-autonext" role="switch" aria-checked="true" aria-label="Passar música automaticamente"></button>
+          </div>
+
+          <div class="stage-opt-row" id="pl-cfg-autonext-delay-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Tempo para passar de música</span>
+              <span class="stage-opt-sub">Espera ao fim da rolagem antes de trocar (0s = imediato)</span>
+            </div>
+            <div class="stage-delay-stepper" title="Tempo para trocar para a próxima música">
+              <button type="button" class="stage-delay-btn" id="btn-pl-cfg-autonext-delay-down" aria-label="Diminuir tempo de troca">−</button>
+              <span class="stage-delay-val" id="pl-cfg-autonext-delay-val">5s</span>
+              <button type="button" class="stage-delay-btn" id="btn-pl-cfg-autonext-delay-up" aria-label="Aumentar tempo de troca">+</button>
+            </div>
+          </div>
+
+          <div class="stage-opt-row" id="pl-cfg-autonext-scroll-delay-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Atraso ao passar automaticamente</span>
+              <span class="stage-opt-sub">Mantém o atraso inicial na rolagem quando avançar automaticamente para a próxima</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-pl-cfg-autonext-scroll-delay" role="switch" aria-checked="true" aria-label="Atraso na rolagem ao passar automaticamente"></button>
+          </div>
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-muted);text-align:center;line-height:1.35;">Essas configurações ficam salvas para todas as playlists até você alterar novamente.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" id="btn-close-pl-settings-footer" style="border-radius:999px;">Concluir</button>
+      </div>
+    </div>
+  </div>
+
   <!-- STAGE MODE MODAL -->
   <div id="stage-mode-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="stage-mode-modal-title">
     <div class="modal-box" style="max-width:460px;">
