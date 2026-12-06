@@ -42,6 +42,32 @@
           ]
         },
         {
+          id: 'guitar_d',
+          instrument: 'Guitarra 6 cordas',
+          name: '1 tom abaixo',
+          strings: [
+            { label: 'D', note: 'D2', freq: 73.42, side: 'left', order: 2, svgIdx: 0 },
+            { label: 'G', note: 'G2', freq: 98.00, side: 'left', order: 1, svgIdx: 1 },
+            { label: 'C', note: 'C3', freq: 130.81, side: 'left', order: 0, svgIdx: 2 },
+            { label: 'F', note: 'F3', freq: 174.61, side: 'right', order: 0, svgIdx: 3 },
+            { label: 'A', note: 'A3', freq: 220.00, side: 'right', order: 1, svgIdx: 4 },
+            { label: 'D', note: 'D4', freq: 293.66, side: 'right', order: 2, svgIdx: 5 }
+          ]
+        },
+        {
+          id: 'guitar_dadgad',
+          instrument: 'Guitarra 6 cordas',
+          name: 'DADGAD',
+          strings: [
+            { label: 'D', note: 'D2', freq: 73.42, side: 'left', order: 2, svgIdx: 0 },
+            { label: 'A', note: 'A2', freq: 110.00, side: 'left', order: 1, svgIdx: 1 },
+            { label: 'D', note: 'D3', freq: 146.83, side: 'left', order: 0, svgIdx: 2 },
+            { label: 'G', note: 'G3', freq: 196.00, side: 'right', order: 0, svgIdx: 3 },
+            { label: 'A', note: 'A3', freq: 220.00, side: 'right', order: 1, svgIdx: 4 },
+            { label: 'D', note: 'D4', freq: 293.66, side: 'right', order: 2, svgIdx: 5 }
+          ]
+        },
+        {
           id: 'ukulele_std',
           instrument: 'Ukulele 4 cordas',
           name: 'Padrão',
@@ -512,11 +538,24 @@
         if (ov) ov.classList.add('view-hidden');
       }
 
-      function openTunerView() {
-        if (tunerState.open) {
+      function openTunerView(presetIdOrEvent) {
+        const requestedPreset = (typeof presetIdOrEvent === 'string' && TUNER_PRESETS.some(p => p.id === presetIdOrEvent))
+          ? presetIdOrEvent
+          : null;
+        if (tunerState.open && !requestedPreset) {
           closeTunerView();
           return;
         }
+        const tv = $('tuner-view');
+        if (typeof cancelHideAnim === 'function') cancelHideAnim(tv);
+        if (requestedPreset) {
+          tunerState.presetId = requestedPreset;
+          tunerState.tunedSet = new Set();
+          tunerState.selectedIdx = -1;
+        }
+        const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+        if (tv) tv.classList.toggle('is-above-reader', readerOpen);
+        const alreadyOpen = !!tunerState.open;
         tunerState.open = true;
         tunerState.hasSignal = false;
         tunerState.donePopupShown = false;
@@ -525,14 +564,16 @@
         tunerState.inTuneSince = 0;
         if ($('tuner-auto-toggle')) $('tuner-auto-toggle').checked = !!tunerState.autoMode;
         if ($('btn-home-tuner')) $('btn-home-tuner').classList.add('active');
-        $('tuner-view').classList.remove('view-hidden');
+        if (tv) tv.classList.remove('view-hidden');
         renderTunerControls();
         const preset = getTunerPreset();
         const curStr = tunerState.selectedIdx >= 0 ? preset.strings[tunerState.selectedIdx] : null;
         updateTunerPinUI(0, curStr, 0, false);
-        if (typeof pushNav === 'function') pushNav('tuner');
-        startTunerMic();
-        tunerState.rafId = requestAnimationFrame(tunerTick);
+        if (!alreadyOpen) {
+          if (typeof pushNav === 'function') pushNav('tuner');
+          startTunerMic();
+          tunerState.rafId = requestAnimationFrame(tunerTick);
+        }
       }
 
       function closeTunerView(skipHistory) {
@@ -541,7 +582,15 @@
         stopTunerMic();
         if ($('btn-home-tuner')) $('btn-home-tuner').classList.remove('active');
         if ($('tuner-tuning-menu')) $('tuner-tuning-menu').classList.add('view-hidden');
-        $('tuner-view').classList.add('view-hidden');
+        const tv = $('tuner-view');
+        if (typeof hideWithAnim === 'function') {
+          hideWithAnim(tv, 170, () => {
+            if (tv) tv.classList.remove('is-above-reader');
+          });
+        } else if (tv) {
+          tv.classList.add('view-hidden');
+          tv.classList.remove('is-above-reader');
+        }
         if (skipHistory !== true && typeof popNav === 'function') popNav('tuner');
       }
 

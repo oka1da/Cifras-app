@@ -10,6 +10,9 @@
       if (typeof song.originalContent !== 'string') {
         song.originalContent = song.content || '';
       }
+      if (!Number.isFinite(Number(song.updatedAt))) {
+        song.updatedAt = 0;
+      }
       return song;
     }
 
@@ -284,6 +287,7 @@
       syncAccountModalUI();
       const modal = $('account-modal');
       if (!modal) return;
+      cancelHideAnim(modal);
       const wasOpen = !modal.classList.contains('view-hidden');
       modal.classList.remove('view-hidden');
       if (!wasOpen && typeof pushNav === 'function') pushNav('account-modal');
@@ -293,12 +297,14 @@
       const modal = $('account-modal');
       if (!modal) return;
       const wasOpen = !modal.classList.contains('view-hidden');
-      modal.classList.add('view-hidden');
       if (!wasOpen) return;
       if (skipHistory === 'replace') {
+        cancelHideAnim(modal);
+        modal.classList.add('view-hidden');
         if (typeof markNavReplace === 'function') markNavReplace('account-modal');
         return;
       }
+      hideWithAnim(modal, 170);
       if (skipHistory !== true && typeof popNav === 'function') popNav('account-modal');
     }
 
@@ -581,14 +587,17 @@
       gdriveState.isSyncing = true;
       try {
         let fileId = gdriveState.fileId || await findGoogleDriveRepertoireFileId();
+        const delLog = (typeof loadDeletedLog === 'function') ? loadDeletedLog() : { songs: {}, playlists: {} };
         const payloadObj = {
           songs: state.songs,
           playlists: state.playlists,
+          deleted: delLog,
           updatedAt: new Date().toISOString()
         };
         if (!state.syncPrefs || state.syncPrefs.includePrefsInBackup !== false) {
           payloadObj.prefs = {
             homePrefs: state.homePrefs,
+            playerPrefs: state.playerPrefs,
             autoScrollOnOpen: !!state.autoScrollOnOpen,
             autoScrollDelaySec: state.autoScrollDelaySec,
             theme: document.documentElement.getAttribute('data-theme') || 'dark',
@@ -598,7 +607,6 @@
             showChordDiagrams: state.showChordDiagrams !== false,
             chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
             chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
-          chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
             chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
             hideIntroAll: !!state.hideIntroAll,
             hideTabsAll: !!state.hideTabsAll,
@@ -703,6 +711,89 @@
       }, 600);
     }
 
+    function mergeRepertoireWithRemote(remoteData) {
+      const localDel = (typeof loadDeletedLog === 'function') ? loadDeletedLog() : { songs: {}, playlists: {} };
+      const remoteDel = (remoteData && remoteData.deleted && typeof remoteData.deleted === 'object')
+        ? {
+            songs: (remoteData.deleted.songs && typeof remoteData.deleted.songs === 'object') ? remoteData.deleted.songs : {},
+            playlists: (remoteData.deleted.playlists && typeof remoteData.deleted.playlists === 'object') ? remoteData.deleted.playlists : {}
+          }
+        : { songs: {}, playlists: {} };
+
+      const mergedDelSongs = Object.assign({}, localDel.songs);
+      Object.entries(remoteDel.songs).forEach(([id, ts]) => {
+        mergedDelSongs[id] = Math.max(Number(mergedDelSongs[id]) || 0, Number(ts) || 0);
+      });
+      const mergedDelPls = Object.assign({}, localDel.playlists);
+      Object.entries(remoteDel.playlists).forEach(([id, ts]) => {
+        mergedDelPls[id] = Math.max(Number(mergedDelPls[id]) || 0, Number(ts) || 0);
+      });
+      if (typeof saveDeletedLog === 'function') {
+        saveDeletedLog({ songs: mergedDelSongs, playlists: mergedDelPls });
+      }
+
+      const remoteFallbackTs = remoteData && remoteData.updatedAt ? (Date.parse(remoteData.updatedAt) || 0) : 0;
+      const isDefaultOnlyLocal = state.songs.length > 0 && state.songs.every(s => String(s.id || '').startsWith('ex-')) &&
+        state.playlists.length <= 1 && (!state.playlists[0] || state.playlists[0].id === 'pl-acustico');
+
+      const remoteSongs = Array.isArray(remoteData.songs) ? remoteData.songs : [];
+      const remotePls = Array.isArray(remoteData.playlists) ? remoteData.playlists : [];
+
+      if (isDefaultOnlyLocal && remoteSongs.length > 0) {
+        return { songs: remoteSongs.map(s => ({ ...s })), playlists: remotePls.map(p => ({ ...p })), needsPushBack: false, mergedCount: 0 };
+      }
+
+      const mergeCollection = (localList, remoteList, delMap) => {
+        const localMap = new Map(localList.map(item => [item.id, item]));
+        const remoteMap = new Map(remoteList.map(item => [item.id, item]));
+        const allIds = new Set([...remoteMap.keys(), ...localMap.keys()]);
+        const out = [];
+        let localWonOrExtra = 0;
+
+        for (const id of allIds) {
+          const loc = localMap.get(id);
+          const rem = remoteMap.get(id);
+          const delTs = Number(delMap[id]) || 0;
+          const locTs = loc ? (Number(loc.updatedAt) || 0) : -1;
+          const remTs = rem ? (Number(rem.updatedAt) || remoteFallbackTs || 0) : -1;
+
+          if (delTs > 0 && delTs >= locTs && delTs >= remTs) {
+            if (rem) localWonOrExtra++;
+            continue;
+          }
+          if (loc && !rem) {
+            out.push({ ...loc });
+            localWonOrExtra++;
+          } else if (rem && !loc) {
+            out.push({ ...rem });
+          } else if (loc && rem) {
+            if (locTs > remTs) {
+              out.push({ ...loc });
+              localWonOrExtra++;
+            } else {
+              out.push({ ...rem });
+            }
+          }
+        }
+        return { items: out, localWonOrExtra };
+      };
+
+      const songsMerged = mergeCollection(state.songs || [], remoteSongs, mergedDelSongs);
+      const plsMerged = mergeCollection(state.playlists || [], remotePls, mergedDelPls);
+      const validSongIds = new Set(songsMerged.items.map(s => s.id));
+      const cleanPls = plsMerged.items.map(p => ({
+        ...p,
+        songIds: Array.isArray(p.songIds) ? p.songIds.filter(sid => validSongIds.has(sid)) : []
+      }));
+
+      return {
+        songs: songsMerged.items,
+        playlists: cleanPls,
+        needsPushBack: (songsMerged.localWonOrExtra + plsMerged.localWonOrExtra) > 0,
+        mergedCount: songsMerged.localWonOrExtra + plsMerged.localWonOrExtra
+      };
+    }
+
     async function syncFromGoogleDrive(showFeedback, _retried) {
       if (!hasValidGoogleToken()) {
         const refreshed = await trySilentGoogleRefresh();
@@ -734,9 +825,15 @@
         }
         const data = await resp.json();
         if (Array.isArray(data.songs) && data.songs.length > 0) {
-          state.songs = data.songs.map(ensureSongOriginals);
-          state.playlists = Array.isArray(data.playlists) ? data.playlists : [];
+          const mergeRes = mergeRepertoireWithRemote(data);
+          state.songs = mergeRes.songs.map(ensureSongOriginals);
+          state.playlists = mergeRes.playlists;
           if (data.prefs && typeof data.prefs === 'object' && (!state.syncPrefs || state.syncPrefs.includePrefsInBackup !== false)) {
+            if (data.prefs.playerPrefs && typeof data.prefs.playerPrefs === 'object') {
+              state.playerPrefs = Object.assign({}, state.playerPrefs || loadPlayerPrefs(), data.prefs.playerPrefs);
+              savePlayerPrefs();
+              applyPlayerPrefs();
+            }
             if (data.prefs.homePrefs && typeof data.prefs.homePrefs === 'object') {
               state.homePrefs = Object.assign({}, state.homePrefs || loadHomePrefs(), data.prefs.homePrefs);
               saveHomePrefs();
@@ -790,7 +887,14 @@
           saveData(true);
           renderHome();
           recordGoogleDriveSync();
-          if (showFeedback) showToast('Repertório carregado do Google Drive!', 'success');
+          if (mergeRes.needsPushBack) {
+            scheduleGoogleDriveSave();
+          }
+          if (showFeedback) {
+            showToast(mergeRes.mergedCount > 0
+              ? `Sincronizado com mesclagem inteligente (${mergeRes.songs.length} cifras)!`
+              : 'Repertório sincronizado com o Google Drive!', 'success');
+          }
           return true;
         }
       } catch (e) {
@@ -929,6 +1033,7 @@
           showChordDiagrams: state.showChordDiagrams !== false,
           chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
           chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
+          chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
           hideIntroAll: !!state.hideIntroAll,
           hideTabsAll: !!state.hideTabsAll
         }));

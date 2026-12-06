@@ -8,6 +8,72 @@
     const RECENT_PLAYLISTS_KEY = 'ciframaster_recent_playlists';
     const STYLE_USAGE_KEY = 'ciframaster_style_usage';
     const PLAYLIST_USAGE_KEY = 'ciframaster_playlist_usage';
+    const DELETED_LOG_KEY = 'ciframaster_deleted_log';
+
+    const SONG_TUNINGS = [
+      { id: '', label: 'Padrão (E A D G B E)', shortLabel: 'Padrão', presetId: 'guitar_std' },
+      { id: 'guitar_eb', label: '½ tom abaixo (Eb Ab Db Gb Bb Eb)', shortLabel: '½ tom abaixo (Eb)', presetId: 'guitar_eb' },
+      { id: 'guitar_d', label: '1 tom abaixo (D G C F A D)', shortLabel: '1 tom abaixo (D)', presetId: 'guitar_d' },
+      { id: 'guitar_drop_d', label: 'Drop D (D A D G B E)', shortLabel: 'Drop D', presetId: 'guitar_drop_d' },
+      { id: 'guitar_dadgad', label: 'DADGAD (D A D G A D)', shortLabel: 'DADGAD', presetId: 'guitar_dadgad' },
+      { id: 'ukulele_std', label: 'Ukulele (G C E A)', shortLabel: 'Ukulele', presetId: 'ukulele_std' },
+      { id: 'bass_std', label: 'Baixo 4 cordas (E A D G)', shortLabel: 'Baixo', presetId: 'bass_std' }
+    ];
+
+    function getSongTuningMeta(tuningId) {
+      if (!tuningId) return SONG_TUNINGS[0];
+      return SONG_TUNINGS.find(t => t.id === tuningId) || SONG_TUNINGS[0];
+    }
+
+    function loadDeletedLog() {
+      try {
+        const raw = localStorage.getItem(DELETED_LOG_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === 'object') {
+            return {
+              songs: (p.songs && typeof p.songs === 'object') ? p.songs : {},
+              playlists: (p.playlists && typeof p.playlists === 'object') ? p.playlists : {}
+            };
+          }
+        }
+      } catch (e) {}
+      return { songs: {}, playlists: {} };
+    }
+    function saveDeletedLog(log) {
+      try {
+        const now = Date.now();
+        const maxAge = 90 * 24 * 60 * 60 * 1000;
+        const clean = { songs: {}, playlists: {} };
+        Object.entries((log && log.songs) || {}).forEach(([id, ts]) => {
+          if (Number.isFinite(Number(ts)) && now - Number(ts) < maxAge) clean.songs[id] = Number(ts);
+        });
+        Object.entries((log && log.playlists) || {}).forEach(([id, ts]) => {
+          if (Number.isFinite(Number(ts)) && now - Number(ts) < maxAge) clean.playlists[id] = Number(ts);
+        });
+        localStorage.setItem(DELETED_LOG_KEY, JSON.stringify(clean));
+      } catch (e) {}
+    }
+    function markSongDeleted(id) {
+      if (!id) return;
+      const log = loadDeletedLog();
+      log.songs[id] = Date.now();
+      saveDeletedLog(log);
+    }
+    function markPlaylistDeleted(id) {
+      if (!id) return;
+      const log = loadDeletedLog();
+      log.playlists[id] = Date.now();
+      saveDeletedLog(log);
+    }
+    function touchSong(song) {
+      if (song && typeof song === 'object') song.updatedAt = Date.now();
+      return song;
+    }
+    function touchPlaylist(pl) {
+      if (pl && typeof pl === 'object') pl.updatedAt = Date.now();
+      return pl;
+    }
 
     const NOTES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const NOTES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -333,6 +399,9 @@ Eu já escuto os teus sinais`
         showZoomBtns: true,
         showTopBar: true,
         showFocusBand: true,
+        showProgressBar: true,
+        keepAwakeAlways: true,
+        twoColumns: false,
         showResumeCard: true,
         resumeCardSize: 'normal',
         resumeDurationMin: 30,
@@ -360,6 +429,9 @@ Eu já escuto os teus sinais`
           showZoomBtns: p.showZoomBtns !== false,
           showTopBar: p.showTopBar !== false,
           showFocusBand: p.showFocusBand !== false,
+          showProgressBar: p.showProgressBar !== false,
+          keepAwakeAlways: p.keepAwakeAlways !== false,
+          twoColumns: !!p.twoColumns,
           showResumeCard: p.showResumeCard !== false,
           resumeCardSize,
           resumeDurationMin,
@@ -438,6 +510,10 @@ Eu já escuto os teus sinais`
         rv.setAttribute('data-player-btn-size', pp.btnSize || 'normal');
         rv.classList.toggle('player-hide-topbar', pp.showTopBar === false);
         rv.classList.toggle('player-hide-focus', pp.showFocusBand === false);
+        rv.classList.toggle('player-hide-progress', pp.showProgressBar === false);
+        const wideEnough = (window.innerWidth || 0) >= 680;
+        const twoColActive = !!pp.twoColumns && wideEnough && !(typeof state !== 'undefined' && state.directEditMode);
+        rv.classList.toggle('is-two-columns', twoColActive);
       }
       if (typeof syncReaderZoomButtonsUI === 'function') syncReaderZoomButtonsUI();
     }
@@ -623,6 +699,39 @@ Eu já escuto os teus sinais`
 
     function uid(prefix) {
       return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    }
+
+    const _cmHideAnimTimers = new WeakMap();
+    function cancelHideAnim(el) {
+      if (!el) return;
+      const tid = _cmHideAnimTimers.get(el);
+      if (tid) {
+        clearTimeout(tid);
+        _cmHideAnimTimers.delete(el);
+      }
+      el.classList.remove('is-closing');
+    }
+    function hideWithAnim(el, ms, onDone) {
+      if (!el || el.classList.contains('view-hidden')) {
+        if (typeof onDone === 'function') onDone();
+        return;
+      }
+      cancelHideAnim(el);
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const dur = reduced ? 0 : (Number.isFinite(Number(ms)) ? Number(ms) : 170);
+      if (dur <= 0) {
+        el.classList.add('view-hidden');
+        if (typeof onDone === 'function') onDone();
+        return;
+      }
+      el.classList.add('is-closing');
+      const tid = setTimeout(() => {
+        _cmHideAnimTimers.delete(el);
+        el.classList.remove('is-closing');
+        el.classList.add('view-hidden');
+        if (typeof onDone === 'function') onDone();
+      }, dur);
+      _cmHideAnimTimers.set(el, tid);
     }
 
     // NATIVE BACK GESTURE / HISTORY API MANAGER
