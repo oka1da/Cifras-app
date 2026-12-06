@@ -1302,9 +1302,9 @@
       font-family: var(--mono);
       font-weight: 700;
       color: var(--chord-color);
-      min-width: 24px;
+      min-width: 34px;
       text-align: center;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       flex-shrink: 0;
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -1498,7 +1498,7 @@
       font-weight: 700;
       color: var(--accent);
       font-size: 0.84rem;
-      min-width: 20px;
+      min-width: 28px;
       text-align: center;
     }
     .mini-pause-btn {
@@ -2480,3 +2480,238 @@
 .reader-meta-chip-bpm svg {
   color: var(--accent);
 }
+
+/* ======================================================
+   ETAPA 2: MODO ZEN, VOLTAR AO TOPO, PRÓXIMA NO PALCO & BLOQUEIO
+   ====================================================== */
+#floating-top-dock,
+#floating-controls-dock {
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#reader-view.is-zen-mode #floating-top-dock {
+  opacity: 0;
+  transform: translateY(-20px);
+  pointer-events: none !important;
+}
+#reader-view.is-zen-mode #floating-top-dock * {
+  pointer-events: none !important;
+}
+#reader-view.is-zen-mode #reader-controls {
+  opacity: 0;
+  transform: translateY(135%);
+  pointer-events: none !important;
+}
+#reader-view.is-zen-mode #reader-controls * {
+  pointer-events: none !important;
+}
+#reader-view.is-zen-mode #floating-controls-dock {
+  opacity: 0;
+  transform: translateY(24px);
+  pointer-events: none !important;
+}
+#reader-view.is-zen-mode #floating-controls-dock * {
+  pointer-events: none !important;
+}
+#reader-view.is-zen-mode #reader-focus-band {
+  opacity: 0.55;
+}
+
+/* BLOQUEIO DE TOQUE ACIDENTAL NOS ACORDES (MODO PALCO) */
+#reader-view.is-stage-locked .chord-clickable {
+  cursor: default;
+}
+#reader-view.is-stage-locked .chord-clickable:hover,
+#reader-view.is-stage-locked .chord-clickable:active {
+  background: transparent;
+  text-decoration: none;
+}
+
+/* BOTÃO DISCRETO "VOLTAR AO TOPO" NO LEITOR */
+.reader-scroll-top-btn {
+  position: fixed;
+  left: 14px;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  z-index: 99998;
+  height: 34px;
+  padding: 0 12px 0 9px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: var(--shadow);
+  opacity: 0.94;
+  animation: fadeIn 0.18s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, bottom 0.2s ease, transform 0.12s ease;
+}
+.reader-scroll-top-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.reader-scroll-top-btn:active {
+  transform: scale(0.94);
+}
+#reader-view.is-zen-mode .reader-scroll-top-btn {
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
+#reader-view.is-direct-edit-mode .reader-scroll-top-btn {
+  display: none !important;
+}
+
+/* CARD DE PRÓXIMA MÚSICA NO FIM DA CIFRA (COM ALERTA DE CAPO / AFINAÇÃO) */
+.stage-next-banner {
+  width: 100%;
+  max-width: 960px;
+  margin: 30px auto 10px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease;
+}
+.stage-next-banner:hover {
+  border-color: var(--accent);
+  background: var(--bg-elev);
+}
+.stage-next-banner:active {
+  transform: scale(0.985);
+}
+.stage-next-banner.has-prep-alert {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: linear-gradient(135deg, var(--bg-card) 0%, rgba(245, 158, 11, 0.08) 100%);
+}
+#reader-view.is-direct-edit-mode .stage-next-banner {
+  display: none !important;
+}
+.stage-next-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.stage-next-kicker {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.stage-next-title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.stage-next-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-next-key {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--chord-color);
+  flex-shrink: 0;
+}
+.stage-next-artist {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-next-alerts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.stage-prep-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.stage-prep-pill.is-warn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.52);
+  color: #f59e0b;
+}
+.stage-next-go {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.stage-next-banner:hover .stage-next-go {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* DETALHE DE ALERTA NA PÍLULA DE CONTAGEM DO MODO PALCO */
+.stage-cd-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  max-width: min(56vw, 220px);
+}
+.stage-cd-label {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-cd-alert {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #f59e0b;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.stage-pedal-hint {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.4;
+  padding: 2px 4px 0;
+}
+.stage-pedal-hint strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
