@@ -653,16 +653,37 @@
   white-space: nowrap;
 }
 .rep-style-mode-bar {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  gap: 0;
   padding: 4px;
   margin: 0 0 10px;
   border-radius: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
+  overflow: hidden;
+}
+.rep-style-mode-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 9px;
+  background: var(--accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  transform: translateX(0%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.rep-style-mode-bar.is-all .rep-style-mode-pill {
+  transform: translateX(100%);
 }
 .rep-style-mode-btn {
+  position: relative;
+  z-index: 1;
   height: 34px;
   border: 0;
   border-radius: 9px;
@@ -670,18 +691,126 @@
   color: var(--text-muted);
   font-size: 0.8rem;
   font-weight: 700;
-  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+  transition: color 0.2s ease, transform 0.12s ease;
 }
 .rep-style-mode-btn:hover {
   color: var(--text);
 }
 .rep-style-mode-btn.active {
-  background: var(--accent);
+  background: transparent;
   color: var(--accent-fg);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 .rep-style-mode-btn:active {
   transform: scale(0.97);
+}
+
+/* ANIMAÇÕES SUAVES PARA VER MAIS / VER MENOS / VER TODAS NA BUSCA */
+.rep-popup-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rep-toggle-chevron {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+}
+.rep-popup-toggle-btn.is-expanded .rep-toggle-chevron {
+  transform: rotate(180deg);
+}
+.rep-popup-toggle-btn-top {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.92);
+  pointer-events: none;
+}
+.rep-popup-toggle-btn-top.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+.rep-top-extra-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease;
+}
+.rep-top-extra-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+}
+.rep-top-extra-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.rep-top-extra-collapse .rep-popup-item {
+  animation: none !important;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.15s ease;
+  transition-delay: 0ms, 0ms, 0ms;
+}
+.rep-top-extra-collapse.is-open .rep-popup-item {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay:
+    calc(min(var(--stagger-i, 0), 10) * 20ms),
+    calc(min(var(--stagger-i, 0), 10) * 20ms),
+    0ms;
+}
+.rep-styles-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease;
+}
+.rep-styles-collapse.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+.rep-styles-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+@keyframes repSlideFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes repSlideFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.rep-anim-from-right {
+  animation: repSlideFromRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rep-anim-from-left {
+  animation: repSlideFromLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rep-style-list-stage .rep-popup-item {
+  animation: searchRowPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--stagger-i, 0), 12) * 18ms);
 }
 .rep-popup-save-btn {
   display: inline-flex;

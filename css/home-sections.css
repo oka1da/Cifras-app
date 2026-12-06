@@ -28,7 +28,10 @@
       background: transparent;
       border: 0;
       color: var(--text-muted);
-      gap: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      transition: color 0.16s ease, transform 0.12s ease;
     }
     .recent-toggle-btn:hover,
     .recent-toggle-btn.is-expanded {
@@ -36,15 +39,42 @@
       background: transparent;
       color: var(--accent);
     }
+    .recent-toggle-btn:active {
+      transform: scale(0.95);
+    }
+    .recent-toggle-chevron {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      flex-shrink: 0;
+    }
+    .recent-toggle-btn.is-expanded .recent-toggle-chevron {
+      transform: rotate(180deg);
+    }
     .recent-strip {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
       width: 100%;
     }
-    @keyframes recentExtraIn {
-      from { opacity: 0; transform: translateY(-4px); }
-      to { opacity: 1; transform: translateY(0); }
+    .recent-extra-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      margin-top: 0;
+      pointer-events: none;
+      transition:
+        grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.24s ease,
+        margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .recent-extra-collapse.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 8px;
+      pointer-events: auto;
+    }
+    .recent-extra-inner {
+      overflow: hidden;
+      min-height: 0;
     }
     .recent-card {
       position: relative;
@@ -60,10 +90,26 @@
       justify-content: space-between;
       gap: 6px;
       min-height: 0;
-      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+      transition: border-color 0.15s, background 0.15s, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .recent-card.recent-card-extra {
-      animation: recentExtraIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    .recent-extra-collapse .recent-card.recent-card-extra {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.965);
+      transition:
+        opacity 0.22s ease,
+        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.15s ease,
+        background 0.15s ease;
+      transition-delay: 0ms, 0ms, 0ms, 0ms;
+    }
+    .recent-extra-collapse.is-open .recent-card.recent-card-extra {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition-delay:
+        calc(min(var(--stagger-i, 0), 8) * 26ms),
+        calc(min(var(--stagger-i, 0), 8) * 26ms),
+        0ms,
+        0ms;
     }
     .recent-card:hover {
       border-color: var(--accent);
@@ -1144,4 +1190,83 @@
   overflow: hidden;
   -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+}
+
+/* EXPANSÃO SUAVE DE PLAYLISTS (VER MAIS / VER MENOS) */
+.playlists-hub-right {
+  gap: 0;
+}
+.hub-pl-extra-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease,
+    margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hub-pl-extra-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 6px;
+  pointer-events: auto;
+}
+.hub-pl-extra-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.hub-pl-extra-collapse .hub-pl-extra-cards {
+  animation: none !important;
+}
+.hub-pl-extra-collapse .hub-pl-mini-extra {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.975);
+  transition:
+    opacity 0.22s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.15s ease,
+    background 0.15s ease;
+  transition-delay: 0ms, 0ms, 0ms, 0ms;
+}
+.hub-pl-extra-collapse.is-open .hub-pl-mini-extra {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition-delay:
+    calc(min(var(--stagger-i, 0), 8) * 28ms),
+    calc(min(var(--stagger-i, 0), 8) * 28ms),
+    0ms,
+    0ms;
+}
+.playlists-hub-chevron {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* FECHAMENTO SUAVE DO CARD "CONTINUAR TOCANDO" */
+.resume-section {
+  transition:
+    height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center top;
+  will-change: height, opacity, transform;
+}
+.resume-section.is-dismissing {
+  animation: none !important;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  pointer-events: none;
+}
+.resume-section.is-dismissing .resume-card {
+  animation: none !important;
+}
+
+/* EVITA PISCAR DOS OUTROS CARDS APÓS FECHAMENTO SUAVE */
+#home-content.no-entry-anim .recent-section,
+#home-content.no-entry-anim .home-hub-section,
+#home-content.no-entry-anim .section-block,
+#home-content.no-entry-anim .resume-section {
+  animation: none !important;
 }
