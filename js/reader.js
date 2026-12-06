@@ -10,9 +10,70 @@
     // 🔀 Aleatório, próxima/anterior e restauração do card) passa por aqui, então o
     // reprodutor sempre abre com: autorolagem rodando + card de rolagem aberto +
     // botões próxima/anterior apenas quando a origem é uma playlist.
-    function getInitialTopScrollOffset(areaEl) {
-      const h = (areaEl && areaEl.clientHeight) || window.innerHeight || 600;
-      return Math.max(0, Math.round(h * 0.28));
+    function getInitialTopScrollOffset() {
+      return 0;
+    }
+
+    function getChordDiagramsScale() {
+      const raw = Number(state.chordDiagramsScale);
+      if (!Number.isFinite(raw)) return 1;
+      const stepped = Math.round(raw * 20) / 20;
+      return Math.max(0.6, Math.min(1, stepped));
+    }
+
+    function syncReaderTopLayout(opts) {
+      const readerView = $('reader-view');
+      const areaEl = $('reader-scroll-area');
+      if (!readerView || !areaEl || readerView.classList.contains('view-hidden')) return;
+
+      const scale = getChordDiagramsScale();
+      document.documentElement.style.setProperty('--chord-diag-scale', String(scale));
+
+      if (readerView.classList.contains('is-direct-edit-mode')) {
+        readerView.style.removeProperty('--reader-scroll-top-pad');
+        return;
+      }
+
+      const areaRect = areaEl.getBoundingClientRect();
+      const topDock = $('floating-top-dock');
+      const topbarHidden = readerView.classList.contains('player-hide-topbar');
+      let dockBottomRel = 0;
+      if (topDock && !topbarHidden) {
+        const dr = topDock.getBoundingClientRect();
+        if (dr.height > 0) {
+          dockBottomRel = Math.max(0, Math.ceil(dr.bottom - areaRect.top));
+        }
+      }
+
+      const fontPx = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
+      const cifraGapPx = Math.round(12 + Math.max(0, fontPx - 10) * 0.45 + Math.max(0, scale - 0.6) * 8);
+      readerView.style.setProperty('--inline-diagrams-gap', cifraGapPx + 'px');
+
+      const fixedDiag = $('reader-chord-diagrams-fixed');
+      const inlineDiag = $('reader-chord-diagrams-inline');
+      const hasFixed = !!(fixedDiag && !fixedDiag.classList.contains('view-hidden'));
+      const hasInline = !!(inlineDiag && !inlineDiag.classList.contains('view-hidden'));
+
+      if (hasFixed) {
+        const fixedPadTop = dockBottomRel > 0 ? (dockBottomRel + 6) : 8;
+        readerView.style.setProperty('--fixed-diagrams-top', fixedPadTop + 'px');
+        void fixedDiag.offsetHeight;
+        const fr = fixedDiag.getBoundingClientRect();
+        const fixedBottomRel = Math.max(fixedPadTop + Math.round(86 * scale), Math.ceil(fr.bottom - areaRect.top));
+        const totalTopPad = fixedBottomRel + cifraGapPx;
+        readerView.style.setProperty('--reader-scroll-top-pad', totalTopPad + 'px');
+      } else if (hasInline) {
+        const inlineTopPad = dockBottomRel > 0 ? (dockBottomRel + 10) : 12;
+        readerView.style.setProperty('--reader-scroll-top-pad', inlineTopPad + 'px');
+      } else {
+        const baseTopPad = dockBottomRel > 0 ? (dockBottomRel + cifraGapPx) : Math.max(16, cifraGapPx);
+        readerView.style.setProperty('--reader-scroll-top-pad', baseTopPad + 'px');
+      }
+
+      if (opts && opts.resetScrollTop) {
+        lastReaderScrollTop = 0;
+        areaEl.scrollTop = 0;
+      }
     }
 
     function resumeLastSession() {
@@ -22,10 +83,12 @@
         return;
       }
       const pp = state.playerPrefs || loadPlayerPrefs();
+      const willRestoreScroll = pp.resumeRestoreScroll !== false && Number.isFinite(Number(s.scrollTop)) && Number(s.scrollTop) > 0;
       openSongReader(s.songId, s.playlistId || null, s.playlistIdx || 0, {
         autoscroll: false,
         keepScrollMenuOpen: false,
-        keepMinimized: false
+        keepMinimized: false,
+        skipInitialScrollReset: willRestoreScroll
       });
       if (s.liveKey) state.liveKey = s.liveKey;
       state.liveCapo = Number.isFinite(Number(s.liveCapo)) ? Number(s.liveCapo) : 0;
@@ -95,6 +158,7 @@
 
       const keepHidden = !!(opts && opts.keepHidden);
       const wantScroll = !(opts && opts.autoscroll === false);
+      const skipInitialScrollReset = !!(opts && opts.skipInitialScrollReset);
       const keepMinimized = !!(opts && opts.keepMinimized);
       const skipCountdown = !!(opts && opts.skipCountdown);
       const customDelaySec = (opts && typeof opts.customDelaySec === 'number') ? opts.customDelaySec : undefined;
@@ -141,16 +205,14 @@
       }
       renderReader();
       collapseTopBar();
+      fitLyricsToScreen($('cifra-content').textContent);
+      syncReaderTopLayout({ resetScrollTop: !skipInitialScrollReset });
       requestAnimationFrame(() => {
         if (!$('reader-view').classList.contains('view-hidden')) {
           collapseTopBar();
+          syncReaderTopLayout({ resetScrollTop: !skipInitialScrollReset });
         }
       });
-      fitLyricsToScreen($('cifra-content').textContent);
-      const areaEl = $('reader-scroll-area');
-      const initialCenterOffset = getInitialTopScrollOffset(areaEl);
-      lastReaderScrollTop = initialCenterOffset;
-      areaEl.scrollTop = initialCenterOffset;
       const bandEl = $('reader-focus-band');
       if (bandEl) bandEl.classList.add('active');
 
@@ -475,6 +537,8 @@
       }
       // card de rolagem: próxima/anterior só existem quando a origem é uma playlist
       syncScrollPopPlaylistNav();
+      syncReaderTopLayout();
+      requestAnimationFrame(() => syncReaderTopLayout());
     }
 
     function buildShuffleQueue(playlistId, startIndex) {
@@ -1291,7 +1355,16 @@
       if (!area || !el) return 0;
       const areaRect = area.getBoundingClientRect();
       const elRect = el.getBoundingClientRect();
-      const desiredY = areaRect.top + areaRect.height * 0.38;
+      const fixedDiag = $('reader-chord-diagrams-fixed');
+      const topDock = $('floating-top-dock');
+      let safeTopY = areaRect.top + 64;
+      if (topDock && !$('reader-view').classList.contains('player-hide-topbar')) {
+        safeTopY = Math.max(safeTopY, topDock.getBoundingClientRect().bottom + 24);
+      }
+      if (fixedDiag && !fixedDiag.classList.contains('view-hidden')) {
+        safeTopY = Math.max(safeTopY, fixedDiag.getBoundingClientRect().bottom + 28);
+      }
+      const desiredY = Math.max(safeTopY, areaRect.top + areaRect.height * 0.38);
       const delta = (elRect.top + elRect.height / 2) - desiredY;
       const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
       return Math.max(0, Math.min(maxScroll, area.scrollTop + delta));
@@ -1923,6 +1996,29 @@ function beginScrollLoop() {
       syncFontPop();
     }
 
+    const DEFAULT_DIAGRAM_SCALE = 1;
+    const MIN_DIAGRAM_SCALE = 0.6;
+    const MAX_DIAGRAM_SCALE = 1;
+    const DIAGRAM_SCALE_STEP = 0.05;
+
+    function formatDiagramScaleLabel(scale) {
+      return Math.round(scale * 100) + '%';
+    }
+
+    function applyChordDiagramsScale(scale, shouldSave) {
+      const raw = Number(scale);
+      const stepped = Number.isFinite(raw) ? Math.round(raw / DIAGRAM_SCALE_STEP) * DIAGRAM_SCALE_STEP : DEFAULT_DIAGRAM_SCALE;
+      const clamped = Math.max(MIN_DIAGRAM_SCALE, Math.min(MAX_DIAGRAM_SCALE, Math.round(stepped * 100) / 100));
+      state.chordDiagramsScale = clamped;
+      document.documentElement.style.setProperty('--chord-diag-scale', String(clamped));
+      if (shouldSave !== false) saveFontPrefs();
+      syncReaderZoomButtonsUI();
+      if (!$('reader-view').classList.contains('view-hidden')) {
+        syncReaderTopLayout();
+        requestAnimationFrame(() => syncReaderTopLayout());
+      }
+    }
+
     function syncReaderZoomButtonsUI() {
       const btnReset = $('btn-reader-zoom-reset');
       const btnDown = $('btn-reader-zoom-down');
@@ -1934,6 +2030,17 @@ function beginScrollLoop() {
       if (btnReset) btnReset.classList.toggle('view-hidden', isDefaultSize);
       if (btnDown) btnDown.disabled = sz <= MIN_FONT_SIZE;
       if (btnUp) btnUp.disabled = sz >= MAX_FONT_SIZE;
+
+      const dScale = getChordDiagramsScale();
+      const isDefaultDiag = Math.abs(dScale - DEFAULT_DIAGRAM_SCALE) < 0.005;
+      const dReset = $('btn-diagram-zoom-reset');
+      const dDown = $('btn-diagram-zoom-down');
+      const dUp = $('btn-diagram-zoom-up');
+      const dVal = $('adjust-diagram-size-val');
+      if (dVal) dVal.textContent = formatDiagramScaleLabel(dScale);
+      if (dReset) dReset.classList.toggle('view-hidden', isDefaultDiag);
+      if (dDown) dDown.disabled = dScale <= MIN_DIAGRAM_SCALE + 0.001;
+      if (dUp) dUp.disabled = dScale >= MAX_DIAGRAM_SCALE - 0.001;
     }
 
     function applyFontSize(size, shouldRender) {
@@ -1946,8 +2053,12 @@ function beginScrollLoop() {
       syncFontPop();
       syncReaderZoomButtonsUI();
       if (shouldRender && typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
-      if (shouldRender && !$('reader-view').classList.contains('view-hidden')) {
-        renderReader();
+      if (!$('reader-view').classList.contains('view-hidden')) {
+        if (shouldRender) {
+          renderReader();
+        } else {
+          syncReaderTopLayout();
+        }
       }
     }
 

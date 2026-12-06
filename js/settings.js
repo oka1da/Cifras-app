@@ -703,6 +703,8 @@ function initSettingsListeners() {
           state.showChordDiagrams = true;
           state.chordDiagramsPosition = 'scroll';
           state.chordDiagramsLayout = 'strip';
+          state.chordDiagramsScale = 1;
+          document.documentElement.style.setProperty('--chord-diag-scale', '1');
           applyFontFamily('roboto');
           applyReaderColors();
           saveFontPrefs();
@@ -718,6 +720,7 @@ function initSettingsListeners() {
         state.playerPrefs = Object.assign({}, state.playerPrefs || loadPlayerPrefs(), patch);
         savePlayerPrefs();
         applyPlayerPrefs();
+        if (typeof syncReaderTopLayout === 'function') syncReaderTopLayout();
         syncSettingsModalUI();
         if (toastMsg) showToast(toastMsg, 'info');
       };

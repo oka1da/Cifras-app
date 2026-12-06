@@ -598,6 +598,8 @@
             showChordDiagrams: state.showChordDiagrams !== false,
             chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
             chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
+          chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
+            chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
             hideIntroAll: !!state.hideIntroAll,
             hideTabsAll: !!state.hideTabsAll,
             playlistPrefs: state.playlistPrefs
@@ -769,6 +771,10 @@
             if (data.prefs.chordDiagramsLayout === 'strip' || data.prefs.chordDiagramsLayout === 'grid') {
               state.chordDiagramsLayout = data.prefs.chordDiagramsLayout;
             }
+            if (typeof data.prefs.chordDiagramsScale === 'number' && data.prefs.chordDiagramsScale >= 0.6 && data.prefs.chordDiagramsScale <= 1) {
+              state.chordDiagramsScale = Math.round(data.prefs.chordDiagramsScale * 20) / 20;
+              document.documentElement.style.setProperty('--chord-diag-scale', String(state.chordDiagramsScale));
+            }
             if (typeof data.prefs.hideIntroAll === 'boolean') {
               state.hideIntroAll = data.prefs.hideIntroAll;
             }
@@ -895,6 +901,9 @@
           if (p && (p.chordDiagramsLayout === 'strip' || p.chordDiagramsLayout === 'grid')) {
             state.chordDiagramsLayout = p.chordDiagramsLayout;
           }
+          if (p && typeof p.chordDiagramsScale === 'number' && p.chordDiagramsScale >= 0.6 && p.chordDiagramsScale <= 1) {
+            state.chordDiagramsScale = Math.round(p.chordDiagramsScale * 20) / 20;
+          }
           if (p && typeof p.hideIntroAll === 'boolean') {
             state.hideIntroAll = p.hideIntroAll;
           }
@@ -905,6 +914,9 @@
       } catch (e) {}
       applyFontFamily(state.fontFamily);
       applyReaderColors();
+      const diagSc = Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1;
+      state.chordDiagramsScale = diagSc;
+      document.documentElement.style.setProperty('--chord-diag-scale', String(diagSc));
     }
 
     function saveFontPrefs() {

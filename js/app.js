@@ -382,6 +382,32 @@
           showFontLivePill(formatPxLabel(state.fontSize));
         });
       }
+      if ($('btn-diagram-zoom-reset')) {
+        $('btn-diagram-zoom-reset').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyChordDiagramsScale(DEFAULT_DIAGRAM_SCALE, true);
+          showFontLivePill('Formas ' + formatDiagramScaleLabel(getChordDiagramsScale()));
+        });
+      }
+      if ($('btn-diagram-zoom-down')) {
+        $('btn-diagram-zoom-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyChordDiagramsScale(getChordDiagramsScale() - DIAGRAM_SCALE_STEP, true);
+          showFontLivePill('Formas ' + formatDiagramScaleLabel(getChordDiagramsScale()));
+        });
+      }
+      if ($('btn-diagram-zoom-up')) {
+        $('btn-diagram-zoom-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyChordDiagramsScale(getChordDiagramsScale() + DIAGRAM_SCALE_STEP, true);
+          showFontLivePill('Formas ' + formatDiagramScaleLabel(getChordDiagramsScale()));
+        });
+      }
+      window.addEventListener('resize', () => {
+        if ($('reader-view') && !$('reader-view').classList.contains('view-hidden') && typeof syncReaderTopLayout === 'function') {
+          syncReaderTopLayout();
+        }
+      });
 
       $('btn-cancel-direct-edit').addEventListener('click', () => {
         setDirectEditMode(null, true);

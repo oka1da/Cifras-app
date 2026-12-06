@@ -517,6 +517,7 @@ Eu já escuto os teus sinais`
       showChordDiagrams: true,
       chordDiagramsPosition: 'scroll',
       chordDiagramsLayout: 'strip',
+      chordDiagramsScale: 1,
       hideIntroAll: false,
       hideTabsAll: false,
       activeColorTarget: 'lyrics',
