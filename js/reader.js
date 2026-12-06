@@ -116,6 +116,7 @@
       state.liveKey = song.key || detectKeyFromContent(song.content);
       state.liveCapo = song.capo || 0;
       state.liveModified = false;
+      state.readerDidScroll = false;
       state.directEditMode = null;
       state.directDraftContent = null;
       state.directDirty = false;
@@ -170,9 +171,9 @@
     }
 
     function closeReader(skipHistory) {
-      // Save live playing session for "Continuar tocando" before closing
+      // Só salva em "Continuar tocando" se a cifra realmente rolou (Padrão ou Automático/Inteligente)
       const activeSong = state.songs.find(s => s.id === state.currentSongId);
-      if (activeSong && $('reader-view') && !$('reader-view').classList.contains('view-hidden')) {
+      if (activeSong && state.readerDidScroll && $('reader-view') && !$('reader-view').classList.contains('view-hidden')) {
         const scrollArea = $('reader-scroll-area');
         saveResumeSession({
           songId: activeSong.id,
@@ -188,6 +189,7 @@
           savedAt: Date.now()
         });
       }
+      state.readerDidScroll = false;
       stopStageNextCountdown();
       releaseStageWakeLock();
       state.directEditMode = null;
@@ -1620,6 +1622,7 @@
           showToast('Essa cifra não tem acordes para seguir.');
           return;
         }
+        state.readerDidScroll = true;
         $('scroll-pulse-dot').classList.add('active');
         collapseTopBar();
         const cardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
@@ -1646,6 +1649,7 @@
     }
 
 function beginScrollLoop() {
+      state.readerDidScroll = true;
       state.scrollAccumulator = 0;
       state.lastFrameTime = performance.now();
 

@@ -30,7 +30,7 @@
       dl.innerHTML = getStylesList().map(st => `<option value="${escapeHtml(st)}"></option>`).join('');
     }
 
-    function renderHome() {
+    function renderHome(opts) {
       updateStyleDatalist();
       const songPlaylistMap = new Map();
       state.playlists.forEach(pl => {
@@ -112,27 +112,40 @@
           const hasMoreRecent = recentSongs.length > recentDefaultCount;
           if (!hasMoreRecent && state.recentSongsExpanded) state.recentSongsExpanded = false;
           const isRecentExpanded = hasMoreRecent && !!state.recentSongsExpanded;
+          const primaryRecent = recentSongs.slice(0, recentDefaultCount);
+          const extraRecent = recentSongs.slice(recentDefaultCount);
+          const renderRecentCard = (s, isExtra, staggerIdx) => `
+            <article class="recent-card ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent="${escapeHtml(s.id)}">
+              <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
+              <div class="recent-card-bottom">
+                <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
+                <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
+              </div>
+            </article>
+          `;
           html += `
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
                 <h2>Últimas tocadas</h2>
                 ${hasMoreRecent ? `
                   <button type="button" class="recent-toggle-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
-                    ${isRecentExpanded ? 'Ver menos' : 'Ver mais'}
+                    <span>${isRecentExpanded ? 'Ver menos' : 'Ver mais'}</span>
+                    <svg class="ico-svg ico-svg-sm recent-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                   </button>
                 ` : ''}
               </div>
-              <div class="recent-strip ${isRecentExpanded ? 'is-expanded' : ''}" id="recent-songs-strip">
-                ${recentSongs.map((s, idx) => `
-                  <article class="recent-card ${idx >= recentDefaultCount ? 'recent-card-extra' : ''} ${idx >= recentDefaultCount && !isRecentExpanded ? 'view-hidden' : ''}" data-open-recent="${escapeHtml(s.id)}">
-                    <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
-                    <div class="recent-card-bottom">
-                      <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
-                      <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
-                    </div>
-                  </article>
-                `).join('')}
+              <div class="recent-strip" id="recent-songs-strip">
+                ${primaryRecent.map(s => renderRecentCard(s, false, 0)).join('')}
               </div>
+              ${extraRecent.length > 0 ? `
+                <div class="recent-extra-collapse ${isRecentExpanded ? 'is-open' : ''}" id="recent-extra-collapse" aria-hidden="${isRecentExpanded ? 'false' : 'true'}">
+                  <div class="recent-extra-inner">
+                    <div class="recent-strip recent-strip-extra">
+                      ${extraRecent.map((s, i) => renderRecentCard(s, true, i)).join('')}
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
             </section>
           `;
         }
@@ -231,10 +244,10 @@
         const isPanelOpen = remainingPls.length > 0 && !!state.playlistsPanelOpen;
         const visiblePls = isPanelOpen ? sortedRecentPls : topThreePls;
 
-        const renderHubMiniCard = (pl) => {
+        const renderHubMiniCard = (pl, extraIdx) => {
           const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
           return `
-            <div class="hub-pl-mini-card" data-mini-pl-card="${escapeHtml(pl.id)}">
+            <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
               <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar playlist">
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
@@ -279,7 +292,7 @@
                 <div class="playlists-hub-right">
                   ${topThreePls.length === 0
                     ? `<div class="hub-pl-empty">Nenhuma playlist ainda</div>`
-                    : `<div class="hub-pl-cards">${topThreePls.map(renderHubMiniCard).join('')}</div>${remainingPls.length > 0 ? `<div class="hub-pl-cards hub-pl-extra-cards ${isPanelOpen ? '' : 'view-hidden'}" id="hub-pl-extra-cards">${remainingPls.map(renderHubMiniCard).join('')}</div>` : ''}`
+                    : `<div class="hub-pl-cards">${topThreePls.map(pl => renderHubMiniCard(pl)).join('')}</div>${remainingPls.length > 0 ? `<div class="hub-pl-extra-collapse ${isPanelOpen ? 'is-open' : ''}" id="hub-pl-extra-collapse" aria-hidden="${isPanelOpen ? 'false' : 'true'}"><div class="hub-pl-extra-inner"><div class="hub-pl-cards hub-pl-extra-cards" id="hub-pl-extra-cards">${remainingPls.map((pl, idx) => renderHubMiniCard(pl, idx)).join('')}</div></div></div>` : ''}`
                   }
                 </div>
               </div>
@@ -393,8 +406,17 @@
           </div>`;
       });
 
+      const skipEntryAnim = !!(opts && opts.skipEntryAnim);
       contentEl.classList.toggle('is-reordering', reorderMode);
+      contentEl.classList.toggle('no-entry-anim', skipEntryAnim);
       contentEl.innerHTML = html;
+      if (skipEntryAnim) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (contentEl) contentEl.classList.remove('no-entry-anim');
+          });
+        });
+      }
       bindHomeEvents();
       if (reorderMode) bindHomeReorderEvents();
     }
@@ -526,15 +548,19 @@
           state.playlistsPanelOpen = !state.playlistsPanelOpen;
           const isOpen = !!state.playlistsPanelOpen;
           const hubCard = $('playlists-hub-card');
+          const extraCollapse = $('hub-pl-extra-collapse');
           const extraWrap = $('hub-pl-extra-cards');
           const remCount = togglePlPill.dataset.remainingCount || '';
           if (hubCard) hubCard.classList.toggle('open', isOpen);
-          if (extraWrap) extraWrap.classList.toggle('view-hidden', !isOpen);
+          if (extraCollapse) {
+            extraCollapse.classList.toggle('is-open', isOpen);
+            extraCollapse.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+          }
           togglePlPill.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
           const lbl = togglePlPill.querySelector('span');
           if (lbl) lbl.textContent = isOpen ? 'Ver menos' : `Ver mais (${remCount})`;
           if (isOpen && extraWrap) {
-            syncPlaylistNameMarquees(extraWrap);
+            requestAnimationFrame(() => syncPlaylistNameMarquees(extraWrap));
           }
         });
       }
@@ -669,7 +695,7 @@
         });
       });
 
-      const recentStrip = $('recent-songs-strip');
+      const recentCollapse = $('recent-extra-collapse');
       const btnToggleRecentAll = $('btn-toggle-recent-all');
       if (btnToggleRecentAll) {
         btnToggleRecentAll.addEventListener('click', () => {
@@ -677,12 +703,11 @@
           const expanded = !!state.recentSongsExpanded;
           btnToggleRecentAll.classList.toggle('is-expanded', expanded);
           btnToggleRecentAll.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-          btnToggleRecentAll.textContent = expanded ? 'Ver menos' : 'Ver mais';
-          if (recentStrip) {
-            recentStrip.classList.toggle('is-expanded', expanded);
-            recentStrip.querySelectorAll('.recent-card-extra').forEach(card => {
-              card.classList.toggle('view-hidden', !expanded);
-            });
+          const lbl = btnToggleRecentAll.querySelector('span');
+          if (lbl) lbl.textContent = expanded ? 'Ver menos' : 'Ver mais';
+          if (recentCollapse) {
+            recentCollapse.classList.toggle('is-open', expanded);
+            recentCollapse.setAttribute('aria-hidden', expanded ? 'false' : 'true');
           }
         });
       }
@@ -704,10 +729,30 @@
       if (btnResumeDismiss) {
         btnResumeDismiss.addEventListener('click', (e) => {
           e.stopPropagation();
+          const section = $('resume-playing-section');
           const cur = getActiveResumeSession();
-          clearResumeSession();
-          if (cur && cur.songId) recordRecentSong(cur.songId);
-          renderHome();
+          const finishDismiss = () => {
+            clearResumeSession();
+            if (cur && cur.songId) recordRecentSong(cur.songId);
+            renderHome({ skipEntryAnim: true });
+          };
+          if (!section || section.dataset.dismissing === '1') {
+            if (!section) finishDismiss();
+            return;
+          }
+          section.dataset.dismissing = '1';
+          const rect = section.getBoundingClientRect();
+          const cs = window.getComputedStyle(section);
+          section.style.height = rect.height + 'px';
+          section.style.marginBottom = cs.marginBottom || '28px';
+          section.style.overflow = 'hidden';
+          void section.offsetHeight;
+          section.classList.add('is-dismissing');
+          requestAnimationFrame(() => {
+            section.style.height = '0px';
+            section.style.marginBottom = '0px';
+          });
+          setTimeout(finishDismiss, 300);
         });
       }
 

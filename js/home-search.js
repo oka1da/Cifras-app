@@ -7,6 +7,7 @@
       let homeTopExpanded = false;
       let homeSelectedStyle = '';
       let homeStyleMode = 'top';
+      let homePopupAnimDir = '';
       const homeStyleCache = {};
       let homeSearchTimer = null;
       let homeSearchAbort = null;
@@ -344,12 +345,15 @@
         return [...cc, ...others];
       }
 
-      function homeOnlineRowsHtml(items, withRank, showSource, maxItems) {
+      function homeOnlineRowsHtml(items, withRank, showSource, maxItems, startOffset) {
+        const offset = Number.isFinite(startOffset) ? startOffset : 0;
         const limit = Number.isFinite(maxItems) ? maxItems : 25;
-        return items.slice(0, limit).map((item, idx) => {
+        return items.slice(offset, offset + limit).map((item, relIdx) => {
+          const idx = offset + relIdx;
           const sourceLabel = showSource ? getHomeSourceLabel(item) : '';
+          const stagger = Math.min(relIdx, 12);
           return `
-            <div class="rep-popup-item" role="option" tabindex="0" data-nav data-act="online" data-idx="${idx}">
+            <div class="rep-popup-item" style="--stagger-i:${stagger}" role="option" tabindex="0" data-nav data-act="online" data-idx="${idx}">
               ${withRank ? `<span class="rep-popup-rank">${idx + 1}</span>` : ''}
               <div class="rep-popup-text">
                 <div class="rep-popup-main">${escapeHtml(item.title)}</div>
@@ -395,13 +399,18 @@
         const prevScroll = popup.scrollTop;
         let html = '';
 
+        const dirAnimCls = homePopupAnimDir === 'from-right'
+          ? 'rep-anim-from-right'
+          : (homePopupAnimDir === 'from-left' ? 'rep-anim-from-left' : '');
+        homePopupAnimDir = '';
+
         if (homeSearchMode === 'style' && homeSelectedStyle) {
           const isAllMode = homeStyleMode === 'all';
           const body = homeSearchOnlineItems.length
-            ? homeOnlineRowsHtml(homeSearchOnlineItems, true, false, isAllMode ? 100 : 25)
+            ? homeOnlineRowsHtml(homeSearchOnlineItems, true, false, isAllMode ? 100 : 25, 0)
             : `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhuma cifra encontrada neste estilo.')}</div>`;
           html = `
-            <section aria-label="${escapeHtml(homeSelectedStyle)}">
+            <section class="rep-style-view-wrap" aria-label="${escapeHtml(homeSelectedStyle)}">
               <div class="rep-style-view-head">
                 <div class="rep-style-view-left">
                   <button type="button" class="rep-style-back-btn" data-act="style-back" aria-label="Voltar">
@@ -412,62 +421,72 @@
                 </div>
                 ${homeSearchOnlineItems.length ? `<span class="rep-style-view-count">${homeSearchOnlineItems.length} cifras</span>` : ''}
               </div>
-              <div class="rep-style-mode-bar" role="tablist" aria-label="Filtro do estilo">
+              <div class="rep-style-mode-bar ${isAllMode ? 'is-all' : ''}" id="rep-style-mode-bar" role="tablist" aria-label="Filtro do estilo">
+                <span class="rep-style-mode-pill" aria-hidden="true"></span>
                 <button type="button" class="rep-style-mode-btn ${!isAllMode ? 'active' : ''}" data-act="style-mode" data-mode="top" role="tab" aria-selected="${!isAllMode ? 'true' : 'false'}">Mais acessadas</button>
                 <button type="button" class="rep-style-mode-btn ${isAllMode ? 'active' : ''}" data-act="style-mode" data-mode="all" role="tab" aria-selected="${isAllMode ? 'true' : 'false'}">Ver todas</button>
               </div>
-              ${body}
+              <div class="rep-style-list-stage ${dirAnimCls}">${body}</div>
             </section>
           `;
         } else if (!q || homeSearchMode === 'top') {
           const totalTop = homeSearchOnlineItems.length;
           const canToggleTop = totalTop > 5;
           const isExpandedTop = canToggleTop && homeTopExpanded;
-          const visibleTop = isExpandedTop ? homeSearchOnlineItems : homeSearchOnlineItems.slice(0, 5);
-          const body = visibleTop.length
-            ? homeOnlineRowsHtml(visibleTop, true)
+          const primaryTopHtml = totalTop
+            ? homeOnlineRowsHtml(homeSearchOnlineItems, true, false, 5, 0)
             : `<div class="rep-popup-empty">${escapeHtml(homeSearchOnlineMessage || 'Nenhuma música encontrada.')}</div>`;
-
-          const styleCardsHtml = !isExpandedTop ? `
-            <section class="rep-popup-styles-section" aria-label="Estilos musicais">
-              <div class="rep-popup-section-title">Estilos musicais</div>
-              <div class="rep-style-grid">
-                ${HOME_STYLE_CARDS.map(st => `
-                  <button type="button" class="rep-style-card" data-act="style-card" data-style="${escapeHtml(st.name)}">
-                    <div class="rep-style-card-left">
-                      <span class="rep-style-card-ico">${HOME_ICONS.song}</span>
-                      <div class="rep-style-card-info">
-                        <div class="rep-style-card-name">${escapeHtml(st.name)}</div>
-                        <div class="rep-style-card-sub">${escapeHtml(st.sub)}</div>
-                      </div>
-                    </div>
-                    <svg class="ico-svg ico-svg-sm rep-style-card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                  </button>
-                `).join('')}
-              </div>
-            </section>
-          ` : '';
+          const extraTopHtml = canToggleTop
+            ? homeOnlineRowsHtml(homeSearchOnlineItems, true, false, 20, 5)
+            : '';
 
           html = `
-            <section aria-label="Mais acessadas hoje">
-              ${isExpandedTop ? `
+            <div class="rep-top-view-stage ${dirAnimCls}">
+              <section aria-label="Mais acessadas hoje">
                 <div class="rep-popup-section-head">
                   <div class="rep-popup-section-title">Mais acessadas hoje</div>
-                  <button type="button" class="rep-popup-toggle-btn rep-popup-toggle-btn-top is-expanded" data-act="toggle-top-more" aria-expanded="true">Ver menos</button>
+                  ${canToggleTop ? `
+                    <button type="button" class="rep-popup-toggle-btn rep-popup-toggle-btn-top is-expanded ${isExpandedTop ? 'is-visible' : ''}" id="rep-top-toggle-top" data-act="toggle-top-more" aria-expanded="${isExpandedTop ? 'true' : 'false'}">
+                      <span>Ver menos</span>
+                      <svg class="ico-svg ico-svg-sm rep-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                  ` : ''}
                 </div>
-              ` : `
-                <div class="rep-popup-section-title">Mais acessadas hoje</div>
-              `}
-              ${body}
-              ${canToggleTop ? `
-                <div class="rep-popup-more-wrap">
-                  <button type="button" class="rep-popup-toggle-btn ${isExpandedTop ? 'is-expanded' : ''}" data-act="toggle-top-more" aria-expanded="${isExpandedTop ? 'true' : 'false'}">
-                    ${isExpandedTop ? 'Ver menos' : 'Ver mais'}
-                  </button>
+                ${primaryTopHtml}
+                ${canToggleTop ? `
+                  <div class="rep-top-extra-collapse ${isExpandedTop ? 'is-open' : ''}" id="rep-top-extra-collapse" aria-hidden="${isExpandedTop ? 'false' : 'true'}">
+                    <div class="rep-top-extra-inner">${extraTopHtml}</div>
+                  </div>
+                  <div class="rep-popup-more-wrap">
+                    <button type="button" class="rep-popup-toggle-btn ${isExpandedTop ? 'is-expanded' : ''}" id="rep-top-toggle-bottom" data-act="toggle-top-more" aria-expanded="${isExpandedTop ? 'true' : 'false'}">
+                      <span>${isExpandedTop ? 'Ver menos' : 'Ver mais'}</span>
+                      <svg class="ico-svg ico-svg-sm rep-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                  </div>
+                ` : ''}
+              </section>
+              <div class="rep-styles-collapse ${isExpandedTop ? 'is-collapsed' : ''}" id="rep-styles-collapse" aria-hidden="${isExpandedTop ? 'true' : 'false'}">
+                <div class="rep-styles-inner">
+                  <section class="rep-popup-styles-section" aria-label="Estilos musicais">
+                    <div class="rep-popup-section-title">Estilos musicais</div>
+                    <div class="rep-style-grid">
+                      ${HOME_STYLE_CARDS.map((st, idx) => `
+                        <button type="button" class="rep-style-card" style="--stagger-i:${Math.min(idx, 10)}" data-act="style-card" data-style="${escapeHtml(st.name)}">
+                          <div class="rep-style-card-left">
+                            <span class="rep-style-card-ico">${HOME_ICONS.song}</span>
+                            <div class="rep-style-card-info">
+                              <div class="rep-style-card-name">${escapeHtml(st.name)}</div>
+                              <div class="rep-style-card-sub">${escapeHtml(st.sub)}</div>
+                            </div>
+                          </div>
+                          <svg class="ico-svg ico-svg-sm rep-style-card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </section>
                 </div>
-              ` : ''}
-            </section>
-            ${styleCardsHtml}`;
+              </div>
+            </div>`;
         } else {
           const matches = state.songs.filter(s =>
             homeNorm(s.title).includes(q) || homeNorm(s.artist).includes(q) || homeNorm(s.style).includes(q)
@@ -536,6 +555,7 @@
         } finally {
           if (requestId === homeSearchRequestId) {
             homeSearchAbort = null;
+            homePopupAnimDir = cleanMode === 'all' ? 'from-right' : 'from-left';
             renderRepertoireSearchPopup();
           }
         }
@@ -695,20 +715,59 @@ function initHomeSearchListeners() {
           }
         } else if (act === 'toggle-top-more') {
           homeTopExpanded = !homeTopExpanded;
-          renderRepertoireSearchPopup();
+          const extraWrap = $('rep-top-extra-collapse');
+          const stylesWrap = $('rep-styles-collapse');
+          const topBtn = $('rep-top-toggle-top');
+          const botBtn = $('rep-top-toggle-bottom');
+          if (extraWrap && stylesWrap) {
+            extraWrap.classList.toggle('is-open', homeTopExpanded);
+            extraWrap.setAttribute('aria-hidden', homeTopExpanded ? 'false' : 'true');
+            stylesWrap.classList.toggle('is-collapsed', homeTopExpanded);
+            stylesWrap.setAttribute('aria-hidden', homeTopExpanded ? 'true' : 'false');
+            if (topBtn) {
+              topBtn.classList.toggle('is-visible', homeTopExpanded);
+              topBtn.setAttribute('aria-expanded', homeTopExpanded ? 'true' : 'false');
+            }
+            if (botBtn) {
+              botBtn.classList.toggle('is-expanded', homeTopExpanded);
+              botBtn.setAttribute('aria-expanded', homeTopExpanded ? 'true' : 'false');
+              const sp = botBtn.querySelector('span');
+              if (sp) sp.textContent = homeTopExpanded ? 'Ver menos' : 'Ver mais';
+            }
+            if (!homeTopExpanded) {
+              const pop = $('home-search-popup');
+              if (pop && pop.scrollTop > 40) {
+                pop.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }
+          } else {
+            renderRepertoireSearchPopup();
+          }
         } else if (act === 'style-card') {
           const styleName = el.dataset.style || '';
           if (!styleName) return;
           $('home-search').blur();
+          homePopupAnimDir = 'from-right';
           loadHomeStyleSongs(styleName, 'top');
         } else if (act === 'style-mode') {
           const nextMode = el.dataset.mode === 'all' ? 'all' : 'top';
           if (homeSelectedStyle && nextMode !== homeStyleMode) {
+            homePopupAnimDir = nextMode === 'all' ? 'from-right' : 'from-left';
+            const modeBar = $('rep-style-mode-bar');
+            if (modeBar) {
+              modeBar.classList.toggle('is-all', nextMode === 'all');
+              modeBar.querySelectorAll('.rep-style-mode-btn').forEach(b => {
+                const isAct = b.dataset.mode === nextMode;
+                b.classList.toggle('active', isAct);
+                b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+              });
+            }
             loadHomeStyleSongs(homeSelectedStyle, nextMode);
           }
         } else if (act === 'style-back') {
           homeSelectedStyle = '';
           homeStyleMode = 'top';
+          homePopupAnimDir = 'from-left';
           loadHomeTopSongs();
         } else if (act === 'online' || act === 'online-save') {
           const item = homeSearchOnlineItems[parseInt(el.dataset.idx, 10)];

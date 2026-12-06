@@ -522,6 +522,7 @@ Eu já escuto os teus sinais`
       activeColorTarget: 'lyrics',
       maxAllowedFontSize: 17,
       isScrolling: false,
+      readerDidScroll: false,
       autoScrollOnOpen: localStorage.getItem('ciframaster_auto_scroll_on_open') === '1',
       autoScrollDelaySec: (() => {
         const raw = localStorage.getItem('ciframaster_auto_scroll_delay');
