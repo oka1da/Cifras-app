@@ -414,15 +414,20 @@
       if (btnOne) btnOne.classList.toggle('view-hidden', fromDiagramBar);
       $('chord-replace-input').value = displayChord;
       updateChordModalDiagram(displayChord);
-      $('chord-modal').classList.remove('view-hidden');
-      pushNav('chord-modal');
+      const modal = $('chord-modal');
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (modal) modal.classList.remove('view-hidden');
+      if (!wasOpen) pushNav('chord-modal');
     }
 
     function closeChordModal(skipHistory) {
       const modal = $('chord-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
-      if (modal) modal.classList.add('view-hidden');
-      if (wasOpen && skipHistory !== true) popNav('chord-modal');
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true) popNav('chord-modal');
     }
 
     function replaceChordTokenInLine(line, targetOcc, newTok, matchOldCore) {
@@ -530,6 +535,7 @@
           ? `${totalReplaced} ocorrência(s) trocada(s) para ${rawInput}!`
           : `Acorde trocado para ${rawInput}!`);
       } else {
+        if (typeof touchSong === 'function') touchSong(song);
         saveData();
         renderReader();
         closeChordModal();
@@ -741,15 +747,25 @@
       }
     }
 
-    function closeCtrlPops(skipHistory) {
+    function closeCtrlPops(skipHistory, instant) {
       const anyPopOpen = Object.values(CTRL_POPS).some(id => {
         const el = $(id);
-        return !!(el && !el.classList.contains('view-hidden'));
-      }) || !!($('ctrl-pop-backdrop') && !$('ctrl-pop-backdrop').classList.contains('view-hidden'));
+        return !!(el && !el.classList.contains('view-hidden') && !el.classList.contains('is-closing'));
+      }) || !!($('ctrl-pop-backdrop') && !$('ctrl-pop-backdrop').classList.contains('view-hidden') && !$('ctrl-pop-backdrop').classList.contains('is-closing'));
       const scrollCardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
-      ['ctrl-pop-backdrop'].concat(Object.values(CTRL_POPS)).forEach(id => {
+      const idsToClose = ['ctrl-pop-backdrop'].concat(Object.values(CTRL_POPS));
+      idsToClose.forEach(id => {
         const el = $(id);
-        if (el) el.classList.add('view-hidden');
+        if (!el) return;
+        if (instant || typeof hideWithAnim !== 'function') {
+          if (typeof cancelHideAnim === 'function') cancelHideAnim(el);
+          el.classList.add('view-hidden');
+        } else if (!el.classList.contains('view-hidden')) {
+          hideWithAnim(el, 160, () => {
+            syncCountdownBadgePosition();
+            updateFloatingActionRowVisibility();
+          });
+        }
       });
       Object.values(CTRL_POP_BTNS).forEach(id => {
         const el = $(id);
@@ -775,10 +791,13 @@
     }
 
     function openCtrlPop(which) {
-      closeCtrlPops(true);
-      $('ctrl-pop-backdrop').classList.remove('view-hidden');
+      closeCtrlPops(true, true);
+      const bd = $('ctrl-pop-backdrop');
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(bd);
+      if (bd) bd.classList.remove('view-hidden');
       const pop = $(CTRL_POPS[which]);
       if (!pop) return;
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(pop);
       if (which === 'font') syncFontPop();
       if (which === 'adjust') { if (typeof setAdjustSubView === 'function') setAdjustSubView(state._adjustReturnSubView || 'main'); state._adjustReturnSubView = null; syncAdjustPop(); }
       if (which === 'scroll') { syncScrollPopPlaylistNav(); syncStageModeUI(); }
@@ -813,17 +832,92 @@
 
 
     function setAdjustSubView(view) {
-      const isHide = view === 'hide';
+      const mode = (view === 'hide' || view === 'meta') ? view : 'main';
+      const isSub = mode !== 'main';
       const mainEl = $('adjust-view-main');
       const hideEl = $('adjust-view-hide');
+      const metaEl = $('adjust-view-meta');
       const backBtn = $('btn-adjust-back');
       const icoEl = $('adjust-head-ico');
       const lblEl = $('adjust-head-label');
-      if (mainEl) mainEl.classList.toggle('view-hidden', isHide);
-      if (hideEl) hideEl.classList.toggle('view-hidden', !isHide);
-      if (backBtn) backBtn.classList.toggle('view-hidden', !isHide);
-      if (icoEl) icoEl.classList.toggle('view-hidden', isHide);
-      if (lblEl) lblEl.textContent = isHide ? 'Ocultar da cifra' : 'Ajustes';
+      if (mainEl) mainEl.classList.toggle('view-hidden', isSub);
+      if (hideEl) hideEl.classList.toggle('view-hidden', mode !== 'hide');
+      if (metaEl) metaEl.classList.toggle('view-hidden', mode !== 'meta');
+      if (backBtn) backBtn.classList.toggle('view-hidden', !isSub);
+      if (icoEl) icoEl.classList.toggle('view-hidden', isSub);
+      if (lblEl) {
+        lblEl.textContent = mode === 'hide'
+          ? 'Ocultar da cifra'
+          : (mode === 'meta' ? 'Afinação e nota' : 'Ajustes');
+      }
+    }
+
+    function duplicateSongById(songId, openAfter) {
+      const orig = state.songs.find(s => s.id === songId);
+      if (!orig) return null;
+      const baseTitle = (orig.title || 'Sem título').trim();
+      const copyTitle = baseTitle.endsWith('(Cópia)') ? baseTitle + ' 2' : `${baseTitle} (Cópia)`;
+      const clone = {
+        ...orig,
+        id: uid('song'),
+        title: copyTitle,
+        updatedAt: Date.now()
+      };
+      state.songs.push(clone);
+      saveData();
+      renderHome();
+      showToast(`Cifra duplicada: "${clone.title}"`, 'success');
+      if (openAfter && typeof openSongAsPlayer === 'function') {
+        openSongAsPlayer(clone.id, null, 0);
+      }
+      return clone;
+    }
+
+    async function exportOrShareSongById(songId, useLiveState) {
+      const song = state.songs.find(s => s.id === songId);
+      if (!song) return;
+      const baseKey = song.key || detectKeyFromContent(song.content);
+      const keyOut = (useLiveState && state.currentSongId === song.id && state.liveKey) ? state.liveKey : baseKey;
+      const capoOut = (useLiveState && state.currentSongId === song.id) ? (Number(state.liveCapo) || 0) : (Number(song.capo) || 0);
+      const baseIdx = parseKeyRoot(baseKey).idx;
+      const targetIdx = parseKeyRoot(keyOut).idx;
+      const keyShift = ((targetIdx - baseIdx) % 12 + 12) % 12;
+      const totalShift = keyShift - capoOut;
+      const shapeKey = transposeKeyName(keyOut, -capoOut);
+      const contentOut = transposeContent(String(song.content || ''), totalShift, shapeKey);
+
+      const tuningMeta = song.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(song.tuning) : null;
+      const header = [
+        `${song.title || 'Sem título'} — ${song.artist || 'Artista'}`,
+        `Tom: ${keyOut}${capoOut > 0 ? ` | Capo: ${capoOut}ª casa` : ''}${tuningMeta && song.tuning ? ` | Afinação: ${tuningMeta.shortLabel}` : ''}`,
+        song.notes ? `Nota: ${song.notes}` : '',
+        '='.repeat(42),
+        ''
+      ].filter(Boolean).join('\n');
+      const fullText = header + '\n' + contentOut.trim() + '\n';
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `${song.title || 'Cifra'} (${keyOut})`,
+            text: fullText
+          });
+          showToast('Cifra compartilhada!', 'success');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      const safeFile = (song.title || 'cifra').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'cifra';
+      const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${safeFile}-${keyOut.replace('#', 's')}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Cifra exportada em ${keyOut}${capoOut > 0 ? ` (Capo ${capoOut}ª)` : ''}!`, 'success');
     }
 
     function getEffectiveDiagramsEnabledForSong(song) {
@@ -908,6 +1002,31 @@
         else if (hiddenNames.length === 1) sumEl.textContent = hiddenNames[0];
         else sumEl.textContent = `${hiddenNames.length} ocultos`;
       }
+
+      // Resumo de Afinação e Nota rápida + inputs
+      const metaSum = $('adjust-meta-summary');
+      const tunSel = $('adjust-song-tuning');
+      const noteInp = $('adjust-song-notes');
+      const tuningId = (song.tuning || '').trim();
+      const noteTxt = (song.notes || '').trim();
+      if (tunSel) tunSel.value = tuningId;
+      if (noteInp && document.activeElement !== noteInp) noteInp.value = noteTxt;
+      if (metaSum) {
+        const meta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(tuningId) : { shortLabel: 'Padrão' };
+        const hasCustom = !!tuningId || !!noteTxt;
+        metaSum.classList.toggle('has-hidden', hasCustom);
+        if (tuningId && noteTxt) metaSum.textContent = `${meta.shortLabel} · Nota`;
+        else if (tuningId) metaSum.textContent = meta.shortLabel;
+        else if (noteTxt) metaSum.textContent = 'Com nota';
+        else metaSum.textContent = 'Padrão';
+      }
+
+      // Modo 2 colunas (visível no dock quando em paisagem / tela larga)
+      const twoColRow = $('adjust-twocol-row');
+      const twoColChk = $('adjust-twocol-toggle');
+      const wideEnough = (window.innerWidth || 0) >= 680;
+      if (twoColRow) twoColRow.classList.toggle('view-hidden', !wideEnough);
+      if (twoColChk) twoColChk.checked = !!(state.playerPrefs && state.playerPrefs.twoColumns);
     }
 
     function openAdjustScopePop(kind, action) {

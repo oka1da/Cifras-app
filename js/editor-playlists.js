@@ -6,23 +6,35 @@
       const song = songId ? state.songs.find(s => s.id === songId) : null;
 
       $('song-modal-title').textContent = song ? 'Editar Cifra' : 'Nova Cifra';
+      if ($('se-modal-sub')) {
+        $('se-modal-sub').textContent = song ? (song.artist || 'Edite dados, tom e acordes') : 'Preencha os dados e a cifra';
+      }
       $('ed-title').value = song ? song.title : '';
       $('ed-artist').value = song ? song.artist : '';
       $('ed-style').value = song ? song.style : '';
       const k = song ? (song.key || 'C') : 'C';
       $('ed-key').value = ALL_KEYS.includes(k) ? k : 'C';
       $('ed-trans-select').value = ALL_KEYS.includes(k) ? k : 'C';
+      if ($('ed-tuning')) $('ed-tuning').value = (song && song.tuning) ? song.tuning : '';
+      if ($('ed-notes')) $('ed-notes').value = (song && song.notes) ? song.notes : '';
       $('ed-content').value = song ? song.content : '';
 
       $('btn-delete-song').classList.toggle('view-hidden', !song);
       switchEditorTab('raw');
-      $('song-modal').classList.remove('view-hidden');
-      pushNav('song-modal');
+      const modal = $('song-modal');
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (modal) modal.classList.remove('view-hidden');
+      if (!wasOpen) pushNav('song-modal');
     }
 
     function closeSongModal(skipHistory) {
-      $('song-modal').classList.add('view-hidden');
-      if (!skipHistory) popNav('song-modal');
+      const modal = $('song-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true) popNav('song-modal');
     }
 
     function switchEditorTab(mode) {
@@ -463,14 +475,21 @@
         });
       });
 
-      $('playlist-view-modal').classList.remove('view-hidden');
-      pushNav('playlist-view-modal');
+      const pvModal = $('playlist-view-modal');
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(pvModal);
+      const pvWasOpen = !!(pvModal && !pvModal.classList.contains('view-hidden'));
+      if (pvModal) pvModal.classList.remove('view-hidden');
+      if (!pvWasOpen) pushNav('playlist-view-modal');
     }
 
     function closePlaylistViewModal(skipHistory) {
-      $('playlist-view-modal').classList.add('view-hidden');
+      const modal = $('playlist-view-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       viewingPlaylistId = null;
-      if (!skipHistory) popNav('playlist-view-modal');
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true) popNav('playlist-view-modal');
     }
 
     function syncPlaylistNameMarquees(rootEl) {
@@ -550,6 +569,7 @@
       const bodyEl = $('pl-editor-body');
       if (bodyEl) bodyEl.scrollTop = 0;
       const modal = $('playlist-modal');
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       if (modal) modal.classList.remove('view-hidden');
       if (!wasOpen) pushNav('playlist-modal');
@@ -559,8 +579,10 @@
       closePlaylistExportPopover();
       const modal = $('playlist-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
-      if (modal) modal.classList.add('view-hidden');
-      if (wasOpen && skipHistory !== true) popNav('playlist-modal');
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true) popNav('playlist-modal');
     }
 
     function deleteEditingPlaylist() {
@@ -568,6 +590,7 @@
       const pl = state.playlists.find(p => p.id === state.editingPlaylistId);
       if (!pl) return;
       if (!confirm(`Deseja realmente excluir a playlist "${pl.name}"?`)) return;
+      if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(pl.id);
       state.playlists = state.playlists.filter(p => p.id !== pl.id);
       state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== pl.id);
       try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
@@ -715,17 +738,22 @@
           });
         });
       }
-      $('move-pl-modal').classList.remove('view-hidden');
-      pushNav('move-pl-modal');
+      const mvModal = $('move-pl-modal');
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(mvModal);
+      const mvWasOpen = !!(mvModal && !mvModal.classList.contains('view-hidden'));
+      if (mvModal) mvModal.classList.remove('view-hidden');
+      if (!mvWasOpen) pushNav('move-pl-modal');
     }
 
     function closeMoveToPlaylistModal(skipHistory) {
       const modal = $('move-pl-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
-      if (modal) modal.classList.add('view-hidden');
       movingSongId = null;
       movingSongCtx = null;
-      if (wasOpen && skipHistory !== true) popNav('move-pl-modal');
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true) popNav('move-pl-modal');
     }
 
     let onlineDirectEditing = false;

@@ -3,6 +3,11 @@
       const keyOptions = ALL_KEYS.map(k => `<option value="${k}">${k}</option>`).join('');
       $('ed-key').innerHTML = keyOptions;
       $('ed-trans-select').innerHTML = keyOptions;
+      if (typeof SONG_TUNINGS !== 'undefined' && Array.isArray(SONG_TUNINGS)) {
+        const tunOptions = SONG_TUNINGS.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.label)}</option>`).join('');
+        if ($('ed-tuning')) $('ed-tuning').innerHTML = tunOptions;
+        if ($('adjust-song-tuning')) $('adjust-song-tuning').innerHTML = tunOptions;
+      }
     }
 
     // PONTO ÚNICO DE ENTRADA DO REPRODUTOR.
@@ -70,10 +75,69 @@
         readerView.style.setProperty('--reader-scroll-top-pad', baseTopPad + 'px');
       }
 
+      const progTop = hasFixed
+        ? Math.max(0, Math.ceil(fixedDiag.getBoundingClientRect().bottom - areaRect.top))
+        : 0;
+      readerView.style.setProperty('--reader-progress-top', progTop + 'px');
+
       if (opts && opts.resetScrollTop) {
         lastReaderScrollTop = 0;
         areaEl.scrollTop = 0;
       }
+      syncReaderProgressBar();
+      syncAllChordDiagramFades();
+    }
+
+    function syncReaderProgressBar() {
+      const fill = $('reader-progress-fill');
+      const areaEl = $('reader-scroll-area');
+      if (!fill || !areaEl) return;
+      const maxScroll = Math.max(0, areaEl.scrollHeight - areaEl.clientHeight);
+      const pct = maxScroll > 2 ? Math.max(0, Math.min(100, (areaEl.scrollTop / maxScroll) * 100)) : 0;
+      fill.style.width = pct.toFixed(1) + '%';
+    }
+
+    function syncChordDiagramsFadeMask(barEl) {
+      if (!barEl || barEl.classList.contains('view-hidden') || barEl.classList.contains('is-grid')) {
+        if (barEl) barEl.classList.remove('has-overflow-left', 'has-overflow-right');
+        return;
+      }
+      const maxL = Math.max(0, barEl.scrollWidth - barEl.clientWidth);
+      barEl.classList.toggle('has-overflow-left', maxL > 6 && barEl.scrollLeft > 4);
+      barEl.classList.toggle('has-overflow-right', maxL > 6 && barEl.scrollLeft < maxL - 4);
+    }
+
+    function syncAllChordDiagramFades() {
+      syncChordDiagramsFadeMask($('reader-chord-diagrams-fixed'));
+      syncChordDiagramsFadeMask($('reader-chord-diagrams-inline'));
+      syncChordDiagramsFadeMask($('online-prev-diagrams'));
+    }
+
+    function renderReaderSongMetaBar(song) {
+      const bar = $('reader-song-meta-bar');
+      if (!bar) return;
+      if (!song || state.directEditMode) {
+        bar.innerHTML = '';
+        bar.classList.add('view-hidden');
+        return;
+      }
+      const tuningId = (song.tuning || '').trim();
+      const noteText = (song.notes || '').trim();
+      const parts = [];
+      if (tuningId) {
+        const meta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(tuningId) : { shortLabel: tuningId, presetId: tuningId };
+        parts.push(`<button type="button" class="reader-meta-chip reader-meta-chip-tuning" data-meta-tuner="${escapeHtml(meta.presetId || 'guitar_std')}" title="Abrir afinador em ${escapeHtml(meta.shortLabel)}"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg><span>Afinação: ${escapeHtml(meta.shortLabel)}</span></button>`);
+      }
+      if (noteText) {
+        parts.push(`<button type="button" class="reader-meta-chip reader-meta-chip-note" data-meta-edit-note="1" title="Editar anotação rápida"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>${escapeHtml(noteText)}</span></button>`);
+      }
+      if (!parts.length) {
+        bar.innerHTML = '';
+        bar.classList.add('view-hidden');
+        return;
+      }
+      bar.innerHTML = parts.join('');
+      bar.classList.remove('view-hidden');
     }
 
     function resumeLastSession() {
@@ -181,6 +245,9 @@
       state.liveCapo = song.capo || 0;
       state.liveModified = false;
       state.readerDidScroll = false;
+      if (Number.isFinite(Number(song.scrollSpeed))) {
+        setScrollSpeed(Number(song.scrollSpeed), true);
+      }
       state.directEditMode = null;
       state.directDraftContent = null;
       state.directDirty = false;
@@ -196,6 +263,7 @@
       hidePencilPopups(true);
       syncEditButtonAppearance();
 
+      if (typeof cancelHideAnim === 'function') cancelHideAnim($('reader-view'));
       $('home-view').classList.add('view-hidden');
       $('reader-view').classList.remove('view-hidden');
       if (!wasReaderOpen) pushNav('reader');
@@ -262,10 +330,10 @@
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
-      $('reader-view').classList.remove('is-fullscreen', 'has-fixed-chord-diagrams');
+      const rvEl = $('reader-view');
+      rvEl.classList.remove('is-fullscreen', 'has-fixed-chord-diagrams');
       if ($('reader-chord-diagrams-fixed')) $('reader-chord-diagrams-fixed').classList.add('view-hidden');
       if ($('reader-chord-diagrams-inline')) $('reader-chord-diagrams-inline').classList.add('view-hidden');
-      $('reader-view').classList.add('view-hidden');
       $('home-view').classList.remove('view-hidden');
       state.searchQuery = '';
       const hs = $('home-search');
@@ -282,7 +350,12 @@
         if (typeof popNavTo === 'function') popNavTo('reader');
         else popNav('reader');
       }
-      renderHome();
+      renderHome({ skipEntryAnim: true });
+      if (typeof hideWithAnim === 'function' && !rvEl.classList.contains('view-hidden')) {
+        hideWithAnim(rvEl, 170);
+      } else {
+        rvEl.classList.add('view-hidden');
+      }
     }
 
     function renderReader() {
@@ -510,6 +583,7 @@
         if (readerViewEl) readerViewEl.classList.remove('has-fixed-chord-diagrams');
       }
 
+      renderReaderSongMetaBar(song);
       activeInlineCommit = null;
       const cifraEl = $('cifra-content');
       cifraEl.innerHTML = linesHtml;
@@ -587,6 +661,9 @@
       const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
       if (newIndex < 0 || newIndex >= validIds.length) return;
       const isAutoNext = !!(trackOpts && trackOpts.isAutoNext);
+      const slideDir = (trackOpts && trackOpts.dir)
+        ? trackOpts.dir
+        : (newIndex >= state.currentPlaylistIndex ? 'next' : 'prev');
       const keepShuffle = state.shuffleEnabled;
       const prevOrder = [...state.shuffleOrder];
       const prevPos = state.shufflePos;
@@ -643,6 +720,14 @@
       }
       fitLyricsToScreen($('cifra-content').textContent);
       refreshTitleMarquees();
+      const cifraAnimEl = $('cifra-content');
+      if (cifraAnimEl) {
+        cifraAnimEl.classList.remove('track-slide-next', 'track-slide-prev');
+        void cifraAnimEl.offsetWidth;
+        const cls = slideDir === 'prev' ? 'track-slide-prev' : 'track-slide-next';
+        cifraAnimEl.classList.add(cls);
+        setTimeout(() => cifraAnimEl.classList.remove(cls), 280);
+      }
 
       // Começa a cifra sempre lá de cima em ambos os modos (mesmo padrão da abertura)
       const areaEl = $('reader-scroll-area');
@@ -793,7 +878,14 @@
 
     function syncStageWakeLock() {
       const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
-      if (readerOpen && state.stageMode && state.stageKeepAwake) {
+      const pp = state.playerPrefs || (typeof loadPlayerPrefs === 'function' ? loadPlayerPrefs() : {});
+      const wantAwake = readerOpen && (
+        (state.stageMode && state.stageKeepAwake) ||
+        state.isScrolling ||
+        state.micScrollEnabled ||
+        (pp.keepAwakeAlways !== false)
+      );
+      if (wantAwake) {
         requestStageWakeLock();
       } else {
         releaseStageWakeLock();
@@ -882,16 +974,20 @@
       syncStageModeUI();
       const modal = $('stage-mode-modal');
       if (modal) {
+        if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
+        const wasOpen = !modal.classList.contains('view-hidden');
         modal.classList.remove('view-hidden');
-        pushNav('stage-mode-modal');
+        if (!wasOpen) pushNav('stage-mode-modal');
       }
     }
 
     function closeStageModeModal(skipHistory) {
       const modal = $('stage-mode-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
-      if (modal) modal.classList.add('view-hidden');
-      if (wasOpen && skipHistory !== true) popNav('stage-mode-modal');
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true) popNav('stage-mode-modal');
     }
 
     function setStageDelaySec(sec) {
@@ -979,6 +1075,7 @@
       syncPlaylistSettingsModalUI();
       const modal = $('playlist-settings-modal');
       if (modal) {
+        if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
         const wasOpen = !modal.classList.contains('view-hidden');
         modal.classList.remove('view-hidden');
         if (!wasOpen && typeof pushNav === 'function') pushNav('playlist-settings-modal');
@@ -988,8 +1085,10 @@
     function closePlaylistSettingsModal(skipHistory) {
       const modal = $('playlist-settings-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
-      if (modal) modal.classList.add('view-hidden');
-      if (wasOpen && skipHistory !== true && typeof popNav === 'function') popNav('playlist-settings-modal');
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true && typeof popNav === 'function') popNav('playlist-settings-modal');
     }
 
     function startStageNextCountdown() {
@@ -1058,12 +1157,24 @@
       return true;
     }
 
-    function setScrollSpeed(val) {
+    let _songSpeedSaveTimer = null;
+    function setScrollSpeed(val, skipSongPersist) {
       const clamped = Math.max(1, Math.min(10, parseInt(val, 10) || 1));
       state.scrollSpeed = clamped;
-      $('scroll-speed').value = clamped;
-      $('scroll-speed-val').textContent = clamped;
-      $('mini-speed-val').textContent = clamped;
+      if ($('scroll-speed')) $('scroll-speed').value = clamped;
+      if ($('scroll-speed-val')) $('scroll-speed-val').textContent = clamped;
+      if ($('mini-speed-val')) $('mini-speed-val').textContent = clamped;
+      if (!skipSongPersist && state.currentSongId) {
+        const curSong = state.songs.find(s => s.id === state.currentSongId);
+        if (curSong && curSong.scrollSpeed !== clamped) {
+          curSong.scrollSpeed = clamped;
+          if (typeof touchSong === 'function') touchSong(curSong);
+          clearTimeout(_songSpeedSaveTimer);
+          _songSpeedSaveTimer = setTimeout(() => {
+            saveData();
+          }, 700);
+        }
+      }
     }
 
     // ===== MICROPHONE CHORD FOLLOWER (chroma / pitch-class based) =====
@@ -1697,6 +1808,7 @@
         }
         state.readerDidScroll = true;
         $('scroll-pulse-dot').classList.add('active');
+        syncStageWakeLock();
         collapseTopBar();
         const cardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
         if (cardWasOpen) {
@@ -1862,6 +1974,7 @@ function beginScrollLoop() {
         state.scrollPausedInDock = false;
         state.isScrolling = true;
         $('scroll-pulse-dot').classList.add('active');
+        syncStageWakeLock();
         collapseTopBar();
         // keepDockOpen: retomar pelo menu compacto NÃO pode esconder o menu
         collapseControlsBar(!keepScrollMenuOpen && !keepDockOpen, !!keepScrollMenuOpen);
@@ -1933,6 +2046,7 @@ function beginScrollLoop() {
       setPlayButtonIcon(false);
       syncScrollPopPlaylistNav();
       $('scroll-pulse-dot').classList.remove('active');
+      syncStageWakeLock();
     }
 
     // Restaura o card de rolagem a partir do menu compacto (botão ↑ do dock).
@@ -2233,42 +2347,108 @@ function beginScrollLoop() {
       return pairs.length ? pairs : [{ chord: cClean, lyric: lClean, start: 0, end: len }];
     }
 
+    let _zoomBadgeTimer = null;
+    function showReaderZoomBadge(label) {
+      const badge = $('zoom-badge');
+      if (!badge) return;
+      badge.textContent = label;
+      badge.classList.add('visible');
+      clearTimeout(_zoomBadgeTimer);
+      _zoomBadgeTimer = setTimeout(() => {
+        badge.classList.remove('visible');
+      }, 950);
+    }
+
     function setupReaderGestures() {
       const area = $('reader-scroll-area');
+      const cifraEl = $('cifra-content');
       let pinchStartDist = 0;
-      let pinchStartFont = 16;
+      let pinchStartFont = 17;
+      let pinchActive = false;
       let swipeStartX = 0;
       let swipeStartY = 0;
+      let swipeLock = ''; // 'x' | 'y' | ''
       let isSwiping = false;
+
+      const resetSwipeTransform = (animated) => {
+        if (!cifraEl) return;
+        cifraEl.style.transition = animated ? 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease' : '';
+        cifraEl.style.transform = '';
+        cifraEl.style.opacity = '';
+        if (animated) {
+          setTimeout(() => { if (cifraEl) cifraEl.style.transition = ''; }, 210);
+        }
+      };
 
       area.addEventListener('touchstart', (e) => {
         state.scrollAccumulator = 0;
         if (state.micScrollEnabled) pauseMicForUserScroll();
-        if (e.touches.length === 2) {
+        if (e.touches.length === 2 && !state.directEditMode) {
           isSwiping = false;
+          swipeLock = '';
+          resetSwipeTransform(false);
           const dx = e.touches[0].clientX - e.touches[1].clientX;
           const dy = e.touches[0].clientY - e.touches[1].clientY;
           pinchStartDist = Math.hypot(dx, dy);
-          pinchStartFont = state.fontSize;
-        } else if (e.touches.length === 1 && state.currentPlaylistId) {
+          pinchStartFont = state.fontSize || DEFAULT_FONT_SIZE;
+          pinchActive = pinchStartDist > 12;
+        } else if (e.touches.length === 1 && state.currentPlaylistId && !state.directEditMode && !e.target.closest('.chord-diagrams-bar')) {
           swipeStartX = e.touches[0].clientX;
           swipeStartY = e.touches[0].clientY;
+          swipeLock = '';
           isSwiping = true;
         }
       }, { passive: true });
 
       area.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 2 && pinchStartDist > 0) {
+        if (e.touches.length === 2 && pinchActive && pinchStartDist > 12) {
           e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = dist / pinchStartDist;
+          const rawNext = pinchStartFont * ratio;
+          const nextSize = Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, Math.round(rawNext * 2) / 2));
+          if (Math.abs(nextSize - (state.fontSize || DEFAULT_FONT_SIZE)) >= 0.49) {
+            state.fontSize = nextSize;
+            state.maxAllowedFontSize = nextSize;
+            if (cifraEl) cifraEl.style.fontSize = getActiveReaderFontSize() + 'px';
+            syncReaderZoomButtonsUI();
+            syncReaderTopLayout();
+          }
+          showReaderZoomBadge(formatPxLabel(state.fontSize));
+          return;
+        }
+        if (isSwiping && e.touches.length === 1 && state.currentPlaylistId && cifraEl) {
+          const dx = e.touches[0].clientX - swipeStartX;
+          const dy = e.touches[0].clientY - swipeStartY;
+          if (!swipeLock && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) {
+            swipeLock = Math.abs(dx) > Math.abs(dy) * 1.35 ? 'x' : 'y';
+          }
+          if (swipeLock === 'x') {
+            const damped = Math.max(-72, Math.min(72, dx * 0.38));
+            const alpha = Math.max(0.65, 1 - Math.abs(damped) / 220);
+            cifraEl.style.transition = 'none';
+            cifraEl.style.transform = `translateX(${damped.toFixed(1)}px)`;
+            cifraEl.style.opacity = alpha.toFixed(2);
+          }
         }
       }, { passive: false });
 
       area.addEventListener('touchend', (e) => {
-        if (e.touches.length < 2) pinchStartDist = 0;
+        if (pinchActive && e.touches.length < 2) {
+          pinchActive = false;
+          pinchStartDist = 0;
+          applyFontSize(state.fontSize || DEFAULT_FONT_SIZE, true);
+          showReaderZoomBadge(formatPxLabel(state.fontSize));
+          return;
+        }
         if (isSwiping && e.changedTouches.length === 1 && state.currentPlaylistId) {
           const dx = e.changedTouches[0].clientX - swipeStartX;
           const dy = e.changedTouches[0].clientY - swipeStartY;
-          if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+          const didTrigger = Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.5;
+          if (didTrigger) {
+            resetSwipeTransform(false);
             const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
             const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
             if (dx < 0) {
@@ -2276,24 +2456,37 @@ function beginScrollLoop() {
                 const nextIdx = getNextShuffleIndex(validSongs.length);
                 if (nextIdx !== -1 && validSongs[nextIdx]) {
                   showToast(`Aleatório → ${validSongs[nextIdx].title}`);
-                  goToPlaylistTrack(nextIdx, true);
+                  goToPlaylistTrack(nextIdx, true, { dir: 'next' });
                 }
               } else {
-                goToPlaylistTrack(state.currentPlaylistIndex + 1);
+                goToPlaylistTrack(state.currentPlaylistIndex + 1, false, { dir: 'next' });
               }
             } else {
               if (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0) {
                 state.shufflePos--;
                 const prevIdx = state.shuffleOrder[state.shufflePos];
                 if (validSongs[prevIdx]) showToast(`Aleatório ← ${validSongs[prevIdx].title}`);
-                goToPlaylistTrack(prevIdx, true);
+                goToPlaylistTrack(prevIdx, true, { dir: 'prev' });
               } else {
-                goToPlaylistTrack(state.currentPlaylistIndex - 1);
+                goToPlaylistTrack(state.currentPlaylistIndex - 1, false, { dir: 'prev' });
               }
             }
+          } else {
+            resetSwipeTransform(true);
           }
+        } else {
+          resetSwipeTransform(true);
         }
         isSwiping = false;
+        swipeLock = '';
+      }, { passive: true });
+
+      area.addEventListener('touchcancel', () => {
+        pinchActive = false;
+        pinchStartDist = 0;
+        isSwiping = false;
+        swipeLock = '';
+        resetSwipeTransform(true);
       }, { passive: true });
 
       area.addEventListener('wheel', (e) => {
@@ -2314,6 +2507,14 @@ function beginScrollLoop() {
           }
         }
         lastReaderScrollTop = Math.max(0, currentTop);
+        syncReaderProgressBar();
       }, { passive: true });
+
+      ['reader-chord-diagrams-fixed', 'reader-chord-diagrams-inline'].forEach(id => {
+        const bar = $(id);
+        if (bar) {
+          bar.addEventListener('scroll', () => syncChordDiagramsFadeMask(bar), { passive: true });
+        }
+      });
     }
 

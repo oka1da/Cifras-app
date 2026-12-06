@@ -695,6 +695,7 @@
 
     function openOnlinePreviewModal() {
       const modal = $('online-preview-modal');
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       onlineDirectEditing = false;
       onlineEditSnapshotBefore = null;
@@ -703,25 +704,30 @@
       onlineActiveChord = null;
       onlineActiveInlineCommit = null;
       pendingOnlineInlineTap = null;
-      closeOnlinePlaylistPopover(true);
+      closeOnlinePlaylistPopover(true, true);
       modal.classList.remove('is-online-direct-editing');
       modal.classList.remove('view-hidden');
       const scrollEl = $('online-prev-scroll');
       if (scrollEl) scrollEl.scrollTop = 0;
       renderOnlinePreviewContent();
-      requestAnimationFrame(() => renderOnlinePreviewContent());
+      requestAnimationFrame(() => {
+        renderOnlinePreviewContent();
+        if (typeof syncChordDiagramsFadeMask === 'function') syncChordDiagramsFadeMask($('online-prev-diagrams'));
+      });
       if (!wasOpen && typeof pushNav === 'function') pushNav('online-preview-modal');
     }
 
     function closeOnlinePreviewModal(skipHistory) {
-      closeOnlinePlaylistPopover(true);
+      closeOnlinePlaylistPopover(true, true);
       if (onlineDirectEditing) {
         exitOnlineDirectEdit(true, true);
       }
       const modal = $('online-preview-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
-      if (modal) modal.classList.add('view-hidden');
-      if (wasOpen && skipHistory !== true) {
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true) {
         if (typeof popNavTo === 'function') popNavTo('online-preview-modal');
         else if (typeof popNav === 'function') popNav('online-preview-modal');
       }
@@ -729,9 +735,16 @@
 
     function closeOnlineModal(skipHistory) {
       hideOnlineSuggestions();
-      $('online-preview-modal').classList.add('view-hidden');
-      $('online-modal').classList.add('view-hidden');
-      if (!skipHistory) popNav('online-modal');
+      const prevM = $('online-preview-modal');
+      const onlM = $('online-modal');
+      if (typeof hideWithAnim === 'function') {
+        hideWithAnim(prevM, 160);
+        hideWithAnim(onlM, 170);
+      } else {
+        if (prevM) prevM.classList.add('view-hidden');
+        if (onlM) onlM.classList.add('view-hidden');
+      }
+      if (skipHistory !== true) popNav('online-modal');
     }
 
     function bindPlaylistTrackDrag(selEl) {
@@ -1029,6 +1042,10 @@
       const bd = $('online-pl-backdrop');
       const trig = $('btn-online-playlist-picker');
       if (!pop) return;
+      if (typeof cancelHideAnim === 'function') {
+        cancelHideAnim(pop);
+        cancelHideAnim(bd);
+      }
       const wasOpen = !pop.classList.contains('view-hidden');
       renderOnlinePlaylistPopoverList();
       pop.classList.remove('view-hidden');
@@ -1039,15 +1056,22 @@
       if (!wasOpen && typeof pushNav === 'function') pushNav('online-pl-pop');
     }
 
-    function closeOnlinePlaylistPopover(skipHistory) {
+    function closeOnlinePlaylistPopover(skipHistory, instant) {
       const pop = $('online-playlist-popover');
       const bd = $('online-pl-backdrop');
       const trig = $('btn-online-playlist-picker');
       const wasOpen = !!(pop && !pop.classList.contains('view-hidden'));
-      if (pop) pop.classList.add('view-hidden');
-      if (bd) bd.classList.add('view-hidden');
       if (trig) trig.setAttribute('aria-expanded', 'false');
-      if (wasOpen && skipHistory !== true && typeof popNav === 'function') {
+      if (!wasOpen) return;
+      if (instant || typeof hideWithAnim !== 'function') {
+        if (typeof cancelHideAnim === 'function') { cancelHideAnim(pop); cancelHideAnim(bd); }
+        if (pop) pop.classList.add('view-hidden');
+        if (bd) bd.classList.add('view-hidden');
+      } else {
+        hideWithAnim(pop, 160);
+        hideWithAnim(bd, 160);
+      }
+      if (skipHistory !== true && typeof popNav === 'function') {
         popNav('online-pl-pop');
       }
     }

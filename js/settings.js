@@ -93,28 +93,36 @@
         }
       }
 
-      function setSettingsSection(section) {
+      function setSettingsSection(section, animDir) {
+        const prevSection = currentSettingsSection;
         currentSettingsSection = section || 'main';
         if (currentSettingsSection !== 'mic') stopCfgMicTest();
-        const mainView = $('cfg-view-main');
-        const homeView = $('cfg-view-home');
-        const themeView = $('cfg-view-theme');
-        const appView = $('cfg-view-appearance');
-        const playerView = $('cfg-view-player');
-        const autoView = $('cfg-view-autoscroll');
-        const micView = $('cfg-view-mic');
-        const syncView = $('cfg-view-sync');
+        const viewMap = {
+          main: $('cfg-view-main'),
+          home: $('cfg-view-home'),
+          theme: $('cfg-view-theme'),
+          appearance: $('cfg-view-appearance'),
+          player: $('cfg-view-player'),
+          autoscroll: $('cfg-view-autoscroll'),
+          mic: $('cfg-view-mic'),
+          sync: $('cfg-view-sync')
+        };
         const backBtn = $('btn-cfg-back');
         const titleEl = $('settings-modal-title');
         const isMain = currentSettingsSection === 'main';
-        if (mainView) mainView.classList.toggle('view-hidden', !isMain);
-        if (homeView) homeView.classList.toggle('view-hidden', currentSettingsSection !== 'home');
-        if (themeView) themeView.classList.toggle('view-hidden', currentSettingsSection !== 'theme');
-        if (appView) appView.classList.toggle('view-hidden', currentSettingsSection !== 'appearance');
-        if (playerView) playerView.classList.toggle('view-hidden', currentSettingsSection !== 'player');
-        if (autoView) autoView.classList.toggle('view-hidden', currentSettingsSection !== 'autoscroll');
-        if (micView) micView.classList.toggle('view-hidden', currentSettingsSection !== 'mic');
-        if (syncView) syncView.classList.toggle('view-hidden', currentSettingsSection !== 'sync');
+        Object.entries(viewMap).forEach(([key, el]) => {
+          if (!el) return;
+          el.classList.remove('cfg-anim-forward', 'cfg-anim-back');
+          el.classList.toggle('view-hidden', key !== currentSettingsSection);
+        });
+        const activeEl = viewMap[currentSettingsSection];
+        if (activeEl && prevSection !== currentSettingsSection) {
+          const dir = animDir || (isMain ? 'back' : 'forward');
+          if (dir === 'forward' || dir === 'back') {
+            void activeEl.offsetWidth;
+            activeEl.classList.add(dir === 'back' ? 'cfg-anim-back' : 'cfg-anim-forward');
+          }
+        }
         if (backBtn) backBtn.classList.toggle('view-hidden', isMain);
         const modalEl = $('settings-modal');
         const scrollerEl = modalEl && modalEl.querySelector('.drawer-content');
@@ -391,9 +399,15 @@
         const chkPZoom = $('cfg-player-show-zoom');
         const chkPTop = $('cfg-player-show-topbar');
         const chkPFocus = $('cfg-player-show-focus');
+        const chkPProg = $('cfg-player-show-progress');
+        const chkPAwake = $('cfg-player-keep-awake');
+        const chkPTwoCol = $('cfg-player-two-columns');
         if (chkPZoom) chkPZoom.checked = pp.showZoomBtns !== false;
         if (chkPTop) chkPTop.checked = pp.showTopBar !== false;
         if (chkPFocus) chkPFocus.checked = pp.showFocusBand !== false;
+        if (chkPProg) chkPProg.checked = pp.showProgressBar !== false;
+        if (chkPAwake) chkPAwake.checked = pp.keepAwakeAlways !== false;
+        if (chkPTwoCol) chkPTwoCol.checked = !!pp.twoColumns;
 
         // Continuar tocando (dentro de Reprodutor de cifras)
         const showRes = pp.showResumeCard !== false;
@@ -467,7 +481,7 @@
       }
 
       function openSettingsModal(initialSection, opts) {
-        setSettingsSection(initialSection || 'main');
+        setSettingsSection(initialSection || 'main', 'none');
         syncSettingsModalUI();
         const modal = $('settings-modal');
         const bd = $('settings-backdrop');
@@ -747,6 +761,26 @@ function initSettingsListeners() {
           applyPlayerPrefChange({ showFocusBand: on }, on ? 'Faixa de foco ativada.' : 'Faixa de foco oculta.');
         });
       }
+      if ($('cfg-player-show-progress')) {
+        $('cfg-player-show-progress').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyPlayerPrefChange({ showProgressBar: on }, on ? 'Barra de progresso visível.' : 'Barra de progresso oculta.');
+        });
+      }
+      if ($('cfg-player-keep-awake')) {
+        $('cfg-player-keep-awake').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyPlayerPrefChange({ keepAwakeAlways: on }, on ? 'Tela permanecerá acesa ao abrir cifras.' : 'Tela só ficará acesa no Modo Palco ou rolando.');
+          if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
+        });
+      }
+      if ($('cfg-player-two-columns')) {
+        $('cfg-player-two-columns').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          applyPlayerPrefChange({ twoColumns: on }, on ? 'Modo 2 colunas ativado em telas largas/paisagem.' : 'Modo 1 coluna ativado.');
+          if (!$('reader-view').classList.contains('view-hidden') && typeof renderReader === 'function') renderReader();
+        });
+      }
       if ($('cfg-player-show-resume')) {
         $('cfg-player-show-resume').addEventListener('change', (e) => {
           const on = !!e.target.checked;
@@ -805,6 +839,9 @@ function initSettingsListeners() {
             showZoomBtns: true,
             showTopBar: true,
             showFocusBand: true,
+            showProgressBar: true,
+            keepAwakeAlways: true,
+            twoColumns: false,
             showResumeCard: true,
             resumeCardSize: 'normal',
             resumeDurationMin: 30,

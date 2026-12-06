@@ -342,30 +342,50 @@
                 <h2>${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
               </div>
               <div class="songs-grid">
-                ${list.map(s => `
+                ${list.map(s => {
+                  const tunMeta = s.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(s.tuning) : null;
+                  return `
                   <article class="song-card" data-open-song="${escapeHtml(s.id)}">
                     <div class="song-card-top">
                       <div class="song-card-info">
                         <div class="song-title">${escapeHtml(s.title)}</div>
-                        <div class="song-artist">${escapeHtml(s.artist)}</div>
+                        <div class="song-card-subline">
+                          <span class="song-artist">${escapeHtml(s.artist)}</span>
+                          ${tunMeta && s.tuning ? `<span class="song-card-tuning-dot">· ${escapeHtml(tunMeta.shortLabel)}</span>` : ''}
+                        </div>
                       </div>
                       <div class="song-badges-right">
                         ${s.capo ? `<span class="capo-pill">Capo ${s.capo}ª</span>` : ''}
                         <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                        <button type="button" class="song-menu-btn" data-song-menu-toggle="${escapeHtml(s.id)}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(s.title)}" aria-haspopup="menu" aria-expanded="false">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
+                        </button>
                       </div>
                     </div>
-                    <div class="song-meta">
-                      <div class="song-tags-left">
-                        <span>${escapeHtml(s.style || 'Outros')}</span>
-                      </div>
-                      <div class="song-meta-right">
-                        <button type="button" class="btn-sm song-action-pill" data-edit-song="${escapeHtml(s.id)}" title="Editar cifra" aria-label="Editar cifra"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-                        <button type="button" class="btn-sm song-action-pill" data-move-song-pl="${escapeHtml(s.id)}" title="Mover para playlist" aria-label="Mover para playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg></button>
-                        <button type="button" class="btn-sm btn-danger song-action-pill" data-del-song="${escapeHtml(s.id)}" title="Excluir cifra" aria-label="Excluir cifra"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
-                      </div>
+                    <div class="song-card-menu view-hidden" data-song-menu="${escapeHtml(s.id)}" role="menu">
+                      <button type="button" class="song-card-menu-item" data-edit-song="${escapeHtml(s.id)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        <span>Editar cifra</span>
+                      </button>
+                      <button type="button" class="song-card-menu-item" data-move-song-pl="${escapeHtml(s.id)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
+                        <span>Mover para playlist</span>
+                      </button>
+                      <button type="button" class="song-card-menu-item" data-dup-song="${escapeHtml(s.id)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Duplicar cifra</span>
+                      </button>
+                      <button type="button" class="song-card-menu-item" data-export-song="${escapeHtml(s.id)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                        <span>Exportar / Compartilhar</span>
+                      </button>
+                      <button type="button" class="song-card-menu-item danger" data-del-song="${escapeHtml(s.id)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                        <span>Excluir cifra</span>
+                      </button>
                     </div>
-                  </article>
-                `).join('')}
+                  </article>`;
+                }).join('')}
               </div>
             </section>`;
           }
@@ -770,9 +790,48 @@
         });
       });
 
+      const closeAllSongMenus = (exceptId) => {
+        contentEl.querySelectorAll('[data-song-menu]').forEach(m => {
+          if (!exceptId || m.dataset.songMenu !== exceptId) m.classList.add('view-hidden');
+        });
+        contentEl.querySelectorAll('.song-card.has-menu-open').forEach(c => {
+          if (!exceptId || c.dataset.openSong !== exceptId) c.classList.remove('has-menu-open');
+        });
+        contentEl.querySelectorAll('[data-song-menu-toggle]').forEach(b => {
+          if (!exceptId || b.dataset.songMenuToggle !== exceptId) b.setAttribute('aria-expanded', 'false');
+        });
+      };
+
+      if (!window._cmSongMenuOutsideBound) {
+        window._cmSongMenuOutsideBound = true;
+        document.addEventListener('click', (ev) => {
+          if (!ev.target.closest('[data-song-menu], [data-song-menu-toggle]')) {
+            document.querySelectorAll('[data-song-menu]').forEach(m => m.classList.add('view-hidden'));
+            document.querySelectorAll('.song-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
+            document.querySelectorAll('[data-song-menu-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+          }
+        });
+      }
+
+      contentEl.querySelectorAll('[data-song-menu-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sid = btn.dataset.songMenuToggle;
+          const card = btn.closest('.song-card');
+          const menu = card && card.querySelector('[data-song-menu]');
+          if (!card || !menu) return;
+          const willOpen = menu.classList.contains('view-hidden');
+          closeAllSongMenus(willOpen ? sid : null);
+          menu.classList.toggle('view-hidden', !willOpen);
+          card.classList.toggle('has-menu-open', willOpen);
+          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+      });
+
       contentEl.querySelectorAll('[data-open-song]').forEach(el => {
         el.addEventListener('click', (e) => {
-          if (e.target.closest('button')) return;
+          if (e.target.closest('button, [data-song-menu]')) return;
+          closeAllSongMenus(null);
           openSongAsPlayer(el.dataset.openSong, null, 0);
         });
       });
@@ -780,6 +839,7 @@
       contentEl.querySelectorAll('[data-edit-song]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          closeAllSongMenus(null);
           openSongModal(btn.dataset.editSong);
         });
       });
@@ -787,17 +847,36 @@
       contentEl.querySelectorAll('[data-move-song-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          closeAllSongMenus(null);
           openMoveToPlaylistModal(btn.dataset.moveSongPl);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-dup-song]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllSongMenus(null);
+          if (typeof duplicateSongById === 'function') duplicateSongById(btn.dataset.dupSong, false);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-export-song]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllSongMenus(null);
+          if (typeof exportOrShareSongById === 'function') exportOrShareSongById(btn.dataset.exportSong, false);
         });
       });
 
       contentEl.querySelectorAll('[data-del-song]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          closeAllSongMenus(null);
           const id = btn.dataset.delSong;
           const song = state.songs.find(s => s.id === id);
           if (!song) return;
           if (!confirm(`Deseja realmente excluir a cifra "${song.title}"?`)) return;
+          if (typeof markSongDeleted === 'function') markSongDeleted(id);
           state.songs = state.songs.filter(s => s.id !== id);
           state.playlists.forEach(p => { p.songIds = p.songIds.filter(sid => sid !== id); });
           state.recentSongIds = state.recentSongIds.filter(sid => sid !== id);
@@ -830,6 +909,7 @@
           const id = btn.dataset.delPl;
           const pl = state.playlists.find(p => p.id === id);
           if (pl && confirm(`Excluir a playlist "${pl.name}"?`)) {
+            if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(id);
             state.playlists = state.playlists.filter(p => p.id !== id);
             state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== id);
             try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
