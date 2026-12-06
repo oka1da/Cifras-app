@@ -686,3 +686,128 @@
   font-size: 0.86rem;
   font-weight: 700;
 }
+
+/* AFINADOR: ANIMAÇÃO DE SAÍDA E SOBREPOSIÇÃO ACIMA DO LEITOR */
+@keyframes tunerCardPopOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+#tuner-view.is-above-reader {
+  z-index: 100035;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+#tuner-view.is-closing {
+  animation: modalBackdropOut 0.17s ease forwards !important;
+  pointer-events: none;
+}
+#tuner-view.is-closing .tuner-card {
+  animation: tunerCardPopOut 0.17s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+
+/* CARDS DE CIFRAS ENXUTOS COM MENU DISCRETO ⋮ */
+.song-card {
+  position: relative;
+  padding: 11px 12px;
+  gap: 0;
+}
+.song-card.has-menu-open {
+  z-index: 25;
+  border-color: var(--accent);
+}
+.song-card-top {
+  align-items: center;
+  gap: 8px;
+}
+.song-card-subline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  min-width: 0;
+}
+.song-card-subline .song-artist {
+  margin-top: 0;
+}
+.song-card-tuning-dot {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.song-menu-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+.song-menu-btn:hover,
+.song-card.has-menu-open .song-menu-btn {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.song-menu-btn:active {
+  transform: scale(0.9);
+}
+@keyframes songMenuPopIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.song-card-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 8px;
+  min-width: 178px;
+  z-index: 40;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform-origin: top right;
+  animation: songMenuPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.song-card-menu-item {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: left;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.song-card-menu-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.song-card-menu-item.danger {
+  color: var(--danger);
+}
+.song-card-menu-item.danger:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--danger);
+}

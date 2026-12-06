@@ -774,3 +774,31 @@
       box-shadow: 0 0 0 2px var(--accent-soft);
       animation: cfgGroupHighlightPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
+    /* NAVEGAÇÃO LATERAL SUAVE ENTRE CATEGORIAS E SUBTELAS */
+    @keyframes cfgSlideInForward {
+      from {
+        opacity: 0;
+        transform: translateX(22px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    @keyframes cfgSlideInBack {
+      from {
+        opacity: 0;
+        transform: translateX(-22px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .cfg-anim-forward {
+      animation: cfgSlideInForward 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .cfg-anim-back {
+      animation: cfgSlideInBack 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
