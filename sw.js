@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ciframaster-v63';
+const CACHE_NAME = 'ciframaster-v64';
 const ASSETS = [
   '/',
   '/index.html',

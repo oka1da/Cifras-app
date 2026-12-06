@@ -102,8 +102,9 @@
 
       const TUNER_GRID_CELL = 22;
       const TUNER_SCROLL_SPEED = 20; // px/seg — rolagem suave e lenta estilo GuitarTuna
-      const TUNER_IN_TUNE_CENTS = 3.2; // Zona verde de confirmação (±3.2c)
-      const TUNER_SNAP_CENTS = 2.8;    // Trava magnética para o centro (0c)
+      const TUNER_IN_TUNE_ENTER = 6.5; // Entra na zona verde e trava magnética em ±6.5 cents
+      const TUNER_IN_TUNE_EXIT = 8.5;  // Histerese: mantém verde até ±8.5 cents sem piscar
+      const TUNER_CONFIRM_MS = 320;    // Confirmação rápida estilo GuitarTuna (320ms)
       const TUNER_MAX_CENTS_PER_SEC = 260; // Slew rate limiter físico do ponteiro
 
       const tunerState = {
@@ -130,6 +131,7 @@
         displayFreq: 0,
         outlierFreq: 0,
         outlierCount: 0,
+        isLockedTuned: false,
         refToneMuteUntil: 0,
         refToneNoConfirmUntil: 0,
         hasSignal: false,
@@ -221,8 +223,12 @@
       }
 
       function centsToTunerPct(cents) {
-        // Escala não-linear suave (estilo GuitarTuna): alta resolução perto do centro (±50c)
-        const norm = Math.tanh((Number(cents) || 0) / 46);
+        // Escala não-linear estilo GuitarTuna: centralizada em ±6.5c e movimento claro entre 7c e 20c
+        const c = Number(cents) || 0;
+        const absC = Math.abs(c);
+        if (absC <= TUNER_IN_TUNE_ENTER) return 50;
+        const eff = (c > 0 ? 1 : -1) * (absC - TUNER_IN_TUNE_ENTER);
+        const norm = Math.tanh(eff / 34);
         return Math.max(5, Math.min(95, 50 + norm * 44));
       }
 
@@ -407,11 +413,13 @@
         }
 
         const absC = Math.abs(cents);
-        const isTuned = absC <= TUNER_IN_TUNE_CENTS;
+        const isTuned = tunerState.isLockedTuned
+          ? absC <= TUNER_IN_TUNE_EXIT
+          : absC <= TUNER_IN_TUNE_ENTER;
         const rounded = isTuned
           ? 0
           : (cents >= 0 ? Math.max(1, Math.round(cents)) : Math.min(-1, Math.round(cents)));
-        const isClose = !isTuned && absC <= 20;
+        const isClose = !isTuned && absC <= 22;
 
         pin.classList.toggle('state-tuned', isTuned);
         pin.classList.toggle('state-close', isClose);
@@ -455,8 +463,8 @@
       }
 
       function getTunerTrailRgb(absC) {
-        if (absC <= TUNER_IN_TUNE_CENTS) return [34, 197, 94];
-        if (absC <= 20) return [245, 158, 11];
+        if (absC <= TUNER_IN_TUNE_EXIT) return [34, 197, 94];
+        if (absC <= 22) return [245, 158, 11];
         return [239, 68, 68];
       }
 
@@ -750,6 +758,7 @@
                       if (now - tunerState.candStrSince >= switchWait) {
                         tunerState.selectedIdx = bestIdx;
                         tunerState.inTuneSince = 0;
+                        tunerState.isLockedTuned = false;
                         tunerState.chimePlayedForIdx = -1;
                         tunerState.freqWindow = [{ freq: res.freq, clarity: res.clarity, ts: now }];
                         const newTargetFreq = preset.strings[bestIdx].freq * a4Ratio;
@@ -795,10 +804,15 @@
                     tunerState.displayFreq += (medianFreq - tunerState.displayFreq) * alpha;
                   }
 
-                  // 2. Física de Mola Criticamente Amortecida + Trava Magnética (±2.8c -> 0c) + Slew Limiter (260c/s)
-                  const inSnapZone = Math.abs(tunerState.smoothCents) <= TUNER_SNAP_CENTS;
-                  const springTarget = inSnapZone ? 0 : tunerState.smoothCents;
-                  const springOmega = inSnapZone
+                  // Zona verde ampla com histerese (entra em ±6.5c, mantém até ±8.5c) + Trava Magnética para 0c
+                  const absSmooth = Math.abs(tunerState.smoothCents);
+                  const inGreenZone = tunerState.isLockedTuned
+                    ? absSmooth <= TUNER_IN_TUNE_EXIT
+                    : absSmooth <= TUNER_IN_TUNE_ENTER;
+                  tunerState.isLockedTuned = inGreenZone;
+
+                  const springTarget = inGreenZone ? 0 : tunerState.smoothCents;
+                  const springOmega = inGreenZone
                     ? (smoothOn ? 18 : 24)
                     : (smoothOn ? 14 : 21);
                   stepTunerPinSpring(springTarget, dt, springOmega);
@@ -819,14 +833,14 @@
                   });
                 }
 
-                // Confirmação ágil em 380ms dentro de ±3.2 cents
+                // Confirmação rápida em 320ms dentro da zona verde (±6.5c / histerese ±8.5c)
                 if (
                   now >= tunerState.refToneNoConfirmUntil &&
-                  Math.abs(tunerState.displayCents) <= TUNER_IN_TUNE_CENTS &&
-                  Math.abs(tunerState.smoothCents) <= TUNER_IN_TUNE_CENTS
+                  tunerState.isLockedTuned &&
+                  Math.abs(tunerState.displayCents) <= TUNER_IN_TUNE_EXIT
                 ) {
                   if (!tunerState.inTuneSince) tunerState.inTuneSince = now;
-                  if (now - tunerState.inTuneSince > 380 && !tunerState.tunedSet.has(targetIdx)) {
+                  if (now - tunerState.inTuneSince > TUNER_CONFIRM_MS && !tunerState.tunedSet.has(targetIdx)) {
                     tunerState.tunedSet.add(targetIdx);
                     if (tunerState.chimePlayedForIdx !== targetIdx) {
                       tunerState.chimePlayedForIdx = targetIdx;
@@ -854,7 +868,7 @@
           const targetStr = tunerState.selectedIdx >= 0 ? preset.strings[tunerState.selectedIdx] : null;
           if (tunerState.hasSignal && (holdCurrentOnTransient || sinceLast <= 1050) && targetStr) {
             // Mantém o pino deslizando suavemente pela física de mola sem saltos durante outliers ou sustain final
-            const targetDisplay = Math.abs(tunerState.smoothCents) <= TUNER_SNAP_CENTS ? 0 : tunerState.smoothCents;
+            const targetDisplay = tunerState.isLockedTuned ? 0 : tunerState.smoothCents;
             stepTunerPinSpring(targetDisplay, dt, smoothOn ? 11 : 16);
             if (now - tunerState.lastTrailSampleTs >= 28) {
               tunerState.lastTrailSampleTs = now;
@@ -869,6 +883,7 @@
           } else {
             if (tunerState.hasSignal) {
               tunerState.hasSignal = false;
+              tunerState.isLockedTuned = false;
               tunerState.inTuneSince = 0;
               tunerState.outlierCount = 0;
               tunerState.outlierFreq = 0;
@@ -883,7 +898,7 @@
           }
         }
 
-        const isTunedNow = tunerState.hasSignal && Math.abs(tunerState.displayCents) <= TUNER_IN_TUNE_CENTS;
+        const isTunedNow = tunerState.hasSignal && tunerState.isLockedTuned;
         drawTunerCanvas(isTunedNow, tunerState.hasSignal);
         tunerState.rafId = requestAnimationFrame(tunerTick);
       }
@@ -1006,6 +1021,7 @@
         const alreadyOpen = !!tunerState.open;
         tunerState.open = true;
         tunerState.hasSignal = false;
+        tunerState.isLockedTuned = false;
         tunerState.donePopupShown = false;
         hideTunerDonePopup();
         tunerState.trail = [];
