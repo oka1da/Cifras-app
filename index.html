@@ -332,9 +332,12 @@
     </div>
 
 
+    <div id="reader-chord-diagrams-fixed" class="chord-diagrams-bar chord-diagrams-fixed view-hidden" aria-label="Formas de acordes"></div>
+
     <div id="reader-focus-band" aria-hidden="true"></div>
 
     <div id="reader-scroll-area">
+      <div id="reader-chord-diagrams-inline" class="chord-diagrams-bar chord-diagrams-inline view-hidden" aria-label="Formas de acordes"></div>
       <div id="cifra-content"></div>
     </div>
 
@@ -1232,6 +1235,39 @@
           </div>
         </div>
 
+        <div class="cfg-group">
+          <label class="cfg-row" for="cfg-appearance-show-diagrams">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Formas de acordes</div>
+              <div class="cfg-row-sub">Exibe os diagramas dos acordes no topo da cifra</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-appearance-show-diagrams" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <div class="cfg-subrow" id="cfg-appearance-diagrams-pos-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Comportamento ao rolar</div>
+              <div class="cfg-row-sub">Escolha se as formas rolam com a cifra ou ficam fixas no topo</div>
+            </div>
+            <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Posição das formas de acordes">
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-diagrams-pos-scroll" data-diagrams-pos="scroll">Rolar junto</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-diagrams-pos-fixed" data-diagrams-pos="fixed">Fixo no topo</button>
+            </div>
+          </div>
+          <div class="cfg-subrow" id="cfg-appearance-diagrams-layout-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Formato de exibição</div>
+              <div class="cfg-row-sub" id="cfg-diagrams-layout-sub">Faixa horizontal rolável ou grade completa acima da cifra</div>
+            </div>
+            <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Formato das formas de acordes">
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-diagrams-layout-strip" data-diagrams-layout="strip">Faixa</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-diagrams-layout-grid" data-diagrams-layout="grid">Grade</button>
+            </div>
+          </div>
+        </div>
+
         <div class="cfg-reset-row">
           <button type="button" class="btn-sm btn-ghost" id="btn-cfg-appearance-reset">Restaurar padrão</button>
         </div>
@@ -1602,11 +1638,13 @@
           </div>
           <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-tabs" title="Remove tablaturas antes de salvar">Remover Tabs</button>
           <button type="button" class="btn-sm online-pill-btn" id="btn-online-strip-intro" title="Remove seções de introdução e solos antes de salvar">Remover Intro/Solo</button>
+          <button type="button" class="btn-sm online-pill-btn" id="btn-online-toggle-diagrams" title="Remover ou incluir formas de acordes no topo ao salvar">Remover Formas</button>
         </div>
       </div>
 
       <!-- ÁREA DA CIFRA EM TELA CHEIA (MESMO MOTOR DO LEITOR) -->
       <div id="online-prev-scroll" class="online-prev-scroll">
+        <div id="online-prev-diagrams" class="chord-diagrams-bar chord-diagrams-inline view-hidden" aria-label="Formas de acordes"></div>
         <div id="online-prev-content" class="online-prev-reader"></div>
       </div>
 
@@ -1656,7 +1694,7 @@
   </div>
 
   <!-- CHORD DIAGRAM & REPLACE MODAL -->
-  <div id="chord-modal" class="modal-overlay view-hidden">
+  <div id="chord-modal" class="modal-overlay view-hidden" style="z-index:100040;">
     <div class="modal-box" style="max-width:420px;">
       <div class="modal-header">
         <h3 id="chord-modal-title">Acorde</h3>
