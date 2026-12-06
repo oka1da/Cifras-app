@@ -104,7 +104,7 @@
       const TUNER_SCROLL_SPEED = 20; // px/seg — rolagem suave e lenta estilo GuitarTuna
       const TUNER_IN_TUNE_ENTER = 6.5; // Entra na zona verde e trava magnética em ±6.5 cents
       const TUNER_IN_TUNE_EXIT = 8.5;  // Histerese: mantém verde até ±8.5 cents sem piscar
-      const TUNER_CONFIRM_MS = 320;    // Confirmação rápida estilo GuitarTuna (320ms)
+      const TUNER_CONFIRM_MS = 260;    // Confirmação ágil e consistente do ✓ verde (260ms)
       const TUNER_MAX_CENTS_PER_SEC = 260; // Slew rate limiter físico do ponteiro
 
       const tunerState = {
@@ -245,10 +245,9 @@
           rmsSum += v * v;
         }
         const rms = Math.sqrt(rmsSum / len);
-        const baseRmsThresh = getTunerRmsThreshold();
-        const trebleRmsThresh = baseRmsThresh * 0.6;
-        // Permite passagem inicial a partir de 60% do limiar para captar Si (B3) e Mizinha (E4)
-        if (rms < trebleRmsThresh) return null;
+        // Piso mínimo ultra-sensível (0.0018 ou 25% do threshold): usa periodicidade (clarity) como barreira principal
+        const minEntryRms = Math.min(0.0018, getTunerRmsThreshold() * 0.25);
+        if (rms < minEntryRms) return null;
 
         const half = len >> 1;
         const isBass = tunerState.presetId === 'bass_std';
@@ -297,7 +296,7 @@
           }
         }
         if (bestTau === -1) {
-          let minVal = 0.15;
+          let minVal = 0.17;
           for (let tau = minLag; tau < maxLag; tau++) {
             if (cmnd[tau] < minVal) {
               minVal = cmnd[tau];
@@ -336,11 +335,11 @@
         if (freq < minFreqHz || freq > 1150) return null;
 
         const clarity = Math.max(0, 1 - cmnd[bestTau]);
-        // Sensibilidade dinâmica por frequência:
-        // Cordas agudas (> 210 Hz: B3/E4) aceitam RMS 40% menor e clareza >= 0.85; graves mantêm rigor (>= 0.90 e RMS padrão)
-        const isTreble = freq > 210 || hintFreq > 210;
-        const reqRms = isTreble ? trebleRmsThresh : baseRmsThresh;
-        const reqClarity = isTreble ? 0.85 : 0.90;
+        // Filtro principal por periodicidade (clarity):
+        // Agudas > 200 Hz (B3/E4): rms >= 0.0018 e clarity >= 0.83 | Graves <= 200 Hz: rms >= 0.0045 e clarity >= 0.89
+        const isTreble = freq > 200 || hintFreq > 200;
+        const reqRms = isTreble ? 0.0018 : 0.0045;
+        const reqClarity = isTreble ? 0.83 : 0.89;
         if (rms < reqRms || clarity < reqClarity) return null;
 
         return { freq, clarity, rms };
@@ -693,8 +692,8 @@
           const minValidHz = tunerState.presetId === 'bass_std' ? 35 : 60;
 
           if (res && res.freq >= minValidHz && res.freq <= 1150) {
-            const isTrebleNote = res.freq > 210 || manualHint > 210;
-            const minSteadyClarity = isTrebleNote ? 0.85 : 0.90;
+            const isTrebleNote = res.freq > 200 || manualHint > 200;
+            const minSteadyClarity = isTrebleNote ? 0.83 : 0.89;
             const reqOutlierFrames = isTrebleNote ? 2 : 3;
 
             // Descarta amostras fracas quando o sinal já está estabilizado (0.85 p/ agudas >210Hz, 0.90 p/ graves)
@@ -762,7 +761,7 @@
                       tunerState.inTuneSince = 0;
                       tunerState.chimePlayedForIdx = -1;
                       renderTunerControls();
-                    } else if (res.clarity >= (isTrebleNote ? 0.85 : 0.91)) {
+                    } else if (res.clarity >= (isTrebleNote ? 0.83 : 0.89)) {
                       if (tunerState.candStrIdx !== bestIdx) {
                         tunerState.candStrIdx = bestIdx;
                         tunerState.candStrSince = now;
@@ -847,14 +846,10 @@
                   });
                 }
 
-                // Confirmação rápida em 320ms dentro da zona verde (±6.5c / histerese ±8.5c)
-                if (
-                  now >= tunerState.refToneNoConfirmUntil &&
-                  tunerState.isLockedTuned &&
-                  Math.abs(tunerState.displayCents) <= TUNER_IN_TUNE_EXIT
-                ) {
+                // Confirmação ágil em 260ms assim que entra na zona verde (sem depender do atraso visual da mola)
+                if (now >= tunerState.refToneNoConfirmUntil && tunerState.isLockedTuned) {
                   if (!tunerState.inTuneSince) tunerState.inTuneSince = now;
-                  if (now - tunerState.inTuneSince > TUNER_CONFIRM_MS && !tunerState.tunedSet.has(targetIdx)) {
+                  if (now - tunerState.inTuneSince >= TUNER_CONFIRM_MS && !tunerState.tunedSet.has(targetIdx)) {
                     tunerState.tunedSet.add(targetIdx);
                     if (tunerState.chimePlayedForIdx !== targetIdx) {
                       tunerState.chimePlayedForIdx = targetIdx;
@@ -879,11 +874,36 @@
 
         if (!detectedThisFrame) {
           const sinceLast = now - tunerState.lastSignalTs;
-          const targetStr = tunerState.selectedIdx >= 0 ? preset.strings[tunerState.selectedIdx] : null;
-          if (tunerState.hasSignal && (holdCurrentOnTransient || sinceLast <= 1050) && targetStr) {
+          const targetIdx = tunerState.selectedIdx;
+          const targetStr = targetIdx >= 0 ? preset.strings[targetIdx] : null;
+          // 3. Retenção de sustain maior (1400ms) para cordas agudas (> 200 Hz: B3 e E4)
+          const isTrebleActive = (targetStr && targetStr.freq * getTunerA4Ratio() > 200) || tunerState.displayFreq > 200;
+          const sustainHoldMs = isTrebleActive ? 1400 : 1050;
+          if (tunerState.hasSignal && (holdCurrentOnTransient || sinceLast <= sustainHoldMs) && targetStr) {
             // Mantém o pino deslizando suavemente pela física de mola sem saltos durante outliers ou sustain final
             const targetDisplay = tunerState.isLockedTuned ? 0 : tunerState.smoothCents;
             stepTunerPinSpring(targetDisplay, dt, smoothOn ? 11 : 16);
+            // Continua contando a confirmação verde durante micro-quedas de clareza na sustentação afinada
+            if (
+              now >= tunerState.refToneNoConfirmUntil &&
+              tunerState.isLockedTuned &&
+              sinceLast <= 420 &&
+              tunerState.inTuneSince &&
+              now - tunerState.inTuneSince >= TUNER_CONFIRM_MS &&
+              !tunerState.tunedSet.has(targetIdx)
+            ) {
+              tunerState.tunedSet.add(targetIdx);
+              if (tunerState.chimePlayedForIdx !== targetIdx) {
+                tunerState.chimePlayedForIdx = targetIdx;
+                playTunerConfirmChime();
+                if (typeof cmHaptic === 'function') cmHaptic(12);
+              }
+              renderTunerControls();
+              if (!tunerState.donePopupShown && tunerState.tunedSet.size >= preset.strings.length) {
+                tunerState.donePopupShown = true;
+                showTunerDonePopup();
+              }
+            }
             if (now - tunerState.lastTrailSampleTs >= 28) {
               tunerState.lastTrailSampleTs = now;
               trail.unshift({
@@ -949,7 +969,8 @@
             ctx.resume().catch(() => {});
           }
           const source = ctx.createMediaStreamSource(stream);
-          // Filtragem acústica: highpass 34 Hz + lowpass 950 Hz (Q=0.707) p/ passar E4 (329.6/659Hz) + compressor suave
+          // Filtragem acústica + pré-amplificação digital (2.4x) para cordas finas Si/Mizinha:
+          // source -> highpass 34 Hz -> lowpass 1050 Hz -> GainNode (2.4) -> compressor suave -> analyser (4096)
           const hp = ctx.createBiquadFilter();
           hp.type = 'highpass';
           hp.frequency.value = 34;
@@ -957,8 +978,11 @@
 
           const lp = ctx.createBiquadFilter();
           lp.type = 'lowpass';
-          lp.frequency.value = 950;
+          lp.frequency.value = 1050;
           lp.Q.value = 0.707;
+
+          const gainNode = ctx.createGain();
+          gainNode.gain.value = 2.4;
 
           const comp = ctx.createDynamicsCompressor();
           comp.threshold.value = -24;
@@ -973,7 +997,8 @@
 
           source.connect(hp);
           hp.connect(lp);
-          lp.connect(comp);
+          lp.connect(gainNode);
+          gainNode.connect(comp);
           comp.connect(analyser);
 
           tunerState.stream = stream;
@@ -1085,12 +1110,46 @@
       }
 
 
+      function resetTunerProgress() {
+        tunerState.tunedSet.clear();
+        tunerState.donePopupShown = false;
+        hideTunerDonePopup();
+        tunerState.selectedIdx = -1;
+        tunerState.autoMode = true;
+        if ($('tuner-auto-toggle')) $('tuner-auto-toggle').checked = true;
+        tunerState.hasSignal = false;
+        tunerState.isLockedTuned = false;
+        tunerState.inTuneSince = 0;
+        tunerState.chimePlayedForIdx = -1;
+        tunerState.candStrIdx = -1;
+        tunerState.candStrSince = 0;
+        tunerState.outlierFreq = 0;
+        tunerState.outlierCount = 0;
+        tunerState.freqWindow = [];
+        tunerState.trail = [];
+        tunerState.smoothCents = 0;
+        tunerState.displayCents = 0;
+        tunerState.pinVelocity = 0;
+        tunerState.displayFreq = 0;
+        renderTunerControls();
+        updateTunerPinUI(0, null, 0, false, true);
+        if (typeof cmHaptic === 'function') cmHaptic(8);
+        if (typeof showToast === 'function') showToast('Afinação reiniciada.');
+      }
+
+
 function initTunerListeners() {
       if ($('btn-home-tuner')) {
         $('btn-home-tuner').addEventListener('click', openTunerView);
       }
       if ($('btn-tuner-back')) {
         $('btn-tuner-back').addEventListener('click', closeTunerView);
+      }
+      if ($('btn-tuner-reset')) {
+        $('btn-tuner-reset').addEventListener('click', (e) => {
+          e.stopPropagation();
+          resetTunerProgress();
+        });
       }
       if ($('btn-tuner-mic-settings')) {
         $('btn-tuner-mic-settings').addEventListener('click', (e) => {
