@@ -1184,7 +1184,7 @@
       `).join('');
       banner.innerHTML = `
         <div class="stage-next-info">
-          <span class="stage-next-kicker">${state.stageMode ? 'Próxima no Modo Palco' : 'Próxima da playlist'}</span>
+          <span class="stage-next-kicker">${state.stageMode ? 'Próxima no Modo Palco' : 'Próxima do setlist'}</span>
           <div class="stage-next-title-row">
             <span class="stage-next-title">${escapeHtml(nextSong.title)}</span>
             <span class="stage-next-key">${escapeHtml(nextSong.key || 'C')}</span>

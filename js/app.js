@@ -346,7 +346,7 @@
           const plCount = impPls ? impPls.length : 0;
           const mode = await cmChoice(
             'Importar backup JSON',
-            `O arquivo contém ${songCount} cifra(s) e ${plCount} playlist(s). Como deseja importar?`,
+            `O arquivo contém ${songCount} cifra(s) e ${plCount} setlist(s). Como deseja importar?`,
             [
               { label: 'Mesclar com o repertório atual (recomendado)', value: 'merge', primary: true },
               { label: 'Substituir todo o repertório', value: 'replace', danger: true }
@@ -387,7 +387,7 @@
             });
             saveData();
             renderHome();
-            showToast(`Mesclado: +${addedSongs} cifra(s) e +${addedPls} playlist(s)`, 'success');
+            showToast(`Mesclado: +${addedSongs} cifra(s) e +${addedPls} setlist(s)`, 'success');
           } else {
             if (impSongs) state.songs = impSongs.map(ensureSongOriginals);
             if (impPls) state.playlists = impPls;
@@ -1245,7 +1245,7 @@
           const cur = (state.playlistPrefs || loadPlaylistPrefs()).autoScroll !== false;
           updatePlaylistPref(
             { autoScroll: !cur },
-            !cur ? 'Playlists iniciarão com rolagem automática.' : 'Playlists abrirão sem rolagem automática.'
+            !cur ? 'Setlists iniciarão com rolagem automática.' : 'Setlists abrirão sem rolagem automática.'
           );
         });
       }
@@ -1690,7 +1690,7 @@
       });
       $('btn-save-pl').addEventListener('click', () => {
         const name = $('pl-name-input').value.trim();
-        if (!name) { showToast('Digite o nome da playlist.'); return; }
+        if (!name) { showToast('Digite o nome do setlist.'); return; }
         if (state.editingPlaylistId) {
           const pl = state.playlists.find(p => p.id === state.editingPlaylistId);
           if (pl) { pl.name = name; pl.songIds = [...state.plDraftSongIds]; if (typeof touchPlaylist === 'function') touchPlaylist(pl); }
@@ -1700,7 +1700,7 @@
         saveData();
         renderHome();
         closePlaylistModal();
-        showToast('Playlist salva!');
+        showToast('Setlist salvo!');
       });
 
       // Online search modal & preview fullscreen
@@ -1997,7 +1997,7 @@
           if (pl) {
             pl.songIds.push(newSongId);
             try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, pl.id); } catch (err) {}
-            msg = `"${item.title}" adicionada à playlist "${pl.name}"!`;
+            msg = `"${item.title}" adicionada ao setlist "${pl.name}"!`;
           }
         } else {
           try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, ''); } catch (err) {}

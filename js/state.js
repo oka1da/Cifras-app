@@ -249,8 +249,8 @@ Eu já escuto os teus sinais`
     const HOME_SECTION_LABELS = {
       recent: 'Últimas tocadas',
       resume: 'Continuar tocando',
-      playlists: 'Playlists',
-      styles: 'No repertório sem playlist'
+      playlists: 'Setlists',
+      styles: 'No repertório sem setlist'
     };
     function sanitizeHomeSectionOrder(order) {
       const out = [];

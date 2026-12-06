@@ -405,7 +405,7 @@
         </div>
         <div class="playlist-tracks">
           ${validSongs.length === 0
-            ? `<div style="color:var(--text-muted);font-size:0.85rem;padding:12px 0;">Playlist vazia. Clique em "Editar" para adicionar cifras.</div>`
+            ? `<div style="color:var(--text-muted);font-size:0.85rem;padding:12px 0;">Setlist vazio. Clique em "Editar" para adicionar cifras.</div>`
             : validSongs.map((s, idx) => `
                 <div class="playlist-track-row">
                   <div class="track-main" data-pop-pl-idx="${idx}">
@@ -562,7 +562,7 @@
       state.editingPlaylistId = plId || null;
       const pl = plId ? state.playlists.find(p => p.id === plId) : null;
       if (pl) recordRecentPlaylist(pl.id);
-      $('playlist-modal-title').textContent = pl ? 'Editar Playlist' : 'Nova Playlist';
+      $('playlist-modal-title').textContent = pl ? 'Editar Setlist' : 'Novo Setlist';
       $('pl-name-input').value = pl ? pl.name : '';
       state.plDraftSongIds = pl ? pl.songIds.filter(id => state.songs.some(s => s.id === id)) : [];
       $('pl-filter-songs').value = '';
@@ -593,7 +593,7 @@
       if (!state.editingPlaylistId) return;
       const pl = state.playlists.find(p => p.id === state.editingPlaylistId);
       if (!pl) return;
-      const ok = await cmConfirm(`Deseja excluir a playlist "${pl.name}"?`, { title: 'Excluir playlist', confirmLabel: 'Excluir', danger: true });
+      const ok = await cmConfirm(`Deseja excluir o setlist "${pl.name}"?`, { title: 'Excluir setlist', confirmLabel: 'Excluir', danger: true });
       if (!ok) return;
       if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(pl.id);
       state.playlists = state.playlists.filter(p => p.id !== pl.id);
@@ -603,12 +603,12 @@
       saveData();
       closePlaylistModal();
       renderHome();
-      showToast(`Playlist "${pl.name}" excluída.`, 'success');
+      showToast(`Setlist "${pl.name}" excluído.`, 'success');
     }
 
     function exportCurrentPlaylist(format) {
       closePlaylistExportPopover();
-      const name = ($('pl-name-input') && $('pl-name-input').value.trim()) || 'playlist';
+      const name = ($('pl-name-input') && $('pl-name-input').value.trim()) || 'setlist';
       const validIds = (state.plDraftSongIds || []).filter(id => state.songs.some(s => s.id === id));
       const songs = validIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
       if (!songs.length) {
@@ -620,7 +620,7 @@
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9_-]+/g, '-')
         .replace(/^-+|-+$/g, '')
-        .toLowerCase() || 'playlist';
+        .toLowerCase() || 'setlist';
 
       if (format === 'pdf') {
         if (typeof printCifraSheet === 'function') {
@@ -637,14 +637,14 @@
               content: s.content || ''
             };
           });
-          printCifraSheet(entries, { twoColumns: false, docTitle: `Playlist - ${name}` });
+          printCifraSheet(entries, { twoColumns: false, docTitle: `Setlist - ${name}` });
         }
         return;
       }
 
       if (format === 'txt') {
         const blocks = [
-          `PLAYLIST: ${name}`,
+          `SETLIST: ${name}`,
           `TOTAL: ${songs.length} ${songs.length === 1 ? 'música' : 'músicas'}`,
           '='.repeat(48),
           ''
@@ -664,7 +664,7 @@
         a.download = `${slug}.txt`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast(`Playlist "${name}" exportada em TXT!`, 'success');
+        showToast(`Setlist "${name}" exportado em TXT!`, 'success');
       } else {
         const uniqueSongs = [];
         const seen = new Set();
@@ -686,7 +686,7 @@
         a.download = `${slug}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast(`Playlist "${name}" exportada em JSON!`, 'success');
+        showToast(`Setlist "${name}" exportado em JSON!`, 'success');
       }
     }
 
@@ -751,7 +751,7 @@
     function completeMoveToNewPlaylist(name) {
       const clean = (name || '').trim();
       if (!clean) {
-        showToast('Digite o nome da nova playlist.');
+        showToast('Digite o nome do novo setlist.');
         if ($('move-pl-new-name')) $('move-pl-new-name').focus();
         return;
       }
@@ -768,14 +768,14 @@
       movingSongIds = null;
       movingSongCtx = opts ? { ...opts } : null;
       const excludePlId = opts && opts.sourcePlaylistId ? opts.sourcePlaylistId : null;
-      $('move-pl-modal-title').textContent = excludePlId ? 'Mover para outra Playlist' : 'Mover para Playlist';
+      $('move-pl-modal-title').textContent = excludePlId ? 'Mover para outro Setlist' : 'Mover para Setlist';
       $('move-pl-song-label').textContent = `Cifra: ${song.title} — ${song.artist}`;
       $('move-pl-new-name').value = '';
-      $('move-pl-new-name').placeholder = 'Ou criar nova playlist...';
+      $('move-pl-new-name').placeholder = 'Ou criar novo setlist...';
       const listEl = $('move-pl-list');
       const targetPls = state.playlists.filter(pl => !excludePlId || pl.id !== excludePlId);
       if (targetPls.length === 0) {
-        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">${excludePlId ? 'Nenhuma outra playlist disponível. Crie uma nova abaixo.' : 'Nenhuma playlist criada ainda. Crie uma abaixo.'}</div>`;
+        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">${excludePlId ? 'Nenhum outro setlist disponível. Crie um novo abaixo.' : 'Nenhum setlist criado ainda. Crie um abaixo.'}</div>`;
       } else {
         listEl.innerHTML = targetPls.map(pl => `
           <button type="button" class="playlist-track-row" data-pick-move-pl="${escapeHtml(pl.id)}" style="width:100%;justify-content:space-between;text-align:left;">
@@ -808,13 +808,13 @@
       movingSongCtx = null;
       const cleanLabel = String(groupLabel || 'Grupo').trim();
       const defaultPlName = String(suggestedName || cleanLabel).trim();
-      $('move-pl-modal-title').textContent = 'Adicionar à Playlist';
+      $('move-pl-modal-title').textContent = 'Adicionar ao Setlist';
       $('move-pl-song-label').textContent = `${cleanLabel} · ${validIds.length} ${validIds.length === 1 ? 'cifra' : 'cifras'}`;
       $('move-pl-new-name').value = defaultPlName;
-      $('move-pl-new-name').placeholder = 'Nome da nova playlist...';
+      $('move-pl-new-name').placeholder = 'Nome do novo setlist...';
       const listEl = $('move-pl-list');
       if (state.playlists.length === 0) {
-        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">Nenhuma playlist criada ainda. Toque em "Criar" abaixo para criar com estas cifras.</div>`;
+        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">Nenhum setlist criado ainda. Toque em "Criar" abaixo para criar com estas cifras.</div>`;
       } else {
         listEl.innerHTML = state.playlists.map(pl => {
           const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;

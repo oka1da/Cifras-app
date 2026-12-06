@@ -255,7 +255,7 @@
       }
 
       if (repEl) {
-        repEl.textContent = `${songCount} ${songCount === 1 ? 'cifra' : 'cifras'} · ${plCount} ${plCount === 1 ? 'playlist' : 'playlists'}`;
+        repEl.textContent = `${songCount} ${songCount === 1 ? 'cifra' : 'cifras'} · ${plCount} ${plCount === 1 ? 'setlist' : 'setlists'}`;
       }
 
       if (hasAccount && gdriveState.userPicture && avatarEl && iconEl) {
@@ -1244,7 +1244,7 @@
 
     function recordStyleUsage(styleName) {
       const st = (styleName || '').trim();
-      if (!st || st === 'Todas' || st === 'Playlists') return;
+      if (!st || st === 'Todas' || st === 'Playlists' || st === 'Setlists') return;
       const prev = state.styleUsage[st] || { count: 0, lastUsed: 0 };
       state.styleUsage[st] = { count: (prev.count || 0) + 1, lastUsed: Date.now() };
       try {

@@ -909,8 +909,8 @@
             </div>
             <div class="pl-edit-actions">
               <button type="button" class="btn-sm pl-act-btn pl-drag-btn" data-pld-drag="${idx}" ${!canReorder ? 'disabled' : ''} title="Segure e arraste para mover" aria-label="Segure e arraste para mover">${reorderSvg}</button>
-              <button type="button" class="btn-sm pl-act-btn" data-pld-move="${idx}" title="Mover para outra playlist" aria-label="Mover para outra playlist">${movePlSvg}</button>
-              <button type="button" class="btn-sm btn-danger pl-act-btn" data-pld-rem="${idx}" title="Remover da playlist" aria-label="Remover da playlist">${trashSvg}</button>
+              <button type="button" class="btn-sm pl-act-btn" data-pld-move="${idx}" title="Mover para outro setlist" aria-label="Mover para outro setlist">${movePlSvg}</button>
+              <button type="button" class="btn-sm btn-danger pl-act-btn" data-pld-rem="${idx}" title="Remover do setlist" aria-label="Remover do setlist">${trashSvg}</button>
             </div>
           </div>`;
         }).join('');
@@ -964,7 +964,7 @@
           state.plDraftSongIds.push(sid);
           renderPlaylistModalLists();
         } else {
-          showToast('Essa música já está na playlist.', 'info');
+          showToast('Essa música já está no setlist.', 'info');
         }
       }));
 
@@ -987,11 +987,11 @@
       if (pl) {
         lbl.textContent = pl.name;
         btn.classList.add('has-playlist');
-        btn.title = `Salvar na playlist: ${pl.name}`;
+        btn.title = `Salvar no setlist: ${pl.name}`;
       } else {
-        lbl.textContent = 'Sem playlist';
+        lbl.textContent = 'Sem setlist';
         btn.classList.remove('has-playlist');
-        btn.title = 'Salvar apenas no repertório (toque para escolher playlist)';
+        btn.title = 'Salvar apenas no repertório (toque para escolher setlist)';
       }
     }
 
@@ -1004,7 +1004,7 @@
         <button type="button" class="online-pl-opt ${noneSelected ? 'is-selected' : ''}" data-online-pl-id="">
           <div class="online-pl-opt-info">
             <span class="online-pl-opt-name">Apenas no repertório</span>
-            <span class="online-pl-opt-sub">Não adicionar a nenhuma playlist</span>
+            <span class="online-pl-opt-sub">Não adicionar a nenhum setlist</span>
           </div>
           <span class="online-pl-opt-right">
             <span class="online-pl-opt-check" aria-hidden="true">${checkSvg}</span>
@@ -1082,7 +1082,7 @@
       const inp = $('online-new-playlist-name');
       const name = inp ? inp.value.trim() : '';
       if (!name) {
-        showToast('Digite o nome da nova playlist.');
+        showToast('Digite o nome do novo setlist.');
         if (inp) inp.focus();
         return;
       }
@@ -1100,7 +1100,7 @@
       if (inp) inp.value = '';
       syncOnlinePlaylistTriggerUI();
       closeOnlinePlaylistPopover();
-      showToast(`Playlist "${name}" selecionada!`, 'success');
+      showToast(`Setlist "${name}" selecionado!`, 'success');
     }
 
     function populateOnlinePlaylistSelect() {
@@ -1215,7 +1215,7 @@
         renderOnlineVersions(Array.isArray(data.versions) ? data.versions : [], item);
         renderOnlinePreviewContent();
         if (saveBtn) saveBtn.disabled = false;
-        if (statusEl) statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a versão, pasta/playlist e clique em Salvar.`;
+        if (statusEl) statusEl.textContent = `Cifra carregada de ${item.source}. Escolha a versão, pasta/setlist e clique em Salvar.`;
       };
 
       if (cacheKey && onlineCifraCache[cacheKey]) {

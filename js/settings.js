@@ -930,7 +930,7 @@ function initSettingsListeners() {
       if ($('cfg-sync-include-prefs')) {
         $('cfg-sync-include-prefs').addEventListener('change', (e) => {
           const on = !!e.target.checked;
-          applySyncPrefChange({ includePrefsInBackup: on }, on ? 'Configurações incluídas no backup do Drive.' : 'Backup salvará apenas cifras e playlists.');
+          applySyncPrefChange({ includePrefsInBackup: on }, on ? 'Configurações incluídas no backup do Drive.' : 'Backup salvará apenas cifras e setlists.');
         });
       }
       if ($('cfg-sync-show-toast')) {
