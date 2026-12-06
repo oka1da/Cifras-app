@@ -738,12 +738,17 @@
       if (!selEl) return;
       const scrollBody = $('pl-editor-body');
 
-      const startDrag = (row, handleEl, startEvent) => {
+      const startDrag = (row, handleEl, startEvent, fromButton) => {
         if (!row) return;
         let active = true;
         const startY = startEvent.clientY;
+        const startTime = Date.now();
+        let maxDelta = 0;
         let offsetAccum = 0;
         row.classList.add('is-dragging');
+        if (navigator.vibrate) {
+          try { navigator.vibrate(12); } catch (err) {}
+        }
         try { (handleEl || row).setPointerCapture(startEvent.pointerId); } catch (err) {}
 
         const updateVisualNumbers = () => {
@@ -756,6 +761,7 @@
         const onMove = (ev) => {
           if (!active) return;
           const dy = ev.clientY - startY;
+          maxDelta = Math.max(maxDelta, Math.abs(dy));
           row.style.transform = `translateY(${dy + offsetAccum}px)`;
 
           if (scrollBody) {
@@ -803,8 +809,13 @@
           const newOrder = Array.from(selEl.querySelectorAll('.pl-edit-row'))
             .map(r => r.dataset.pldSongId)
             .filter(Boolean);
+          const changed = newOrder.length === state.plDraftSongIds.length &&
+            newOrder.some((id, idx) => id !== state.plDraftSongIds[idx]);
           if (newOrder.length === state.plDraftSongIds.length) {
             state.plDraftSongIds = newOrder;
+          }
+          if (fromButton && !changed && maxDelta < 5 && (Date.now() - startTime) < 220) {
+            showToast('Segure e arraste para mover a música.', 'info');
           }
           renderPlaylistModalLists();
         };
@@ -816,10 +827,11 @@
 
       selEl.querySelectorAll('[data-pld-drag]').forEach(handle => {
         handle.addEventListener('pointerdown', (e) => {
+          if (handle.disabled) return;
           e.preventDefault();
           e.stopPropagation();
           const row = handle.closest('.pl-edit-row');
-          startDrag(row, handle, e);
+          startDrag(row, handle, e, true);
         });
       });
 
@@ -845,7 +857,7 @@
           window.addEventListener('pointercancel', clearHold);
           holdTimer = setTimeout(() => {
             clearHold();
-            startDrag(row, row, e);
+            startDrag(row, row, e, false);
           }, 220);
         });
       });
@@ -861,20 +873,18 @@
         countBadge.textContent = `${validDraftIds.length} ${validDraftIds.length === 1 ? 'música' : 'músicas'}`;
       }
 
-      const gripSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
-      const upSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
-      const downSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-      const moveSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+      const reorderSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7 4-4 4 4"/><line x1="6" y1="12" x2="18" y2="12"/><path d="m8 17 4 4 4-4"/></svg>';
+      const movePlSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12"/><path d="M3 12h8"/><path d="M3 18h8"/><path d="M14 15h7"/><path d="m18 12 3 3-3 3"/></svg>';
       const trashSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
 
       if (validDraftIds.length === 0) {
         selEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">Nenhuma música adicionada ainda. Adicione faixas abaixo.</div>`;
       } else {
+        const canReorder = validDraftIds.length > 1;
         selEl.innerHTML = validDraftIds.map((id, idx) => {
           const s = state.songs.find(x => x.id === id);
           if (!s) return '';
           return `<div class="pl-edit-row" data-pld-idx="${idx}" data-pld-song-id="${escapeHtml(s.id)}">
-            <span class="pl-drag-handle" data-pld-drag="${idx}" title="Segure e arraste para reordenar" aria-label="Segure e arraste para reordenar">${gripSvg}</span>
             <div class="pl-edit-info">
               <span class="track-num">${idx + 1}</span>
               <div class="pl-edit-text">
@@ -883,9 +893,8 @@
               </div>
             </div>
             <div class="pl-edit-actions">
-              <button type="button" class="btn-sm pl-act-btn" data-pld-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Mover para cima" aria-label="Mover para cima">${upSvg}</button>
-              <button type="button" class="btn-sm pl-act-btn" data-pld-down="${idx}" ${idx === validDraftIds.length - 1 ? 'disabled' : ''} title="Mover para baixo" aria-label="Mover para baixo">${downSvg}</button>
-              <button type="button" class="btn-sm pl-act-btn" data-pld-move="${idx}" title="Mover para outra playlist" aria-label="Mover para outra playlist">${moveSvg}</button>
+              <button type="button" class="btn-sm pl-act-btn pl-drag-btn" data-pld-drag="${idx}" ${!canReorder ? 'disabled' : ''} title="Segure e arraste para mover" aria-label="Segure e arraste para mover">${reorderSvg}</button>
+              <button type="button" class="btn-sm pl-act-btn" data-pld-move="${idx}" title="Mover para outra playlist" aria-label="Mover para outra playlist">${movePlSvg}</button>
               <button type="button" class="btn-sm btn-danger pl-act-btn" data-pld-rem="${idx}" title="Remover da playlist" aria-label="Remover da playlist">${trashSvg}</button>
             </div>
           </div>`;
@@ -917,22 +926,6 @@
         }).join('');
       }
 
-      selEl.querySelectorAll('[data-pld-up]').forEach(b => b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const i = parseInt(b.dataset.pldUp, 10);
-        if (i > 0) {
-          [state.plDraftSongIds[i - 1], state.plDraftSongIds[i]] = [state.plDraftSongIds[i], state.plDraftSongIds[i - 1]];
-          renderPlaylistModalLists();
-        }
-      }));
-      selEl.querySelectorAll('[data-pld-down]').forEach(b => b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const i = parseInt(b.dataset.pldDown, 10);
-        if (i < state.plDraftSongIds.length - 1) {
-          [state.plDraftSongIds[i + 1], state.plDraftSongIds[i]] = [state.plDraftSongIds[i], state.plDraftSongIds[i + 1]];
-          renderPlaylistModalLists();
-        }
-      }));
       selEl.querySelectorAll('[data-pld-move]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
         const i = parseInt(b.dataset.pldMove, 10);
