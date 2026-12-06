@@ -859,54 +859,156 @@
   transform: scale(0.93);
 }
 
-/* FILTRO INTELIGENTE DO REPERTÓRIO NA HOME (ESTILO · AFINAÇÃO · TOM · ARTISTA) */
-.home-groupby-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.home-groupby-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-}
-.home-groupby-pills {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  max-width: 100%;
-}
-.home-groupby-pills::-webkit-scrollbar {
-  display: none;
-}
-.home-groupby-pill {
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 999px;
+/* CARD DO TOPO: EXPLORAR CIFRAS (MESMO PADRÃO DO CARD DE PLAYLISTS) */
+.repertoire-hub-card {
+  width: 100%;
   background: var(--bg-card);
   border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.repertoire-hub-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.repertoire-seg-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.repertoire-seg-btn {
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
   color: var(--text-muted);
   font-size: 0.74rem;
   font-weight: 700;
   white-space: nowrap;
-  flex-shrink: 0;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
 }
-.home-groupby-pill:hover {
-  border-color: var(--accent);
+.repertoire-seg-btn:hover {
   color: var(--text);
 }
-.home-groupby-pill.active {
+.repertoire-seg-btn.active {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.repertoire-seg-btn:active {
+  transform: scale(0.96);
+}
+.hub-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.hub-filter-card {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+}
+.hub-filter-card:hover {
+  border-color: var(--accent);
+}
+.hub-filter-card:active {
+  transform: scale(0.97);
+}
+.hub-filter-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.hub-filter-name {
+  min-width: 0;
+  flex: 1;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hub-filter-card.is-selected .hub-filter-name {
+  color: var(--accent);
+}
+.hub-filter-count {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.hub-filter-card.is-selected .hub-filter-count {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-fg);
+}
+.hub-filter-extra-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  pointer-events: none;
+  transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, margin-top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hub-filter-extra-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 6px;
+  pointer-events: auto;
+}
+.hub-filter-extra-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.repertoire-selected-section {
+  margin-top: 14px;
+}
+.repertoire-clear-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.repertoire-clear-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .hub-pl-mini-dur {
   font-family: var(--mono);
@@ -915,5 +1017,18 @@
   color: var(--text-muted);
   white-space: nowrap;
   flex-shrink: 0;
+}
+.home-metro-live-dot {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 1.5px solid var(--bg-elev);
+  box-shadow: 0 0 8px var(--accent);
+  animation: pulse 0.9s infinite;
+  pointer-events: none;
 }
 

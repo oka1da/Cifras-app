@@ -1463,14 +1463,35 @@
       bottom: calc(14px + env(safe-area-inset-bottom));
       z-index: 99999;
       display: none;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: 7px;
+      pointer-events: none;
+    }
+    #floating-controls-dock.visible { display: flex; }
+    #floating-controls-dock > * { pointer-events: none; }
+    .floating-dock-metro-row {
+      display: flex;
+      justify-content: flex-end;
+      width: 100%;
+      pointer-events: none;
+    }
+    .floating-dock-metro-row > * {
+      pointer-events: auto;
+    }
+    .floating-dock-main-row {
+      display: flex;
       align-items: flex-end;
       justify-content: flex-end;
       flex-wrap: nowrap;
       gap: 8px;
+      width: 100%;
       pointer-events: none;
     }
-    #floating-controls-dock.visible { display: flex; }
-    #floating-controls-dock > * { pointer-events: auto; }
+    .floating-dock-main-row > * {
+      pointer-events: auto;
+    }
 
     .mini-speed-group {
       display: inline-flex;
@@ -2746,5 +2767,170 @@
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;
+}
+
+/* ======================================================
+   METRÔNOMO VIVO NOS CONTROLES DO LEITOR (ABERTOS, CARD & COMPACTOS)
+   ====================================================== */
+.reader-metro-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 2px 3px 2px 4px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  gap: 2px;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+.reader-metro-pill.is-compact {
+  height: 32px;
+}
+.reader-metro-pill.is-running {
+  border-color: var(--accent);
+}
+.reader-metro-pill.is-beat-accent,
+.scroll-metro-row.is-beat-accent {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow);
+}
+.reader-metro-main-btn {
+  height: 100%;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.reader-metro-main-btn:hover {
+  background: var(--hover-tint);
+  color: var(--accent);
+}
+.reader-metro-bpm-txt {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.reader-metro-pill.is-running .reader-metro-bpm-txt,
+.scroll-metro-row.is-running .reader-metro-bpm-txt {
+  color: var(--accent);
+}
+.reader-metro-sig-txt {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+.reader-metro-mode-ico {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+}
+.reader-metro-pill.is-running .reader-metro-mode-ico,
+.scroll-metro-row.is-running .reader-metro-mode-ico {
+  color: var(--accent);
+}
+.reader-metro-toggle-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.reader-metro-pill.is-compact .reader-metro-toggle-btn {
+  width: 26px;
+  height: 26px;
+}
+.reader-metro-pill.is-running .reader-metro-toggle-btn,
+.scroll-metro-row.is-running .reader-metro-toggle-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.metro-live-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  flex-shrink: 0;
+  transition: transform 0.06s ease, background 0.06s ease, box-shadow 0.06s ease;
+}
+.reader-metro-pill.is-running .metro-live-led,
+.scroll-metro-row.is-running .metro-live-led {
+  background: var(--text-muted);
+}
+.metro-live-led.is-tick {
+  background: var(--text) !important;
+  transform: scale(1.25);
+}
+.metro-live-led.is-accent {
+  background: var(--accent) !important;
+  box-shadow: 0 0 10px var(--accent);
+  transform: scale(1.42);
+}
+
+/* LINHA DO METRÔNOMO NO CARD DE ROLAGEM ABERTO (#scroll-pop) */
+.scroll-metro-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 36px;
+  padding: 3px 4px 3px 6px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.scroll-metro-row.is-running {
+  border-color: var(--accent);
+}
+.scroll-metro-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-start;
+}
+.scroll-metro-main:hover {
+  background: var(--hover-tint);
+  color: var(--accent);
+}
+.scroll-metro-lbl {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.scroll-metro-row.is-running .scroll-metro-lbl {
+  color: var(--text);
+}
+#reader-view.is-direct-edit-mode #reader-metro-open-row {
+  display: none !important;
 }
 
