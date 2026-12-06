@@ -323,14 +323,6 @@
       <span id="floating-top-key-badge" title="Tom da música"><span style="color:var(--text-muted);">Tom:</span> <span style="color:var(--chord-color);">C</span></span>
     </div>
 
-    <div id="reader-zoom-pills" role="group" aria-label="Tamanho da cifra">
-      <button type="button" class="reader-zoom-btn reader-zoom-reset view-hidden" id="btn-reader-zoom-reset" title="Restaurar tamanho padrão" aria-label="Restaurar tamanho padrão">
-        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-      </button>
-      <button type="button" class="reader-zoom-btn" id="btn-reader-zoom-down" title="Diminuir letra e acordes" aria-label="Diminuir letra e acordes">A−</button>
-      <button type="button" class="reader-zoom-btn" id="btn-reader-zoom-up" title="Aumentar letra e acordes" aria-label="Aumentar letra e acordes">A+</button>
-    </div>
-
 
     <div id="reader-chord-diagrams-fixed" class="chord-diagrams-bar chord-diagrams-fixed view-hidden" aria-label="Formas de acordes"></div>
 
@@ -489,9 +481,121 @@
       </div>
     </div>
 
-    <div id="pencil-menu-popover" class="view-hidden" role="menu" aria-label="Opções de edição">
-      <button type="button" class="pencil-menu-pill" id="btn-pencil-lyrics">Letra/acorde</button>
-      <button type="button" class="pencil-menu-pill" id="btn-pencil-font">Fonte</button>
+    <div id="adjust-pop" class="ctrl-pop adjust-pop-wrap view-hidden" role="dialog" aria-label="Ajustes da cifra">
+      <div class="ctrl-pop-card adjust-pop-card">
+        <div class="adjust-card-head">
+          <div class="adjust-card-head-title">
+            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+            <span>Ajustes da cifra</span>
+          </div>
+          <button type="button" class="ctrl-pop-icon adjust-head-close" id="btn-close-adjust-pop" aria-label="Fechar ajustes">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="adjust-section-card">
+          <div class="adjust-size-row">
+            <div class="adjust-row-lbl">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+              <span>Tamanho</span>
+            </div>
+            <div class="adjust-zoom-stepper" role="group" aria-label="Tamanho da cifra">
+              <button type="button" class="adjust-zoom-btn adjust-zoom-reset view-hidden" id="btn-reader-zoom-reset" title="Restaurar tamanho padrão" aria-label="Restaurar tamanho padrão">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+              <button type="button" class="adjust-zoom-btn" id="btn-reader-zoom-down" title="Diminuir letra e acordes" aria-label="Diminuir letra e acordes">A−</button>
+              <span class="adjust-size-val" id="adjust-font-size-val">17px</span>
+              <button type="button" class="adjust-zoom-btn" id="btn-reader-zoom-up" title="Aumentar letra e acordes" aria-label="Aumentar letra e acordes">A+</button>
+            </div>
+          </div>
+
+          <div class="adjust-font-block">
+            <div class="adjust-sub-label">Estilo da fonte</div>
+            <div class="adjust-font-strip" id="adjust-font-strip" role="radiogroup" aria-label="Estilo da fonte">
+              <button type="button" class="adjust-font-chip" data-adjust-font="roboto" style="font-family:'Roboto Mono',monospace;">Roboto</button>
+              <button type="button" class="adjust-font-chip" data-adjust-font="jetbrains" style="font-family:'JetBrains Mono',monospace;">JetBrains</button>
+              <button type="button" class="adjust-font-chip" data-adjust-font="fira" style="font-family:'Fira Code',monospace;">Fira Code</button>
+              <button type="button" class="adjust-font-chip" data-adjust-font="courier" style="font-family:'Courier Prime',monospace;">Courier</button>
+              <button type="button" class="adjust-font-chip" data-adjust-font="source" style="font-family:'Source Code Pro',monospace;">Source</button>
+            </div>
+          </div>
+
+          <button type="button" class="adjust-sublink-btn" id="btn-adjust-open-font-pop">
+            <span class="adjust-sublink-left">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+              <span>Peso e cores da cifra</span>
+            </span>
+            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="adjust-section-card">
+          <div class="adjust-sub-label">Ocultar / Exibir na cifra</div>
+          <div class="adjust-vis-grid" role="group" aria-label="Elementos visíveis na cifra">
+            <button type="button" class="adjust-vis-card" id="btn-adjust-vis-diagrams" data-adjust-vis="diagrams">
+              <span class="adjust-vis-ico">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              </span>
+              <span class="adjust-vis-name">Formas</span>
+              <span class="adjust-vis-status" id="adjust-status-diagrams">Visível</span>
+            </button>
+            <button type="button" class="adjust-vis-card" id="btn-adjust-vis-intro" data-adjust-vis="intro">
+              <span class="adjust-vis-ico">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </span>
+              <span class="adjust-vis-name">Intro/Solo</span>
+              <span class="adjust-vis-status" id="adjust-status-intro">Visível</span>
+            </button>
+            <button type="button" class="adjust-vis-card" id="btn-adjust-vis-tabs" data-adjust-vis="tabs">
+              <span class="adjust-vis-ico">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="9" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/></svg>
+              </span>
+              <span class="adjust-vis-name">Tabs</span>
+              <span class="adjust-vis-status" id="adjust-status-tabs">Visível</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="ctrl-pop-restore adjust-edit-btn" id="btn-adjust-edit-direct">
+        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>Editar letra e acordes</span>
+      </button>
+    </div>
+
+    <div id="adjust-scope-pop" class="ctrl-pop view-hidden" role="dialog" aria-modal="true" aria-label="Escolher como ocultar">
+      <div class="ctrl-pop-card adjust-scope-card">
+        <div class="adjust-scope-head">
+          <div class="adjust-scope-icon" aria-hidden="true">
+            <svg class="ico-svg" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </div>
+          <div class="adjust-scope-titles">
+            <strong id="adjust-scope-title">Ocultar da cifra</strong>
+            <span id="adjust-scope-sub">Como deseja aplicar nesta música?</span>
+          </div>
+        </div>
+        <div class="adjust-scope-list">
+          <button type="button" class="adjust-scope-opt" id="btn-adjust-scope-once">
+            <span class="adjust-scope-opt-ico">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+            </span>
+            <span class="adjust-scope-opt-text">
+              <strong>Apenas desta vez</strong>
+              <span>Volta ao normal na próxima vez que abrir</span>
+            </span>
+          </button>
+          <button type="button" class="adjust-scope-opt is-accent" id="btn-adjust-scope-always">
+            <span class="adjust-scope-opt-ico">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            </span>
+            <span class="adjust-scope-opt-text">
+              <strong>Sempre nesta música</strong>
+              <span>Salva esta opção para esta cifra</span>
+            </span>
+          </button>
+        </div>
+      </div>
+      <button type="button" class="ctrl-pop-restore" id="btn-adjust-scope-cancel">Voltar</button>
     </div>
 
     <div id="reader-controls">
@@ -509,7 +613,7 @@
           <button type="button" class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" style="flex:1;justify-content:center;" title="Cancelar edição">Cancelar</button>
         </div>
 
-        <!-- DOCK: INÍCIO · TOM · ROLAGEM · CAPO · EDITAR -->
+        <!-- DOCK: INÍCIO · TOM · ROLAGEM · CAPO · AJUSTES -->
         <div class="ctrl-row">
           <div class="reader-dock" role="toolbar" aria-label="Controles da cifra">
             <button type="button" class="dock-item" id="btn-dock-home" title="Voltar para a página inicial" aria-label="Página inicial">
@@ -528,9 +632,9 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M12 4v16"/><path d="M18 4v16"/><rect x="3.5" y="10" width="17" height="4" rx="2" fill="currentColor" stroke="none"/></svg>
               <span class="dock-label">Capo<span id="reader-capo-val" class="dock-val view-hidden">0</span></span>
             </button>
-            <button type="button" class="dock-item" id="btn-edit-current" aria-haspopup="menu" title="Editar Cifra" aria-label="Editar Cifra">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-              <span class="dock-label">Editar</span>
+            <button type="button" class="dock-item" id="btn-open-adjust-pop" aria-haspopup="dialog" title="Ajustes da cifra" aria-label="Ajustes da cifra">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+              <span class="dock-label">Ajustes</span>
             </button>
           </div>
         </div>
@@ -814,10 +918,32 @@
 
           <div class="stage-opt-row">
             <div class="stage-opt-info">
-              <span class="stage-opt-title">Exibir botões de tamanho (A− / A+)</span>
-              <span class="stage-opt-sub">Mantém os botões diretos de zoom abaixo do Tom durante o Modo Palco</span>
+              <span class="stage-opt-title">Formas de acordes</span>
+              <span class="stage-opt-sub">Exibe os diagramas dos acordes no topo durante o Modo Palco</span>
             </div>
-            <button type="button" class="stage-switch-btn" id="btn-stage-show-zoom" role="switch" aria-checked="true" aria-label="Exibir botões de tamanho no Modo Palco"></button>
+            <button type="button" class="stage-switch-btn" id="btn-stage-show-diagrams" role="switch" aria-checked="true" aria-label="Exibir formas de acordes no Modo Palco"></button>
+          </div>
+
+          <div class="stage-opt-row stage-opt-row-col" id="stage-diagrams-pos-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Comportamento ao rolar</span>
+              <span class="stage-opt-sub">Escolha se as formas rolam com a cifra ou ficam fixas no topo</span>
+            </div>
+            <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Posição das formas no Modo Palco">
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-stage-diagrams-pos-scroll" data-stage-diagrams-pos="scroll">Rolar junto</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-stage-diagrams-pos-fixed" data-stage-diagrams-pos="fixed">Fixo no topo</button>
+            </div>
+          </div>
+
+          <div class="stage-opt-row stage-opt-row-col" id="stage-diagrams-layout-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Formato de exibição</span>
+              <span class="stage-opt-sub" id="stage-diagrams-layout-sub">Faixa horizontal rolável ou grade completa acima da cifra</span>
+            </div>
+            <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Formato das formas no Modo Palco">
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-stage-diagrams-layout-strip" data-stage-diagrams-layout="strip">Faixa</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-stage-diagrams-layout-grid" data-stage-diagrams-layout="grid">Grade</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1288,7 +1414,7 @@
           <div class="cfg-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px;">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Tamanho dos botões</div>
-              <div class="cfg-row-sub">Ajusta os controles do topo, zoom e barra inferior no reprodutor</div>
+              <div class="cfg-row-sub">Ajusta os controles do topo e barra inferior no reprodutor</div>
             </div>
             <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Tamanho dos botões do reprodutor">
               <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-player-size-compact" data-player-size="compact">Compacto</button>
@@ -1299,19 +1425,9 @@
         </div>
 
         <div class="cfg-group">
-          <label class="cfg-row" for="cfg-player-show-zoom">
+          <label class="cfg-row" for="cfg-player-show-topbar">
             <div class="cfg-row-text">
-              <div class="cfg-row-title">Botões de zoom (A− / A+)</div>
-              <div class="cfg-row-sub">Exibe os atalhos diretos de tamanho abaixo do Tom</div>
-            </div>
-            <span class="cfg-switch">
-              <input type="checkbox" id="cfg-player-show-zoom" />
-              <span class="cfg-switch-slider" aria-hidden="true"></span>
-            </span>
-          </label>
-          <label class="cfg-subrow" for="cfg-player-show-topbar" style="cursor:pointer;">
-            <div class="cfg-row-text">
-              <div class="cfg-row-title" style="font-size:0.83rem;">Barra superior (título e Tom)</div>
+              <div class="cfg-row-title">Barra superior (título e Tom)</div>
               <div class="cfg-row-sub">Exibe o nome da música e o badge de Tom no topo</div>
             </div>
             <span class="cfg-switch">
