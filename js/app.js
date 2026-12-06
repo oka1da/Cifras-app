@@ -1467,6 +1467,7 @@
       $('btn-online-strip-tabs').addEventListener('click', () => {
         const item = state.selectedOnlineSong;
         if (!item) return;
+        if (onlineDirectEditing && onlineActiveInlineCommit) onlineActiveInlineCommit(true);
         const res = stripTablature(item.content);
         if (res.removed === 0) {
           showToast('Nenhuma tablatura encontrada nesta cifra.');
@@ -1481,6 +1482,7 @@
       $('btn-online-strip-intro').addEventListener('click', () => {
         const item = state.selectedOnlineSong;
         if (!item) return;
+        if (onlineDirectEditing && onlineActiveInlineCommit) onlineActiveInlineCommit(true);
         const res = stripIntroAndSolos(item.content);
         if (res.removed === 0) {
           showToast('Nenhuma seção de Intro ou Solo encontrada nesta cifra.');
