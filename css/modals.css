@@ -814,11 +814,7 @@
     .repertoire-search-popup:not(.view-hidden) {
       animation: viewFadeIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .recent-section,
-    .home-hub-section,
-    .section-block {
-      animation: cardPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+    /* Sem animação de entrada com opacity:0 nos blocos da Home para evitar piscada */
     .tab-pill,
     .song-card,
     .hub-pl-mini-card,
