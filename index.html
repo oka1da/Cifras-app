@@ -126,7 +126,10 @@
           <span class="dock-label">Buscar</span>
         </button>
         <button type="button" class="dock-item" id="btn-home-metronome" title="Metrônomo" aria-label="Metrônomo">
-          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/><circle cx="15" cy="10.5" r="1.2"/></svg>
+          <span class="home-dock-avatar-slot">
+            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/><circle cx="15" cy="10.5" r="1.2"/></svg>
+            <span id="home-metro-live-dot" class="home-metro-live-dot view-hidden" aria-hidden="true"></span>
+          </span>
           <span class="dock-label">Metrônomo</span>
         </button>
         <button type="button" class="dock-item" id="btn-home-account" title="Conta Google" aria-label="Conta Google">
@@ -409,7 +412,7 @@
             </label>
           </div>
           <div class="metro-opt-row">
-            <span class="metro-opt-lbl">Vibrar no tempo 1</span>
+            <span class="metro-opt-lbl">Vibrar no pulso</span>
             <label class="cfg-switch" for="metro-vibrate-toggle">
               <input type="checkbox" id="metro-vibrate-toggle" />
               <span class="cfg-switch-slider" aria-hidden="true"></span>
@@ -467,26 +470,41 @@
     </div>
 
     <div id="floating-controls-dock">
-      <div class="mini-speed-group" title="Velocidade da rolagem">
-        <button class="mini-speed-btn" id="btn-mini-speed-down" aria-label="Diminuir velocidade">−</button>
-        <span class="mini-speed-val" id="mini-speed-val">3</span>
-        <button class="mini-speed-btn" id="btn-mini-speed-up" aria-label="Aumentar velocidade">+</button>
-      </div>
-      <button type="button" class="mini-pause-btn view-hidden" id="btn-mini-pause-scroll" aria-label="Pausar rolagem" title="Pausar rolagem">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-      </button>
-      <button type="button" class="mini-expand-scroll-btn view-hidden" id="btn-mini-expand-scroll-menu" aria-label="Expandir menu de rolagem" title="Expandir menu de rolagem">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
-      </button>
-      <div class="dock-right-stack">
-        <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
-          <button class="dock-arrow-btn" id="btn-mini-pl-prev" aria-label="Música anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-          <button class="dock-arrow-btn" id="btn-mini-pl-next" aria-label="Próxima música"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      <div class="floating-dock-metro-row">
+        <div class="reader-metro-pill is-compact" id="reader-metro-mini-pill" role="group" aria-label="Metrônomo nos controles compactos">
+          <button type="button" class="reader-metro-main-btn" id="btn-reader-metro-mini-cfg" title="Abrir metrônomo">
+            <span class="metro-live-led" data-metro-led="mini" aria-hidden="true"></span>
+            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
+            <span class="reader-metro-bpm-txt" data-metro-bpm-text>100</span>
+            <span class="reader-metro-mode-ico" data-metro-mode-ico aria-hidden="true"></span>
+          </button>
+          <button type="button" class="reader-metro-toggle-btn" id="btn-reader-metro-mini-toggle" title="Iniciar ou parar metrônomo" aria-label="Iniciar metrônomo">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+          </button>
         </div>
-        <button id="btn-expand-controls" title="Cancelar rolagem e voltar controles">
-          <span class="pulse-dot" id="scroll-pulse-dot"></span>
-          <span id="btn-expand-controls-label">Cancelar</span>
+      </div>
+      <div class="floating-dock-main-row">
+        <div class="mini-speed-group" title="Velocidade da rolagem">
+          <button class="mini-speed-btn" id="btn-mini-speed-down" aria-label="Diminuir velocidade">−</button>
+          <span class="mini-speed-val" id="mini-speed-val">3</span>
+          <button class="mini-speed-btn" id="btn-mini-speed-up" aria-label="Aumentar velocidade">+</button>
+        </div>
+        <button type="button" class="mini-pause-btn view-hidden" id="btn-mini-pause-scroll" aria-label="Pausar rolagem" title="Pausar rolagem">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
+        <button type="button" class="mini-expand-scroll-btn view-hidden" id="btn-mini-expand-scroll-menu" aria-label="Expandir menu de rolagem" title="Expandir menu de rolagem">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+        </button>
+        <div class="dock-right-stack">
+          <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
+            <button class="dock-arrow-btn" id="btn-mini-pl-prev" aria-label="Música anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <button class="dock-arrow-btn" id="btn-mini-pl-next" aria-label="Próxima música"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+          <button id="btn-expand-controls" title="Cancelar rolagem e voltar controles">
+            <span class="pulse-dot" id="scroll-pulse-dot"></span>
+            <span id="btn-expand-controls-label">Cancelar</span>
+          </button>
+        </div>
       </div>
     </div>
 
@@ -560,6 +578,18 @@
             <div class="scroll-deck-nav-row view-hidden" id="scroll-deck-nav-row" role="group" aria-label="Trocar música da playlist">
               <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-prev" aria-label="Música anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Anterior</button>
               <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-next" aria-label="Próxima música">Próxima <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            </div>
+            <div class="scroll-metro-row" id="scroll-pop-metro-row" role="group" aria-label="Metrônomo">
+              <button type="button" class="scroll-metro-main" id="btn-scroll-metro-cfg" title="Configurar metrônomo">
+                <span class="metro-live-led" data-metro-led="scroll" aria-hidden="true"></span>
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
+                <span class="scroll-metro-lbl">Metrônomo</span>
+                <span class="reader-metro-bpm-txt" data-metro-bpm-text>100 BPM</span>
+                <span class="reader-metro-mode-ico" data-metro-mode-ico aria-hidden="true"></span>
+              </button>
+              <button type="button" class="reader-metro-toggle-btn" id="btn-scroll-metro-toggle" title="Iniciar ou parar metrônomo" aria-label="Iniciar metrônomo">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+              </button>
             </div>
           </div>
     </div>
@@ -807,6 +837,22 @@
           <button type="button" class="btn-sm btn-primary ctrl-pill-btn" id="btn-save-live-key" style="flex:1;justify-content:center;" title="Salvar alterações na cifra">Salvar</button>
           <button type="button" class="btn-sm ctrl-pill-btn" id="btn-bottom-restore-live" style="flex:1;justify-content:center;" title="Restaurar tom e capo originais">Restaurar</button>
           <button type="button" class="btn-sm btn-danger ctrl-pill-btn view-hidden" id="btn-cancel-direct-edit" style="flex:1;justify-content:center;" title="Cancelar edição">Cancelar</button>
+        </div>
+
+        <!-- PÍLULA DO METRÔNOMO JUNTO AOS CONTROLES ABERTOS -->
+        <div class="ctrl-row" id="reader-metro-open-row">
+          <div class="reader-metro-pill" id="reader-metro-open-pill" role="group" aria-label="Metrônomo">
+            <button type="button" class="reader-metro-main-btn" id="btn-reader-metro-open-cfg" title="Abrir ajustes do metrônomo">
+              <span class="metro-live-led" data-metro-led="open" aria-hidden="true"></span>
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
+              <span class="reader-metro-bpm-txt" data-metro-bpm-text>100 BPM</span>
+              <span class="reader-metro-sig-txt" data-metro-sig-text>4/4</span>
+              <span class="reader-metro-mode-ico" data-metro-mode-ico aria-hidden="true"></span>
+            </button>
+            <button type="button" class="reader-metro-toggle-btn" id="btn-reader-metro-open-toggle" title="Iniciar ou parar metrônomo" aria-label="Iniciar metrônomo">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+            </button>
+          </div>
         </div>
 
         <!-- DOCK: INÍCIO · TOM · ROLAGEM · CAPO · AJUSTES -->
