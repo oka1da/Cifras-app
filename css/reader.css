@@ -2453,8 +2453,8 @@
 /* 4 PÍLULAS HORIZONTAIS NA BASE DE AJUSTES (EDITAR · AFINAR · TEMPO · EXPORTAR) */
 .adjust-bottom-pills {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   padding-top: 2px;
 }
 .adjust-pill-btn {
@@ -2932,5 +2932,74 @@
 }
 #reader-view.is-direct-edit-mode #reader-metro-open-row {
   display: none !important;
+}
+
+/* ÍCONE DISCRETO DO METRÔNOMO NA BASE DO LEITOR */
+.reader-metro-fab {
+  position: fixed;
+  left: 14px;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  z-index: 99998;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow);
+  opacity: 0.86;
+  transition: bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+.reader-metro-fab:hover {
+  opacity: 1;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.reader-metro-fab:active {
+  transform: scale(0.92);
+}
+.reader-metro-fab.is-low {
+  bottom: calc(14px + env(safe-area-inset-bottom));
+}
+.reader-metro-fab.is-above-scroll {
+  bottom: calc(18px + env(safe-area-inset-bottom));
+}
+#reader-view.has-metro-fab .reader-scroll-top-btn {
+  bottom: calc(128px + env(safe-area-inset-bottom));
+}
+#reader-view.is-zen-mode .reader-metro-fab {
+  opacity: 0;
+  transform: translateY(20px);
+  pointer-events: none !important;
+}
+#reader-view.is-direct-edit-mode .reader-metro-fab {
+  display: none !important;
+}
+.reader-metro-fold-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.reader-metro-fold-btn:hover {
+  background: var(--hover-tint);
+  color: var(--text);
+}
+.scroll-metro-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
