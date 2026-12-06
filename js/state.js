@@ -380,10 +380,10 @@ Eu já escuto os teus sinais`
     function getTunerRmsThreshold() {
       const mp = state.micPrefs || loadMicPrefs();
       const sens = Math.max(1, Math.min(10, Number(mp.sensitivity) || 6));
-      // sens=1 -> 0.030 (stage/noisy), sens=6 -> 0.012 (default), sens=10 -> 0.004 (quiet)
-      let base = 0.032 - (sens - 1) * (0.028 / 9);
-      if (mp.ambientGate !== false) base *= 1.25;
-      return Math.max(0.003, base);
+      // sens=1 -> ~0.022 (palco), sens=6 -> ~0.0095 (padrão ideal p/ Mi aguda no celular), sens=10 -> ~0.003
+      let base = 0.019 - (sens - 1) * (0.016 / 9);
+      if (mp.ambientGate !== false) base *= 1.12;
+      return Math.max(0.0025, base);
     }
     function getTunerA4Ratio() {
       const a4 = (state.micPrefs && Number(state.micPrefs.a4Freq)) || 440;
