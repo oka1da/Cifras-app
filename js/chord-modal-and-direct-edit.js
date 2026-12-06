@@ -911,7 +911,7 @@
       if (metroOpenRow) {
         const metroShowPill = (typeof isMetronomePillActive === 'function')
           ? isMetronomePillActive()
-          : (typeof metronomeState !== 'undefined' && (!!metronomeState.running || !!metronomeState.pillVisible));
+          : (typeof metronomeState !== 'undefined' && !!metronomeState.running);
         const scrollPopOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
         metroOpenRow.classList.toggle('view-hidden', !metroShowPill || isBlockingPopOpen || scrollPopOpen || inDirectEdit);
       }

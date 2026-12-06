@@ -690,7 +690,6 @@ function initTunerListeners() {
         open: false,
         running: false,
         showInReader: false,
-        pillVisible: false,
         bpm: 100,
         beatsPerBar: 4,
         subdiv: 1,
@@ -763,15 +762,14 @@ function initTunerListeners() {
       }
 
       function isMetronomePillActive() {
-        return !!(metronomeState.running || (metronomeState.showInReader && metronomeState.pillVisible));
+        return !!metronomeState.running;
       }
 
       function setMetronomeShowInReader(enabled) {
         const on = !!enabled;
         metronomeState.showInReader = on;
-        if (!on) {
-          metronomeState.pillVisible = false;
-          if (metronomeState.running) stopMetronome();
+        if (!on && metronomeState.running) {
+          stopMetronome();
         }
         saveMetronomePrefs();
         syncMetronomeReaderBars();
@@ -780,7 +778,6 @@ function initTunerListeners() {
 
       function foldMetronomePillToIcon() {
         if (metronomeState.running) stopMetronome();
-        metronomeState.pillVisible = false;
         syncMetronomeReaderBars();
       }
 
@@ -796,9 +793,18 @@ function initTunerListeners() {
         if (fab) {
           fab.classList.toggle('view-hidden', !showFab);
           const dockCollapsed = !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
-          const scrollPopOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
+          const scrollPop = $('scroll-pop');
+          const scrollPopOpen = !!(scrollPop && !scrollPop.classList.contains('view-hidden'));
           fab.classList.toggle('is-low', dockCollapsed && !scrollPopOpen);
           fab.classList.toggle('is-above-scroll', scrollPopOpen);
+          if (showFab && scrollPopOpen && scrollPop) {
+            const top = scrollPop.getBoundingClientRect().top;
+            if (top > 0) {
+              fab.style.bottom = Math.max(120, Math.round(window.innerHeight - top + 10)) + 'px';
+            }
+          } else {
+            fab.style.bottom = '';
+          }
         }
         if (readerView) {
           readerView.classList.toggle('has-metro-fab', showFab);
@@ -908,10 +914,6 @@ function initTunerListeners() {
         });
 
         const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
-        if (readerOpen && !metronomeState.showInReader) {
-          metronomeState.showInReader = true;
-          saveMetronomePrefs();
-        }
         const curSong = readerOpen && state.currentSongId ? state.songs.find(s => s.id === state.currentSongId) : null;
         if (songBar) songBar.classList.toggle('view-hidden', !curSong);
         if (subEl) {
@@ -1117,19 +1119,14 @@ function initTunerListeners() {
       }
 
       function closeMetronomeView(skipHistory, shouldStop) {
-        if (shouldStop === true) {
-          metronomeState.pillVisible = false;
-          if (metronomeState.running) stopMetronome();
+        if (shouldStop === true && metronomeState.running) {
+          stopMetronome();
         }
         if (!metronomeState.open) {
           syncMetronomeReaderBars();
           return;
         }
         metronomeState.open = false;
-        const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
-        if (shouldStop !== true && readerOpen && (metronomeState.showInReader || metronomeState.running)) {
-          metronomeState.pillVisible = true;
-        }
         if ($('btn-home-metronome')) $('btn-home-metronome').classList.remove('active');
         const mv = $('metronome-view');
         if (typeof hideWithAnim === 'function') {

@@ -475,12 +475,6 @@
             if (typeof openTunerView === 'function') openTunerView(tunerBtn.dataset.metaTuner || 'guitar_std');
             return;
           }
-          const metroBtn = e.target.closest('[data-meta-metronome]');
-          if (metroBtn) {
-            e.stopPropagation();
-            if (typeof openMetronomeView === 'function') openMetronomeView(Number(metroBtn.dataset.metaMetronome) || undefined);
-            return;
-          }
           const noteBtn = e.target.closest('[data-meta-edit-note]');
           if (noteBtn && state.currentSongId) {
             e.stopPropagation();
