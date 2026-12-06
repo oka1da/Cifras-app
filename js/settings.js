@@ -176,6 +176,7 @@
           showStyleTabs: true,
           showStageBtn: true,
           playlistsLimit: 3,
+          looseSongsLimit: 3,
           sortMode: 'freq',
         };
         const chkRecent = $('cfg-home-show-recent');
@@ -188,11 +189,15 @@
         const plLimitVal = $('cfg-pl-limit-val');
         const btnPlDec = $('btn-cfg-pl-limit-dec');
         const btnPlInc = $('btn-cfg-pl-limit-inc');
+        const looseLimitVal = $('cfg-loose-limit-val');
+        const btnLooseDec = $('btn-cfg-loose-limit-dec');
+        const btnLooseInc = $('btn-cfg-loose-limit-inc');
         const btnSortFreq = $('btn-cfg-sort-freq');
         const btnSortAlpha = $('btn-cfg-sort-alpha');
         const showRecent = hp.showRecent !== false;
         const recentExpandedLimit = Math.max(4, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
         const plLimit = Math.max(1, Math.min(10, Math.round(Number(hp.playlistsLimit) || 3)));
+        const looseLimit = Math.max(1, Math.min(20, Math.round(Number(hp.looseSongsLimit) || 3)));
         const sortMode = hp.sortMode === 'alpha' ? 'alpha' : 'freq';
 
         if (chkRecent) chkRecent.checked = showRecent;
@@ -205,6 +210,9 @@
         if (plLimitVal) plLimitVal.textContent = String(plLimit);
         if (btnPlDec) btnPlDec.disabled = plLimit <= 1;
         if (btnPlInc) btnPlInc.disabled = plLimit >= 10;
+        if (looseLimitVal) looseLimitVal.textContent = String(looseLimit);
+        if (btnLooseDec) btnLooseDec.disabled = looseLimit <= 1;
+        if (btnLooseInc) btnLooseInc.disabled = looseLimit >= 20;
         if (btnSortFreq) btnSortFreq.classList.toggle('active', sortMode === 'freq');
         if (btnSortAlpha) btnSortAlpha.classList.toggle('active', sortMode === 'alpha');
 
@@ -973,7 +981,7 @@ function initSettingsListeners() {
       const updatePlaylistsLimit = (delta) => {
         const cur = Math.round(Number((state.homePrefs && state.homePrefs.playlistsLimit) || 3));
         const next = Math.max(1, Math.min(10, cur + delta));
-        state.playlistsExpanded = false;
+        state.playlistsPanelOpen = false;
         applyHomePrefChange({ playlistsLimit: next });
       };
       if ($('btn-cfg-pl-limit-dec')) {
@@ -981,6 +989,18 @@ function initSettingsListeners() {
       }
       if ($('btn-cfg-pl-limit-inc')) {
         $('btn-cfg-pl-limit-inc').addEventListener('click', () => updatePlaylistsLimit(1));
+      }
+      const updateLooseSongsLimit = (delta) => {
+        const cur = Math.round(Number((state.homePrefs && state.homePrefs.looseSongsLimit) || 3));
+        const next = Math.max(1, Math.min(20, cur + delta));
+        state.looseSongsExpanded = false;
+        applyHomePrefChange({ looseSongsLimit: next });
+      };
+      if ($('btn-cfg-loose-limit-dec')) {
+        $('btn-cfg-loose-limit-dec').addEventListener('click', () => updateLooseSongsLimit(-1));
+      }
+      if ($('btn-cfg-loose-limit-inc')) {
+        $('btn-cfg-loose-limit-inc').addEventListener('click', () => updateLooseSongsLimit(1));
       }
       if ($('btn-cfg-home-reorder')) {
         $('btn-cfg-home-reorder').addEventListener('click', () => {

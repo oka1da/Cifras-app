@@ -267,6 +267,7 @@ Eu já escuto os teus sinais`
         showStyleTabs: true,
         showStageBtn: true,
         playlistsLimit: 3,
+        looseSongsLimit: 3,
         sortMode: 'freq',
         sectionOrder: HOME_SECTION_KEYS.slice()
       };
@@ -281,6 +282,7 @@ Eu já escuto os teus sinais`
           showStyleTabs: p.showStyleTabs !== false,
           showStageBtn: p.showStageBtn !== false,
           playlistsLimit: Number.isFinite(Number(p.playlistsLimit)) ? Math.max(1, Math.min(10, Math.round(Number(p.playlistsLimit)))) : 3,
+          looseSongsLimit: Number.isFinite(Number(p.looseSongsLimit)) ? Math.max(1, Math.min(20, Math.round(Number(p.looseSongsLimit)))) : 3,
           sortMode: p.sortMode === 'alpha' ? 'alpha' : 'freq',
           sectionOrder: sanitizeHomeSectionOrder(p.sectionOrder)
         };

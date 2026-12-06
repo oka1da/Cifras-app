@@ -39,7 +39,7 @@
         });
       });
       const homeSongs = state.songs.filter(s => !songPlaylistMap.has(s.id));
-      const hp = state.homePrefs || { showRecent: true, recentExpandedLimit: 10, showStyleTabs: true, showStageBtn: true, playlistsLimit: 3, sortMode: 'freq' };
+      const hp = state.homePrefs || { showRecent: true, recentExpandedLimit: 10, showStyleTabs: true, showStageBtn: true, playlistsLimit: 3, looseSongsLimit: 3, sortMode: 'freq' };
       const allStyles = Array.from(new Set(state.songs.map(s => (s.style || 'Outros').trim()).filter(Boolean)))
         .sort((a, b) => {
           if (hp.sortMode === 'alpha') return a.localeCompare(b, 'pt-BR');
@@ -317,10 +317,12 @@
       blocks.playlists = html;
       html = '';
       if (state.activeTab !== 'Playlists') {
-        const renderSongCardItem = (s) => {
+        const renderSongCardItem = (s, extraIdx) => {
           const tunMeta = s.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(s.tuning) : null;
+          const extraCls = typeof extraIdx === 'number' ? ' loose-song-extra' : '';
+          const extraStyle = typeof extraIdx === 'number' ? ` style="--stagger-i:${extraIdx}"` : '';
           return `
-            <article class="song-card" data-open-song="${escapeHtml(s.id)}">
+            <article class="song-card${extraCls}"${extraStyle} data-open-song="${escapeHtml(s.id)}">
               <div class="song-card-top">
                 <div class="song-card-info">
                   <div class="song-title">${escapeHtml(s.title)}</div>
@@ -434,7 +436,7 @@
                 <div class="section-title" style="margin-top:4px;">
                   <h2>${escapeHtml(selTitle)} <span class="count-badge">${selSongs.length}</span></h2>
                 </div>
-                <div class="songs-grid">${selSongs.map(renderSongCardItem).join('')}</div>
+                <div class="songs-grid">${selSongs.map(s => renderSongCardItem(s)).join('')}</div>
               </section>`;
           } else {
             const isTuningTab = state.activeTab === 'Afinação';
@@ -479,9 +481,9 @@
               html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu para adicionar novas cifras.</div>`;
             }
           } else {
-            const looseDefaultCount = 4;
-            const primaryLoose = looseSorted.slice(0, looseDefaultCount);
-            const extraLoose = looseSorted.slice(looseDefaultCount);
+            const looseLimit = Math.max(1, Math.min(20, Math.round(Number(hp.looseSongsLimit) || 3)));
+            const primaryLoose = looseSorted.slice(0, looseLimit);
+            const extraLoose = looseSorted.slice(looseLimit);
             if (extraLoose.length === 0 && state.looseSongsExpanded) {
               state.looseSongsExpanded = false;
             }
@@ -493,11 +495,11 @@
                 </div>
                 <div class="loose-hub-card ${isLooseOpen ? 'open' : ''}" id="loose-hub-card">
                   <div class="loose-hub-body">
-                    <div class="songs-grid">${primaryLoose.map(renderSongCardItem).join('')}</div>
+                    <div class="songs-grid">${primaryLoose.map(s => renderSongCardItem(s)).join('')}</div>
                     ${extraLoose.length > 0 ? `
                       <div class="loose-extra-collapse ${isLooseOpen ? 'is-open' : ''}" id="loose-extra-collapse" aria-hidden="${isLooseOpen ? 'false' : 'true'}">
                         <div class="loose-extra-inner">
-                          <div class="songs-grid loose-extra-grid">${extraLoose.map(renderSongCardItem).join('')}</div>
+                          <div class="songs-grid loose-extra-grid">${extraLoose.map((s, idx) => renderSongCardItem(s, idx)).join('')}</div>
                         </div>
                       </div>
                     ` : ''}
