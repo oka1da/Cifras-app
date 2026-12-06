@@ -443,14 +443,23 @@
       <div id="reader-chord-diagrams-inline" class="chord-diagrams-bar chord-diagrams-inline view-hidden" aria-label="Formas de acordes"></div>
       <div id="reader-song-meta-bar" class="reader-song-meta-bar view-hidden" aria-label="Afinação e anotação da música"></div>
       <div id="cifra-content"></div>
+      <div id="stage-next-banner" class="stage-next-banner view-hidden" role="button" tabindex="0" aria-label="Próxima música da playlist"></div>
     </div>
+
+    <button type="button" id="btn-reader-scroll-top" class="reader-scroll-top-btn view-hidden" title="Voltar ao topo da cifra" aria-label="Voltar ao topo">
+      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+      <span>Topo</span>
+    </button>
 
     <div id="scroll-countdown-badge" aria-live="polite">
       <div class="countdown-num" id="countdown-num">5</div>
     </div>
 
     <div id="stage-countdown-badge" aria-live="polite" role="status">
-      <span class="stage-cd-label">Próxima em</span>
+      <div class="stage-cd-text">
+        <span class="stage-cd-label" id="stage-countdown-label">Próxima em</span>
+        <span class="stage-cd-alert view-hidden" id="stage-countdown-alert"></span>
+      </div>
       <span class="countdown-num" id="stage-countdown-num">10s</span>
       <button type="button" class="stage-cd-cancel" id="btn-cancel-stage-countdown" title="Cancelar troca automática" aria-label="Cancelar troca automática"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
@@ -522,7 +531,7 @@
               <span class="scroll-deck-divider" aria-hidden="true"></span>
 
               <div class="scroll-speed-box" id="scroll-speed-box" title="Velocidade da rolagem (Modo Padrão)">
-                <input type="range" id="scroll-speed" min="1" max="10" value="3" aria-label="Velocidade da rolagem" />
+                <input type="range" id="scroll-speed" min="1" max="10" step="0.5" value="3" aria-label="Velocidade da rolagem" />
                 <span class="speed-val" id="scroll-speed-val">3</span>
               </div>
 
@@ -1255,6 +1264,14 @@
 
           <div class="stage-opt-row">
             <div class="stage-opt-info">
+              <span class="stage-opt-title">Bloquear toque acidental nos acordes</span>
+              <span class="stage-opt-sub">Impede abrir o diagrama do acorde ao esbarrar na tela durante o Modo Palco</span>
+            </div>
+            <button type="button" class="stage-switch-btn is-on" id="btn-stage-lock-chords" role="switch" aria-checked="true" aria-label="Bloquear toque acidental nos acordes"></button>
+          </div>
+
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
               <span class="stage-opt-title">Formas de acordes</span>
               <span class="stage-opt-sub">Exibe os diagramas dos acordes no topo durante o Modo Palco</span>
             </div>
@@ -1283,6 +1300,7 @@
             </div>
           </div>
         </div>
+        <div class="stage-pedal-hint">Pedal Bluetooth / Teclado no leitor: <strong>Espaço</strong> (Play/Pause) · <strong>↑ ↓ / PgUp-PgDn</strong> (Rolar) · <strong>← →</strong> (Trocar música) · <strong>Z</strong> (Modo Zen)</div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-primary" id="btn-close-stage-modal-footer" style="border-radius:999px;">Concluir</button>
