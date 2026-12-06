@@ -354,9 +354,14 @@
           <div class="metro-head-title">Metrônomo</div>
           <div class="metro-head-sub" id="metro-song-subtitle">Pulso preciso com Tap Tempo</div>
         </div>
-        <button type="button" class="btn-icon btn-ghost" id="btn-metro-close" title="Fechar metrônomo" aria-label="Fechar metrônomo">
-          <svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
+        <div class="metro-head-actions">
+          <button type="button" class="btn-icon btn-ghost" id="btn-metro-minimize" title="Minimizar metrônomo" aria-label="Minimizar metrônomo">
+            <svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button type="button" class="btn-icon btn-ghost" id="btn-metro-close" title="Fechar metrônomo" aria-label="Fechar metrônomo">
+            <svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
       </header>
       <div class="metro-body">
         <div class="metro-stage">
@@ -456,6 +461,10 @@
       <span>Topo</span>
     </button>
 
+    <button type="button" id="btn-reader-metro-fab" class="reader-metro-fab view-hidden" title="Abrir metrônomo" aria-label="Abrir metrônomo">
+      <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/><circle cx="15" cy="10.5" r="1.2"/></svg>
+    </button>
+
     <div id="scroll-countdown-badge" aria-live="polite">
       <div class="countdown-num" id="countdown-num">5</div>
     </div>
@@ -480,6 +489,9 @@
           </button>
           <button type="button" class="reader-metro-toggle-btn" id="btn-reader-metro-mini-toggle" title="Iniciar ou parar metrônomo" aria-label="Iniciar metrônomo">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+          </button>
+          <button type="button" class="reader-metro-fold-btn" id="btn-reader-metro-mini-fold" title="Recolher para ícone discreto" aria-label="Recolher metrônomo">
+            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
         </div>
       </div>
@@ -587,9 +599,14 @@
                 <span class="reader-metro-bpm-txt" data-metro-bpm-text>100 BPM</span>
                 <span class="reader-metro-mode-ico" data-metro-mode-ico aria-hidden="true"></span>
               </button>
-              <button type="button" class="reader-metro-toggle-btn" id="btn-scroll-metro-toggle" title="Iniciar ou parar metrônomo" aria-label="Iniciar metrônomo">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
-              </button>
+              <div class="scroll-metro-btns">
+                <button type="button" class="reader-metro-toggle-btn" id="btn-scroll-metro-toggle" title="Iniciar ou parar metrônomo" aria-label="Iniciar metrônomo">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+                </button>
+                <button type="button" class="reader-metro-fold-btn" id="btn-scroll-metro-fold" title="Recolher para ícone discreto" aria-label="Recolher metrônomo">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
             </div>
           </div>
     </div>
@@ -700,6 +717,17 @@
             </label>
           </div>
 
+          <div class="adjust-compact-row" id="adjust-metronome-row">
+            <div class="adjust-row-lbl">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
+              <span>Metrônomo</span>
+            </div>
+            <label class="cfg-switch" for="adjust-metronome-toggle" aria-label="Mostrar metrônomo na tela">
+              <input type="checkbox" id="adjust-metronome-toggle" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </label>
+          </div>
+
           <button type="button" class="adjust-nav-row" id="btn-adjust-open-hide">
             <span class="adjust-row-lbl">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -730,10 +758,6 @@
             <button type="button" class="adjust-pill-btn" id="btn-adjust-open-tuner" title="Abrir afinador">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg>
               <span>Afinar</span>
-            </button>
-            <button type="button" class="adjust-pill-btn" id="btn-adjust-open-metronome" title="Abrir metrônomo">
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
-              <span>Tempo</span>
             </button>
             <button type="button" class="adjust-pill-btn" id="btn-adjust-export" title="Compartilhar ou baixar cifra transposta">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
@@ -851,6 +875,9 @@
             </button>
             <button type="button" class="reader-metro-toggle-btn" id="btn-reader-metro-open-toggle" title="Iniciar ou parar metrônomo" aria-label="Iniciar metrônomo">
               <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+            </button>
+            <button type="button" class="reader-metro-fold-btn" id="btn-reader-metro-open-fold" title="Recolher para ícone discreto" aria-label="Recolher metrônomo">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
           </div>
         </div>
@@ -1513,7 +1540,7 @@
           <div class="cfg-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:10px;">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Posição dos cards</div>
-              <div class="cfg-row-sub">Abre a tela inicial para você arrastar e trocar a ordem de Últimas tocadas, Continuar tocando, Playlists e Cifras por estilo</div>
+              <div class="cfg-row-sub">Abre a tela inicial para você arrastar e trocar a ordem de Últimas tocadas, Continuar tocando, Playlists e No repertório sem playlist</div>
             </div>
             <div style="display:flex;gap:8px;">
               <button type="button" class="btn-primary btn-sm" id="btn-cfg-home-reorder" style="flex:1;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
