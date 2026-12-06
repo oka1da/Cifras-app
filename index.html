@@ -106,6 +106,7 @@
           <span class="home-dock-avatar-slot">
             <svg class="ico-svg" id="home-dock-account-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
             <img id="home-dock-account-avatar" class="home-dock-avatar view-hidden" alt="Foto da conta Google" referrerpolicy="no-referrer" />
+            <span id="home-dock-account-alert" class="home-dock-account-alert view-hidden" aria-hidden="true">!</span>
           </span>
           <span class="dock-label">Conta</span>
         </button>
@@ -1930,8 +1931,8 @@
           </label>
           <label class="cfg-subrow" for="cfg-sync-show-toast" style="cursor:pointer;">
             <div class="cfg-row-text">
-              <div class="cfg-row-title" style="font-size:0.83rem;">Avisar ao sincronizar</div>
-              <div class="cfg-row-sub">Exibe uma notificação discreta quando o backup automático terminar</div>
+              <div class="cfg-row-title" style="font-size:0.83rem;">Avisar falhas de sincronização</div>
+              <div class="cfg-row-sub">Exibe um aviso apenas se falhar ao salvar ou sincronizar no Drive</div>
             </div>
             <span class="cfg-switch">
               <input type="checkbox" id="cfg-sync-show-toast" />
