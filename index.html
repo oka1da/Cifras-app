@@ -503,15 +503,36 @@
           <div class="adjust-compact-row">
             <div class="adjust-row-lbl">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-              <span>Tamanho</span>
+              <span>Cifra</span>
             </div>
             <div class="adjust-zoom-stepper" role="group" aria-label="Tamanho da cifra para todas as músicas">
-              <button type="button" class="adjust-zoom-btn adjust-zoom-reset view-hidden" id="btn-reader-zoom-reset" title="Restaurar tamanho padrão" aria-label="Restaurar tamanho padrão">
+              <button type="button" class="adjust-zoom-btn adjust-zoom-reset view-hidden" id="btn-reader-zoom-reset" title="Restaurar tamanho padrão da cifra" aria-label="Restaurar tamanho padrão da cifra">
                 <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
               </button>
               <button type="button" class="adjust-zoom-btn" id="btn-reader-zoom-down" title="Diminuir letra e acordes" aria-label="Diminuir letra e acordes">A−</button>
               <span class="adjust-size-val" id="adjust-font-size-val">17px</span>
               <button type="button" class="adjust-zoom-btn" id="btn-reader-zoom-up" title="Aumentar letra e acordes" aria-label="Aumentar letra e acordes">A+</button>
+            </div>
+          </div>
+
+          <div class="adjust-compact-row" id="adjust-diagrams-size-row">
+            <div class="adjust-row-lbl">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 4.5h14" stroke-width="2.4"/>
+                <path d="M6 4.5v15.5M10 4.5v15.5M14 4.5v15.5M18 4.5v15.5" stroke-width="1.35"/>
+                <path d="M6 9.6h12M6 14.8h12M6 20h12" stroke-width="1.2"/>
+                <circle cx="10" cy="7.1" r="1.75" fill="currentColor" stroke="none"/>
+                <circle cx="18" cy="12.2" r="1.75" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>Formas</span>
+            </div>
+            <div class="adjust-zoom-stepper" role="group" aria-label="Tamanho das formas de acordes">
+              <button type="button" class="adjust-zoom-btn adjust-zoom-reset view-hidden" id="btn-diagram-zoom-reset" title="Restaurar tamanho máximo das formas" aria-label="Restaurar tamanho máximo das formas">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+              <button type="button" class="adjust-zoom-btn" id="btn-diagram-zoom-down" title="Diminuir tamanho das formas de acordes" aria-label="Diminuir formas">−</button>
+              <span class="adjust-size-val" id="adjust-diagram-size-val">100%</span>
+              <button type="button" class="adjust-zoom-btn" id="btn-diagram-zoom-up" title="Aumentar tamanho das formas de acordes (máximo atual)" aria-label="Aumentar formas" disabled>+</button>
             </div>
           </div>
 
