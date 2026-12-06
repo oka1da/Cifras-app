@@ -102,9 +102,11 @@
 
       const TUNER_GRID_CELL = 22;
       const TUNER_SCROLL_SPEED = 20; // px/seg — rolagem suave e lenta estilo GuitarTuna
-      const TUNER_IN_TUNE_ENTER = 6.5; // Entra na zona verde e trava magnética em ±6.5 cents
-      const TUNER_IN_TUNE_EXIT = 8.5;  // Histerese: mantém verde até ±8.5 cents sem piscar
-      const TUNER_CONFIRM_MS = 260;    // Confirmação ágil e consistente do ✓ verde (260ms)
+      const TUNER_IN_TUNE_ENTER = 2.5; // Precisão real: entra no verde em ±2.5 cents
+      const TUNER_IN_TUNE_EXIT = 3.8;  // Histerese de saída do verde em ±3.8 cents
+      const TUNER_SNAP_CENTS = 2.2;    // Trava magnética restrita a ±2.2 cents
+      const TUNER_CONFIRM_MS = 450;    // Permanência no verde para confirmar corda (450ms)
+      const TUNER_ATTACK_GUARD_MS = 140; // Ignora pico inicial da palhetada (140ms)
       const TUNER_MAX_CENTS_PER_SEC = 260; // Slew rate limiter físico do ponteiro
 
       const tunerState = {
@@ -135,6 +137,7 @@
         lockedTuned: false,
         lastRms: 0,
         pluckPeakRms: 0,
+        pluckAttackUntil: 0,
         refToneMuteUntil: 0,
         refToneNoConfirmUntil: 0,
         hasSignal: false,
@@ -226,12 +229,12 @@
       }
 
       function centsToTunerPct(cents) {
-        // Escala não-linear estilo GuitarTuna: centralizada em ±6.5c e movimento claro entre 7c e 20c
+        // Escala não-linear precisa: centralizada dentro da trava magnética (±2.2c) e desvio real visível fora dela
         const c = Number(cents) || 0;
         const absC = Math.abs(c);
-        if (absC <= TUNER_IN_TUNE_ENTER) return 50;
-        const eff = (c > 0 ? 1 : -1) * (absC - TUNER_IN_TUNE_ENTER);
-        const norm = Math.tanh(eff / 34);
+        if (absC <= TUNER_SNAP_CENTS) return 50;
+        const eff = (c > 0 ? 1 : -1) * (absC - TUNER_SNAP_CENTS);
+        const norm = Math.tanh(eff / 38);
         return Math.max(5, Math.min(95, 50 + norm * 44));
       }
 
@@ -426,10 +429,16 @@
           return;
         }
 
+        const now = performance.now();
         const absC = Math.abs(cents);
-        const isTuned = tunerState.isLockedTuned
-          ? absC <= TUNER_IN_TUNE_EXIT
-          : absC <= TUNER_IN_TUNE_ENTER;
+        const attackReady = now >= (tunerState.pluckAttackUntil || 0);
+        const isTuned = tunerState.lockedTuned || (
+          attackReady && (
+            tunerState.isLockedTuned
+              ? absC <= TUNER_IN_TUNE_EXIT
+              : absC <= TUNER_IN_TUNE_ENTER
+          )
+        );
         const rounded = isTuned
           ? 0
           : (cents >= 0 ? Math.max(1, Math.round(cents)) : Math.min(-1, Math.round(cents)));
@@ -440,7 +449,6 @@
         pin.classList.toggle('state-far', !isTuned && !isClose);
         if (centerLine) centerLine.classList.toggle('is-tuned', isTuned);
 
-        const now = performance.now();
         const shouldRefreshText = forceText || (now - tunerState.lastReadoutTs >= 70);
         if (shouldRefreshText) {
           tunerState.lastReadoutTs = now;
@@ -806,9 +814,12 @@
                 const isNewStrongPluck = !tunerState.hasSignal || (tunerState.lastRms > 0 && res.rms > tunerState.lastRms * 1.8);
                 if (isNewStrongPluck) {
                   tunerState.pluckPeakRms = res.rms;
+                  // 2. Filtro de ataque da palheta: aguarda 140ms antes de permitir zona verde ou lockedTuned
+                  tunerState.pluckAttackUntil = now + TUNER_ATTACK_GUARD_MS;
                 } else {
                   tunerState.pluckPeakRms = Math.max(tunerState.pluckPeakRms || 0, res.rms);
                 }
+                const inAttackGuard = now < tunerState.pluckAttackUntil;
 
                 if (!waitingStringSwitch) {
                   const rawCents = 1200 * Math.log2(medianFreq / targetFreq);
@@ -846,24 +857,25 @@
                       tunerState.displayFreq += (medianFreq - tunerState.displayFreq) * alpha;
                     }
 
-                    // 3. Proteção contra ruído residual no final da nota:
-                    // Se o volume caiu abaixo de 45% do pico da palhetada e a nota já estava na zona verde (<= 7c),
-                    // reforça a trava central para impedir que a queda natural de tensão puxe o pino para bemol/vermelho
-                    const isWeakTail = tunerState.hasSignal && tunerState.pluckPeakRms > 0 && res.rms < tunerState.pluckPeakRms * 0.45;
-                    if (isWeakTail && (tunerState.isLockedTuned || Math.abs(tunerState.smoothCents) <= 7)) {
+                    // Proteção contra ruído residual no final da nota (< 45% do pico e já dentro da zona verde <= 3.8c)
+                    const isWeakTail = !inAttackGuard && tunerState.hasSignal && tunerState.pluckPeakRms > 0 && res.rms < tunerState.pluckPeakRms * 0.45;
+                    if (isWeakTail && (tunerState.isLockedTuned || Math.abs(tunerState.smoothCents) <= TUNER_IN_TUNE_EXIT)) {
                       tunerState.smoothCents *= Math.exp(-dt / 0.09);
-                      tunerState.isLockedTuned = true;
                     }
 
-                    // Zona verde ampla com histerese (entra em ±6.5c, mantém até ±8.5c) + Trava Magnética para 0c
+                    // 1. Zona verde precisa com histerese (entra em ±2.5c, mantém até ±3.8c), bloqueada nos 140ms iniciais da palhetada
                     const absSmooth = Math.abs(tunerState.smoothCents);
-                    const inGreenZone = tunerState.isLockedTuned
-                      ? absSmooth <= TUNER_IN_TUNE_EXIT
-                      : absSmooth <= TUNER_IN_TUNE_ENTER;
+                    const inGreenZone = !inAttackGuard && (
+                      tunerState.isLockedTuned
+                        ? absSmooth <= TUNER_IN_TUNE_EXIT
+                        : absSmooth <= TUNER_IN_TUNE_ENTER
+                    );
                     tunerState.isLockedTuned = inGreenZone;
 
-                    const springTarget = inGreenZone ? 0 : tunerState.smoothCents;
-                    const springOmega = inGreenZone
+                    // 3. Trava Magnética restrita a ±2.2 cents; fora disso mostra o desvio real para guiar a tarraxa
+                    const inMagneticSnap = !inAttackGuard && absSmooth <= TUNER_SNAP_CENTS;
+                    const springTarget = inMagneticSnap ? 0 : tunerState.smoothCents;
+                    const springOmega = inMagneticSnap
                       ? (smoothOn ? 18 : 24)
                       : (smoothOn ? 14 : 21);
                     stepTunerPinSpring(springTarget, dt, springOmega);
@@ -875,7 +887,7 @@
                 tunerState.hasSignal = true;
                 tunerState.lastSignalTs = now;
 
-                // 4. Rastro no canvas usa exclusivamente o displayCents filtrado pela mola (curva lisa sem quinas)
+                // Rastro no canvas usa exclusivamente o displayCents filtrado pela mola
                 if (now - tunerState.lastTrailSampleTs >= 26 || wasSilent) {
                   tunerState.lastTrailSampleTs = now;
                   trail.unshift({
@@ -886,8 +898,8 @@
                   });
                 }
 
-                // Confirmação ágil + ativação da Trava Pós-Afinação (lockedTuned = true, displayCents = 0, smoothCents = 0)
-                if (now >= tunerState.refToneNoConfirmUntil && (tunerState.isLockedTuned || tunerState.lockedTuned)) {
+                // 3. Confirmação após 450ms estáveis dentro da zona verde (±2.5c / histerese ±3.8c) e fora do ataque inicial
+                if (now >= tunerState.refToneNoConfirmUntil && !inAttackGuard && (tunerState.isLockedTuned || tunerState.lockedTuned)) {
                   if (!tunerState.inTuneSince) tunerState.inTuneSince = now;
                   if (now - tunerState.inTuneSince >= TUNER_CONFIRM_MS) {
                     tunerState.lockedTuned = true;
