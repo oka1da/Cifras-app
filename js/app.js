@@ -234,6 +234,19 @@
         const chord = el.dataset.chord || el.textContent.trim();
         openChordModal(lineIdx, occIdx, chord);
       });
+      ['reader-chord-diagrams-inline', 'reader-chord-diagrams-fixed'].forEach(id => {
+        const box = $(id);
+        if (!box) return;
+        box.addEventListener('click', (e) => {
+          const card = e.target.closest('.chord-mini-card');
+          if (!card) return;
+          e.stopPropagation();
+          const lineIdx = parseInt(card.dataset.line, 10) || 0;
+          const occIdx = parseInt(card.dataset.occ, 10) || 0;
+          const chord = card.dataset.miniChord || '';
+          if (chord) openChordModal(lineIdx, occIdx, chord, { fromDiagramBar: true });
+        });
+      });
       $('btn-close-chord-modal').addEventListener('click', () => closeChordModal());
       $('btn-chord-var-prev').addEventListener('click', () => {
         if (!activeChordModalCtx || activeChordModalCtx.voicings.length < 2) return;
@@ -1051,7 +1064,7 @@
             renderReader();
           }
         } else {
-          state.songs.push({ id: uid('song'), title, artist, style, key, originalKey: key, capo: 0, originalCapo: 0, content, originalContent: content });
+          state.songs.push({ id: uid('song'), title, artist, style, key, originalKey: key, capo: 0, originalCapo: 0, showChordDiagrams: true, content, originalContent: content });
         }
         saveData();
         renderHome();
@@ -1216,6 +1229,29 @@
         showToast(`${res.removed} linha(s) de Intro/Solo removida(s)!`);
       });
 
+      if ($('btn-online-toggle-diagrams')) {
+        $('btn-online-toggle-diagrams').addEventListener('click', () => {
+          const item = state.selectedOnlineSong;
+          if (!item) return;
+          item.showChordDiagrams = item.showChordDiagrams === false;
+          renderOnlinePreviewContent();
+          showToast(item.showChordDiagrams ? 'Formas de acordes incluídas no topo.' : 'Formas de acordes removidas antes de salvar.', 'info');
+        });
+      }
+
+      if ($('online-prev-diagrams')) {
+        $('online-prev-diagrams').addEventListener('click', (e) => {
+          if (onlineDirectEditing) return;
+          const card = e.target.closest('.chord-mini-card');
+          if (!card) return;
+          e.stopPropagation();
+          const lineIdx = parseInt(card.dataset.line, 10) || 0;
+          const occIdx = parseInt(card.dataset.occ, 10) || 0;
+          const chord = card.dataset.miniChord || '';
+          if (chord) openChordModal(lineIdx, occIdx, chord, { isOnline: true, fromDiagramBar: true });
+        });
+      }
+
       if ($('btn-online-edit-dock')) {
         $('btn-online-edit-dock').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1260,7 +1296,16 @@
         }
       }, { capture: true, passive: true });
       $('online-prev-content').addEventListener('click', (e) => {
-        if (!onlineDirectEditing) return;
+        if (!onlineDirectEditing) {
+          const chordEl = e.target.closest('.chord-clickable');
+          if (!chordEl) return;
+          e.stopPropagation();
+          const lineIdx = parseInt(chordEl.dataset.line, 10);
+          const occIdx = parseInt(chordEl.dataset.occ, 10);
+          const chord = chordEl.dataset.chord || chordEl.textContent.trim();
+          openChordModal(lineIdx, occIdx, chord, { isOnline: true });
+          return;
+        }
         if (e.target.closest('.inline-line-editor-box') || e.target.closest('.inline-direct-editable')) return;
 
         const chordEl = e.target.closest('.chord-clickable');
@@ -1359,6 +1404,7 @@
           originalKey: item.originalKey || item.key || detectKeyFromContent(item.content),
           capo: chosenCapo,
           originalCapo: chosenCapo,
+          showChordDiagrams: item.showChordDiagrams !== false,
           content: item.content,
           originalContent: item.content
         });

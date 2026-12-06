@@ -793,7 +793,7 @@ function initHomeSearchListeners() {
         exitRepertoireSearchMode(true);
       });
       document.addEventListener('click', (e) => {
-        if (e.target.closest('#online-preview-modal, #btn-home-search, #inline-tap-pills, #inline-chord-picker, #direct-chord-mover, #online-playlist-popover, #online-pl-backdrop, #online-direct-bottom-bar')) return;
+        if (e.target.closest('#online-preview-modal, #chord-modal, #btn-home-search, #inline-tap-pills, #inline-chord-picker, #direct-chord-mover, #online-playlist-popover, #online-pl-backdrop, #online-direct-bottom-bar')) return;
         if (!e.target.closest('#home-search-wrap') && $('home-view').classList.contains('is-repertoire-searching')) {
           exitRepertoireSearchMode(true);
         }

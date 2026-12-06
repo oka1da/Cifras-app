@@ -202,6 +202,27 @@
         idxLine++;
       }
 
+      const onlineDiagEl = $('online-prev-diagrams');
+      const toggleDiagBtn = $('btn-online-toggle-diagrams');
+      const includeDiag = item.showChordDiagrams !== false;
+      if (toggleDiagBtn) {
+        toggleDiagBtn.textContent = includeDiag ? 'Remover Formas' : 'Incluir Formas';
+        toggleDiagBtn.classList.toggle('is-removed', !includeDiag);
+      }
+      if (onlineDiagEl) {
+        const diagHtml = (!onlineDirectEditing && includeDiag && typeof renderChordDiagramsStripHtml === 'function')
+          ? renderChordDiagramsStripHtml(previewText)
+          : '';
+        if (diagHtml) {
+          onlineDiagEl.innerHTML = diagHtml;
+          onlineDiagEl.classList.toggle('is-grid', state.chordDiagramsLayout === 'grid');
+          onlineDiagEl.classList.remove('view-hidden');
+        } else {
+          onlineDiagEl.innerHTML = '';
+          onlineDiagEl.classList.add('view-hidden');
+        }
+      }
+
       onlineActiveInlineCommit = null;
       container.innerHTML = blocks.join('');
       container.style.fontSize = fontSizePx + 'px';
@@ -317,6 +338,7 @@
       item.content = item.originalContent || item.content || '';
       item.key = item.originalKey || item.key || 'C';
       item.capo = Number(item.originalCapo || 0);
+      item.showChordDiagrams = true;
       onlineActiveChord = null;
       hideInlineTapUI();
       renderOnlinePreviewContent();
@@ -987,6 +1009,7 @@
           originalKey: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
           capo: 0,
           originalCapo: 0,
+          showChordDiagrams: true,
           source: data.source || 'Online',
           content: data.content,
           originalContent: data.content
@@ -1007,6 +1030,10 @@
         return;
       }
 
+      if ($('online-prev-diagrams')) {
+        $('online-prev-diagrams').innerHTML = '';
+        $('online-prev-diagrams').classList.add('view-hidden');
+      }
       if (previewEl) {
         previewEl.innerHTML = '<div style="padding:28px 16px;text-align:center;color:var(--text-muted);font-size:0.86rem;">Baixando cifra completa...</div>';
       }
@@ -1059,6 +1086,7 @@
           if (isRemote && item.url) {
             loadOnlineCifraByUrl(item.url, item);
           } else {
+            if (typeof item.showChordDiagrams !== 'boolean') item.showChordDiagrams = true;
             state.selectedOnlineSong = item;
             $('online-prev-title').textContent = item.title;
             $('online-prev-artist').textContent = '— ' + item.artist;

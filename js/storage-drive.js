@@ -593,7 +593,10 @@
             autoScrollDelaySec: state.autoScrollDelaySec,
             theme: document.documentElement.getAttribute('data-theme') || 'dark',
             themeDarkVariant: getThemeVariant('dark'),
-            themeLightVariant: getThemeVariant('light')
+            themeLightVariant: getThemeVariant('light'),
+            showChordDiagrams: state.showChordDiagrams !== false,
+            chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
+            chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip'
           };
         }
         const payload = JSON.stringify(payloadObj, null, 2);
@@ -749,6 +752,16 @@
             if (data.prefs.theme === 'dark' || data.prefs.theme === 'light') {
               applyTheme(data.prefs.theme, getThemeVariant(data.prefs.theme), true);
             }
+            if (typeof data.prefs.showChordDiagrams === 'boolean') {
+              state.showChordDiagrams = data.prefs.showChordDiagrams;
+            }
+            if (data.prefs.chordDiagramsPosition === 'scroll' || data.prefs.chordDiagramsPosition === 'fixed') {
+              state.chordDiagramsPosition = data.prefs.chordDiagramsPosition;
+            }
+            if (data.prefs.chordDiagramsLayout === 'strip' || data.prefs.chordDiagramsLayout === 'grid') {
+              state.chordDiagramsLayout = data.prefs.chordDiagramsLayout;
+            }
+            saveFontPrefs();
           }
           saveData(true);
           renderHome();
@@ -855,6 +868,15 @@
               if (/^#[0-9a-fA-F]{3,8}$/.test(v)) state.fontColors[k] = v;
             });
           }
+          if (p && typeof p.showChordDiagrams === 'boolean') {
+            state.showChordDiagrams = p.showChordDiagrams;
+          }
+          if (p && (p.chordDiagramsPosition === 'scroll' || p.chordDiagramsPosition === 'fixed')) {
+            state.chordDiagramsPosition = p.chordDiagramsPosition;
+          }
+          if (p && (p.chordDiagramsLayout === 'strip' || p.chordDiagramsLayout === 'grid')) {
+            state.chordDiagramsLayout = p.chordDiagramsLayout;
+          }
         }
       } catch (e) {}
       applyFontFamily(state.fontFamily);
@@ -867,7 +889,10 @@
           size: state.fontSize,
           weight: state.fontWeight,
           family: state.fontFamily || 'roboto',
-          colors: state.fontColors
+          colors: state.fontColors,
+          showChordDiagrams: state.showChordDiagrams !== false,
+          chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
+          chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip'
         }));
       } catch (e) {}
     }

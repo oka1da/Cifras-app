@@ -255,6 +255,111 @@
       return svg;
     }
 
+    function extractUniqueChordsFromContent(content) {
+      const rawLines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+      const seen = new Set();
+      const list = [];
+      for (let li = 0; li < rawLines.length; li++) {
+        const cleanLine = normalizeLineChars(rawLines[li]);
+        if (!isChordLine(cleanLine)) continue;
+        const mTag = cleanLine.match(/^(\s*\[[^\]]+\])(.*)$/);
+        const seg = mTag ? mTag[2] : cleanLine;
+        const regex = /\S+/g;
+        let m, occ = 0;
+        while ((m = regex.exec(seg)) !== null) {
+          const tok = m[0];
+          if (isChordToken(tok)) {
+            const { core } = stripChordWrap(tok);
+            if (core && !seen.has(core)) {
+              seen.add(core);
+              list.push({ chord: core, lineIdx: li, occ });
+            }
+            occ++;
+          }
+        }
+      }
+      return list;
+    }
+
+    function renderMiniChordSvg(frets) {
+      if (!frets || frets.length !== 6) {
+        return '<span class="chord-mini-empty">—</span>';
+      }
+      const pressed = frets.filter(f => f > 0);
+      const minFret = pressed.length ? Math.min(...pressed) : 1;
+      const maxFret = pressed.length ? Math.max(...pressed) : 1;
+      const baseFret = maxFret <= 5 ? 1 : minFret;
+
+      const W = 58, H = 62;
+      const x0 = 13, y0 = 13, sGap = 7.4, fGap = 9.2;
+      const numFrets = 5;
+      let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+
+      if (baseFret === 1) {
+        svg += `<rect x="${x0 - 0.5}" y="${y0 - 2}" width="${(sGap * 5 + 1).toFixed(1)}" height="2.4" rx="1" fill="var(--text)"/>`;
+      } else {
+        svg += `<text x="${x0 - 3}" y="${(y0 + fGap * 0.72).toFixed(1)}" text-anchor="end" font-size="6.8" font-weight="800" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
+      }
+
+      for (let f = 0; f <= numFrets; f++) {
+        const y = (y0 + f * fGap).toFixed(1);
+        svg += `<line x1="${x0}" y1="${y}" x2="${(x0 + sGap * 5).toFixed(1)}" y2="${y}" stroke="var(--border)" stroke-width="0.9"/>`;
+      }
+      for (let s = 0; s < 6; s++) {
+        const x = (x0 + s * sGap).toFixed(1);
+        svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${(y0 + fGap * numFrets).toFixed(1)}" stroke="var(--text-muted)" stroke-width="0.9"/>`;
+      }
+
+      const minIndices = [];
+      frets.forEach((f, i) => { if (f === minFret && minFret > 0) minIndices.push(i); });
+      if (minIndices.length >= 2) {
+        const firstS = minIndices[0], lastS = minIndices[minIndices.length - 1];
+        let validBarre = true;
+        for (let s = firstS; s <= lastS; s++) {
+          if (frets[s] < minFret) { validBarre = false; break; }
+        }
+        if (validBarre && (minFret - baseFret + 1) >= 1 && (minFret - baseFret + 1) <= numFrets) {
+          const by = (y0 + (minFret - baseFret + 0.5) * fGap).toFixed(1);
+          const bx1 = (x0 + firstS * sGap).toFixed(1);
+          const bx2 = (x0 + lastS * sGap).toFixed(1);
+          svg += `<line x1="${bx1}" y1="${by}" x2="${bx2}" y2="${by}" stroke="var(--accent)" stroke-width="5.2" stroke-linecap="round" opacity="0.9"/>`;
+        }
+      }
+
+      for (let s = 0; s < 6; s++) {
+        const x = (x0 + s * sGap).toFixed(1);
+        const f = frets[s];
+        if (f < 0) {
+          svg += `<text x="${x}" y="${y0 - 4}" text-anchor="middle" font-size="6.8" font-weight="700" fill="var(--text-muted)" font-family="var(--mono)">×</text>`;
+        } else if (f === 0) {
+          svg += `<circle cx="${x}" cy="${y0 - 6.2}" r="2.1" fill="none" stroke="var(--text-muted)" stroke-width="1"/>`;
+        } else {
+          const rel = f - baseFret + 1;
+          if (rel >= 1 && rel <= numFrets) {
+            const cy = (y0 + (rel - 0.5) * fGap).toFixed(1);
+            svg += `<circle cx="${x}" cy="${cy}" r="3.1" fill="var(--accent)"/>`;
+          }
+        }
+      }
+      svg += '</svg>';
+      return svg;
+    }
+
+    function renderChordDiagramsStripHtml(content) {
+      const chords = extractUniqueChordsFromContent(content);
+      if (!chords.length) return '';
+      return chords.map(c => {
+        const voicings = lookupChordVoicings(c.chord);
+        const svg = voicings.length > 0 ? renderMiniChordSvg(voicings[0]) : renderMiniChordSvg(null);
+        return `
+          <button type="button" class="chord-mini-card" data-mini-chord="${escapeHtml(c.chord)}" data-line="${c.lineIdx}" data-occ="${c.occ}" title="Ver forma ou trocar ${escapeHtml(c.chord)}" aria-label="Acorde ${escapeHtml(c.chord)}">
+            <span class="chord-mini-name">${escapeHtml(c.chord)}</span>
+            <span class="chord-mini-svg">${svg}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
     let activeChordModalCtx = null;
 
     function updateChordModalDiagram(chordName) {
@@ -262,6 +367,10 @@
       if (!activeChordModalCtx) return;
       activeChordModalCtx.voicings = voicings;
       if (activeChordModalCtx.varIdx >= voicings.length) activeChordModalCtx.varIdx = 0;
+
+      const activeCapo = activeChordModalCtx.isOnline
+        ? Number((state.selectedOnlineSong && state.selectedOnlineSong.capo) || 0)
+        : Number(state.liveCapo || 0);
 
       $('chord-modal-title').textContent = `Acorde: ${chordName}`;
       const nav = $('chord-var-nav');
@@ -273,8 +382,8 @@
         } else {
           nav.classList.add('view-hidden');
         }
-        $('chord-diagram-note').textContent = state.liveCapo > 0
-          ? `Forma tocada com Capo na ${state.liveCapo}ª casa`
+        $('chord-diagram-note').textContent = activeCapo > 0
+          ? `Forma tocada com Capo na ${activeCapo}ª casa`
           : 'Afinação padrão (E A D G B e)';
       } else {
         $('chord-svg-container').innerHTML = renderChordSvg(null);
@@ -283,18 +392,26 @@
       }
     }
 
-    function openChordModal(lineIdx, occIdx, displayChord) {
-      stopAutoScroll();
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
+    function openChordModal(lineIdx, occIdx, displayChord, opts) {
+      const isOnline = !!(opts && opts.isOnline);
+      const fromDiagramBar = !!(opts && opts.fromDiagramBar);
+      if (!isOnline) {
+        stopAutoScroll();
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
       }
       activeChordModalCtx = {
         lineIdx,
         occIdx,
         originalDisplayChord: displayChord,
+        isOnline,
+        fromDiagramBar,
         voicings: [],
         varIdx: 0
       };
+      const btnOne = $('btn-chord-replace-one');
+      if (btnOne) btnOne.classList.toggle('view-hidden', fromDiagramBar);
       $('chord-replace-input').value = displayChord;
       updateChordModalDiagram(displayChord);
       $('chord-modal').classList.remove('view-hidden');
@@ -349,22 +466,31 @@
 
     function applyChordReplacement(replaceAll) {
       if (!activeChordModalCtx) return;
-      const song = state.songs.find(s => s.id === state.currentSongId);
-      if (!song) return;
-
       const rawInput = ($('chord-replace-input').value || '').trim();
       if (!rawInput) {
         showToast('Digite o novo acorde.');
         return;
       }
 
-      const baseKey = song.key || detectKeyFromContent(song.content);
-      const baseIdx = parseKeyRoot(baseKey).idx;
-      const targetIdx = parseKeyRoot(state.liveKey).idx;
-      const keyShift = ((targetIdx - baseIdx) % 12 + 12) % 12;
-      const capoShift = -state.liveCapo;
-      const totalShift = keyShift + capoShift;
-      const useFlatsBase = FLAT_KEYS.has(baseKey);
+      const isOnline = !!activeChordModalCtx.isOnline;
+      const song = isOnline ? state.selectedOnlineSong : state.songs.find(s => s.id === state.currentSongId);
+      if (!song) return;
+
+      let totalShift = 0;
+      let useFlatsBase = false;
+      if (isOnline) {
+        const capo = Number(song.capo || 0);
+        totalShift = -capo;
+        useFlatsBase = FLAT_KEYS.has(song.key || 'C');
+      } else {
+        const baseKey = song.key || detectKeyFromContent(song.content);
+        const baseIdx = parseKeyRoot(baseKey).idx;
+        const targetIdx = parseKeyRoot(state.liveKey).idx;
+        const keyShift = ((targetIdx - baseIdx) % 12 + 12) % 12;
+        const capoShift = -state.liveCapo;
+        totalShift = keyShift + capoShift;
+        useFlatsBase = FLAT_KEYS.has(baseKey);
+      }
 
       const newStoredCore = stripChordWrap(
         transposeChordToken(rawInput, -totalShift, useFlatsBase)
@@ -373,7 +499,7 @@
         transposeChordToken(activeChordModalCtx.originalDisplayChord, -totalShift, useFlatsBase)
       ).core;
 
-      const lines = song.content.split('\n');
+      const lines = String(song.content || '').replace(/\r\n/g, '\n').split('\n');
       let totalReplaced = 0;
 
       if (replaceAll) {
@@ -397,12 +523,20 @@
       }
 
       song.content = lines.join('\n');
-      saveData();
-      renderReader();
-      closeChordModal();
-      showToast(replaceAll
-        ? `${totalReplaced} ocorrência(s) trocada(s) para ${rawInput}!`
-        : `Acorde trocado para ${rawInput} e salvo!`);
+      if (isOnline) {
+        if (typeof renderOnlinePreviewContent === 'function') renderOnlinePreviewContent();
+        closeChordModal();
+        showToast(replaceAll
+          ? `${totalReplaced} ocorrência(s) trocada(s) para ${rawInput}!`
+          : `Acorde trocado para ${rawInput}!`);
+      } else {
+        saveData();
+        renderReader();
+        closeChordModal();
+        showToast(replaceAll
+          ? `${totalReplaced} ocorrência(s) trocada(s) para ${rawInput}!`
+          : `Acorde trocado para ${rawInput} e salvo!`);
+      }
     }
 
 

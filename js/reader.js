@@ -173,7 +173,9 @@
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
-      $('reader-view').classList.remove('is-fullscreen');
+      $('reader-view').classList.remove('is-fullscreen', 'has-fixed-chord-diagrams');
+      if ($('reader-chord-diagrams-fixed')) $('reader-chord-diagrams-fixed').classList.add('view-hidden');
+      if ($('reader-chord-diagrams-inline')) $('reader-chord-diagrams-inline').classList.add('view-hidden');
       $('reader-view').classList.add('view-hidden');
       $('home-view').classList.remove('view-hidden');
       state.searchQuery = '';
@@ -354,6 +356,32 @@
       }
 
       const linesHtml = renderedBlocks.join('');
+
+      // Renderiza formas de acordes (diagramas) no topo da cifra ou fixo na tela
+      const fixedDiagEl = $('reader-chord-diagrams-fixed');
+      const inlineDiagEl = $('reader-chord-diagrams-inline');
+      const shouldShowDiagrams = (state.showChordDiagrams !== false) && (song.showChordDiagrams !== false) && !state.directEditMode;
+      const diagHtml = (shouldShowDiagrams && typeof renderChordDiagramsStripHtml === 'function')
+        ? renderChordDiagramsStripHtml(displayContent)
+        : '';
+      const isFixedDiag = state.chordDiagramsPosition === 'fixed';
+      const isGridDiag = state.chordDiagramsLayout === 'grid';
+      if (diagHtml && isFixedDiag && fixedDiagEl) {
+        fixedDiagEl.innerHTML = diagHtml;
+        fixedDiagEl.classList.remove('view-hidden');
+        if (inlineDiagEl) { inlineDiagEl.classList.add('view-hidden'); inlineDiagEl.innerHTML = ''; }
+        if (readerViewEl) readerViewEl.classList.add('has-fixed-chord-diagrams');
+      } else if (diagHtml && inlineDiagEl) {
+        inlineDiagEl.innerHTML = diagHtml;
+        inlineDiagEl.classList.toggle('is-grid', isGridDiag);
+        inlineDiagEl.classList.remove('view-hidden');
+        if (fixedDiagEl) { fixedDiagEl.classList.add('view-hidden'); fixedDiagEl.innerHTML = ''; }
+        if (readerViewEl) readerViewEl.classList.remove('has-fixed-chord-diagrams');
+      } else {
+        if (fixedDiagEl) { fixedDiagEl.classList.add('view-hidden'); fixedDiagEl.innerHTML = ''; }
+        if (inlineDiagEl) { inlineDiagEl.classList.add('view-hidden'); inlineDiagEl.innerHTML = ''; }
+        if (readerViewEl) readerViewEl.classList.remove('has-fixed-chord-diagrams');
+      }
 
       activeInlineCommit = null;
       const cifraEl = $('cifra-content');

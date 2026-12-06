@@ -324,6 +324,31 @@
           }
         }
 
+        // Formas de acordes (dentro de Aparência da cifra)
+        const showDiag = state.showChordDiagrams !== false;
+        const diagPos = state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll';
+        const diagLayout = state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip';
+        const chkShowDiag = $('cfg-appearance-show-diagrams');
+        const diagPosRow = $('cfg-appearance-diagrams-pos-row');
+        const diagLayoutRow = $('cfg-appearance-diagrams-layout-row');
+        const diagLayoutSub = $('cfg-diagrams-layout-sub');
+        if (chkShowDiag) chkShowDiag.checked = showDiag;
+        if (diagPosRow) diagPosRow.classList.toggle('is-disabled', !showDiag);
+        if (diagLayoutRow) diagLayoutRow.classList.toggle('is-disabled', !showDiag || diagPos === 'fixed');
+        if (diagLayoutSub) {
+          diagLayoutSub.textContent = diagPos === 'fixed'
+            ? 'No modo fixo no topo, as formas usam faixa compacta para liberar a letra'
+            : 'Faixa horizontal rolável ou grade completa acima da cifra';
+        }
+        document.querySelectorAll('[data-diagrams-pos]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.diagramsPos === diagPos);
+          btn.disabled = !showDiag;
+        });
+        document.querySelectorAll('[data-diagrams-layout]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.diagramsLayout === diagLayout);
+          btn.disabled = !showDiag || diagPos === 'fixed';
+        });
+
         // Reprodutor de cifras
         const pp = state.playerPrefs || loadPlayerPrefs();
         const curBg = (pp.bgColor || '').toLowerCase();
@@ -596,11 +621,44 @@ function initSettingsListeners() {
           syncSettingsModalUI();
         });
       });
+      if ($('cfg-appearance-show-diagrams')) {
+        $('cfg-appearance-show-diagrams').addEventListener('change', (e) => {
+          state.showChordDiagrams = !!e.target.checked;
+          saveFontPrefs();
+          syncSettingsModalUI();
+          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
+          showToast(state.showChordDiagrams ? 'Formas de acordes ativadas.' : 'Formas de acordes ocultas.', 'info');
+        });
+      }
+      document.querySelectorAll('[data-diagrams-pos]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.chordDiagramsPosition = btn.dataset.diagramsPos === 'fixed' ? 'fixed' : 'scroll';
+          saveFontPrefs();
+          syncSettingsModalUI();
+          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
+          showToast(state.chordDiagramsPosition === 'fixed' ? 'Formas fixas no topo ao rolar.' : 'Formas rolando junto com a cifra.', 'info');
+        });
+      });
+      document.querySelectorAll('[data-diagrams-layout]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.chordDiagramsLayout = btn.dataset.diagramsLayout === 'grid' ? 'grid' : 'strip';
+          saveFontPrefs();
+          syncSettingsModalUI();
+          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
+          if ($('online-preview-modal') && !$('online-preview-modal').classList.contains('view-hidden') && typeof renderOnlinePreviewContent === 'function') {
+            renderOnlinePreviewContent();
+          }
+          showToast(state.chordDiagramsLayout === 'grid' ? 'Formas exibidas em grade.' : 'Formas exibidas em faixa horizontal.', 'info');
+        });
+      });
       if ($('btn-cfg-appearance-reset')) {
         $('btn-cfg-appearance-reset').addEventListener('click', () => {
           state.fontSize = DEFAULT_FONT_SIZE;
           state.fontWeight = DEFAULT_FONT_WEIGHT;
           state.fontColors = { lyrics: '', chords: '', sections: '' };
+          state.showChordDiagrams = true;
+          state.chordDiagramsPosition = 'scroll';
+          state.chordDiagramsLayout = 'strip';
           applyFontFamily('roboto');
           applyReaderColors();
           saveFontPrefs();
