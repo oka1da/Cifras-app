@@ -566,8 +566,15 @@
     }
 
     /* EDIÇÃO DIRETA ONLINE (MESMO COMPORTAMENTO DO EDITAR DO LEITOR) */
+    .online-pill-btn.is-removed {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
     #online-preview-modal.is-online-direct-editing .online-preview-header,
     #online-preview-modal.is-online-direct-editing #online-versions-bar,
+    #online-preview-modal.is-online-direct-editing #btn-online-toggle-diagrams,
+    #online-preview-modal.is-online-direct-editing #online-prev-diagrams,
     #online-preview-modal.is-online-direct-editing .online-preview-footer {
       display: none !important;
     }

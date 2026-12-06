@@ -1733,3 +1733,118 @@
   height: 40px;
   font-size: 0.92rem;
 }
+
+/* FORMAS DE ACORDES (DIAGRAMAS NO TOPO DA CIFRA — ROLAR JUNTO OU FIXO NO TOPO) */
+.chord-diagrams-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.chord-diagrams-bar::-webkit-scrollbar {
+  display: none;
+}
+.chord-diagrams-inline {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto 14px;
+  padding: 4px 2px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.chord-diagrams-inline.is-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  overflow-x: visible;
+  gap: 8px;
+}
+.chord-diagrams-fixed {
+  position: fixed;
+  top: calc(54px + env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  z-index: 43;
+  padding: 6px 12px 8px;
+  background: var(--player-bg, var(--bg));
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+#reader-view.player-hide-topbar .chord-diagrams-fixed {
+  top: calc(8px + env(safe-area-inset-top));
+}
+#reader-view[data-player-btn-size="large"] .chord-diagrams-fixed {
+  top: calc(60px + env(safe-area-inset-top));
+}
+#reader-view.is-direct-edit-mode .chord-diagrams-bar {
+  display: none !important;
+}
+#reader-view.has-fixed-chord-diagrams #reader-zoom-pills {
+  top: calc(158px + env(safe-area-inset-top));
+}
+#reader-view.has-fixed-chord-diagrams.player-hide-topbar #reader-zoom-pills {
+  top: calc(112px + env(safe-area-inset-top));
+}
+#reader-view.has-fixed-chord-diagrams[data-player-btn-size="large"] #reader-zoom-pills {
+  top: calc(164px + env(safe-area-inset-top));
+}
+#reader-view.has-fixed-chord-diagrams #reader-scroll-area {
+  padding-top: max(36vh, 178px);
+}
+.chord-mini-card {
+  flex: 0 0 auto;
+  min-width: 74px;
+  padding: 6px 6px 5px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+.chord-diagrams-inline.is-grid .chord-mini-card {
+  width: 100%;
+  min-width: 0;
+}
+.chord-mini-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-elev);
+}
+.chord-mini-card:active {
+  transform: scale(0.95);
+}
+.chord-mini-name {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--user-chord-color, var(--chord-color));
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chord-mini-svg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.chord-mini-svg svg {
+  display: block;
+}
+.chord-mini-empty {
+  width: 58px;
+  height: 62px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
