@@ -771,12 +771,22 @@ function initTunerListeners() {
               : '<svg class="ico-svg ico-svg-sm" style="width:12px;height:12px;" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>')
           : '<svg class="ico-svg ico-svg-sm" style="width:12px;height:12px;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
 
+        const miniRow = $('reader-metro-mini-row');
+        if (miniRow) miniRow.classList.toggle('view-hidden', !running);
+        const scrollMetroRow = $('scroll-pop-metro-row');
+        if (scrollMetroRow) scrollMetroRow.classList.toggle('view-hidden', !running);
         ['reader-metro-open-pill', 'reader-metro-mini-pill', 'scroll-pop-metro-row'].forEach(id => {
           const el = $(id);
           if (!el) return;
           el.classList.toggle('is-running', running);
           if (!running) el.classList.remove('is-beat-accent');
         });
+        if (typeof updateFloatingActionRowVisibility === 'function') {
+          updateFloatingActionRowVisibility();
+        } else {
+          const openRow = $('reader-metro-open-row');
+          if (openRow) openRow.classList.toggle('view-hidden', !running);
+        }
         document.querySelectorAll('[data-metro-bpm-text]').forEach(el => {
           const compact = !!el.closest('.is-compact');
           el.textContent = compact ? `${bpm}` : `${bpm} BPM`;
@@ -874,38 +884,19 @@ function initTunerListeners() {
       function scheduleMetronomeSound(time, isFirstBeat, isSubdiv) {
         if (metronomeState.silentVisual || !metronomeState.audioCtx) return;
         const ctx = metronomeState.audioCtx;
-        // Som percussivo nítido (woodblock / clique acústico audível junto ao violão)
         const osc = ctx.createOscillator();
-        const clickOsc = ctx.createOscillator();
         const gain = ctx.createGain();
-        const clickGain = ctx.createGain();
-        const accented = isFirstBeat && metronomeState.accentFirst;
-        const freq = isSubdiv ? 740 : (accented ? 1560 : 1040);
-        const vol = isSubdiv ? 0.16 : (accented ? 0.52 : 0.34);
-
+        const freq = isSubdiv ? 660 : (isFirstBeat && metronomeState.accentFirst ? 1280 : 880);
+        const vol = isSubdiv ? 0.12 : (isFirstBeat && metronomeState.accentFirst ? 0.36 : 0.24);
         osc.type = isSubdiv ? 'sine' : 'triangle';
         osc.frequency.setValueAtTime(freq, time);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, time + 0.045);
-
         gain.gain.setValueAtTime(0.0001, time);
-        gain.gain.linearRampToValueAtTime(vol, time + 0.002);
-        gain.gain.exponentialRampToValueAtTime(0.0006, time + 0.055);
-
-        clickOsc.type = 'sine';
-        clickOsc.frequency.setValueAtTime(accented ? 3100 : 2200, time);
-        clickGain.gain.setValueAtTime(0.0001, time);
-        clickGain.gain.linearRampToValueAtTime(isSubdiv ? 0.06 : (accented ? 0.22 : 0.14), time + 0.001);
-        clickGain.gain.exponentialRampToValueAtTime(0.0005, time + 0.014);
-
+        gain.gain.linearRampToValueAtTime(vol, time + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0005, time + 0.045);
         osc.connect(gain);
-        clickOsc.connect(clickGain);
         gain.connect(ctx.destination);
-        clickGain.connect(ctx.destination);
-
         osc.start(time);
-        clickOsc.start(time);
-        osc.stop(time + 0.06);
-        clickOsc.stop(time + 0.02);
+        osc.stop(time + 0.05);
       }
 
       function triggerMetronomeVisualBeat(beatIdx, isFirstBeat, isSubdiv) {

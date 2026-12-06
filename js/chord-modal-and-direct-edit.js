@@ -909,8 +909,9 @@
       saveRow.classList.toggle('view-hidden', !showActionRow);
       const metroOpenRow = $('reader-metro-open-row');
       if (metroOpenRow) {
+        const metroRunning = (typeof metronomeState !== 'undefined' && !!metronomeState.running);
         const scrollPopOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
-        metroOpenRow.classList.toggle('view-hidden', isBlockingPopOpen || scrollPopOpen || inDirectEdit);
+        metroOpenRow.classList.toggle('view-hidden', !metroRunning || isBlockingPopOpen || scrollPopOpen || inDirectEdit);
       }
 
       const saveBtn = $('btn-save-live-key');

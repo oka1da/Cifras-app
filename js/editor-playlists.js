@@ -691,13 +691,37 @@
     }
 
     let movingSongId = null;
+    let movingSongIds = null;
     let movingSongCtx = null;
 
     function applyMoveSongToPlaylist(targetPl) {
-      if (!targetPl || !movingSongId) return;
+      if (!targetPl) return;
+      if (Array.isArray(movingSongIds) && movingSongIds.length > 0) {
+        let added = 0;
+        for (const sid of movingSongIds) {
+          if (!targetPl.songIds.includes(sid)) {
+            targetPl.songIds.push(sid);
+            added++;
+          }
+        }
+        if (typeof touchPlaylist === 'function') touchPlaylist(targetPl);
+        const onMovedCb = movingSongCtx && typeof movingSongCtx.onMoved === 'function' ? movingSongCtx.onMoved : null;
+        saveData();
+        closeMoveToPlaylistModal();
+        if (onMovedCb) onMovedCb();
+        renderHome();
+        if (added > 0) {
+          showToast(`${added} ${added === 1 ? 'cifra adicionada' : 'cifras adicionadas'} em "${targetPl.name}"!`, 'success');
+        } else {
+          showToast(`Todas essas cifras já estão em "${targetPl.name}".`, 'info');
+        }
+        return;
+      }
+      if (!movingSongId) return;
       if (!targetPl.songIds.includes(movingSongId)) {
         targetPl.songIds.push(movingSongId);
       }
+      if (typeof touchPlaylist === 'function') touchPlaylist(targetPl);
       const ctx = movingSongCtx;
       if (ctx) {
         if (typeof ctx.sourceDraftIndex === 'number' && ctx.sourceDraftIndex >= 0 && ctx.sourceDraftIndex < state.plDraftSongIds.length) {
@@ -712,6 +736,7 @@
           const srcPl = state.playlists.find(p => p.id === ctx.sourcePlaylistId);
           if (srcPl) {
             srcPl.songIds = (srcPl.songIds || []).filter(id => id !== movingSongId);
+            if (typeof touchPlaylist === 'function') touchPlaylist(srcPl);
           }
         }
       }
@@ -730,8 +755,8 @@
         if ($('move-pl-new-name')) $('move-pl-new-name').focus();
         return;
       }
-      if (!movingSongId) return;
-      const newPl = { id: uid('pl'), name: clean, songIds: [] };
+      if (!movingSongId && (!Array.isArray(movingSongIds) || !movingSongIds.length)) return;
+      const newPl = { id: uid('pl'), name: clean, songIds: [], updatedAt: Date.now() };
       state.playlists.push(newPl);
       applyMoveSongToPlaylist(newPl);
     }
@@ -740,11 +765,13 @@
       const song = state.songs.find(s => s.id === songId);
       if (!song) return;
       movingSongId = songId;
+      movingSongIds = null;
       movingSongCtx = opts ? { ...opts } : null;
       const excludePlId = opts && opts.sourcePlaylistId ? opts.sourcePlaylistId : null;
       $('move-pl-modal-title').textContent = excludePlId ? 'Mover para outra Playlist' : 'Mover para Playlist';
       $('move-pl-song-label').textContent = `Cifra: ${song.title} — ${song.artist}`;
       $('move-pl-new-name').value = '';
+      $('move-pl-new-name').placeholder = 'Ou criar nova playlist...';
       const listEl = $('move-pl-list');
       const targetPls = state.playlists.filter(pl => !excludePlId || pl.id !== excludePlId);
       if (targetPls.length === 0) {
@@ -770,10 +797,52 @@
       if (!mvWasOpen) pushNav('move-pl-modal');
     }
 
+    function openBulkAddToPlaylistModal(songIds, groupLabel) {
+      const validIds = (Array.isArray(songIds) ? songIds : []).filter(id => state.songs.some(s => s.id === id));
+      if (!validIds.length) {
+        showToast('Nenhuma cifra disponível neste grupo.', 'info');
+        return;
+      }
+      movingSongId = null;
+      movingSongIds = validIds;
+      movingSongCtx = null;
+      const cleanLabel = String(groupLabel || 'Grupo').trim();
+      $('move-pl-modal-title').textContent = 'Adicionar à Playlist';
+      $('move-pl-song-label').textContent = `${cleanLabel} · ${validIds.length} ${validIds.length === 1 ? 'cifra' : 'cifras'}`;
+      $('move-pl-new-name').value = cleanLabel;
+      $('move-pl-new-name').placeholder = 'Nome da nova playlist...';
+      const listEl = $('move-pl-list');
+      if (state.playlists.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">Nenhuma playlist criada ainda. Toque em "Criar" abaixo para criar com estas cifras.</div>`;
+      } else {
+        listEl.innerHTML = state.playlists.map(pl => {
+          const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+          return `
+            <button type="button" class="playlist-track-row" data-pick-move-pl="${escapeHtml(pl.id)}" style="width:100%;justify-content:space-between;text-align:left;">
+              <span class="track-title">${escapeHtml(pl.name)} <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">(${cnt})</span></span>
+              <span style="font-size:0.78rem;color:var(--accent);font-weight:700;">+ Adicionar</span>
+            </button>
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-pick-move-pl]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pl = state.playlists.find(p => p.id === btn.dataset.pickMovePl);
+            if (pl) applyMoveSongToPlaylist(pl);
+          });
+        });
+      }
+      const mvModal = $('move-pl-modal');
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(mvModal);
+      const mvWasOpen = !!(mvModal && !mvModal.classList.contains('view-hidden'));
+      if (mvModal) mvModal.classList.remove('view-hidden');
+      if (!mvWasOpen) pushNav('move-pl-modal');
+    }
+
     function closeMoveToPlaylistModal(skipHistory) {
       const modal = $('move-pl-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       movingSongId = null;
+      movingSongIds = null;
       movingSongCtx = null;
       if (!wasOpen) return;
       if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);

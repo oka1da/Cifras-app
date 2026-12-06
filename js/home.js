@@ -52,8 +52,8 @@
 
       const tabsEl = $('style-tabs');
       if (tabsEl) tabsEl.classList.toggle('view-hidden', !hp.showStyleTabs);
-      const extraStyles = allStyles.filter(st => st !== 'Todas' && st !== 'Playlists' && st.toLowerCase() !== 'online');
-      const allTabs = ['Todas', 'Playlists', ...extraStyles];
+      const CATEGORY_TABS = ['Estilo', 'Afinação', 'Tom', 'Artista'];
+      const allTabs = ['Todas', 'Playlists', ...CATEGORY_TABS];
       if (!hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
       const tabsHtml = allTabs.map(tab => `
         <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
@@ -66,9 +66,7 @@
             const nextTab = btn.dataset.tab;
             state.activeTab = nextTab;
             state.selectedHomeStyle = null;
-            if (nextTab && nextTab !== 'Todas' && nextTab !== 'Playlists') {
-              recordStyleUsage(nextTab);
-            }
+            state.homeGroupFilter = null;
             renderHome({ skipEntryAnim: true });
           });
         });
@@ -251,14 +249,14 @@
           const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
           const cnt = plSongs.length;
           const durTxt = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
+          const summaryTxt = cnt > 0 ? (durTxt ? `${cnt}/${durTxt}` : `${cnt}`) : '0';
           return `
             <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
               <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar playlist${durTxt ? ' · ' + durTxt : ''}">
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
               <div class="hub-pl-mini-actions">
-                ${durTxt ? `<span class="hub-pl-mini-dur" title="Tempo estimado da playlist">${escapeHtml(durTxt)}</span>` : ''}
-                <span class="hub-pl-mini-meta" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">${cnt}</span>
+                <span class="hub-pl-mini-summary" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">${escapeHtml(summaryTxt)}</span>
                 <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 </button>
@@ -315,7 +313,7 @@
         `;
       }
 
-      // 3. EXPLORAR CIFRAS — CARD NO PADRÃO DO TOPO (ESTILO · AFINAÇÃO · TOM · ARTISTA)
+      // 3. CIFRAS (TODAS = SEM PLAYLIST POR ESTILO; ABAS ESTILO/AFINAÇÃO/TOM/ARTISTA = CARDS + ADICIONAR À PLAYLIST)
       blocks.playlists = html;
       html = '';
       if (state.activeTab !== 'Playlists') {
@@ -364,40 +362,23 @@
             </article>`;
         };
 
-        const allMatchedSongs = state.songs.filter(s => {
-          if (!q) return true;
-          return (s.title || '').toLowerCase().includes(q) ||
-                 (s.artist || '').toLowerCase().includes(q) ||
-                 (s.style || '').toLowerCase().includes(q);
-        });
+        if (CATEGORY_TABS.includes(state.activeTab)) {
+          const allMatchedSongs = state.songs.filter(s => {
+            if (!q) return true;
+            return (s.title || '').toLowerCase().includes(q) ||
+                   (s.artist || '').toLowerCase().includes(q) ||
+                   (s.style || '').toLowerCase().includes(q);
+          });
 
-        if (state.activeTab !== 'Todas') {
-          const tabList = allMatchedSongs
-            .filter(s => ((s.style || 'Outros').trim() === state.activeTab))
-            .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-          if (tabList.length === 0) {
-            html += `<div class="empty-state">Nenhuma cifra encontrada neste estilo.</div>`;
-          } else {
-            html += `<section class="section-block">
-              <div class="section-title">
-                <h2>${escapeHtml(state.activeTab)} <span class="count-badge">${tabList.length}</span></h2>
-              </div>
-              <div class="songs-grid">${tabList.map(renderSongCardItem).join('')}</div>
-            </section>`;
-          }
-        } else if (state.songs.length === 0) {
-          html += `<div class="empty-state">Nenhuma cifra cadastrada ainda. Use o menu para adicionar novas cifras.</div>`;
-        } else {
-          const groupMode = ['style', 'tuning', 'key', 'artist'].includes(state.homeGroupBy) ? state.homeGroupBy : 'style';
           const grouped = {};
           for (const s of allMatchedSongs) {
             let grpKey = (s.style || 'Outros').trim() || 'Outros';
-            if (groupMode === 'tuning') {
+            if (state.activeTab === 'Afinação') {
               const tMeta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(s.tuning || '') : { shortLabel: 'Padrão' };
               grpKey = s.tuning ? tMeta.shortLabel : 'Padrão';
-            } else if (groupMode === 'key') {
+            } else if (state.activeTab === 'Tom') {
               grpKey = s.key || 'C';
-            } else if (groupMode === 'artist') {
+            } else if (state.activeTab === 'Artista') {
               grpKey = (s.artist || 'Sem artista').trim() || 'Sem artista';
             }
             if (!grouped[grpKey]) grouped[grpKey] = [];
@@ -405,7 +386,7 @@
           }
 
           const groupNames = Object.keys(grouped).sort((a, b) => {
-            if (groupMode === 'tuning') {
+            if (state.activeTab === 'Afinação') {
               if (a === 'Padrão') return -1;
               if (b === 'Padrão') return 1;
             }
@@ -419,79 +400,82 @@
           if (state.homeGroupFilter && !grouped[state.homeGroupFilter]) {
             state.homeGroupFilter = null;
           }
-          const activeFilter = state.homeGroupFilter || null;
-          const defaultTiles = 4;
-          const primaryGroups = groupNames.slice(0, defaultTiles);
-          const extraGroups = groupNames.slice(defaultTiles);
-          if (extraGroups.length === 0 && state.homeGroupExpanded) state.homeGroupExpanded = false;
-          const isExp = extraGroups.length > 0 && !!state.homeGroupExpanded;
 
-          const renderFilterTile = (grp) => {
-            const cnt = grouped[grp].length;
-            const isSel = activeFilter === grp;
-            const label = groupMode === 'key' ? `Tom ${grp}` : grp;
-            return `
-              <button type="button" class="hub-filter-card ${isSel ? 'is-selected' : ''}" data-home-group-pick="${escapeHtml(grp)}" aria-pressed="${isSel ? 'true' : 'false'}">
-                <span class="hub-filter-name">${escapeHtml(label)}</span>
-                <span class="hub-filter-count">${cnt}</span>
-              </button>`;
-          };
-
-          html += `
-            <section class="home-hub-section" aria-label="Explorar cifras">
-              <div class="hub-section-header">
-                <h2>Explorar cifras <span class="count-badge">${allMatchedSongs.length}</span></h2>
-              </div>
-              <div class="repertoire-hub-card ${isExp ? 'open' : ''}" id="repertoire-hub-card">
-                <div class="repertoire-hub-body">
-                  <div class="repertoire-seg-bar" role="tablist" aria-label="Filtrar cifras por">
-                    <button type="button" class="repertoire-seg-btn ${groupMode === 'style' ? 'active' : ''}" data-home-groupby="style" role="tab" aria-selected="${groupMode === 'style' ? 'true' : 'false'}">Estilo</button>
-                    <button type="button" class="repertoire-seg-btn ${groupMode === 'tuning' ? 'active' : ''}" data-home-groupby="tuning" role="tab" aria-selected="${groupMode === 'tuning' ? 'true' : 'false'}">Afinação</button>
-                    <button type="button" class="repertoire-seg-btn ${groupMode === 'key' ? 'active' : ''}" data-home-groupby="key" role="tab" aria-selected="${groupMode === 'key' ? 'true' : 'false'}">Tom</button>
-                    <button type="button" class="repertoire-seg-btn ${groupMode === 'artist' ? 'active' : ''}" data-home-groupby="artist" role="tab" aria-selected="${groupMode === 'artist' ? 'true' : 'false'}">Artista</button>
-                  </div>
-                  ${groupNames.length === 0
-                    ? `<div class="hub-pl-empty">Nenhuma cifra encontrada</div>`
-                    : `<div class="hub-filter-grid">${primaryGroups.map(renderFilterTile).join('')}</div>${extraGroups.length > 0 ? `<div class="hub-filter-extra-collapse ${isExp ? 'is-open' : ''}" id="hub-filter-extra-collapse" aria-hidden="${isExp ? 'false' : 'true'}"><div class="hub-filter-extra-inner"><div class="hub-filter-grid">${extraGroups.map(renderFilterTile).join('')}</div></div></div>` : ''}`
-                  }
-                </div>
-                ${extraGroups.length > 0 ? `
-                  <div class="playlists-hub-footer">
-                    <button type="button" class="playlists-hub-more-btn" id="btn-toggle-repertoire-more" data-remaining-count="${extraGroups.length}" aria-expanded="${isExp ? 'true' : 'false'}">
-                      <span>${isExp ? 'Ver menos' : `Ver mais (${extraGroups.length})`}</span>
-                      <svg class="ico-svg ico-svg-sm playlists-hub-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                    </button>
-                  </div>
-                ` : ''}
-              </div>
-          `;
-
-          if (activeFilter && grouped[activeFilter]) {
-            const selSongs = [...grouped[activeFilter]].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-            const selTitle = groupMode === 'key' ? `Tom ${activeFilter}` : activeFilter;
+          if (groupNames.length === 0) {
+            html += `<div class="empty-state">Nenhuma cifra encontrada.</div>`;
+          } else if (state.homeGroupFilter && grouped[state.homeGroupFilter]) {
+            const selKey = state.homeGroupFilter;
+            const selSongs = [...grouped[selKey]].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+            const selTitle = state.activeTab === 'Tom' ? `Tom ${selKey}` : selKey;
+            const selIdsCsv = selSongs.map(x => x.id).join(',');
             html += `
-              <div class="section-block repertoire-selected-section">
-                <div class="section-title">
-                  <h2>${escapeHtml(selTitle)} <span class="count-badge">${selSongs.length}</span></h2>
-                  <button type="button" class="repertoire-clear-btn" id="btn-clear-home-group">
-                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    <span>Limpar</span>
+              <section class="section-block">
+                <div class="home-cat-detail-head">
+                  <button type="button" class="home-cat-back-btn" id="btn-home-cat-back" aria-label="Voltar">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    <span>${escapeHtml(state.activeTab)}</span>
+                  </button>
+                  <button type="button" class="home-cat-addpl-btn" data-bulk-add-pl-ids="${escapeHtml(selIdsCsv)}" data-bulk-add-pl-label="${escapeHtml(selTitle)}" title="Adicionar estas cifras a uma playlist ou criar nova">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Playlist</span>
                   </button>
                 </div>
-                <div class="songs-grid">${selSongs.map(renderSongCardItem).join('')}</div>
-              </div>`;
-          } else if (filteredSongs.length > 0) {
-            const looseSorted = [...filteredSongs].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-            html += `
-              <div class="section-block repertoire-selected-section">
-                <div class="section-title">
-                  <h2>Sem playlist <span class="count-badge">${looseSorted.length}</span></h2>
+                <div class="section-title" style="margin-top:4px;">
+                  <h2>${escapeHtml(selTitle)} <span class="count-badge">${selSongs.length}</span></h2>
                 </div>
-                <div class="songs-grid">${looseSorted.map(renderSongCardItem).join('')}</div>
-              </div>`;
+                <div class="songs-grid">${selSongs.map(renderSongCardItem).join('')}</div>
+              </section>`;
+          } else {
+            html += `
+              <section class="section-block">
+                <div class="section-title">
+                  <h2>${escapeHtml(state.activeTab)} <span class="count-badge">${groupNames.length}</span></h2>
+                </div>
+                <div class="home-cat-grid">
+                  ${groupNames.map(grp => {
+                    const list = grouped[grp];
+                    const label = state.activeTab === 'Tom' ? `Tom ${grp}` : grp;
+                    const durTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(list) : '';
+                    const idsCsv = list.map(x => x.id).join(',');
+                    return `
+                      <div class="home-cat-card" data-home-group-pick="${escapeHtml(grp)}" role="button" tabindex="0">
+                        <div class="home-cat-card-main">
+                          <span class="home-cat-card-name">${escapeHtml(label)}</span>
+                          <span class="home-cat-card-sub">${list.length} ${list.length === 1 ? 'cifra' : 'cifras'}${durTxt ? ' · ' + escapeHtml(durTxt) : ''}</span>
+                        </div>
+                        <button type="button" class="home-cat-card-pl-btn" data-bulk-add-pl-ids="${escapeHtml(idsCsv)}" data-bulk-add-pl-label="${escapeHtml(label)}" title="Adicionar à playlist ou criar" aria-label="Adicionar ${escapeHtml(label)} à playlist">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        </button>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </section>`;
           }
+        } else {
+          // Aba "Todas": apenas cifras fora de playlists agrupadas por estilo (sem card "Explorar cifras")
+          const grouped = {};
+          for (const s of filteredSongs) {
+            const st = (s.style || 'Outros').trim();
+            if (!grouped[st]) grouped[st] = [];
+            grouped[st].push(s);
+          }
+          const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
-          html += `</section>`;
+          if (groupNames.length === 0) {
+            if (state.playlists.length === 0 || state.songs.length === 0) {
+              html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu para adicionar novas cifras.</div>`;
+            }
+          } else {
+            for (const st of groupNames) {
+              const list = grouped[st].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+              html += `<section class="section-block">
+                <div class="section-title">
+                  <h2>${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
+                </div>
+                <div class="songs-grid">${list.map(renderSongCardItem).join('')}</div>
+              </section>`;
+            }
+          }
         }
       }
 
@@ -645,50 +629,41 @@
     function bindHomeEvents() {
       const contentEl = $('home-content');
 
-      contentEl.querySelectorAll('[data-home-groupby]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const nextMode = btn.dataset.homeGroupby;
-          if (!nextMode || state.homeGroupBy === nextMode) return;
-          state.homeGroupBy = nextMode;
-          state.homeGroupFilter = null;
-          state.homeGroupExpanded = false;
-          renderHome({ skipEntryAnim: true });
-        });
-      });
-
-      contentEl.querySelectorAll('[data-home-group-pick]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const val = btn.dataset.homeGroupPick;
-          if (!val) return;
-          state.homeGroupFilter = (state.homeGroupFilter === val) ? null : val;
-          renderHome({ skipEntryAnim: true });
-        });
-      });
-
-      const clearGrpBtn = $('btn-clear-home-group');
-      if (clearGrpBtn) {
-        clearGrpBtn.addEventListener('click', () => {
-          state.homeGroupFilter = null;
-          renderHome({ skipEntryAnim: true });
-        });
-      }
-
-      const moreRepBtn = $('btn-toggle-repertoire-more');
-      if (moreRepBtn) {
-        moreRepBtn.addEventListener('click', () => {
-          state.homeGroupExpanded = !state.homeGroupExpanded;
-          const isExp = !!state.homeGroupExpanded;
-          const card = $('repertoire-hub-card');
-          const extra = $('hub-filter-extra-collapse');
-          const rem = moreRepBtn.dataset.remainingCount || '';
-          if (card) card.classList.toggle('open', isExp);
-          if (extra) {
-            extra.classList.toggle('is-open', isExp);
-            extra.setAttribute('aria-hidden', isExp ? 'false' : 'true');
+      contentEl.querySelectorAll('[data-bulk-add-pl-ids]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const ids = (btn.dataset.bulkAddPlIds || '').split(',').filter(Boolean);
+          const lbl = btn.dataset.bulkAddPlLabel || 'Grupo';
+          if (typeof openBulkAddToPlaylistModal === 'function') {
+            openBulkAddToPlaylistModal(ids, lbl);
           }
-          moreRepBtn.setAttribute('aria-expanded', isExp ? 'true' : 'false');
-          const sp = moreRepBtn.querySelector('span');
-          if (sp) sp.textContent = isExp ? 'Ver menos' : `Ver mais (${rem})`;
+        });
+      });
+
+      contentEl.querySelectorAll('[data-home-group-pick]').forEach(card => {
+        const openGrp = () => {
+          const val = card.dataset.homeGroupPick;
+          if (!val) return;
+          state.homeGroupFilter = val;
+          renderHome({ skipEntryAnim: true });
+        };
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-bulk-add-pl-ids]')) return;
+          openGrp();
+        });
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openGrp();
+          }
+        });
+      });
+
+      const catBackBtn = $('btn-home-cat-back');
+      if (catBackBtn) {
+        catBackBtn.addEventListener('click', () => {
+          state.homeGroupFilter = null;
+          renderHome({ skipEntryAnim: true });
         });
       }
 

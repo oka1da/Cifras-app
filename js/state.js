@@ -250,7 +250,7 @@ Eu já escuto os teus sinais`
       recent: 'Últimas tocadas',
       resume: 'Continuar tocando',
       playlists: 'Playlists',
-      styles: 'Explorar cifras'
+      styles: 'Cifras por estilo'
     };
     function sanitizeHomeSectionOrder(order) {
       const out = [];
