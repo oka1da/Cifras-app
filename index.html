@@ -470,7 +470,7 @@
     </div>
 
     <div id="floating-controls-dock">
-      <div class="floating-dock-metro-row">
+      <div class="floating-dock-metro-row view-hidden" id="reader-metro-mini-row">
         <div class="reader-metro-pill is-compact" id="reader-metro-mini-pill" role="group" aria-label="Metrônomo nos controles compactos">
           <button type="button" class="reader-metro-main-btn" id="btn-reader-metro-mini-cfg" title="Abrir metrônomo">
             <span class="metro-live-led" data-metro-led="mini" aria-hidden="true"></span>
@@ -579,7 +579,7 @@
               <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-prev" aria-label="Música anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Anterior</button>
               <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-next" aria-label="Próxima música">Próxima <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
             </div>
-            <div class="scroll-metro-row" id="scroll-pop-metro-row" role="group" aria-label="Metrônomo">
+            <div class="scroll-metro-row view-hidden" id="scroll-pop-metro-row" role="group" aria-label="Metrônomo">
               <button type="button" class="scroll-metro-main" id="btn-scroll-metro-cfg" title="Configurar metrônomo">
                 <span class="metro-live-led" data-metro-led="scroll" aria-hidden="true"></span>
                 <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
@@ -840,7 +840,7 @@
         </div>
 
         <!-- PÍLULA DO METRÔNOMO JUNTO AOS CONTROLES ABERTOS -->
-        <div class="ctrl-row" id="reader-metro-open-row">
+        <div class="ctrl-row view-hidden" id="reader-metro-open-row">
           <div class="reader-metro-pill" id="reader-metro-open-pill" role="group" aria-label="Metrônomo">
             <button type="button" class="reader-metro-main-btn" id="btn-reader-metro-open-cfg" title="Abrir ajustes do metrônomo">
               <span class="metro-live-led" data-metro-led="open" aria-hidden="true"></span>
