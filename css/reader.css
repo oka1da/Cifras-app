@@ -2715,3 +2715,36 @@
   font-weight: 700;
 }
 
+/* BOTÃO OUVIR ACORDE NO MODAL DE DIAGRAMA + CHIP DE REFERÊNCIA NO LEITOR */
+#chord-svg-container {
+  cursor: pointer;
+  border-radius: 12px;
+  transition: transform 0.12s ease;
+}
+#chord-svg-container:active {
+  transform: scale(0.97);
+}
+.chord-play-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chord-play-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.reader-meta-chip-ref {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+

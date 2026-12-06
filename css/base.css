@@ -329,3 +329,98 @@
       flex-shrink: 0;
     }
 
+    /* === IMPRESSÃO / EXPORTAÇÃO LIMPA EM PDF === */
+    #cm-print-sheet {
+      display: none;
+    }
+    @media print {
+      @page {
+        margin: 14mm 14mm 16mm;
+      }
+      html, body {
+        height: auto !important;
+        background: #ffffff !important;
+        color: #111111 !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body > *:not(#cm-print-sheet) {
+        display: none !important;
+      }
+      #cm-print-sheet {
+        display: block !important;
+        background: #ffffff !important;
+        color: #111111 !important;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .cm-print-song {
+        page-break-after: always;
+        break-after: page;
+      }
+      .cm-print-song:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .cm-print-head {
+        border-bottom: 1.5px solid #222222;
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+      }
+      .cm-print-title {
+        font-size: 16pt;
+        font-weight: 800;
+        color: #000000;
+        margin: 0;
+        line-height: 1.2;
+      }
+      .cm-print-meta {
+        font-size: 9.5pt;
+        color: #444444;
+        margin-top: 3px;
+        font-weight: 600;
+      }
+      .cm-print-note {
+        font-size: 9pt;
+        color: #333333;
+        background: #f3f4f6;
+        border-left: 3px solid #111111;
+        padding: 4px 8px;
+        margin: 6px 0 10px;
+      }
+      .cm-print-body {
+        font-family: "Roboto Mono", ui-monospace, Consolas, "Courier New", monospace;
+        font-size: 10pt;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+        color: #111111;
+      }
+      .cm-print-body.is-two-col {
+        column-count: 2;
+        column-gap: 24px;
+        column-rule: 1px solid #d4d4d8;
+        font-size: 9pt;
+      }
+      .cm-print-chord-line {
+        font-weight: 800;
+        color: #000000;
+        margin-top: 6px;
+        line-height: 1.2;
+      }
+      .cm-print-section {
+        font-weight: 800;
+        color: #111111;
+        background: #eceef2;
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 4px;
+        margin: 8px 0 3px;
+        font-size: 9pt;
+      }
+      .cm-print-lyric-line {
+        color: #222222;
+        min-height: 1.1em;
+      }
+    }
+
