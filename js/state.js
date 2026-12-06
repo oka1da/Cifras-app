@@ -250,7 +250,7 @@ Eu já escuto os teus sinais`
       recent: 'Últimas tocadas',
       resume: 'Continuar tocando',
       playlists: 'Playlists',
-      styles: 'Cifras por estilo'
+      styles: 'No repertório sem playlist'
     };
     function sanitizeHomeSectionOrder(order) {
       const out = [];
@@ -574,6 +574,7 @@ Eu já escuto os teus sinais`
       playerPrefs: initialPlayerPrefs,
       playlistPrefs: initialPlaylistPrefs,
       recentSongsExpanded: false,
+      looseSongsExpanded: false,
       recentSongIds: [],
       recentPlaylistIds: [],
       styleUsage: {},

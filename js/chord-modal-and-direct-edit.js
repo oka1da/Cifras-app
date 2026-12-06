@@ -909,9 +909,11 @@
       saveRow.classList.toggle('view-hidden', !showActionRow);
       const metroOpenRow = $('reader-metro-open-row');
       if (metroOpenRow) {
-        const metroRunning = (typeof metronomeState !== 'undefined' && !!metronomeState.running);
+        const metroShowPill = (typeof isMetronomePillActive === 'function')
+          ? isMetronomePillActive()
+          : (typeof metronomeState !== 'undefined' && (!!metronomeState.running || !!metronomeState.pillVisible));
         const scrollPopOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
-        metroOpenRow.classList.toggle('view-hidden', !metroRunning || isBlockingPopOpen || scrollPopOpen || inDirectEdit);
+        metroOpenRow.classList.toggle('view-hidden', !metroShowPill || isBlockingPopOpen || scrollPopOpen || inDirectEdit);
       }
 
       const saveBtn = $('btn-save-live-key');
@@ -981,6 +983,7 @@
       }
       syncCountdownBadgePosition();
       updateFloatingActionRowVisibility();
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
       if (anyPopOpen && skipHistory !== true && typeof popNav === 'function') {
         popNav('ctrl-pop');
       }
@@ -1009,6 +1012,7 @@
         pop.style.bottom = Math.max(12, Math.round(window.innerHeight - top + 10)) + 'px';
       }
       updateFloatingActionRowVisibility();
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
       if (typeof pushNav === 'function') pushNav('ctrl-pop');
     }
 
@@ -1279,6 +1283,12 @@
       const twoRowsChk = $('adjust-diagrams-tworows-toggle');
       if (twoRowsChk) twoRowsChk.checked = !!state.chordDiagramsTwoRows;
       if (twoRowsRow) twoRowsRow.classList.toggle('is-disabled', !hasChords || !diagVisible);
+
+      // Metrônomo (mostrar / ocultar na tela do leitor)
+      const metroChk = $('adjust-metronome-toggle');
+      if (metroChk) {
+        metroChk.checked = (typeof metronomeState !== 'undefined') ? !!metronomeState.showInReader : false;
+      }
 
       // Modo 2 colunas (visível no dock quando em paisagem / tela larga)
       const twoColRow = $('adjust-twocol-row');

@@ -582,6 +582,12 @@
           if (typeof applyChordDiagramsTwoRows === 'function') applyChordDiagramsTwoRows(on, true);
         });
       }
+      if ($('adjust-metronome-toggle')) {
+        $('adjust-metronome-toggle').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          if (typeof setMetronomeShowInReader === 'function') setMetronomeShowInReader(on);
+        });
+      }
       if ($('btn-adjust-open-tuner')) {
         $('btn-adjust-open-tuner').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -589,16 +595,10 @@
           const meta = (song && song.tuning && typeof getSongTuningMeta === 'function')
             ? getSongTuningMeta(song.tuning)
             : { presetId: 'guitar_std' };
+          const hadCtrlPop = typeof navStack !== 'undefined' && navStack[navStack.length - 1] === 'ctrl-pop';
           closeCtrlPops(true, true);
+          if (hadCtrlPop && typeof markNavReplace === 'function') markNavReplace('ctrl-pop');
           if (typeof openTunerView === 'function') openTunerView(meta.presetId || 'guitar_std');
-        });
-      }
-      if ($('btn-adjust-open-metronome')) {
-        $('btn-adjust-open-metronome').addEventListener('click', (e) => {
-          e.stopPropagation();
-          const song = state.songs.find(s => s.id === state.currentSongId);
-          closeCtrlPops(true, true);
-          if (typeof openMetronomeView === 'function') openMetronomeView(song && song.bpm ? Number(song.bpm) : undefined);
         });
       }
       if ($('adjust-twocol-toggle')) {

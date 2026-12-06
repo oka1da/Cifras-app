@@ -396,6 +396,9 @@
       }
       state.readerDidScroll = false;
       setReaderZenMode(false);
+      if (typeof metronomeState !== 'undefined') {
+        metronomeState.pillVisible = false;
+      }
       if (typeof closeMetronomeView === 'function') {
         closeMetronomeView(true, true);
       } else if (typeof stopMetronome === 'function') {
@@ -902,26 +905,36 @@
       syncFloatingTopTitle();
     }
     function collapseControlsBar(hideFloatingDock, skipPopHistory) {
-      closeCtrlPops(skipPopHistory === true);
+      // Fecha pop-ups de forma imediata (sem timer de 160ms) para nunca esconder o card de rolagem recém-aberto
+      closeCtrlPops(skipPopHistory === true, true);
       $('reader-controls').classList.add('collapsed');
       if (hideFloatingDock) {
         $('floating-controls-dock').classList.remove('visible');
       } else {
         $('floating-controls-dock').classList.add('visible');
       }
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
     function expandControlsBar() {
       $('reader-controls').classList.remove('collapsed');
       $('floating-controls-dock').classList.remove('visible');
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
 
     // Layout único do "reprodutor": só o card de rolagem na tela.
     // Usado na abertura da cifra E ao restaurar o card a partir do menu compacto,
     // para que os dois estados sejam exatamente iguais.
     function showScrollCardLayout() {
+      if (state.zenMode) setReaderZenMode(false);
       collapseTopBar();
+      const bd = $('ctrl-pop-backdrop');
+      if (bd) {
+        if (typeof cancelHideAnim === 'function') cancelHideAnim(bd);
+        bd.classList.add('view-hidden');
+      }
       const pop = $('scroll-pop');
       if (pop) {
+        if (typeof cancelHideAnim === 'function') cancelHideAnim(pop);
         pop.classList.remove('view-hidden');
         pop.style.bottom = '18px';
         if (typeof pushNav === 'function') pushNav('ctrl-pop');
@@ -935,6 +948,7 @@
       setPlayButtonIcon(!!(state.isScrolling || state.micScrollEnabled));
       syncFloatingScrollControls();
       syncMiniExpandScrollButton();
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
 
     // AUTO SCROLL (SUB-PIXEL + 5s COUNTDOWN) & MODO PALCO
@@ -2751,6 +2765,14 @@ function beginScrollLoop() {
         }
         const anyPopOpen = !!($('ctrl-pop-backdrop') && !$('ctrl-pop-backdrop').classList.contains('view-hidden'));
         if (anyPopOpen) return;
+        const dockHidden = $('reader-controls') && $('reader-controls').classList.contains('collapsed');
+        const miniHidden = !$('floating-controls-dock') || !$('floating-controls-dock').classList.contains('visible');
+        const scrollHidden = !$('scroll-pop') || $('scroll-pop').classList.contains('view-hidden');
+        if (!state.zenMode && dockHidden && miniHidden && scrollHidden) {
+          if (state.isScrolling || state.micScrollEnabled) showScrollCardLayout();
+          else expandControlsBar();
+          return;
+        }
         toggleReaderZenMode();
       });
 

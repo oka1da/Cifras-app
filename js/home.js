@@ -472,29 +472,46 @@
               </section>`;
           }
         } else {
-          // Aba "Todas": apenas cifras fora de playlists agrupadas por estilo (sem card "Explorar cifras")
-          const grouped = {};
-          for (const s of filteredSongs) {
-            const st = (s.style || 'Outros').trim();
-            if (!grouped[st]) grouped[st] = [];
-            grouped[st].push(s);
-          }
-          const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-
-          if (groupNames.length === 0) {
+          // Aba "Todas": bloco unificado no padrão de Playlists e Últimas tocadas
+          const looseSorted = [...filteredSongs].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+          if (looseSorted.length === 0) {
             if (state.playlists.length === 0 || state.songs.length === 0) {
               html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu para adicionar novas cifras.</div>`;
             }
           } else {
-            for (const st of groupNames) {
-              const list = grouped[st].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-              html += `<section class="section-block">
-                <div class="section-title">
-                  <h2>${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
-                </div>
-                <div class="songs-grid">${list.map(renderSongCardItem).join('')}</div>
-              </section>`;
+            const looseDefaultCount = 4;
+            const primaryLoose = looseSorted.slice(0, looseDefaultCount);
+            const extraLoose = looseSorted.slice(looseDefaultCount);
+            if (extraLoose.length === 0 && state.looseSongsExpanded) {
+              state.looseSongsExpanded = false;
             }
+            const isLooseOpen = extraLoose.length > 0 && !!state.looseSongsExpanded;
+            html += `
+              <section class="home-hub-section" aria-label="No repertório sem playlist">
+                <div class="hub-section-header">
+                  <h2>No repertório sem playlist <span class="count-badge">${looseSorted.length}</span></h2>
+                </div>
+                <div class="loose-hub-card ${isLooseOpen ? 'open' : ''}" id="loose-hub-card">
+                  <div class="loose-hub-body">
+                    <div class="songs-grid">${primaryLoose.map(renderSongCardItem).join('')}</div>
+                    ${extraLoose.length > 0 ? `
+                      <div class="loose-extra-collapse ${isLooseOpen ? 'is-open' : ''}" id="loose-extra-collapse" aria-hidden="${isLooseOpen ? 'false' : 'true'}">
+                        <div class="loose-extra-inner">
+                          <div class="songs-grid loose-extra-grid">${extraLoose.map(renderSongCardItem).join('')}</div>
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                  ${extraLoose.length > 0 ? `
+                    <div class="playlists-hub-footer">
+                      <button type="button" class="playlists-hub-more-btn" id="btn-toggle-loose-songs" data-remaining-count="${extraLoose.length}" aria-expanded="${isLooseOpen ? 'true' : 'false'}">
+                        <span>${isLooseOpen ? 'Ver menos' : `Ver mais (${extraLoose.length})`}</span>
+                        <svg class="ico-svg ico-svg-sm playlists-hub-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              </section>`;
           }
         }
       }
@@ -685,6 +702,25 @@
         catBackBtn.addEventListener('click', () => {
           state.homeGroupFilter = null;
           renderHome({ skipEntryAnim: true });
+        });
+      }
+
+      const toggleLooseBtn = $('btn-toggle-loose-songs');
+      if (toggleLooseBtn) {
+        toggleLooseBtn.addEventListener('click', () => {
+          state.looseSongsExpanded = !state.looseSongsExpanded;
+          const isOpen = !!state.looseSongsExpanded;
+          const card = $('loose-hub-card');
+          const extra = $('loose-extra-collapse');
+          const rem = toggleLooseBtn.dataset.remainingCount || '';
+          if (card) card.classList.toggle('open', isOpen);
+          if (extra) {
+            extra.classList.toggle('is-open', isOpen);
+            extra.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+          }
+          toggleLooseBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          const lbl = toggleLooseBtn.querySelector('span');
+          if (lbl) lbl.textContent = isOpen ? 'Ver menos' : `Ver mais (${rem})`;
         });
       }
 
@@ -943,7 +979,7 @@
         contentEl.querySelectorAll('.song-card.has-menu-open').forEach(c => {
           if (!exceptId || c.dataset.openSong !== exceptId) c.classList.remove('has-menu-open');
         });
-        contentEl.querySelectorAll('.section-block.has-song-menu-open, .home-block.has-song-menu-open').forEach(el => {
+        contentEl.querySelectorAll('.section-block.has-song-menu-open, .home-hub-section.has-song-menu-open, .home-block.has-song-menu-open').forEach(el => {
           if (!exceptId || !el.querySelector(`.song-card[data-open-song="${exceptId}"]`)) {
             el.classList.remove('has-song-menu-open');
           }
@@ -962,7 +998,7 @@
               m.classList.remove('open-up');
             });
             document.querySelectorAll('.song-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
-            document.querySelectorAll('.section-block.has-song-menu-open, .home-block.has-song-menu-open').forEach(el => el.classList.remove('has-song-menu-open'));
+            document.querySelectorAll('.section-block.has-song-menu-open, .home-hub-section.has-song-menu-open, .home-block.has-song-menu-open').forEach(el => el.classList.remove('has-song-menu-open'));
             document.querySelectorAll('[data-song-menu-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'));
           }
         });
@@ -977,7 +1013,7 @@
           if (!card || !menu) return;
           const willOpen = menu.classList.contains('view-hidden');
           closeAllSongMenus(willOpen ? sid : null);
-          const secEl = card.closest('.section-block');
+          const secEl = card.closest('.section-block, .home-hub-section');
           const blkEl = card.closest('.home-block');
           if (!willOpen) {
             menu.classList.add('view-hidden');
