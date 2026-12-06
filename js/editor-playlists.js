@@ -797,7 +797,7 @@
       if (!mvWasOpen) pushNav('move-pl-modal');
     }
 
-    function openBulkAddToPlaylistModal(songIds, groupLabel) {
+    function openBulkAddToPlaylistModal(songIds, groupLabel, suggestedName) {
       const validIds = (Array.isArray(songIds) ? songIds : []).filter(id => state.songs.some(s => s.id === id));
       if (!validIds.length) {
         showToast('Nenhuma cifra disponível neste grupo.', 'info');
@@ -807,9 +807,10 @@
       movingSongIds = validIds;
       movingSongCtx = null;
       const cleanLabel = String(groupLabel || 'Grupo').trim();
+      const defaultPlName = String(suggestedName || cleanLabel).trim();
       $('move-pl-modal-title').textContent = 'Adicionar à Playlist';
       $('move-pl-song-label').textContent = `${cleanLabel} · ${validIds.length} ${validIds.length === 1 ? 'cifra' : 'cifras'}`;
-      $('move-pl-new-name').value = cleanLabel;
+      $('move-pl-new-name').value = defaultPlName;
       $('move-pl-new-name').placeholder = 'Nome da nova playlist...';
       const listEl = $('move-pl-list');
       if (state.playlists.length === 0) {

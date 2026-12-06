@@ -333,7 +333,7 @@
                   ${s.capo ? `<span class="capo-pill">Capo ${s.capo}ª</span>` : ''}
                   <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
                   <button type="button" class="song-menu-btn" data-song-menu-toggle="${escapeHtml(s.id)}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(s.title)}" aria-haspopup="menu" aria-expanded="false">
-                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
+                    <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
                   </button>
                 </div>
               </div>
@@ -370,12 +370,22 @@
                    (s.style || '').toLowerCase().includes(q);
           });
 
+          const buildSuggestedPlName = (tabName, grpKey) => {
+            if (tabName === 'Afinação') return `Afinação ${grpKey}`;
+            if (tabName === 'Tom') return `Cifras no Tom ${grpKey}`;
+            if (tabName === 'Estilo') return `Estilo ${grpKey}`;
+            if (tabName === 'Artista') return `Cifras de ${grpKey}`;
+            return grpKey;
+          };
+
           const grouped = {};
           for (const s of allMatchedSongs) {
             let grpKey = (s.style || 'Outros').trim() || 'Outros';
             if (state.activeTab === 'Afinação') {
-              const tMeta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(s.tuning || '') : { shortLabel: 'Padrão' };
-              grpKey = s.tuning ? tMeta.shortLabel : 'Padrão';
+              const tMeta = (typeof getSongTuningMeta === 'function')
+                ? getSongTuningMeta(s.tuning || '')
+                : { label: 'Padrão (E A D G B E)' };
+              grpKey = tMeta.label || 'Padrão (E A D G B E)';
             } else if (state.activeTab === 'Tom') {
               grpKey = s.key || 'C';
             } else if (state.activeTab === 'Artista') {
@@ -387,8 +397,8 @@
 
           const groupNames = Object.keys(grouped).sort((a, b) => {
             if (state.activeTab === 'Afinação') {
-              if (a === 'Padrão') return -1;
-              if (b === 'Padrão') return 1;
+              if (a.startsWith('Padrão')) return -1;
+              if (b.startsWith('Padrão')) return 1;
             }
             if (hp.sortMode !== 'alpha') {
               const diff = grouped[b].length - grouped[a].length;
@@ -407,6 +417,7 @@
             const selKey = state.homeGroupFilter;
             const selSongs = [...grouped[selKey]].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
             const selTitle = state.activeTab === 'Tom' ? `Tom ${selKey}` : selKey;
+            const selSuggest = buildSuggestedPlName(state.activeTab, selKey);
             const selIdsCsv = selSongs.map(x => x.id).join(',');
             html += `
               <section class="section-block">
@@ -415,7 +426,7 @@
                     <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                     <span>${escapeHtml(state.activeTab)}</span>
                   </button>
-                  <button type="button" class="home-cat-addpl-btn" data-bulk-add-pl-ids="${escapeHtml(selIdsCsv)}" data-bulk-add-pl-label="${escapeHtml(selTitle)}" title="Adicionar estas cifras a uma playlist ou criar nova">
+                  <button type="button" class="home-cat-addpl-btn" data-bulk-add-pl-ids="${escapeHtml(selIdsCsv)}" data-bulk-add-pl-label="${escapeHtml(selTitle)}" data-bulk-add-pl-suggest="${escapeHtml(selSuggest)}" title="Adicionar estas cifras a uma playlist ou criar nova">
                     <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                     <span>Playlist</span>
                   </button>
@@ -426,24 +437,33 @@
                 <div class="songs-grid">${selSongs.map(renderSongCardItem).join('')}</div>
               </section>`;
           } else {
+            const isTuningTab = state.activeTab === 'Afinação';
             html += `
               <section class="section-block">
                 <div class="section-title">
                   <h2>${escapeHtml(state.activeTab)} <span class="count-badge">${groupNames.length}</span></h2>
                 </div>
-                <div class="home-cat-grid">
+                <div class="home-cat-grid ${isTuningTab ? 'is-tuning-grid' : ''}">
                   ${groupNames.map(grp => {
                     const list = grouped[grp];
                     const label = state.activeTab === 'Tom' ? `Tom ${grp}` : grp;
+                    const suggestName = buildSuggestedPlName(state.activeTab, grp);
                     const durTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(list) : '';
                     const idsCsv = list.map(x => x.id).join(',');
+                    let titleHtml = `<span class="home-cat-card-name">${escapeHtml(label)}</span>`;
+                    if (isTuningTab) {
+                      const m = grp.match(/^(.+?)\s*(\([^)]+\))$/);
+                      if (m) {
+                        titleHtml = `<span class="home-cat-card-name is-tuning-name">${escapeHtml(m[1])} <span class="home-cat-tuning-notes">${escapeHtml(m[2])}</span></span>`;
+                      }
+                    }
                     return `
-                      <div class="home-cat-card" data-home-group-pick="${escapeHtml(grp)}" role="button" tabindex="0">
+                      <div class="home-cat-card ${isTuningTab ? 'is-tuning-card' : ''}" data-home-group-pick="${escapeHtml(grp)}" role="button" tabindex="0">
                         <div class="home-cat-card-main">
-                          <span class="home-cat-card-name">${escapeHtml(label)}</span>
+                          ${titleHtml}
                           <span class="home-cat-card-sub">${list.length} ${list.length === 1 ? 'cifra' : 'cifras'}${durTxt ? ' · ' + escapeHtml(durTxt) : ''}</span>
                         </div>
-                        <button type="button" class="home-cat-card-pl-btn" data-bulk-add-pl-ids="${escapeHtml(idsCsv)}" data-bulk-add-pl-label="${escapeHtml(label)}" title="Adicionar à playlist ou criar" aria-label="Adicionar ${escapeHtml(label)} à playlist">
+                        <button type="button" class="home-cat-card-pl-btn" data-bulk-add-pl-ids="${escapeHtml(idsCsv)}" data-bulk-add-pl-label="${escapeHtml(label)}" data-bulk-add-pl-suggest="${escapeHtml(suggestName)}" title="Adicionar à playlist ou criar" aria-label="Adicionar ${escapeHtml(label)} à playlist">
                           <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                         </button>
                       </div>`;
@@ -634,8 +654,9 @@
           e.stopPropagation();
           const ids = (btn.dataset.bulkAddPlIds || '').split(',').filter(Boolean);
           const lbl = btn.dataset.bulkAddPlLabel || 'Grupo';
+          const sug = btn.dataset.bulkAddPlSuggest || lbl;
           if (typeof openBulkAddToPlaylistModal === 'function') {
-            openBulkAddToPlaylistModal(ids, lbl);
+            openBulkAddToPlaylistModal(ids, lbl, sug);
           }
         });
       });
