@@ -528,36 +528,182 @@
       });
     }
 
+    function closePlaylistExportPopover() {
+      const pop = $('pl-export-popover');
+      const btn = $('btn-pl-export-toggle');
+      if (pop) pop.classList.add('view-hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
     function openPlaylistModal(plId) {
       state.editingPlaylistId = plId || null;
       const pl = plId ? state.playlists.find(p => p.id === plId) : null;
+      if (pl) recordRecentPlaylist(pl.id);
       $('playlist-modal-title').textContent = pl ? 'Editar Playlist' : 'Nova Playlist';
       $('pl-name-input').value = pl ? pl.name : '';
       state.plDraftSongIds = pl ? pl.songIds.filter(id => state.songs.some(s => s.id === id)) : [];
       $('pl-filter-songs').value = '';
+      const delBtn = $('btn-delete-pl');
+      if (delBtn) delBtn.classList.toggle('view-hidden', !pl);
+      closePlaylistExportPopover();
       renderPlaylistModalLists();
-      $('playlist-modal').classList.remove('view-hidden');
-      pushNav('playlist-modal');
+      const bodyEl = $('pl-editor-body');
+      if (bodyEl) bodyEl.scrollTop = 0;
+      const modal = $('playlist-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (modal) modal.classList.remove('view-hidden');
+      if (!wasOpen) pushNav('playlist-modal');
     }
 
     function closePlaylistModal(skipHistory) {
-      $('playlist-modal').classList.add('view-hidden');
-      if (!skipHistory) popNav('playlist-modal');
+      closePlaylistExportPopover();
+      const modal = $('playlist-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (modal) modal.classList.add('view-hidden');
+      if (wasOpen && skipHistory !== true) popNav('playlist-modal');
+    }
+
+    function deleteEditingPlaylist() {
+      if (!state.editingPlaylistId) return;
+      const pl = state.playlists.find(p => p.id === state.editingPlaylistId);
+      if (!pl) return;
+      if (!confirm(`Deseja realmente excluir a playlist "${pl.name}"?`)) return;
+      state.playlists = state.playlists.filter(p => p.id !== pl.id);
+      state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== pl.id);
+      try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
+      state.editingPlaylistId = null;
+      saveData();
+      closePlaylistModal();
+      renderHome();
+      showToast(`Playlist "${pl.name}" excluída.`, 'success');
+    }
+
+    function exportCurrentPlaylist(format) {
+      closePlaylistExportPopover();
+      const name = ($('pl-name-input') && $('pl-name-input').value.trim()) || 'playlist';
+      const validIds = (state.plDraftSongIds || []).filter(id => state.songs.some(s => s.id === id));
+      const songs = validIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      if (!songs.length) {
+        showToast('Adicione pelo menos uma música antes de exportar.', 'error');
+        return;
+      }
+      const slug = name
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase() || 'playlist';
+
+      if (format === 'txt') {
+        const blocks = [
+          `PLAYLIST: ${name}`,
+          `TOTAL: ${songs.length} ${songs.length === 1 ? 'música' : 'músicas'}`,
+          '='.repeat(48),
+          ''
+        ];
+        songs.forEach((s, i) => {
+          const capoTxt = Number(s.capo || 0) > 0 ? ` | Capo ${s.capo}ª` : '';
+          blocks.push(`${i + 1}. ${s.title} — ${s.artist} (Tom: ${s.key || 'C'}${capoTxt})`);
+          blocks.push('-'.repeat(48));
+          blocks.push(String(s.content || '').trim());
+          blocks.push('');
+          blocks.push('');
+        });
+        const blob = new Blob([blocks.join('
+')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${slug}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Playlist "${name}" exportada em TXT!`, 'success');
+      } else {
+        const uniqueSongs = [];
+        const seen = new Set();
+        songs.forEach(s => {
+          if (!seen.has(s.id)) { seen.add(s.id); uniqueSongs.push(s); }
+        });
+        const exportObj = {
+          songs: uniqueSongs,
+          playlists: [{
+            id: state.editingPlaylistId || uid('pl'),
+            name,
+            songIds: validIds
+          }]
+        };
+        const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${slug}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Playlist "${name}" exportada em JSON!`, 'success');
+      }
     }
 
     let movingSongId = null;
+    let movingSongCtx = null;
 
-    function openMoveToPlaylistModal(songId) {
+    function applyMoveSongToPlaylist(targetPl) {
+      if (!targetPl || !movingSongId) return;
+      if (!targetPl.songIds.includes(movingSongId)) {
+        targetPl.songIds.push(movingSongId);
+      }
+      const ctx = movingSongCtx;
+      if (ctx) {
+        if (typeof ctx.sourceDraftIndex === 'number' && ctx.sourceDraftIndex >= 0 && ctx.sourceDraftIndex < state.plDraftSongIds.length) {
+          if (state.plDraftSongIds[ctx.sourceDraftIndex] === movingSongId) {
+            state.plDraftSongIds.splice(ctx.sourceDraftIndex, 1);
+          } else {
+            const altIdx = state.plDraftSongIds.indexOf(movingSongId);
+            if (altIdx !== -1) state.plDraftSongIds.splice(altIdx, 1);
+          }
+        }
+        if (ctx.sourcePlaylistId && ctx.sourcePlaylistId !== targetPl.id) {
+          const srcPl = state.playlists.find(p => p.id === ctx.sourcePlaylistId);
+          if (srcPl) {
+            srcPl.songIds = (srcPl.songIds || []).filter(id => id !== movingSongId);
+          }
+        }
+      }
+      const onMovedCb = ctx && typeof ctx.onMoved === 'function' ? ctx.onMoved : null;
+      saveData();
+      closeMoveToPlaylistModal();
+      if (onMovedCb) onMovedCb();
+      renderHome();
+      showToast(`Movida para "${targetPl.name}"!`, 'success');
+    }
+
+    function completeMoveToNewPlaylist(name) {
+      const clean = (name || '').trim();
+      if (!clean) {
+        showToast('Digite o nome da nova playlist.');
+        if ($('move-pl-new-name')) $('move-pl-new-name').focus();
+        return;
+      }
+      if (!movingSongId) return;
+      const newPl = { id: uid('pl'), name: clean, songIds: [] };
+      state.playlists.push(newPl);
+      applyMoveSongToPlaylist(newPl);
+    }
+
+    function openMoveToPlaylistModal(songId, opts) {
       const song = state.songs.find(s => s.id === songId);
       if (!song) return;
       movingSongId = songId;
+      movingSongCtx = opts ? { ...opts } : null;
+      const excludePlId = opts && opts.sourcePlaylistId ? opts.sourcePlaylistId : null;
+      $('move-pl-modal-title').textContent = excludePlId ? 'Mover para outra Playlist' : 'Mover para Playlist';
       $('move-pl-song-label').textContent = `Cifra: ${song.title} — ${song.artist}`;
       $('move-pl-new-name').value = '';
       const listEl = $('move-pl-list');
-      if (state.playlists.length === 0) {
-        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">Nenhuma playlist criada ainda. Crie uma abaixo.</div>`;
+      const targetPls = state.playlists.filter(pl => !excludePlId || pl.id !== excludePlId);
+      if (targetPls.length === 0) {
+        listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">${excludePlId ? 'Nenhuma outra playlist disponível. Crie uma nova abaixo.' : 'Nenhuma playlist criada ainda. Crie uma abaixo.'}</div>`;
       } else {
-        listEl.innerHTML = state.playlists.map(pl => `
+        listEl.innerHTML = targetPls.map(pl => `
           <button type="button" class="playlist-track-row" data-pick-move-pl="${escapeHtml(pl.id)}" style="width:100%;justify-content:space-between;text-align:left;">
             <span class="track-title">${escapeHtml(pl.name)}</span>
             <span style="font-size:0.78rem;color:var(--accent);font-weight:700;">Mover</span>
@@ -566,14 +712,7 @@
         listEl.querySelectorAll('[data-pick-move-pl]').forEach(btn => {
           btn.addEventListener('click', () => {
             const pl = state.playlists.find(p => p.id === btn.dataset.pickMovePl);
-            if (!pl || !movingSongId) return;
-            if (!pl.songIds.includes(movingSongId)) {
-              pl.songIds.push(movingSongId);
-            }
-            saveData();
-            closeMoveToPlaylistModal();
-            renderHome();
-            showToast(`Movida para "${pl.name}"!`);
+            if (pl) applyMoveSongToPlaylist(pl);
           });
         });
       }
@@ -582,9 +721,12 @@
     }
 
     function closeMoveToPlaylistModal(skipHistory) {
-      $('move-pl-modal').classList.add('view-hidden');
+      const modal = $('move-pl-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (modal) modal.classList.add('view-hidden');
       movingSongId = null;
-      if (!skipHistory) popNav('move-pl-modal');
+      movingSongCtx = null;
+      if (wasOpen && skipHistory !== true) popNav('move-pl-modal');
     }
 
     let onlineDirectEditing = false;

@@ -235,16 +235,13 @@
           const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
           return `
             <div class="hub-pl-mini-card" data-mini-pl-card="${escapeHtml(pl.id)}">
-              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}">
+              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar playlist">
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
               <div class="hub-pl-mini-actions">
                 <span class="hub-pl-mini-meta" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}">${cnt}</span>
                 <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                </button>
-                <button type="button" class="hub-pl-pill-icon" data-mini-cfg-toggle="${escapeHtml(pl.id)}" title="Configurações da playlist" aria-label="Configurações da playlist">
-                  <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
               </div>
               <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" data-mini-pop="play" role="group" aria-label="Modo de reprodução">
@@ -253,17 +250,6 @@
                 </button>
                 <button type="button" class="hub-pl-pill-icon" data-mini-shuf-pl="${escapeHtml(pl.id)}" title="Tocar aleatório com rolagem" aria-label="Tocar aleatório">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
-                </button>
-                <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${escapeHtml(pl.id)}" title="Cancelar" aria-label="Cancelar">
-                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                </button>
-              </div>
-              <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" data-mini-pop="cfg" role="group" aria-label="Configurações da playlist">
-                <button type="button" class="hub-pl-pill-icon" data-mini-edit-pl="${escapeHtml(pl.id)}" title="Editar playlist" aria-label="Editar playlist">
-                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                </button>
-                <button type="button" class="hub-pl-pill-icon danger" data-mini-del-pl="${escapeHtml(pl.id)}" title="Excluir playlist" aria-label="Excluir playlist">
-                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
                 </button>
                 <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${escapeHtml(pl.id)}" title="Cancelar" aria-label="Cancelar">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -585,15 +571,17 @@
         });
       }
 
-      contentEl.querySelectorAll('[data-open-hub-pl]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+      contentEl.querySelectorAll('[data-mini-pl-card]').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-mini-play-toggle], [data-mini-play-pop]')) return;
           e.stopPropagation();
-          openPlaylistViewModal(btn.dataset.openHubPl);
+          const pid = card.dataset.miniPlCard;
+          if (pid) openPlaylistModal(pid);
         });
       });
 
-      const MINI_TOGGLES = '[data-mini-play-toggle], [data-mini-cfg-toggle]';
-      const miniToggleId = (tBtn) => tBtn.dataset.miniPlayToggle || tBtn.dataset.miniCfgToggle;
+      const MINI_TOGGLES = '[data-mini-play-toggle]';
+      const miniToggleId = (tBtn) => tBtn.dataset.miniPlayToggle;
 
       const closeAllMiniPlayPops = (exceptId) => {
         contentEl.querySelectorAll('[data-mini-play-pop]').forEach(pop => {
@@ -620,34 +608,27 @@
             const hadOpen = !!document.querySelector('[data-mini-pl-card].has-play-open');
             document.querySelectorAll('[data-mini-play-pop]').forEach(p => p.classList.add('view-hidden'));
             document.querySelectorAll('[data-mini-pl-card]').forEach(c => c.classList.remove('has-play-open'));
-            document.querySelectorAll('[data-mini-play-toggle], [data-mini-cfg-toggle]').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('[data-mini-play-toggle]').forEach(b => b.classList.remove('active'));
             if (hadOpen) syncPlaylistNameMarquees();
           }
         });
       }
 
-      const bindMiniToggle = (selector, kind) => {
-        contentEl.querySelectorAll(selector).forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const pid = miniToggleId(btn);
-            const card = btn.closest('[data-mini-pl-card]');
-            const pop = card && card.querySelector(`[data-mini-pop="${kind}"]`);
-            if (!card || !pop) return;
-            const willOpen = pop.classList.contains('view-hidden');
-            closeAllMiniPlayPops(willOpen ? pid : null);
-            // fecha o outro popover do mesmo cartão (reprodução x configurações)
-            card.querySelectorAll('[data-mini-pop]').forEach(o => { if (o !== pop) o.classList.add('view-hidden'); });
-            card.querySelectorAll(MINI_TOGGLES).forEach(o => { if (o !== btn) o.classList.remove('active'); });
-            pop.classList.toggle('view-hidden', !willOpen);
-            card.classList.toggle('has-play-open', willOpen);
-            btn.classList.toggle('active', willOpen);
-            syncPlaylistNameMarquees();
-          });
+      contentEl.querySelectorAll('[data-mini-play-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pid = miniToggleId(btn);
+          const card = btn.closest('[data-mini-pl-card]');
+          const pop = card && card.querySelector('[data-mini-pop="play"]');
+          if (!card || !pop) return;
+          const willOpen = pop.classList.contains('view-hidden');
+          closeAllMiniPlayPops(willOpen ? pid : null);
+          pop.classList.toggle('view-hidden', !willOpen);
+          card.classList.toggle('has-play-open', willOpen);
+          btn.classList.toggle('active', willOpen);
+          syncPlaylistNameMarquees();
         });
-      };
-      bindMiniToggle('[data-mini-play-toggle]', 'play');
-      bindMiniToggle('[data-mini-cfg-toggle]', 'cfg');
+      });
 
       contentEl.querySelectorAll('[data-mini-cancel-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -684,30 +665,6 @@
             const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
             const startIdx = validIds.length ? Math.floor(Math.random() * validIds.length) : 0;
             launchPlaylistWithScrollMenu(pl, startIdx, false, true);
-          }
-        });
-      });
-
-      contentEl.querySelectorAll('[data-mini-edit-pl]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeAllMiniPlayPops(null);
-          openPlaylistModal(btn.dataset.miniEditPl);
-        });
-      });
-
-      contentEl.querySelectorAll('[data-mini-del-pl]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const id = btn.dataset.miniDelPl;
-          const pl = state.playlists.find(p => p.id === id);
-          if (pl && confirm(`Excluir a playlist "${pl.name}"?`)) {
-            state.playlists = state.playlists.filter(p => p.id !== id);
-            state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== id);
-            try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
-            saveData();
-            renderHome();
-            showToast('Playlist excluída.');
           }
         });
       });

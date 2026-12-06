@@ -1234,16 +1234,22 @@
 
       // Move song to playlist modal
       $('btn-close-move-pl-modal').addEventListener('click', () => closeMoveToPlaylistModal());
+      if ($('move-pl-modal')) {
+        $('move-pl-modal').addEventListener('click', (e) => {
+          if (e.target === $('move-pl-modal')) closeMoveToPlaylistModal();
+        });
+      }
       $('btn-move-pl-create').addEventListener('click', () => {
-        const name = ($('move-pl-new-name').value || '').trim();
-        if (!name) { showToast('Digite o nome da nova playlist.'); $('move-pl-new-name').focus(); return; }
-        if (!movingSongId) return;
-        state.playlists.push({ id: uid('pl'), name, songIds: [movingSongId] });
-        saveData();
-        closeMoveToPlaylistModal();
-        renderHome();
-        showToast(`Movida para nova playlist "${name}"!`);
+        completeMoveToNewPlaylist($('move-pl-new-name').value);
       });
+      if ($('move-pl-new-name')) {
+        $('move-pl-new-name').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            completeMoveToNewPlaylist($('move-pl-new-name').value);
+          }
+        });
+      }
 
       // Centered playlist popup modal
       $('btn-close-pl-view-modal').addEventListener('click', () => closePlaylistViewModal());
@@ -1257,10 +1263,40 @@
         if (pid) openPlaylistModal(pid);
       });
 
-      // Playlist modal
+      // Playlist modal (tela cheia)
       $('btn-close-pl-modal').addEventListener('click', () => closePlaylistModal());
       $('btn-cancel-pl').addEventListener('click', () => closePlaylistModal());
       $('pl-filter-songs').addEventListener('input', renderPlaylistModalLists);
+      if ($('btn-delete-pl')) {
+        $('btn-delete-pl').addEventListener('click', () => deleteEditingPlaylist());
+      }
+      if ($('btn-pl-export-toggle')) {
+        $('btn-pl-export-toggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pop = $('pl-export-popover');
+          if (!pop) return;
+          const willOpen = pop.classList.contains('view-hidden');
+          pop.classList.toggle('view-hidden', !willOpen);
+          $('btn-pl-export-toggle').setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+      }
+      if ($('btn-pl-export-json')) {
+        $('btn-pl-export-json').addEventListener('click', (e) => {
+          e.stopPropagation();
+          exportCurrentPlaylist('json');
+        });
+      }
+      if ($('btn-pl-export-txt')) {
+        $('btn-pl-export-txt').addEventListener('click', (e) => {
+          e.stopPropagation();
+          exportCurrentPlaylist('txt');
+        });
+      }
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#pl-export-wrap')) {
+          if (typeof closePlaylistExportPopover === 'function') closePlaylistExportPopover();
+        }
+      });
       $('btn-save-pl').addEventListener('click', () => {
         const name = $('pl-name-input').value.trim();
         if (!name) { showToast('Digite o nome da playlist.'); return; }

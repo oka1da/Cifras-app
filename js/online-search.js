@@ -734,58 +734,233 @@
       if (!skipHistory) popNav('online-modal');
     }
 
+    function bindPlaylistTrackDrag(selEl) {
+      if (!selEl) return;
+      const scrollBody = $('pl-editor-body');
+
+      const startDrag = (row, handleEl, startEvent) => {
+        if (!row) return;
+        let active = true;
+        const startY = startEvent.clientY;
+        let offsetAccum = 0;
+        row.classList.add('is-dragging');
+        try { (handleEl || row).setPointerCapture(startEvent.pointerId); } catch (err) {}
+
+        const updateVisualNumbers = () => {
+          Array.from(selEl.querySelectorAll('.pl-edit-row')).forEach((r, idx) => {
+            const numEl = r.querySelector('.track-num');
+            if (numEl) numEl.textContent = String(idx + 1);
+          });
+        };
+
+        const onMove = (ev) => {
+          if (!active) return;
+          const dy = ev.clientY - startY;
+          row.style.transform = `translateY(${dy + offsetAccum}px)`;
+
+          if (scrollBody) {
+            const sr = scrollBody.getBoundingClientRect();
+            if (ev.clientY < sr.top + 56) scrollBody.scrollTop -= 8;
+            else if (ev.clientY > sr.bottom - 56) scrollBody.scrollTop += 8;
+          }
+
+          const rows = Array.from(selEl.querySelectorAll('.pl-edit-row')).filter(r => r !== row);
+          const myRect = row.getBoundingClientRect();
+          const myMid = myRect.top + myRect.height / 2;
+
+          for (const other of rows) {
+            const r = other.getBoundingClientRect();
+            const mid = r.top + r.height / 2;
+            const otherIsAfter = !!(row.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+            if (!otherIsAfter && myMid < mid) {
+              const prevTop = row.getBoundingClientRect().top;
+              selEl.insertBefore(row, other);
+              const newTop = row.getBoundingClientRect().top;
+              offsetAccum += (prevTop - newTop);
+              row.style.transform = `translateY(${dy + offsetAccum}px)`;
+              updateVisualNumbers();
+              break;
+            } else if (otherIsAfter && myMid > mid) {
+              const prevTop = row.getBoundingClientRect().top;
+              selEl.insertBefore(row, other.nextSibling);
+              const newTop = row.getBoundingClientRect().top;
+              offsetAccum += (prevTop - newTop);
+              row.style.transform = `translateY(${dy + offsetAccum}px)`;
+              updateVisualNumbers();
+              break;
+            }
+          }
+        };
+
+        const finish = () => {
+          if (!active) return;
+          active = false;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', finish);
+          window.removeEventListener('pointercancel', finish);
+          row.classList.remove('is-dragging');
+          row.style.transform = '';
+          const newOrder = Array.from(selEl.querySelectorAll('.pl-edit-row'))
+            .map(r => r.dataset.pldSongId)
+            .filter(Boolean);
+          if (newOrder.length === state.plDraftSongIds.length) {
+            state.plDraftSongIds = newOrder;
+          }
+          renderPlaylistModalLists();
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', finish);
+        window.addEventListener('pointercancel', finish);
+      };
+
+      selEl.querySelectorAll('[data-pld-drag]').forEach(handle => {
+        handle.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const row = handle.closest('.pl-edit-row');
+          startDrag(row, handle, e);
+        });
+      });
+
+      // Também permite segurar (~220ms) em qualquer parte da faixa (fora dos botões) e arrastar
+      selEl.querySelectorAll('.pl-edit-row').forEach(row => {
+        let holdTimer = null;
+        let startX = 0, startY = 0;
+        const clearHold = () => {
+          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+          window.removeEventListener('pointermove', checkCancel);
+          window.removeEventListener('pointerup', clearHold);
+          window.removeEventListener('pointercancel', clearHold);
+        };
+        const checkCancel = (ev) => {
+          if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) clearHold();
+        };
+        row.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button, [data-pld-drag]')) return;
+          startX = e.clientX;
+          startY = e.clientY;
+          window.addEventListener('pointermove', checkCancel);
+          window.addEventListener('pointerup', clearHold);
+          window.addEventListener('pointercancel', clearHold);
+          holdTimer = setTimeout(() => {
+            clearHold();
+            startDrag(row, row, e);
+          }, 220);
+        });
+      });
+    }
+
     function renderPlaylistModalLists() {
       const selEl = $('pl-selected-list');
-      if (state.plDraftSongIds.length === 0) {
-        selEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;">Nenhuma música adicionada ainda.</div>`;
+      const validDraftIds = state.plDraftSongIds.filter(id => state.songs.some(x => x.id === id));
+      state.plDraftSongIds = validDraftIds;
+
+      const countBadge = $('pl-modal-count-badge');
+      if (countBadge) {
+        countBadge.textContent = `${validDraftIds.length} ${validDraftIds.length === 1 ? 'música' : 'músicas'}`;
+      }
+
+      const gripSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+      const upSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
+      const downSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+      const moveSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
+      const trashSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
+
+      if (validDraftIds.length === 0) {
+        selEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">Nenhuma música adicionada ainda. Adicione faixas abaixo.</div>`;
       } else {
-        selEl.innerHTML = state.plDraftSongIds.map((id, idx) => {
+        selEl.innerHTML = validDraftIds.map((id, idx) => {
           const s = state.songs.find(x => x.id === id);
           if (!s) return '';
-          return `<div class="playlist-track-row">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          return `<div class="pl-edit-row" data-pld-idx="${idx}" data-pld-song-id="${escapeHtml(s.id)}">
+            <span class="pl-drag-handle" data-pld-drag="${idx}" title="Segure e arraste para reordenar" aria-label="Segure e arraste para reordenar">${gripSvg}</span>
+            <div class="pl-edit-info">
               <span class="track-num">${idx + 1}</span>
-              <span class="track-title">${escapeHtml(s.title)} — <small style="color:var(--text-muted)">${escapeHtml(s.artist)}</small></span>
+              <div class="pl-edit-text">
+                <div class="pl-edit-title">${escapeHtml(s.title)}</div>
+                <div class="pl-edit-sub">${escapeHtml(s.artist || 'Artista')}${s.key ? ` · ${escapeHtml(s.key)}` : ''}</div>
+              </div>
             </div>
-            <div class="track-controls">
-              <button type="button" class="btn-sm" data-pld-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="Subir"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
-              <button type="button" class="btn-sm" data-pld-down="${idx}" ${idx === state.plDraftSongIds.length - 1 ? 'disabled' : ''} aria-label="Descer"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-              <button type="button" class="btn-sm btn-danger" data-pld-rem="${idx}" aria-label="Remover"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            <div class="pl-edit-actions">
+              <button type="button" class="btn-sm pl-act-btn" data-pld-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Mover para cima" aria-label="Mover para cima">${upSvg}</button>
+              <button type="button" class="btn-sm pl-act-btn" data-pld-down="${idx}" ${idx === validDraftIds.length - 1 ? 'disabled' : ''} title="Mover para baixo" aria-label="Mover para baixo">${downSvg}</button>
+              <button type="button" class="btn-sm pl-act-btn" data-pld-move="${idx}" title="Mover para outra playlist" aria-label="Mover para outra playlist">${moveSvg}</button>
+              <button type="button" class="btn-sm btn-danger pl-act-btn" data-pld-rem="${idx}" title="Remover da playlist" aria-label="Remover da playlist">${trashSvg}</button>
             </div>
           </div>`;
         }).join('');
       }
 
+      const inDraftSet = new Set(validDraftIds);
       const q = ($('pl-filter-songs').value || '').toLowerCase();
       const avail = state.songs.filter(s =>
-        !q || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q)
+        !q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q)
       );
       const availEl = $('pl-available-list');
-      availEl.innerHTML = avail.map(s => `
-        <div class="playlist-track-row">
-          <span class="track-title">${escapeHtml(s.title)} — <small style="color:var(--text-muted)">${escapeHtml(s.artist)}</small></span>
-          <button type="button" class="btn-sm" data-pld-add="${escapeHtml(s.id)}">Adicionar</button>
-        </div>
-      `).join('');
+      if (!avail.length) {
+        availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.82rem;padding:6px 2px;">Nenhuma cifra encontrada.</div>`;
+      } else {
+        availEl.innerHTML = avail.map(s => {
+          const alreadyIn = inDraftSet.has(s.id);
+          return `
+            <div class="pl-avail-row">
+              <div class="pl-edit-text">
+                <div class="pl-edit-title">${escapeHtml(s.title)}</div>
+                <div class="pl-edit-sub">${escapeHtml(s.artist || 'Artista')}${s.key ? ` · ${escapeHtml(s.key)}` : ''}</div>
+              </div>
+              <button type="button" class="btn-sm pl-avail-add-btn ${alreadyIn ? 'is-in' : ''}" data-pld-add="${escapeHtml(s.id)}">
+                ${alreadyIn ? 'Adicionada' : '+ Adicionar'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
 
-      selEl.querySelectorAll('[data-pld-up]').forEach(b => b.addEventListener('click', () => {
+      selEl.querySelectorAll('[data-pld-up]').forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation();
         const i = parseInt(b.dataset.pldUp, 10);
-        [state.plDraftSongIds[i - 1], state.plDraftSongIds[i]] = [state.plDraftSongIds[i], state.plDraftSongIds[i - 1]];
-        renderPlaylistModalLists();
+        if (i > 0) {
+          [state.plDraftSongIds[i - 1], state.plDraftSongIds[i]] = [state.plDraftSongIds[i], state.plDraftSongIds[i - 1]];
+          renderPlaylistModalLists();
+        }
       }));
-      selEl.querySelectorAll('[data-pld-down]').forEach(b => b.addEventListener('click', () => {
+      selEl.querySelectorAll('[data-pld-down]').forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation();
         const i = parseInt(b.dataset.pldDown, 10);
-        [state.plDraftSongIds[i + 1], state.plDraftSongIds[i]] = [state.plDraftSongIds[i], state.plDraftSongIds[i + 1]];
-        renderPlaylistModalLists();
+        if (i < state.plDraftSongIds.length - 1) {
+          [state.plDraftSongIds[i + 1], state.plDraftSongIds[i]] = [state.plDraftSongIds[i], state.plDraftSongIds[i + 1]];
+          renderPlaylistModalLists();
+        }
       }));
-      selEl.querySelectorAll('[data-pld-rem]').forEach(b => b.addEventListener('click', () => {
+      selEl.querySelectorAll('[data-pld-move]').forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const i = parseInt(b.dataset.pldMove, 10);
+        const sid = state.plDraftSongIds[i];
+        if (sid) {
+          openMoveToPlaylistModal(sid, {
+            sourcePlaylistId: state.editingPlaylistId || null,
+            sourceDraftIndex: i,
+            onMoved: () => renderPlaylistModalLists()
+          });
+        }
+      }));
+      selEl.querySelectorAll('[data-pld-rem]').forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation();
         state.plDraftSongIds.splice(parseInt(b.dataset.pldRem, 10), 1);
         renderPlaylistModalLists();
       }));
       availEl.querySelectorAll('[data-pld-add]').forEach(b => b.addEventListener('click', () => {
-        state.plDraftSongIds.push(b.dataset.pldAdd);
-        renderPlaylistModalLists();
+        const sid = b.dataset.pldAdd;
+        if (!state.plDraftSongIds.includes(sid)) {
+          state.plDraftSongIds.push(sid);
+          renderPlaylistModalLists();
+        } else {
+          showToast('Essa música já está na playlist.', 'info');
+        }
       }));
+
+      bindPlaylistTrackDrag(selEl);
     }
 
     // ONLINE SEARCH MODAL (REAL BACKEND API + OFFLINE FALLBACK)
