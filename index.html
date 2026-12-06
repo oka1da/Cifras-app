@@ -324,12 +324,16 @@
     </div>
 
 
+    <div id="reader-progress-bar" aria-hidden="true"><div id="reader-progress-fill"></div></div>
+    <div id="zoom-badge" aria-live="polite">17px</div>
+
     <div id="reader-chord-diagrams-fixed" class="chord-diagrams-bar chord-diagrams-fixed view-hidden" aria-label="Formas de acordes"></div>
 
     <div id="reader-focus-band" aria-hidden="true"></div>
 
     <div id="reader-scroll-area">
       <div id="reader-chord-diagrams-inline" class="chord-diagrams-bar chord-diagrams-inline view-hidden" aria-label="Formas de acordes"></div>
+      <div id="reader-song-meta-bar" class="reader-song-meta-bar view-hidden" aria-label="Afinação e anotação da música"></div>
       <div id="cifra-content"></div>
     </div>
 
@@ -547,6 +551,39 @@
             </span>
           </button>
 
+          <button type="button" class="adjust-nav-row" id="btn-adjust-open-meta">
+            <span class="adjust-row-lbl">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>Afinação e nota</span>
+            </span>
+            <span class="adjust-nav-right">
+              <span class="adjust-nav-badge" id="adjust-meta-summary">Padrão</span>
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </span>
+          </button>
+
+          <div class="adjust-compact-row view-hidden" id="adjust-twocol-row">
+            <div class="adjust-row-lbl">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
+              <span>2 colunas</span>
+            </div>
+            <label class="cfg-switch" for="adjust-twocol-toggle" aria-label="Ativar modo 2 colunas">
+              <input type="checkbox" id="adjust-twocol-toggle" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </label>
+          </div>
+
+          <div class="adjust-quick-grid" role="group" aria-label="Ações rápidas da cifra">
+            <button type="button" class="adjust-quick-btn" id="btn-adjust-duplicate" title="Duplicar esta cifra">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Duplicar</span>
+            </button>
+            <button type="button" class="adjust-quick-btn" id="btn-adjust-export" title="Compartilhar ou baixar cifra transposta">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+              <span>Exportar</span>
+            </button>
+          </div>
+
           <button type="button" class="adjust-nav-row is-primary" id="btn-adjust-edit-direct">
             <span class="adjust-row-lbl">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -554,6 +591,23 @@
             </span>
             <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
           </button>
+        </div>
+
+        <!-- SUB-OPÇÃO: AFINAÇÃO E ANOTAÇÃO RÁPIDA -->
+        <div id="adjust-view-meta" class="adjust-sub-pane view-hidden">
+          <div class="adjust-meta-field">
+            <label for="adjust-song-tuning">Afinação</label>
+            <div class="adjust-meta-tuning-row">
+              <select id="adjust-song-tuning" class="adjust-meta-select"></select>
+              <button type="button" class="btn-sm adjust-tuner-jump-btn" id="btn-adjust-open-tuner" title="Abrir afinador nesta afinação" aria-label="Abrir afinador nesta afinação">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="adjust-meta-field">
+            <label for="adjust-song-notes">Nota rápida</label>
+            <input type="text" id="adjust-song-notes" class="adjust-meta-input" maxlength="140" placeholder="Ex: Intro no dedilhado · Refrão 2x" autocomplete="off" />
+          </div>
         </div>
 
         <!-- SUB-OPÇÃO: OCULTAR DA CIFRA (3 ITENS COMPACTOS) -->
@@ -707,74 +761,101 @@
     <button type="button" class="direct-close-pill" id="btn-direct-chord-close" aria-label="Fechar controle do acorde" title="Fechar"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
   </div>
 
-  <!-- SONG EDITOR MODAL -->
-  <div id="song-modal" class="modal-overlay view-hidden">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3 id="song-modal-title">Nova Cifra</h3>
-        <button class="btn-icon btn-ghost" id="btn-close-song-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  <!-- SONG EDITOR (TELA CHEIA) -->
+  <div id="song-modal" class="modal-overlay song-editor-fullscreen view-hidden" role="dialog" aria-modal="true" aria-labelledby="song-modal-title">
+    <div class="modal-box se-editor-shell">
+      <div class="pl-editor-header">
+        <button type="button" class="btn-icon btn-ghost pl-editor-back-btn" id="btn-close-song-modal" title="Voltar" aria-label="Voltar">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="pl-editor-head-titles">
+          <h3 id="song-modal-title">Nova Cifra</h3>
+          <span id="se-modal-sub" class="pl-editor-head-sub">Preencha os dados e a cifra</span>
+        </div>
+        <div class="pl-editor-header-actions">
+          <button type="button" class="btn-sm pl-head-pill-btn" id="ed-import-btn" title="Importar PDF ou TXT">
+            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span>Importar</span>
+          </button>
+          <button type="button" class="btn-icon btn-danger pl-head-del-btn view-hidden" id="btn-delete-song" title="Excluir cifra" aria-label="Excluir cifra">
+            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </button>
+        </div>
       </div>
-      <div class="modal-body">
-        <div class="form-grid">
-          <div class="field">
-            <label for="ed-title">Música *</label>
-            <input type="text" id="ed-title" placeholder="Ex: Tempo Perdido" />
-          </div>
-          <div class="field">
-            <label for="ed-artist">Artista *</label>
-            <input type="text" id="ed-artist" placeholder="Ex: Legião Urbana" />
-          </div>
-          <div class="field">
-            <label for="ed-style">Estilo / Pasta *</label>
-            <input type="text" id="ed-style" list="styles-datalist" placeholder="Ex: Rock Nacional" />
-            <datalist id="styles-datalist"></datalist>
-          </div>
-          <div class="field">
-            <label for="ed-key">Tom</label>
-            <select id="ed-key"></select>
-          </div>
-        </div>
 
-        <div class="transpose-bar">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:0.86rem;">Transpor Tom da Música:</strong>
-            <button type="button" class="btn-sm" id="ed-trans-down">−1 Semitom</button>
-            <select id="ed-trans-select" class="ctrl-select"></select>
-            <button type="button" class="btn-sm" id="ed-trans-up">+1 Semitom</button>
+      <div class="pl-editor-body">
+        <div class="pl-editor-inner">
+          <div class="pl-editor-section">
+            <span class="pl-section-label">Informações da música</span>
+            <div class="form-grid se-form-grid">
+              <div class="field">
+                <label for="ed-title">Música *</label>
+                <input type="text" id="ed-title" placeholder="Ex: Tempo Perdido" />
+              </div>
+              <div class="field">
+                <label for="ed-artist">Artista *</label>
+                <input type="text" id="ed-artist" placeholder="Ex: Legião Urbana" />
+              </div>
+              <div class="field">
+                <label for="ed-style">Estilo / Pasta *</label>
+                <input type="text" id="ed-style" list="styles-datalist" placeholder="Ex: Rock Nacional" />
+                <datalist id="styles-datalist"></datalist>
+              </div>
+              <div class="field">
+                <label for="ed-key">Tom</label>
+                <select id="ed-key"></select>
+              </div>
+              <div class="field">
+                <label for="ed-tuning">Afinação</label>
+                <select id="ed-tuning"></select>
+              </div>
+              <div class="field">
+                <label for="ed-notes">Nota rápida</label>
+                <input type="text" id="ed-notes" maxlength="140" placeholder="Ex: Intro no dedilhado · Refrão 2x" />
+              </div>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn-sm" id="ed-strip-tabs-btn" title="Remove linhas de tablatura de solos e dedilhados">Remover Tabs</button>
-            <button type="button" class="btn-sm" id="ed-import-btn"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> Importar PDF / TXT</button>
-          </div>
-        </div>
 
-        <div class="editor-tabs">
-          <button type="button" class="btn-sm btn-primary" id="tab-ed-raw">Texto Completo</button>
-          <button type="button" class="btn-sm" id="tab-ed-visual">Ajuste Fino de Acordes</button>
-        </div>
+          <div class="pl-editor-section">
+            <div class="se-tools-bar">
+              <div class="se-transpose-pills">
+                <span class="pl-section-label">Transpor</span>
+                <button type="button" class="btn-sm se-pill-btn" id="ed-trans-down">−½</button>
+                <select id="ed-trans-select" class="ctrl-select"></select>
+                <button type="button" class="btn-sm se-pill-btn" id="ed-trans-up">+½</button>
+              </div>
+              <button type="button" class="btn-sm se-pill-btn" id="ed-strip-tabs-btn" title="Remove linhas de tablatura de solos e dedilhados">Remover Tabs</button>
+            </div>
 
-        <div id="ed-visual-pane">
-          <div class="adjuster-toolbar">
-            <span id="adj-selected-label" style="font-size:0.82rem;color:var(--text-muted);">Clique em um acorde abaixo para mover</span>
-            <button type="button" class="btn-sm" id="adj-left" disabled>Esquerda</button>
-            <button type="button" class="btn-sm" id="adj-right" disabled>Direita</button>
-            <button type="button" class="btn-sm" id="adj-rename" disabled>Renomear</button>
-            <button type="button" class="btn-sm btn-danger" id="adj-remove" disabled>Remover</button>
-            <button type="button" class="btn-sm" id="adj-add">Add Acorde</button>
-          </div>
-          <div class="adjuster-canvas" id="adj-canvas"></div>
-        </div>
+            <div class="se-mode-tabs" role="tablist" aria-label="Modo de edição da cifra">
+              <button type="button" class="btn-sm btn-primary se-tab-btn" id="tab-ed-raw" role="tab">Texto Completo</button>
+              <button type="button" class="btn-sm se-tab-btn" id="tab-ed-visual" role="tab">Ajuste Fino de Acordes</button>
+            </div>
 
-        <div id="ed-raw-pane" class="view-hidden">
-          <div class="ruler-bar">0        1         2         3         4         5         6         7         8
+            <div id="ed-visual-pane">
+              <div class="adjuster-toolbar">
+                <span id="adj-selected-label" style="font-size:0.8rem;color:var(--text-muted);">Clique em um acorde abaixo para mover</span>
+                <button type="button" class="btn-sm se-pill-btn" id="adj-left" disabled>Esquerda</button>
+                <button type="button" class="btn-sm se-pill-btn" id="adj-right" disabled>Direita</button>
+                <button type="button" class="btn-sm se-pill-btn" id="adj-rename" disabled>Renomear</button>
+                <button type="button" class="btn-sm btn-danger se-pill-btn" id="adj-remove" disabled>Remover</button>
+                <button type="button" class="btn-sm se-pill-btn" id="adj-add">Add Acorde</button>
+              </div>
+              <div class="adjuster-canvas" id="adj-canvas"></div>
+            </div>
+
+            <div id="ed-raw-pane" class="view-hidden">
+              <div class="ruler-bar">0        1         2         3         4         5         6         7         8
 12345678901234567890123456789012345678901234567890123456789012345678901234567890</div>
-          <textarea id="ed-content" class="editor-textarea" spellcheck="false" placeholder="Cole ou digite a cifra aqui..."></textarea>
+              <textarea id="ed-content" class="editor-textarea se-textarea" spellcheck="false" placeholder="Cole ou digite a cifra aqui..."></textarea>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-danger view-hidden" id="btn-delete-song" style="margin-right:auto;">Excluir Cifra</button>
-        <button type="button" id="btn-cancel-song">Cancelar</button>
-        <button type="button" class="btn-primary" id="btn-save-song">Salvar Cifra</button>
+
+      <div class="pl-editor-footer">
+        <button type="button" class="pl-footer-cancel-btn" id="btn-cancel-song">Cancelar</button>
+        <button type="button" class="btn-primary pl-footer-save-btn" id="btn-save-song">Salvar Cifra</button>
       </div>
     </div>
   </div>
@@ -1603,6 +1684,36 @@
             </div>
             <span class="cfg-switch">
               <input type="checkbox" id="cfg-player-show-focus" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-player-show-progress" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Barra de progresso da cifra</div>
+              <div class="cfg-row-sub">Linha discreta de 2px no topo indicando a posição na música</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-player-show-progress" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-player-keep-awake" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Manter tela sempre acesa</div>
+              <div class="cfg-row-sub">Impede o aparelho de apagar enquanto uma cifra estiver aberta ou rolando</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-player-keep-awake" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="cfg-subrow" for="cfg-player-two-columns" style="cursor:pointer;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Modo 2 colunas (tela larga)</div>
+              <div class="cfg-row-sub">Exibe a cifra em duas colunas ao deitar o celular ou abrir em tablet/PC</div>
+            </div>
+            <span class="cfg-switch">
+              <input type="checkbox" id="cfg-player-two-columns" />
               <span class="cfg-switch-slider" aria-hidden="true"></span>
             </span>
           </label>
