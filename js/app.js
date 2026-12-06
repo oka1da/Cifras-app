@@ -244,11 +244,10 @@
             return;
           }
           const noteBtn = e.target.closest('[data-meta-edit-note]');
-          if (noteBtn) {
+          if (noteBtn && state.currentSongId) {
             e.stopPropagation();
-            state._adjustReturnSubView = 'meta';
-            openCtrlPop('adjust');
-            setTimeout(() => { if ($('adjust-song-notes')) $('adjust-song-notes').focus(); }, 60);
+            openSongModal(state.currentSongId);
+            setTimeout(() => { if ($('ed-notes')) $('ed-notes').focus(); }, 80);
           }
         });
       }
@@ -319,24 +318,11 @@
           if (typeof syncAdjustPop === 'function') syncAdjustPop();
         });
       }
-      if ($('btn-adjust-open-meta')) {
-        $('btn-adjust-open-meta').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof setAdjustSubView === 'function') setAdjustSubView('meta');
-          if (typeof syncAdjustPop === 'function') syncAdjustPop();
-        });
-      }
-      if ($('adjust-song-tuning')) {
-        $('adjust-song-tuning').addEventListener('change', (e) => {
-          const song = state.songs.find(s => s.id === state.currentSongId);
-          if (!song) return;
-          song.tuning = e.target.value || '';
-          if (typeof touchSong === 'function') touchSong(song);
-          saveData();
-          renderReader();
-          if (typeof syncAdjustPop === 'function') syncAdjustPop();
-          const m = typeof getSongTuningMeta === 'function' ? getSongTuningMeta(song.tuning) : { shortLabel: 'Padrão' };
-          showToast(`Afinação: ${m.shortLabel}`, 'info');
+      if ($('adjust-diagrams-tworows-toggle')) {
+        $('adjust-diagrams-tworows-toggle').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          if (typeof applyChordDiagramsTwoRows === 'function') applyChordDiagramsTwoRows(on, true);
+          showToast(on ? 'Formas em 2 linhas ativadas.' : 'Formas em 1 linha.', 'info');
         });
       }
       if ($('btn-adjust-open-tuner')) {
@@ -350,24 +336,6 @@
           if (typeof openTunerView === 'function') openTunerView(meta.presetId || 'guitar_std');
         });
       }
-      let _noteSaveTimer = null;
-      if ($('adjust-song-notes')) {
-        const persistQuickNote = (val) => {
-          const song = state.songs.find(s => s.id === state.currentSongId);
-          if (!song) return;
-          song.notes = String(val || '').trim();
-          if (typeof touchSong === 'function') touchSong(song);
-          if (typeof renderReaderSongMetaBar === 'function') renderReaderSongMetaBar(song);
-          if (typeof syncReaderTopLayout === 'function') syncReaderTopLayout();
-          if (typeof syncAdjustPop === 'function') syncAdjustPop();
-          clearTimeout(_noteSaveTimer);
-          _noteSaveTimer = setTimeout(() => saveData(), 450);
-        };
-        $('adjust-song-notes').addEventListener('input', (e) => persistQuickNote(e.target.value));
-        $('adjust-song-notes').addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
-        });
-      }
       if ($('adjust-twocol-toggle')) {
         $('adjust-twocol-toggle').addEventListener('change', (e) => {
           const on = !!e.target.checked;
@@ -377,14 +345,6 @@
           if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
           renderReader();
           showToast(on ? 'Modo 2 colunas ativado.' : 'Modo 1 coluna ativado.', 'info');
-        });
-      }
-      if ($('btn-adjust-duplicate')) {
-        $('btn-adjust-duplicate').addEventListener('click', (e) => {
-          e.stopPropagation();
-          const sid = state.currentSongId;
-          closeCtrlPops();
-          if (sid && typeof duplicateSongById === 'function') duplicateSongById(sid, false);
         });
       }
       if ($('btn-adjust-export')) {

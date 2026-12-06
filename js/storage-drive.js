@@ -608,6 +608,8 @@
             chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
             chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
             chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
+          chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
+            chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
             hideIntroAll: !!state.hideIntroAll,
             hideTabsAll: !!state.hideTabsAll,
             playlistPrefs: state.playlistPrefs
@@ -872,6 +874,9 @@
               state.chordDiagramsScale = Math.round(data.prefs.chordDiagramsScale * 20) / 20;
               document.documentElement.style.setProperty('--chord-diag-scale', String(state.chordDiagramsScale));
             }
+            if (typeof data.prefs.chordDiagramsTwoRows === 'boolean') {
+              state.chordDiagramsTwoRows = data.prefs.chordDiagramsTwoRows;
+            }
             if (typeof data.prefs.hideIntroAll === 'boolean') {
               state.hideIntroAll = data.prefs.hideIntroAll;
             }
@@ -1007,6 +1012,9 @@
           }
           if (p && typeof p.chordDiagramsScale === 'number' && p.chordDiagramsScale >= 0.6 && p.chordDiagramsScale <= 1) {
             state.chordDiagramsScale = Math.round(p.chordDiagramsScale * 20) / 20;
+          }
+          if (p && typeof p.chordDiagramsTwoRows === 'boolean') {
+            state.chordDiagramsTwoRows = p.chordDiagramsTwoRows;
           }
           if (p && typeof p.hideIntroAll === 'boolean') {
             state.hideIntroAll = p.hideIntroAll;

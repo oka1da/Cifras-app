@@ -718,6 +718,7 @@ function initSettingsListeners() {
           state.chordDiagramsPosition = 'scroll';
           state.chordDiagramsLayout = 'strip';
           state.chordDiagramsScale = 1;
+          state.chordDiagramsTwoRows = false;
           document.documentElement.style.setProperty('--chord-diag-scale', '1');
           applyFontFamily('roboto');
           applyReaderColors();

@@ -832,24 +832,17 @@
 
 
     function setAdjustSubView(view) {
-      const mode = (view === 'hide' || view === 'meta') ? view : 'main';
-      const isSub = mode !== 'main';
+      const isHide = view === 'hide';
       const mainEl = $('adjust-view-main');
       const hideEl = $('adjust-view-hide');
-      const metaEl = $('adjust-view-meta');
       const backBtn = $('btn-adjust-back');
       const icoEl = $('adjust-head-ico');
       const lblEl = $('adjust-head-label');
-      if (mainEl) mainEl.classList.toggle('view-hidden', isSub);
-      if (hideEl) hideEl.classList.toggle('view-hidden', mode !== 'hide');
-      if (metaEl) metaEl.classList.toggle('view-hidden', mode !== 'meta');
-      if (backBtn) backBtn.classList.toggle('view-hidden', !isSub);
-      if (icoEl) icoEl.classList.toggle('view-hidden', isSub);
-      if (lblEl) {
-        lblEl.textContent = mode === 'hide'
-          ? 'Ocultar da cifra'
-          : (mode === 'meta' ? 'Afinação e nota' : 'Ajustes');
-      }
+      if (mainEl) mainEl.classList.toggle('view-hidden', isHide);
+      if (hideEl) hideEl.classList.toggle('view-hidden', !isHide);
+      if (backBtn) backBtn.classList.toggle('view-hidden', !isHide);
+      if (icoEl) icoEl.classList.toggle('view-hidden', isHide);
+      if (lblEl) lblEl.textContent = isHide ? 'Ocultar da cifra' : 'Ajustes';
     }
 
     function duplicateSongById(songId, openAfter) {
@@ -1003,23 +996,11 @@
         else sumEl.textContent = `${hiddenNames.length} ocultos`;
       }
 
-      // Resumo de Afinação e Nota rápida + inputs
-      const metaSum = $('adjust-meta-summary');
-      const tunSel = $('adjust-song-tuning');
-      const noteInp = $('adjust-song-notes');
-      const tuningId = (song.tuning || '').trim();
-      const noteTxt = (song.notes || '').trim();
-      if (tunSel) tunSel.value = tuningId;
-      if (noteInp && document.activeElement !== noteInp) noteInp.value = noteTxt;
-      if (metaSum) {
-        const meta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(tuningId) : { shortLabel: 'Padrão' };
-        const hasCustom = !!tuningId || !!noteTxt;
-        metaSum.classList.toggle('has-hidden', hasCustom);
-        if (tuningId && noteTxt) metaSum.textContent = `${meta.shortLabel} · Nota`;
-        else if (tuningId) metaSum.textContent = meta.shortLabel;
-        else if (noteTxt) metaSum.textContent = 'Com nota';
-        else metaSum.textContent = 'Padrão';
-      }
+      // Formas em 2 linhas
+      const twoRowsRow = $('adjust-diagrams-tworows-row');
+      const twoRowsChk = $('adjust-diagrams-tworows-toggle');
+      if (twoRowsChk) twoRowsChk.checked = !!state.chordDiagramsTwoRows;
+      if (twoRowsRow) twoRowsRow.classList.toggle('is-disabled', !hasChords || !diagVisible);
 
       // Modo 2 colunas (visível no dock quando em paisagem / tela larga)
       const twoColRow = $('adjust-twocol-row');

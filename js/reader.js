@@ -59,6 +59,9 @@
       const hasFixed = !!(fixedDiag && !fixedDiag.classList.contains('view-hidden'));
       const hasInline = !!(inlineDiag && !inlineDiag.classList.contains('view-hidden'));
 
+      if (hasFixed) syncChordDiagramsTwoRows(fixedDiag);
+      if (hasInline) syncChordDiagramsTwoRows(inlineDiag);
+
       if (hasFixed) {
         const fixedPadTop = dockBottomRel > 0 ? (dockBottomRel + 6) : 8;
         readerView.style.setProperty('--fixed-diagrams-top', fixedPadTop + 'px');
@@ -95,6 +98,43 @@
       const maxScroll = Math.max(0, areaEl.scrollHeight - areaEl.clientHeight);
       const pct = maxScroll > 2 ? Math.max(0, Math.min(100, (areaEl.scrollTop / maxScroll) * 100)) : 0;
       fill.style.width = pct.toFixed(1) + '%';
+    }
+
+    function syncChordDiagramsTwoRows(barEl) {
+      if (!barEl || barEl.classList.contains('view-hidden')) return;
+      const cards = barEl.querySelectorAll('.chord-mini-card');
+      const count = cards.length;
+      const wantTwoRows = !!state.chordDiagramsTwoRows;
+      if (!wantTwoRows || count <= 2) {
+        barEl.classList.remove('is-two-rows');
+        barEl.style.removeProperty('--chord-diag-two-row-cols');
+        return;
+      }
+      const scale = getChordDiagramsScale();
+      const cs = window.getComputedStyle(barEl);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const availW = Math.max(200, (barEl.clientWidth || window.innerWidth || 360) - padX);
+      const cardW = Math.max(44, 74 * scale);
+      const gapX = Math.max(4, 8 * scale);
+      const maxPerRow = Math.max(2, Math.floor((availW + gapX) / (cardW + gapX)));
+      if (count > maxPerRow) {
+        const cols = Math.max(maxPerRow, Math.ceil(count / 2));
+        barEl.classList.remove('is-grid');
+        barEl.classList.add('is-two-rows');
+        barEl.style.setProperty('--chord-diag-two-row-cols', String(cols));
+      } else {
+        barEl.classList.remove('is-two-rows');
+        barEl.style.removeProperty('--chord-diag-two-row-cols');
+      }
+    }
+
+    function applyChordDiagramsTwoRows(enabled, shouldSave) {
+      state.chordDiagramsTwoRows = !!enabled;
+      if (shouldSave !== false) saveFontPrefs();
+      if (!$('reader-view').classList.contains('view-hidden')) {
+        renderReader();
+      }
+      if (typeof syncAdjustPop === 'function') syncAdjustPop();
     }
 
     function syncChordDiagramsFadeMask(barEl) {
@@ -573,7 +613,7 @@
         if (readerViewEl) readerViewEl.classList.add('has-fixed-chord-diagrams');
       } else if (diagHtml && inlineDiagEl) {
         inlineDiagEl.innerHTML = diagHtml;
-        inlineDiagEl.classList.toggle('is-grid', isGridDiag);
+        inlineDiagEl.classList.toggle('is-grid', isGridDiag && !state.chordDiagramsTwoRows);
         inlineDiagEl.classList.remove('view-hidden');
         if (fixedDiagEl) { fixedDiagEl.classList.add('view-hidden'); fixedDiagEl.innerHTML = ''; }
         if (readerViewEl) readerViewEl.classList.remove('has-fixed-chord-diagrams');
