@@ -17,6 +17,26 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem('ciframaster_theme') === 'light' ? 'light' : 'dark';
+        var vKey = mode === 'light' ? 'ciframaster_theme_light_variant' : 'ciframaster_theme_dark_variant';
+        var defV = mode === 'light' ? 'classico' : 'grafite';
+        var variant = localStorage.getItem(vKey) || defV;
+        var bgMap = {
+          grafite: '#212226', amoled: '#000000', ardosia: '#161b22', carvao: '#1f1d1b',
+          classico: '#f2f3f5', papel: '#f4efe6', suave: '#e5e7eb', gelo: '#eef2f7'
+        };
+        if (!bgMap[variant]) variant = defV;
+        var docEl = document.documentElement;
+        docEl.setAttribute('data-theme', mode);
+        docEl.setAttribute('data-theme-variant', variant);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', bgMap[variant]);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/home.css" />
   <link rel="stylesheet" href="./css/settings.css" />
