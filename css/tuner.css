@@ -716,8 +716,13 @@
   padding: 11px 12px;
   gap: 0;
 }
+.home-block.has-song-menu-open,
+.section-block.has-song-menu-open {
+  position: relative;
+  z-index: 60;
+}
 .song-card.has-menu-open {
-  z-index: 25;
+  z-index: 60;
   border-color: var(--accent);
 }
 .song-card-top {
@@ -767,12 +772,16 @@
   from { opacity: 0; transform: translateY(-4px) scale(0.95); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes songMenuPopUp {
+  from { opacity: 0; transform: translateY(4px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 .song-card-menu {
   position: absolute;
   top: calc(100% + 4px);
   right: 8px;
   min-width: 178px;
-  z-index: 40;
+  z-index: 65;
   padding: 5px;
   border-radius: 14px;
   background: var(--bg-elev);
@@ -783,6 +792,12 @@
   gap: 2px;
   transform-origin: top right;
   animation: songMenuPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.song-card-menu.open-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  transform-origin: bottom right;
+  animation: songMenuPopUp 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .song-card-menu-item {
   width: 100%;
