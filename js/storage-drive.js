@@ -594,9 +594,12 @@
             theme: document.documentElement.getAttribute('data-theme') || 'dark',
             themeDarkVariant: getThemeVariant('dark'),
             themeLightVariant: getThemeVariant('light'),
+            fontSize: state.fontSize,
             showChordDiagrams: state.showChordDiagrams !== false,
             chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
-            chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip'
+            chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
+            hideIntroAll: !!state.hideIntroAll,
+            hideTabsAll: !!state.hideTabsAll
           };
         }
         const payload = JSON.stringify(payloadObj, null, 2);
@@ -758,8 +761,18 @@
             if (data.prefs.chordDiagramsPosition === 'scroll' || data.prefs.chordDiagramsPosition === 'fixed') {
               state.chordDiagramsPosition = data.prefs.chordDiagramsPosition;
             }
+            if (typeof data.prefs.fontSize === 'number' && data.prefs.fontSize >= 10 && data.prefs.fontSize <= 28) {
+              state.fontSize = Math.round(data.prefs.fontSize * 2) / 2;
+              state.maxAllowedFontSize = state.fontSize;
+            }
             if (data.prefs.chordDiagramsLayout === 'strip' || data.prefs.chordDiagramsLayout === 'grid') {
               state.chordDiagramsLayout = data.prefs.chordDiagramsLayout;
+            }
+            if (typeof data.prefs.hideIntroAll === 'boolean') {
+              state.hideIntroAll = data.prefs.hideIntroAll;
+            }
+            if (typeof data.prefs.hideTabsAll === 'boolean') {
+              state.hideTabsAll = data.prefs.hideTabsAll;
             }
             saveFontPrefs();
           }
@@ -877,6 +890,12 @@
           if (p && (p.chordDiagramsLayout === 'strip' || p.chordDiagramsLayout === 'grid')) {
             state.chordDiagramsLayout = p.chordDiagramsLayout;
           }
+          if (p && typeof p.hideIntroAll === 'boolean') {
+            state.hideIntroAll = p.hideIntroAll;
+          }
+          if (p && typeof p.hideTabsAll === 'boolean') {
+            state.hideTabsAll = p.hideTabsAll;
+          }
         }
       } catch (e) {}
       applyFontFamily(state.fontFamily);
@@ -892,7 +911,9 @@
           colors: state.fontColors,
           showChordDiagrams: state.showChordDiagrams !== false,
           chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
-          chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip'
+          chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
+          hideIntroAll: !!state.hideIntroAll,
+          hideTabsAll: !!state.hideTabsAll
         }));
       } catch (e) {}
     }

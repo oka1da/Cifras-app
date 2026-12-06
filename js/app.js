@@ -287,28 +287,25 @@
       if ($('btn-open-adjust-pop')) {
         $('btn-open-adjust-pop').addEventListener('click', (e) => {
           e.stopPropagation();
+          state._adjustReturnSubView = 'main';
           toggleCtrlPop('adjust');
         });
       }
       if ($('btn-close-adjust-pop')) {
         $('btn-close-adjust-pop').addEventListener('click', closeCtrlPops);
       }
-      if ($('adjust-font-strip')) {
-        $('adjust-font-strip').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-adjust-font]');
-          if (!btn) return;
+      if ($('btn-adjust-open-hide')) {
+        $('btn-adjust-open-hide').addEventListener('click', (e) => {
           e.stopPropagation();
-          applyFontFamily(btn.dataset.adjustFont);
-          saveFontPrefs();
+          if (typeof setAdjustSubView === 'function') setAdjustSubView('hide');
           if (typeof syncAdjustPop === 'function') syncAdjustPop();
-          if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
-          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
         });
       }
-      if ($('btn-adjust-open-font-pop')) {
-        $('btn-adjust-open-font-pop').addEventListener('click', (e) => {
+      if ($('btn-adjust-back')) {
+        $('btn-adjust-back').addEventListener('click', (e) => {
           e.stopPropagation();
-          openCtrlPop('font');
+          if (typeof setAdjustSubView === 'function') setAdjustSubView('main');
+          if (typeof syncAdjustPop === 'function') syncAdjustPop();
         });
       }
       ['diagrams', 'intro', 'tabs'].forEach(kind => {
@@ -331,12 +328,22 @@
           if (typeof applyAdjustHideScope === 'function') applyAdjustHideScope('always');
         });
       }
+      if ($('btn-adjust-scope-all')) {
+        $('btn-adjust-scope-all').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof applyAdjustHideScope === 'function') applyAdjustHideScope('all');
+        });
+      }
       if ($('btn-adjust-scope-cancel')) {
         $('btn-adjust-scope-cancel').addEventListener('click', (e) => {
           e.stopPropagation();
           state.pendingAdjustHideKind = null;
+          state._adjustReturnSubView = 'hide';
           openCtrlPop('adjust');
         });
+      }
+      if ($('btn-close-adjust-scope')) {
+        $('btn-close-adjust-scope').addEventListener('click', closeCtrlPops);
       }
       if ($('btn-adjust-edit-direct')) {
         $('btn-adjust-edit-direct').addEventListener('click', (e) => {
@@ -770,8 +777,9 @@
         song.key = origKey;
         song.capo = origCapo;
         song.showChordDiagrams = true;
-        song.hideIntro = false;
-        song.hideTabs = false;
+        delete song.diagramsForceShow;
+        delete song.hideIntro;
+        delete song.hideTabs;
         state.sessionHideDiagrams = null;
         state.sessionHideIntro = null;
         state.sessionHideTabs = null;
