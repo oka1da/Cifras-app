@@ -591,6 +591,7 @@ function initSettingsListeners() {
           applyFontFamily(btn.dataset.cifraFont);
           saveFontPrefs();
           syncSettingsModalUI();
+          if (typeof syncAdjustPop === 'function') syncAdjustPop();
           if (!$('reader-view').classList.contains('view-hidden')) renderReader();
         });
       }

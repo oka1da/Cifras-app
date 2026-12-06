@@ -284,27 +284,74 @@
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCtrlPops(); });
       }
 
-      $('btn-edit-current').addEventListener('click', (e) => {
-        e.stopPropagation();
-        stopAutoScroll();
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        }
-        hideInlineTapUI();
-        if (state.directEditMode) {
-          closeCtrlPops();
-          setDirectEditMode(null, true);
-        } else {
-          const hadCtrlPop = typeof navStack !== 'undefined' && navStack[navStack.length - 1] === 'ctrl-pop';
-          if (hadCtrlPop) {
-            closeCtrlPops(true);
-            if (typeof markNavReplace === 'function') markNavReplace('ctrl-pop');
-          } else {
-            closeCtrlPops(true);
-          }
-          setDirectEditMode('lyrics');
-        }
+      if ($('btn-open-adjust-pop')) {
+        $('btn-open-adjust-pop').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleCtrlPop('adjust');
+        });
+      }
+      if ($('btn-close-adjust-pop')) {
+        $('btn-close-adjust-pop').addEventListener('click', closeCtrlPops);
+      }
+      if ($('adjust-font-strip')) {
+        $('adjust-font-strip').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-adjust-font]');
+          if (!btn) return;
+          e.stopPropagation();
+          applyFontFamily(btn.dataset.adjustFont);
+          saveFontPrefs();
+          if (typeof syncAdjustPop === 'function') syncAdjustPop();
+          if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
+        });
+      }
+      if ($('btn-adjust-open-font-pop')) {
+        $('btn-adjust-open-font-pop').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openCtrlPop('font');
+        });
+      }
+      ['diagrams', 'intro', 'tabs'].forEach(kind => {
+        const el = $('btn-adjust-vis-' + kind);
+        if (!el) return;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof toggleAdjustVisibilityItem === 'function') toggleAdjustVisibilityItem(kind);
+        });
       });
+      if ($('btn-adjust-scope-once')) {
+        $('btn-adjust-scope-once').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof applyAdjustHideScope === 'function') applyAdjustHideScope('once');
+        });
+      }
+      if ($('btn-adjust-scope-always')) {
+        $('btn-adjust-scope-always').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof applyAdjustHideScope === 'function') applyAdjustHideScope('always');
+        });
+      }
+      if ($('btn-adjust-scope-cancel')) {
+        $('btn-adjust-scope-cancel').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.pendingAdjustHideKind = null;
+          openCtrlPop('adjust');
+        });
+      }
+      if ($('btn-adjust-edit-direct')) {
+        $('btn-adjust-edit-direct').addEventListener('click', (e) => {
+          e.stopPropagation();
+          stopAutoScroll();
+          if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+          }
+          hideInlineTapUI();
+          const hadCtrlPop = typeof navStack !== 'undefined' && navStack[navStack.length - 1] === 'ctrl-pop';
+          closeCtrlPops(true);
+          if (hadCtrlPop && typeof markNavReplace === 'function') markNavReplace('ctrl-pop');
+          setDirectEditMode('lyrics');
+        });
+      }
 
       if ($('btn-reader-zoom-reset')) {
         $('btn-reader-zoom-reset').addEventListener('click', (e) => {
@@ -348,10 +395,7 @@
         performDirectRedo();
       });
 
-      $('btn-pencil-font').addEventListener('click', (e) => {
-        e.stopPropagation();
-        openCtrlPop('font');
-      });
+
       if ($('font-size-slider')) {
         $('font-size-slider').addEventListener('input', (e) => {
           const v = parseFloat(e.target.value);
@@ -388,11 +432,7 @@
       });
       $('btn-close-font-pop').addEventListener('click', closeCtrlPops);
 
-      $('btn-pencil-lyrics').addEventListener('click', (e) => {
-        e.stopPropagation();
-        hidePencilPopups();
-        setDirectEditMode('lyrics');
-      });
+
 
 
       // Prevent premature blur/DOM-rebuild when tapping another line so the keyboard & cursor stay active
@@ -729,6 +769,12 @@
         song.content = song.originalContent || song.content;
         song.key = origKey;
         song.capo = origCapo;
+        song.showChordDiagrams = true;
+        song.hideIntro = false;
+        song.hideTabs = false;
+        state.sessionHideDiagrams = null;
+        state.sessionHideIntro = null;
+        state.sessionHideTabs = null;
         state.liveKey = origKey;
         state.liveCapo = origCapo;
         state.liveModified = false;
@@ -850,6 +896,7 @@
           if (!state.stageMode) stopStageNextCountdown();
           syncStageWakeLock();
           syncStageModeUI();
+          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
           showToast(state.stageMode ? `Modo Palco ativado (${state.stageDelaySec}s).` : 'Modo Palco desativado.');
         });
       }
@@ -894,13 +941,30 @@
           syncStageModeUI();
         });
       }
-      if ($('btn-stage-show-zoom')) {
-        $('btn-stage-show-zoom').addEventListener('click', () => {
-          state.stageShowZoomBtns = state.stageShowZoomBtns === false ? true : false;
-          try { localStorage.setItem('ciframaster_stage_show_zoom', state.stageShowZoomBtns ? '1' : '0'); } catch (err) {}
+      if ($('btn-stage-show-diagrams')) {
+        $('btn-stage-show-diagrams').addEventListener('click', () => {
+          state.stageShowChordDiagrams = state.stageShowChordDiagrams === false ? true : false;
+          try { localStorage.setItem('ciframaster_stage_show_diagrams', state.stageShowChordDiagrams ? '1' : '0'); } catch (err) {}
           syncStageModeUI();
+          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) renderReader();
         });
       }
+      document.querySelectorAll('[data-stage-diagrams-pos]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.stageChordDiagramsPosition = btn.dataset.stageDiagramsPos === 'fixed' ? 'fixed' : 'scroll';
+          try { localStorage.setItem('ciframaster_stage_diagrams_pos', state.stageChordDiagramsPosition); } catch (err) {}
+          syncStageModeUI();
+          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) renderReader();
+        });
+      });
+      document.querySelectorAll('[data-stage-diagrams-layout]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.stageChordDiagramsLayout = btn.dataset.stageDiagramsLayout === 'grid' ? 'grid' : 'strip';
+          try { localStorage.setItem('ciframaster_stage_diagrams_layout', state.stageChordDiagramsLayout); } catch (err) {}
+          syncStageModeUI();
+          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) renderReader();
+        });
+      });
       if ($('btn-cancel-stage-countdown')) {
         $('btn-cancel-stage-countdown').addEventListener('click', (e) => {
           e.stopPropagation();

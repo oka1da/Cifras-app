@@ -102,6 +102,10 @@
       state.directRedoStack = [];
       state.activeDirectChord = null;
       state.inlineEditingLineIdx = null;
+      state.sessionHideDiagrams = null;
+      state.sessionHideIntro = null;
+      state.sessionHideTabs = null;
+      state.pendingAdjustHideKind = null;
       const wasReaderOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
       hidePencilPopups(true);
       syncEditButtonAppearance();
@@ -273,6 +277,18 @@
       const renderedBlocks = [];
       let idxLine = 0;
       const inDirectEdit = !!state.directEditMode;
+      const hiddenLineSet = new Set();
+      if (!inDirectEdit) {
+        const hideIntro = (typeof getEffectiveHideIntroForSong === 'function') ? getEffectiveHideIntroForSong(song) : !!song.hideIntro;
+        const hideTabs = (typeof getEffectiveHideTabsForSong === 'function') ? getEffectiveHideTabsForSong(song) : !!song.hideTabs;
+        if (hideIntro && typeof getIntroSoloLineIndices === 'function') {
+          getIntroSoloLineIndices(displayContent).forEach(i => hiddenLineSet.add(i));
+        }
+        if (hideTabs && typeof getTabLineIndices === 'function') {
+          getTabLineIndices(displayContent).forEach(i => hiddenLineSet.add(i));
+        }
+      }
+      let prevWasEmpty = false;
       const pushBlock = (rawIdx, kind, innerHtml, sStart, sEnd, extraAttrs) => {
         const sliceAttrs = (typeof sStart === 'number' && typeof sEnd === 'number')
           ? ` data-slice-start="${sStart}" data-slice-end="${sEnd}"`
@@ -281,7 +297,20 @@
         renderedBlocks.push(`<div class="cifra-row-block" data-raw-line="${rawIdx}" data-line-kind="${kind}"${sliceAttrs}${extra}>${innerHtml}</div>`);
       };
       while (idxLine < rawLines.length) {
+        if (hiddenLineSet.has(idxLine)) {
+          idxLine++;
+          continue;
+        }
         const cleanLine = normalizeLineChars(rawLines[idxLine]);
+        if (!inDirectEdit && cleanLine.trim() === '') {
+          if (prevWasEmpty || renderedBlocks.length === 0) {
+            idxLine++;
+            continue;
+          }
+          prevWasEmpty = true;
+        } else {
+          prevWasEmpty = false;
+        }
         if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
           pushBlock(idxLine, 'section', `<div class="section-line">${escapeHtml(cleanLine)}</div>`);
           idxLine++;
@@ -289,7 +318,7 @@
         }
 
         if (isChordLine(cleanLine)) {
-          const nextLine = idxLine + 1 < rawLines.length ? normalizeLineChars(rawLines[idxLine + 1]) : '';
+          const nextLine = (idxLine + 1 < rawLines.length && !hiddenLineSet.has(idxLine + 1)) ? normalizeLineChars(rawLines[idxLine + 1]) : '';
           const hasLyricBelow = nextLine.trim() !== '' && !isChordLine(nextLine) && !/^\s*\[[^\]]+\]\s*$/.test(nextLine);
           const chordLen = cleanLine.replace(/\s+$/, '').length;
           const lyricLen = hasLyricBelow ? nextLine.replace(/\s+$/, '').length : 0;
@@ -357,15 +386,28 @@
 
       const linesHtml = renderedBlocks.join('');
 
-      // Renderiza formas de acordes (diagramas) no topo da cifra ou fixo na tela
+      // Renderiza formas de acordes (diagramas) no topo da cifra ou fixo na tela (respeitando Modo Palco e Ajustes)
       const fixedDiagEl = $('reader-chord-diagrams-fixed');
       const inlineDiagEl = $('reader-chord-diagrams-inline');
-      const shouldShowDiagrams = (state.showChordDiagrams !== false) && (song.showChordDiagrams !== false) && !state.directEditMode;
+      const shouldShowDiagrams = !state.directEditMode && (
+        (typeof getEffectiveDiagramsEnabledForSong === 'function')
+          ? getEffectiveDiagramsEnabledForSong(song)
+          : ((state.stageMode ? (state.stageShowChordDiagrams !== false) : (state.showChordDiagrams !== false)) && song.showChordDiagrams !== false)
+      );
+      const visibleDisplayContent = hiddenLineSet.size > 0
+        ? rawLines.filter((_, i) => !hiddenLineSet.has(i)).join('\n')
+        : displayContent;
       const diagHtml = (shouldShowDiagrams && typeof renderChordDiagramsStripHtml === 'function')
-        ? renderChordDiagramsStripHtml(displayContent)
+        ? renderChordDiagramsStripHtml(visibleDisplayContent)
         : '';
-      const isFixedDiag = state.chordDiagramsPosition === 'fixed';
-      const isGridDiag = state.chordDiagramsLayout === 'grid';
+      const activeDiagPos = state.stageMode
+        ? (state.stageChordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll')
+        : (state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll');
+      const activeDiagLayout = state.stageMode
+        ? (state.stageChordDiagramsLayout === 'grid' ? 'grid' : 'strip')
+        : (state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip');
+      const isFixedDiag = activeDiagPos === 'fixed';
+      const isGridDiag = activeDiagLayout === 'grid';
       if (diagHtml && isFixedDiag && fixedDiagEl) {
         fixedDiagEl.innerHTML = diagHtml;
         fixedDiagEl.classList.remove('view-hidden');
@@ -700,11 +742,32 @@
         loopBtn.classList.toggle('is-on', !!state.stageLoopPlaylist);
         loopBtn.setAttribute('aria-checked', state.stageLoopPlaylist ? 'true' : 'false');
       }
-      const zoomBtn = $('btn-stage-show-zoom');
-      if (zoomBtn) {
-        zoomBtn.classList.toggle('is-on', state.stageShowZoomBtns !== false);
-        zoomBtn.setAttribute('aria-checked', state.stageShowZoomBtns !== false ? 'true' : 'false');
+      const showStageDiag = state.stageShowChordDiagrams !== false;
+      const stageDiagPos = state.stageChordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll';
+      const stageDiagLayout = state.stageChordDiagramsLayout === 'grid' ? 'grid' : 'strip';
+      const stageDiagBtn = $('btn-stage-show-diagrams');
+      const stagePosRow = $('stage-diagrams-pos-row');
+      const stageLayoutRow = $('stage-diagrams-layout-row');
+      const stageLayoutSub = $('stage-diagrams-layout-sub');
+      if (stageDiagBtn) {
+        stageDiagBtn.classList.toggle('is-on', showStageDiag);
+        stageDiagBtn.setAttribute('aria-checked', showStageDiag ? 'true' : 'false');
       }
+      if (stagePosRow) stagePosRow.classList.toggle('is-disabled', !showStageDiag);
+      if (stageLayoutRow) stageLayoutRow.classList.toggle('is-disabled', !showStageDiag || stageDiagPos === 'fixed');
+      if (stageLayoutSub) {
+        stageLayoutSub.textContent = stageDiagPos === 'fixed'
+          ? 'No modo fixo no topo, as formas usam faixa compacta para liberar a letra'
+          : 'Faixa horizontal rolável ou grade completa acima da cifra';
+      }
+      document.querySelectorAll('[data-stage-diagrams-pos]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.stageDiagramsPos === stageDiagPos);
+        btn.disabled = !showStageDiag;
+      });
+      document.querySelectorAll('[data-stage-diagrams-layout]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.stageDiagramsLayout === stageDiagLayout);
+        btn.disabled = !showStageDiag || stageDiagPos === 'fixed';
+      });
       if (typeof syncReaderZoomButtonsUI === 'function') syncReaderZoomButtonsUI();
     }
 
@@ -1737,18 +1800,13 @@ function beginScrollLoop() {
     }
 
     function syncReaderZoomButtonsUI() {
-      const box = $('reader-zoom-pills');
-      if (!box) return;
-      const readerHidden = $('reader-view') && $('reader-view').classList.contains('view-hidden');
-      const hideByPlayerPref = state.playerPrefs && state.playerPrefs.showZoomBtns === false;
-      const hideInStage = !!state.stageMode && state.stageShowZoomBtns === false;
-      const shouldHide = readerHidden || !!state.directEditMode || hideByPlayerPref || hideInStage;
-      box.classList.toggle('view-hidden', shouldHide);
       const btnReset = $('btn-reader-zoom-reset');
       const btnDown = $('btn-reader-zoom-down');
       const btnUp = $('btn-reader-zoom-up');
+      const valEl = $('adjust-font-size-val');
       const sz = state.fontSize || DEFAULT_FONT_SIZE;
       const isDefaultSize = Math.abs(sz - DEFAULT_FONT_SIZE) < 0.01;
+      if (valEl) valEl.textContent = formatPxLabel(sz);
       if (btnReset) btnReset.classList.toggle('view-hidden', isDefaultSize);
       if (btnDown) btnDown.disabled = sz <= MIN_FONT_SIZE;
       if (btnUp) btnUp.disabled = sz >= MAX_FONT_SIZE;

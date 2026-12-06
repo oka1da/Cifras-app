@@ -693,8 +693,8 @@
       renderReader();
     }
 
-    const CTRL_POPS = { capo: 'capo-pop', key: 'key-pop', scroll: 'scroll-pop', edit: 'pencil-menu-popover', font: 'font-pop', restoreConfirm: 'restore-confirm-pop' };
-    const CTRL_POP_BTNS = { capo: 'btn-open-capo-pop', key: 'btn-open-key-pop', scroll: 'btn-open-scroll-pop', edit: 'btn-edit-current', font: 'btn-edit-current' };
+    const CTRL_POPS = { capo: 'capo-pop', key: 'key-pop', scroll: 'scroll-pop', adjust: 'adjust-pop', adjustScope: 'adjust-scope-pop', font: 'font-pop', restoreConfirm: 'restore-confirm-pop' };
+    const CTRL_POP_BTNS = { capo: 'btn-open-capo-pop', key: 'btn-open-key-pop', scroll: 'btn-open-scroll-pop', adjust: 'btn-open-adjust-pop', adjustScope: 'btn-open-adjust-pop', font: 'btn-open-adjust-pop' };
 
     function updateFloatingActionRowVisibility() {
       const saveRow = $('save-live-key-row');
@@ -702,6 +702,9 @@
       const song = state.songs.find(s => s.id === state.currentSongId);
       const isBlockingPopOpen = ($('key-pop') && !$('key-pop').classList.contains('view-hidden')) ||
                                 ($('capo-pop') && !$('capo-pop').classList.contains('view-hidden')) ||
+                                ($('adjust-pop') && !$('adjust-pop').classList.contains('view-hidden')) ||
+                                ($('adjust-scope-pop') && !$('adjust-scope-pop').classList.contains('view-hidden')) ||
+                                ($('font-pop') && !$('font-pop').classList.contains('view-hidden')) ||
                                 ($('restore-confirm-pop') && !$('restore-confirm-pop').classList.contains('view-hidden'));
       const inDirectEdit = !!state.directEditMode;
       const hasOrigDiff = hasSavedOriginalDiff(song);
@@ -775,7 +778,9 @@
       closeCtrlPops(true);
       $('ctrl-pop-backdrop').classList.remove('view-hidden');
       const pop = $(CTRL_POPS[which]);
+      if (!pop) return;
       if (which === 'font') syncFontPop();
+      if (which === 'adjust') syncAdjustPop();
       if (which === 'scroll') { syncScrollPopPlaylistNav(); syncStageModeUI(); }
       pop.classList.remove('view-hidden');
       const btn = $(CTRL_POP_BTNS[which]);
@@ -804,6 +809,179 @@
       if (menu) menu.classList.add('view-hidden');
       if (mover) mover.classList.add('view-hidden');
       hideInlineTapUI();
+    }
+
+
+    function getEffectiveDiagramsEnabledForSong(song) {
+      if (!song) return false;
+      if (state.sessionHideDiagrams === true) return false;
+      if (state.sessionHideDiagrams === false) return true;
+      const globalShow = state.stageMode
+        ? (state.stageShowChordDiagrams !== false)
+        : (state.showChordDiagrams !== false);
+      return globalShow && song.showChordDiagrams !== false;
+    }
+
+    function getEffectiveHideIntroForSong(song) {
+      if (!song) return false;
+      if (state.sessionHideIntro === true) return true;
+      if (state.sessionHideIntro === false) return false;
+      return !!song.hideIntro;
+    }
+
+    function getEffectiveHideTabsForSong(song) {
+      if (!song) return false;
+      if (state.sessionHideTabs === true) return true;
+      if (state.sessionHideTabs === false) return false;
+      return !!song.hideTabs;
+    }
+
+    function syncAdjustPop() {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (typeof syncReaderZoomButtonsUI === 'function') syncReaderZoomButtonsUI();
+      const curFamily = state.fontFamily || 'roboto';
+      document.querySelectorAll('#adjust-font-strip [data-adjust-font]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.adjustFont === curFamily);
+      });
+      if (!song) return;
+
+      const sourceContent = (state.directDraftContent !== null && (state.directEditMode || state.directDirty))
+        ? state.directDraftContent
+        : (song.content || '');
+
+      const hasIntro = (typeof getIntroSoloLineIndices === 'function') ? getIntroSoloLineIndices(sourceContent).size > 0 : false;
+      const hasTabs = (typeof getTabLineIndices === 'function') ? getTabLineIndices(sourceContent).size > 0 : false;
+      const hasChords = (typeof extractUniqueChordsFromContent === 'function') ? extractUniqueChordsFromContent(sourceContent).length > 0 : true;
+
+      const diagVisible = getEffectiveDiagramsEnabledForSong(song);
+      const introHidden = getEffectiveHideIntroForSong(song);
+      const tabsHidden = getEffectiveHideTabsForSong(song);
+
+      const syncCard = (btnId, statusId, isHidden, isUnavailable, unavailableLabel, sessionFlag, savedHidden) => {
+        const btn = $(btnId);
+        const st = $(statusId);
+        if (!btn || !st) return;
+        btn.disabled = isUnavailable;
+        btn.classList.toggle('is-unavailable', isUnavailable);
+        btn.classList.toggle('is-hidden-item', !isUnavailable && isHidden);
+        if (isUnavailable) {
+          st.textContent = unavailableLabel;
+        } else if (isHidden) {
+          if (sessionFlag === true && !savedHidden) st.textContent = 'Oculto (1x)';
+          else if (savedHidden) st.textContent = 'Sempre oculto';
+          else st.textContent = 'Oculto';
+        } else {
+          st.textContent = 'Visível';
+        }
+      };
+
+      syncCard('btn-adjust-vis-diagrams', 'adjust-status-diagrams', !diagVisible, !hasChords, 'Sem acordes', state.sessionHideDiagrams, song.showChordDiagrams === false);
+      syncCard('btn-adjust-vis-intro', 'adjust-status-intro', introHidden, !hasIntro, 'Sem intro', state.sessionHideIntro, !!song.hideIntro);
+      syncCard('btn-adjust-vis-tabs', 'adjust-status-tabs', tabsHidden, !hasTabs, 'Sem tabs', state.sessionHideTabs, !!song.hideTabs);
+    }
+
+    function openAdjustScopePop(kind) {
+      state.pendingAdjustHideKind = kind;
+      const titles = {
+        diagrams: 'Ocultar formas de acordes',
+        intro: 'Ocultar Intro e Solos',
+        tabs: 'Ocultar Tablaturas'
+      };
+      const titleEl = $('adjust-scope-title');
+      const subEl = $('adjust-scope-sub');
+      if (titleEl) titleEl.textContent = titles[kind] || 'Ocultar da cifra';
+      if (subEl) subEl.textContent = 'Deseja ocultar apenas desta vez ou sempre nesta música?';
+      openCtrlPop('adjustScope');
+    }
+
+    function toggleAdjustVisibilityItem(kind) {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      if (!song) return;
+
+      if (kind === 'diagrams') {
+        const visible = getEffectiveDiagramsEnabledForSong(song);
+        if (visible) {
+          openAdjustScopePop('diagrams');
+          return;
+        }
+        state.sessionHideDiagrams = false;
+        if (song.showChordDiagrams === false) {
+          song.showChordDiagrams = true;
+          saveData();
+        }
+        renderReader();
+        syncAdjustPop();
+        showToast('Formas de acordes exibidas!', 'info');
+      } else if (kind === 'intro') {
+        const hidden = getEffectiveHideIntroForSong(song);
+        if (!hidden) {
+          openAdjustScopePop('intro');
+          return;
+        }
+        state.sessionHideIntro = false;
+        if (song.hideIntro) {
+          song.hideIntro = false;
+          saveData();
+        }
+        renderReader();
+        syncAdjustPop();
+        showToast('Intro/Solos exibidos!', 'info');
+      } else if (kind === 'tabs') {
+        const hidden = getEffectiveHideTabsForSong(song);
+        if (!hidden) {
+          openAdjustScopePop('tabs');
+          return;
+        }
+        state.sessionHideTabs = false;
+        if (song.hideTabs) {
+          song.hideTabs = false;
+          saveData();
+        }
+        renderReader();
+        syncAdjustPop();
+        showToast('Tablaturas exibidas!', 'info');
+      }
+    }
+
+    function applyAdjustHideScope(scope) {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      const kind = state.pendingAdjustHideKind;
+      state.pendingAdjustHideKind = null;
+      if (!song || !kind) {
+        openCtrlPop('adjust');
+        return;
+      }
+      const isAlways = scope === 'always';
+      if (kind === 'diagrams') {
+        if (isAlways) {
+          song.showChordDiagrams = false;
+          state.sessionHideDiagrams = null;
+          saveData();
+        } else {
+          state.sessionHideDiagrams = true;
+        }
+        showToast(isAlways ? 'Formas ocultadas sempre nesta música.' : 'Formas ocultadas apenas desta vez.', 'info');
+      } else if (kind === 'intro') {
+        if (isAlways) {
+          song.hideIntro = true;
+          state.sessionHideIntro = null;
+          saveData();
+        } else {
+          state.sessionHideIntro = true;
+        }
+        showToast(isAlways ? 'Intro/Solos ocultados sempre nesta música.' : 'Intro/Solos ocultados apenas desta vez.', 'info');
+      } else if (kind === 'tabs') {
+        if (isAlways) {
+          song.hideTabs = true;
+          state.sessionHideTabs = null;
+          saveData();
+        } else {
+          state.sessionHideTabs = true;
+        }
+        showToast(isAlways ? 'Tablaturas ocultadas sempre nesta música.' : 'Tablaturas ocultadas apenas desta vez.', 'info');
+      }
+      renderReader();
+      openCtrlPop('adjust');
     }
 
     function syncEditButtonAppearance() {

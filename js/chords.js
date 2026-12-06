@@ -233,3 +233,62 @@
       return 'C';
     }
 
+    function getTabLineIndices(content) {
+      const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+      const isTab = lines.map(l => isTabLine(l));
+      const hidden = new Set();
+      for (let i = 0; i < lines.length; i++) {
+        if (isTab[i]) {
+          hidden.add(i);
+          continue;
+        }
+        const trimmed = normalizeLineChars(lines[i]).trim();
+        const nextIsTab = (i + 1 < lines.length && isTab[i + 1]) || (i + 2 < lines.length && !lines[i + 1].trim() && isTab[i + 2]);
+        if (nextIsTab && (/^parte\s+\d+\s+de\s+\d+$/i.test(trimmed) || /^\[\s*tab\b[^\]]*\]$/i.test(trimmed) || /^tab\s*:?$/i.test(trimmed))) {
+          hidden.add(i);
+        }
+      }
+      return hidden;
+    }
+
+    function getIntroSoloLineIndices(content) {
+      const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+      const hidden = new Set();
+      let skippingBlock = false;
+
+      const isIntroOrSoloHeader = (trimmed) => {
+        if (/^\[\s*(?:intro|introdu[çc][ãa]o|solo|riff|interl[úu]dio|tab\s*-?\s*(?:intro|solo))\b[^\]]*\]/i.test(trimmed)) return true;
+        if (/^(?:intro|introdu[çc][ãa]o|solo|riff|interl[úu]dio)(?:\s*\d*)?\s*:/i.test(trimmed)) return true;
+        return false;
+      };
+
+      const isOtherSectionHeader = (trimmed) => {
+        if (/^\[[^\]]+\]/.test(trimmed) && !isIntroOrSoloHeader(trimmed)) return true;
+        if (/^(?:primeira|segunda|terceira|quarta|parte|verso|estrofe|refr[ãa]o|pr[ée]-refr[ãa]o|ponte|final|coda|outro|base)\b[^:]*:/i.test(trimmed)) return true;
+        return false;
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = normalizeLineChars(line).trim();
+
+        if (isIntroOrSoloHeader(trimmed)) {
+          hidden.add(i);
+          skippingBlock = true;
+          continue;
+        }
+
+        if (skippingBlock) {
+          if (trimmed === '' || isOtherSectionHeader(trimmed)) {
+            skippingBlock = false;
+            continue;
+          }
+          if (isChordLine(line) || isTabLine(line) || /^\(?\s*(?:\d+x|x\d+|dedilhado|batida|abafado|base|repita)[^)]*\)?$/i.test(trimmed)) {
+            hidden.add(i);
+            continue;
+          }
+          skippingBlock = false;
+        }
+      }
+      return hidden;
+    }
