@@ -25,13 +25,17 @@
         var defV = mode === 'light' ? 'classico' : 'grafite';
         var variant = localStorage.getItem(vKey) || defV;
         var bgMap = {
-          grafite: '#212226', amoled: '#000000', ardosia: '#161b22', carvao: '#1f1d1b',
+          grafite: '#212226', amoled: '#000000', ardosia: '#161b22', carvao: '#1f1d1b', altocontraste: '#000000',
           classico: '#f2f3f5', papel: '#f4efe6', suave: '#e5e7eb', gelo: '#eef2f7'
         };
         if (!bgMap[variant]) variant = defV;
         var docEl = document.documentElement;
         docEl.setAttribute('data-theme', mode);
         docEl.setAttribute('data-theme-variant', variant);
+        var accent = localStorage.getItem('ciframaster_accent') || 'mono';
+        if (['amber', 'cyan', 'green', 'coral', 'violet'].indexOf(accent) !== -1) {
+          docEl.setAttribute('data-accent', accent);
+        }
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', bgMap[variant]);
       } catch (e) {}
@@ -87,6 +91,7 @@
             <span>CifraMaster</span>
           </div>
           <div class="header-right-actions">
+            <span id="home-offline-badge" class="offline-badge view-hidden" role="status" aria-live="polite">Offline</span>
             <button type="button" class="btn-header-theme" id="btn-header-toggle-theme" title="Alternar modo escuro/claro" aria-label="Alternar modo escuro/claro"></button>
           </div>
         </div>
@@ -331,6 +336,88 @@
             <button type="button" class="btn-primary" id="btn-tuner-done-play">Tocar músicas</button>
             <button type="button" class="btn-ghost" id="btn-tuner-done-stay">Continuar afinando</button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- METRONOME CARD OVERLAY -->
+  <div id="metronome-view" class="view-hidden" role="dialog" aria-modal="true" aria-label="Metrônomo">
+    <div class="metro-card" id="metro-card">
+      <header class="metro-header">
+        <div class="metro-head-titles">
+          <div class="metro-head-title">Metrônomo</div>
+          <div class="metro-head-sub" id="metro-song-subtitle">Pulso preciso com Tap Tempo</div>
+        </div>
+        <button type="button" class="btn-icon btn-ghost" id="btn-metro-close" title="Fechar metrônomo" aria-label="Fechar metrônomo">
+          <svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+      <div class="metro-body">
+        <div class="metro-stage">
+          <div class="metro-bpm-readout">
+            <span class="metro-bpm-num" id="metro-bpm-val">100</span>
+            <span class="metro-bpm-unit">BPM</span>
+          </div>
+          <div class="metro-tempo-name" id="metro-tempo-name">Moderato</div>
+          <div class="metro-beats-row" id="metro-beats-row" aria-hidden="true"></div>
+          <div class="metro-slider-row">
+            <button type="button" class="metro-step-btn" id="btn-metro-dec5" aria-label="Diminuir 5 BPM">-5</button>
+            <button type="button" class="metro-step-btn" id="btn-metro-dec1" aria-label="Diminuir 1 BPM">−</button>
+            <input type="range" class="metro-slider" id="metro-bpm-slider" min="30" max="240" step="1" value="100" aria-label="Velocidade em BPM" />
+            <button type="button" class="metro-step-btn" id="btn-metro-inc1" aria-label="Aumentar 1 BPM">+</button>
+            <button type="button" class="metro-step-btn" id="btn-metro-inc5" aria-label="Aumentar 5 BPM">+5</button>
+          </div>
+        </div>
+
+        <div class="metro-main-actions">
+          <button type="button" class="metro-action-btn" id="btn-metro-tap" title="Toque no ritmo da música">Tap</button>
+          <button type="button" class="btn-primary metro-play-btn" id="btn-metro-toggle">
+            <svg class="ico-svg ico-svg-sm" id="metro-play-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span id="metro-play-label">Iniciar</span>
+          </button>
+          <button type="button" class="metro-action-btn" id="btn-metro-silent" aria-pressed="false" title="Modo visual silencioso (sem som, ideal para palco)">
+            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+            <span>Visual</span>
+          </button>
+        </div>
+
+        <div class="metro-opts-card">
+          <div class="metro-opt-row">
+            <span class="metro-opt-lbl">Compasso</span>
+            <div class="metro-seg-pills" id="metro-sig-group" role="group" aria-label="Fórmula de compasso">
+              <button type="button" class="metro-seg-pill" data-metro-sig="2">2/4</button>
+              <button type="button" class="metro-seg-pill" data-metro-sig="3">3/4</button>
+              <button type="button" class="metro-seg-pill active" data-metro-sig="4">4/4</button>
+              <button type="button" class="metro-seg-pill" data-metro-sig="6">6/8</button>
+            </div>
+          </div>
+          <div class="metro-opt-row">
+            <span class="metro-opt-lbl">Subdivisão</span>
+            <div class="metro-seg-pills" id="metro-subdiv-group" role="group" aria-label="Subdivisão do tempo">
+              <button type="button" class="metro-seg-pill active" data-metro-subdiv="1">1x</button>
+              <button type="button" class="metro-seg-pill" data-metro-subdiv="2">2x</button>
+            </div>
+          </div>
+          <div class="metro-opt-row">
+            <span class="metro-opt-lbl">Acento no tempo 1</span>
+            <label class="cfg-switch" for="metro-accent-toggle">
+              <input type="checkbox" id="metro-accent-toggle" checked />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="metro-opt-row">
+            <span class="metro-opt-lbl">Vibrar no tempo 1</span>
+            <label class="cfg-switch" for="metro-vibrate-toggle">
+              <input type="checkbox" id="metro-vibrate-toggle" />
+              <span class="cfg-switch-slider" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="metro-song-bar view-hidden" id="metro-song-bar">
+          <button type="button" class="metro-song-btn" id="btn-metro-save-bpm">Salvar na música</button>
+          <button type="button" class="metro-song-btn" id="btn-metro-sync-scroll">Usar na rolagem</button>
         </div>
       </div>
     </div>
@@ -603,6 +690,10 @@
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg>
               <span>Afinar</span>
             </button>
+            <button type="button" class="adjust-pill-btn" id="btn-adjust-open-metronome" title="Abrir metrônomo">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
+              <span>Tempo</span>
+            </button>
             <button type="button" class="adjust-pill-btn" id="btn-adjust-export" title="Compartilhar ou baixar cifra transposta">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
               <span>Exportar</span>
@@ -808,6 +899,10 @@
               <div class="field">
                 <label for="ed-tuning">Afinação</label>
                 <select id="ed-tuning"></select>
+              </div>
+              <div class="field">
+                <label for="ed-bpm">BPM (Metrônomo)</label>
+                <input type="number" id="ed-bpm" min="30" max="240" inputmode="numeric" placeholder="Ex: 100" />
               </div>
               <div class="field">
                 <label for="ed-notes">Nota rápida</label>
@@ -1368,7 +1463,7 @@
           <div class="cfg-row" style="cursor:default;padding-bottom:8px;">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Modo escuro</div>
-              <div class="cfg-row-sub">Escolha um dos 4 modelos para o tema escuro</div>
+              <div class="cfg-row-sub">Escolha um dos 5 modelos para o tema escuro</div>
             </div>
           </div>
           <div class="cfg-theme-grid" id="cfg-theme-grid-dark" role="group" aria-label="Modelos de tema escuro">
@@ -1435,6 +1530,23 @@
                 <div class="cfg-theme-text">
                   <div class="cfg-theme-name">Carvão</div>
                   <div class="cfg-theme-sub">Quente estúdio</div>
+                </div>
+                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </div>
+            </button>
+
+            <button type="button" class="cfg-theme-card" data-theme-pick="dark:altocontraste" data-theme-mode="dark" data-theme-variant="altocontraste" aria-pressed="false" style="grid-column:span 2;">
+              <div class="cfg-theme-preview" style="--tp-bg:#000000;--tp-card:#0b0b0e;--tp-elev:#141418;--tp-border:#34343f;--tp-text:#ffffff;--tp-muted:#b4b4c0;--tp-chord:#facc15;" aria-hidden="true">
+                <div class="cfg-theme-prev-card">
+                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
+                  <span class="cfg-theme-prev-pill">G</span>
+                </div>
+                <div class="cfg-theme-prev-dock"></div>
+              </div>
+              <div class="cfg-theme-meta">
+                <div class="cfg-theme-text">
+                  <div class="cfg-theme-name">Alto Contraste (Palco)</div>
+                  <div class="cfg-theme-sub">Preto absoluto com acordes em amarelo vibrante</div>
                 </div>
                 <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
@@ -1517,6 +1629,23 @@
                 <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
             </button>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-row" style="cursor:default;padding-bottom:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Cor de destaque</div>
+              <div class="cfg-row-sub">Destaca acordes, botões ativos e marcações de seção</div>
+            </div>
+          </div>
+          <div class="cfg-accent-grid" id="cfg-accent-grid" role="group" aria-label="Cor de destaque">
+            <button type="button" class="cfg-accent-chip" data-accent-pick="mono" aria-pressed="true"><span class="cfg-accent-dot" style="background:linear-gradient(135deg,#ffffff 50%,#18181b 50%);"></span><span>Padrão</span></button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="amber" aria-pressed="false"><span class="cfg-accent-dot" style="background:#facc15;"></span><span>Âmbar</span></button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="cyan" aria-pressed="false"><span class="cfg-accent-dot" style="background:#38bdf8;"></span><span>Ciano</span></button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="green" aria-pressed="false"><span class="cfg-accent-dot" style="background:#34d399;"></span><span>Verde</span></button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="coral" aria-pressed="false"><span class="cfg-accent-dot" style="background:#fb7185;"></span><span>Coral</span></button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="violet" aria-pressed="false"><span class="cfg-accent-dot" style="background:#a78bfa;"></span><span>Violeta</span></button>
           </div>
         </div>
 
@@ -2110,6 +2239,18 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM DIALOG MODAL (CONFIRM / PROMPT / CHOICE) -->
+  <div id="cm-dialog-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="cm-dialog-title">
+    <div class="modal-box cm-dialog-box">
+      <div class="cm-dialog-body">
+        <div class="cm-dialog-title" id="cm-dialog-title">Confirmar</div>
+        <div class="cm-dialog-msg" id="cm-dialog-msg"></div>
+        <input type="text" id="cm-dialog-input" class="cm-dialog-input view-hidden" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="cm-dialog-actions" id="cm-dialog-actions"></div>
     </div>
   </div>
 
