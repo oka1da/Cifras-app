@@ -447,13 +447,11 @@
       renderHome();
       const el = $('home-content');
       if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      showToast('Arraste os cards ou use ▲ ▼ para reorganizar.', 'info');
     }
 
     function exitHomeReorderMode() {
       state.homeReorderMode = false;
       renderHome();
-      showToast('Ordem da tela inicial salva!', 'success');
     }
 
     function moveHomeSection(key, delta) {
@@ -792,10 +790,18 @@
 
       const closeAllSongMenus = (exceptId) => {
         contentEl.querySelectorAll('[data-song-menu]').forEach(m => {
-          if (!exceptId || m.dataset.songMenu !== exceptId) m.classList.add('view-hidden');
+          if (!exceptId || m.dataset.songMenu !== exceptId) {
+            m.classList.add('view-hidden');
+            m.classList.remove('open-up');
+          }
         });
         contentEl.querySelectorAll('.song-card.has-menu-open').forEach(c => {
           if (!exceptId || c.dataset.openSong !== exceptId) c.classList.remove('has-menu-open');
+        });
+        contentEl.querySelectorAll('.section-block.has-song-menu-open, .home-block.has-song-menu-open').forEach(el => {
+          if (!exceptId || !el.querySelector(`.song-card[data-open-song="${exceptId}"]`)) {
+            el.classList.remove('has-song-menu-open');
+          }
         });
         contentEl.querySelectorAll('[data-song-menu-toggle]').forEach(b => {
           if (!exceptId || b.dataset.songMenuToggle !== exceptId) b.setAttribute('aria-expanded', 'false');
@@ -806,8 +812,12 @@
         window._cmSongMenuOutsideBound = true;
         document.addEventListener('click', (ev) => {
           if (!ev.target.closest('[data-song-menu], [data-song-menu-toggle]')) {
-            document.querySelectorAll('[data-song-menu]').forEach(m => m.classList.add('view-hidden'));
+            document.querySelectorAll('[data-song-menu]').forEach(m => {
+              m.classList.add('view-hidden');
+              m.classList.remove('open-up');
+            });
             document.querySelectorAll('.song-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
+            document.querySelectorAll('.section-block.has-song-menu-open, .home-block.has-song-menu-open').forEach(el => el.classList.remove('has-song-menu-open'));
             document.querySelectorAll('[data-song-menu-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'));
           }
         });
@@ -822,9 +832,38 @@
           if (!card || !menu) return;
           const willOpen = menu.classList.contains('view-hidden');
           closeAllSongMenus(willOpen ? sid : null);
-          menu.classList.toggle('view-hidden', !willOpen);
-          card.classList.toggle('has-menu-open', willOpen);
-          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          const secEl = card.closest('.section-block');
+          const blkEl = card.closest('.home-block');
+          if (!willOpen) {
+            menu.classList.add('view-hidden');
+            menu.classList.remove('open-up');
+            card.classList.remove('has-menu-open');
+            if (secEl) secEl.classList.remove('has-song-menu-open');
+            if (blkEl) blkEl.classList.remove('has-song-menu-open');
+            btn.setAttribute('aria-expanded', 'false');
+            return;
+          }
+          menu.classList.remove('open-up');
+          menu.classList.remove('view-hidden');
+          card.classList.add('has-menu-open');
+          if (secEl) secEl.classList.add('has-song-menu-open');
+          if (blkEl) blkEl.classList.add('has-song-menu-open');
+          btn.setAttribute('aria-expanded', 'true');
+
+          const cardRect = card.getBoundingClientRect();
+          const menuH = menu.offsetHeight || 205;
+          const dockEl = $('home-dock-wrap');
+          const dockTop = (dockEl && dockEl.offsetParent !== null)
+            ? dockEl.getBoundingClientRect().top
+            : window.innerHeight;
+          const safeBottom = Math.min(window.innerHeight, dockTop) - 10;
+          const spaceBelow = safeBottom - cardRect.bottom;
+          const headerEl = document.querySelector('.home-header');
+          const safeTop = (headerEl ? headerEl.getBoundingClientRect().bottom : 0) + 8;
+          const spaceAbove = cardRect.top - safeTop;
+          if (spaceBelow < menuH + 6 && spaceAbove > spaceBelow) {
+            menu.classList.add('open-up');
+          }
         });
       });
 
@@ -929,7 +968,6 @@
           state.sequenceEnabled = true;
           state.shuffleEnabled = false;
           openPlaylistAsPlayer(validIds[0], pl.id, 0);
-          showToast('Sequência ativada!');
         });
       });
 
@@ -943,7 +981,6 @@
           state.shuffleEnabled = true;
           const startIdx = Math.floor(Math.random() * validIds.length);
           openPlaylistAsPlayer(validIds[startIdx], pl.id, startIdx);
-          showToast('Modo aleatório ativado!');
         });
       });
 

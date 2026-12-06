@@ -62,7 +62,6 @@
       }
       if ($('btn-acc-sync')) {
         $('btn-acc-sync').addEventListener('click', async () => {
-          showToast('Sincronizando com o Google Drive...');
           const ok = await pushToGoogleDriveNow(true);
           if (!ok && hasValidGoogleToken()) {
             await syncFromGoogleDrive(true);
@@ -176,7 +175,6 @@
       if ($('drawer-google-sync')) {
         $('drawer-google-sync').addEventListener('click', async () => {
           closeSideDrawer();
-          showToast('Sincronizando com o Google Drive...');
           const ok = await pushToGoogleDriveNow(true);
           if (!ok && hasValidGoogleToken()) {
             await syncFromGoogleDrive(true);
@@ -322,7 +320,6 @@
         $('adjust-diagrams-tworows-toggle').addEventListener('change', (e) => {
           const on = !!e.target.checked;
           if (typeof applyChordDiagramsTwoRows === 'function') applyChordDiagramsTwoRows(on, true);
-          showToast(on ? 'Formas em 2 linhas ativadas.' : 'Formas em 1 linha.', 'info');
         });
       }
       if ($('btn-adjust-open-tuner')) {
@@ -344,7 +341,6 @@
           applyPlayerPrefs();
           if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
           renderReader();
-          showToast(on ? 'Modo 2 colunas ativado.' : 'Modo 1 coluna ativado.', 'info');
         });
       }
       if ($('btn-adjust-export')) {
@@ -517,7 +513,6 @@
         saveFontPrefs();
         syncFontPop();
         renderReader();
-        showToast('Fonte e cores restauradas');
       });
       $('btn-close-font-pop').addEventListener('click', closeCtrlPops);
 
@@ -956,7 +951,6 @@
             }
             updateSeqBadge(false);
           }
-          showToast(state.micSkipIntroSolos ? 'Intro e solos serão ignorados.' : 'Intro e solos incluídos na rolagem.');
         });
       }
       if ($('btn-auto-strict-seq')) {
@@ -965,7 +959,6 @@
           state.micStrictSeq = !state.micStrictSeq;
           try { localStorage.setItem('ciframaster_mic_strict_seq', state.micStrictSeq ? '1' : '0'); } catch (err) {}
           syncAutoScrollOptsUI();
-          showToast(state.micStrictSeq ? 'Sequência estrita ativada (não pula acordes).' : 'Recuperação de 1 acorde ativada.');
         });
       }
       syncPlaylistSettingsModalUI();
@@ -984,7 +977,6 @@
         state.playlistPrefs = Object.assign({}, state.playlistPrefs || loadPlaylistPrefs(), patch);
         savePlaylistPrefs();
         syncPlaylistSettingsModalUI();
-        if (msg) showToast(msg, 'info');
       };
       if ($('btn-pl-cfg-autoscroll')) {
         $('btn-pl-cfg-autoscroll').addEventListener('click', () => {
@@ -1063,7 +1055,6 @@
           syncStageWakeLock();
           syncStageModeUI();
           if (!$('reader-view').classList.contains('view-hidden')) renderReader();
-          showToast(state.stageMode ? `Modo Palco ativado (${state.stageDelaySec}s).` : 'Modo Palco desativado.');
         });
       }
       if ($('btn-stage-delay-down')) {
@@ -1507,7 +1498,6 @@
           if (!item) return;
           item.showChordDiagrams = item.showChordDiagrams === false;
           renderOnlinePreviewContent();
-          showToast(item.showChordDiagrams ? 'Formas de acordes incluídas no topo.' : 'Formas de acordes removidas antes de salvar.', 'info');
         });
       }
 

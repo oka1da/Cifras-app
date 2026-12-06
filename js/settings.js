@@ -551,7 +551,6 @@ function initSettingsListeners() {
             localStorage.setItem('ciframaster_theme_light_variant', 'classico');
           } catch (err) {}
           if (typeof applyTheme === 'function') applyTheme('dark', 'grafite', true);
-          showToast('Tema padrão restaurado (Grafite).', 'success');
         });
       }
       if ($('btn-cfg-cat-appearance')) {
@@ -596,7 +595,6 @@ function initSettingsListeners() {
         state.micPrefs = Object.assign({}, state.micPrefs || loadMicPrefs(), patch);
         saveMicPrefs();
         syncSettingsModalUI();
-        if (toastMsg) showToast(toastMsg, 'info');
       };
       if ($('btn-cfg-mic-test')) {
         $('btn-cfg-mic-test').addEventListener('click', () => startCfgMicTest());
@@ -685,7 +683,6 @@ function initSettingsListeners() {
           saveFontPrefs();
           syncSettingsModalUI();
           if (!$('reader-view').classList.contains('view-hidden')) renderReader();
-          showToast(state.showChordDiagrams ? 'Formas de acordes ativadas.' : 'Formas de acordes ocultas.', 'info');
         });
       }
       document.querySelectorAll('[data-diagrams-pos]').forEach(btn => {
@@ -694,7 +691,6 @@ function initSettingsListeners() {
           saveFontPrefs();
           syncSettingsModalUI();
           if (!$('reader-view').classList.contains('view-hidden')) renderReader();
-          showToast(state.chordDiagramsPosition === 'fixed' ? 'Formas fixas no topo ao rolar.' : 'Formas rolando junto com a cifra.', 'info');
         });
       });
       document.querySelectorAll('[data-diagrams-layout]').forEach(btn => {
@@ -706,7 +702,6 @@ function initSettingsListeners() {
           if ($('online-preview-modal') && !$('online-preview-modal').classList.contains('view-hidden') && typeof renderOnlinePreviewContent === 'function') {
             renderOnlinePreviewContent();
           }
-          showToast(state.chordDiagramsLayout === 'grid' ? 'Formas exibidas em grade.' : 'Formas exibidas em faixa horizontal.', 'info');
         });
       });
       if ($('btn-cfg-appearance-reset')) {
@@ -726,7 +721,6 @@ function initSettingsListeners() {
           syncFontPop();
           syncSettingsModalUI();
           if (!$('reader-view').classList.contains('view-hidden')) renderReader();
-          showToast('Aparência da cifra restaurada!', 'success');
         });
       }
 
@@ -737,7 +731,6 @@ function initSettingsListeners() {
         applyPlayerPrefs();
         if (typeof syncReaderTopLayout === 'function') syncReaderTopLayout();
         syncSettingsModalUI();
-        if (toastMsg) showToast(toastMsg, 'info');
       };
       document.querySelectorAll('[data-player-size]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -854,7 +847,6 @@ function initSettingsListeners() {
           applyPlayerPrefs();
           syncSettingsModalUI();
           renderHome();
-          showToast('Reprodutor restaurado para o padrão!', 'success');
         });
       }
 
@@ -863,7 +855,6 @@ function initSettingsListeners() {
         state.syncPrefs = Object.assign({}, state.syncPrefs || loadSyncPrefs(), patch);
         saveSyncPrefs();
         syncSettingsModalUI();
-        if (toastMsg) showToast(toastMsg, 'info');
       };
       if ($('btn-cfg-sync-open-account')) {
         $('btn-cfg-sync-open-account').addEventListener('click', () => {
@@ -873,7 +864,6 @@ function initSettingsListeners() {
       }
       if ($('btn-cfg-sync-now')) {
         $('btn-cfg-sync-now').addEventListener('click', async () => {
-          showToast('Sincronizando com o Google Drive...', 'info');
           const ok = await pushToGoogleDriveNow(true);
           if (!ok && hasValidGoogleToken()) {
             await syncFromGoogleDrive(true);
@@ -918,7 +908,6 @@ function initSettingsListeners() {
         saveHomePrefs();
         syncSettingsModalUI();
         renderHome();
-        if (toastMsg) showToast(toastMsg, 'info');
       };
       if ($('cfg-home-show-recent')) {
         $('cfg-home-show-recent').addEventListener('change', (e) => {
@@ -973,7 +962,6 @@ function initSettingsListeners() {
           state.homePrefs = Object.assign({}, state.homePrefs || loadHomePrefs(), { sectionOrder: HOME_SECTION_KEYS.slice() });
           saveHomePrefs();
           renderHome();
-          showToast('Ordem padrão da tela inicial restaurada.', 'success');
         });
       }
       if ($('btn-cfg-sort-freq')) {
@@ -1007,7 +995,6 @@ function initSettingsListeners() {
             localStorage.setItem('ciframaster_auto_scroll_on_open', state.autoScrollOnOpen ? '1' : '0');
           } catch (err) {}
           syncSettingsModalUI();
-          showToast(state.autoScrollOnOpen ? 'Rolagem automática ao abrir ativada.' : 'Rolagem automática ao abrir desativada.');
         });
       }
       const updateAutoScrollDelay = (delta) => {

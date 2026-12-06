@@ -64,8 +64,28 @@
       _pendingSyncAfterAuth: 'full',
       _fetchingPicture: false,
       _serverConfigLoaded: false,
-      isSyncing: false
+      isSyncing: false,
+      hasSyncError: false,
+      lastErrorMsg: '',
+      _lastErrorToastAt: 0
     };
+
+    function setGoogleDriveError(hasErr, msg) {
+      gdriveState.hasSyncError = !!hasErr;
+      gdriveState.lastErrorMsg = hasErr ? String(msg || 'Falha na sincronização') : '';
+      updateGoogleDriveUI();
+    }
+
+    function notifyDriveFailure(msg, forceToast) {
+      const text = String(msg || 'Falha ao sincronizar com o Google Drive.');
+      setGoogleDriveError(true, text);
+      const allowBgToast = !state.syncPrefs || state.syncPrefs.showSyncToast !== false;
+      const now = Date.now();
+      if (forceToast || (allowBgToast && now - (gdriveState._lastErrorToastAt || 0) > 15000)) {
+        gdriveState._lastErrorToastAt = now;
+        showToast(text, 'error');
+      }
+    }
 
     function loadGoogleDriveSession() {
       try {
@@ -177,10 +197,19 @@
           }
         }
       }
+      const hasAccountIssue = !!(gdriveState.hasSyncError || (hasAccount && !hasToken));
+      const dockAccAlert = $('home-dock-account-alert');
+      if (dockAccAlert) {
+        dockAccAlert.classList.toggle('view-hidden', !hasAccountIssue);
+      }
       if (dockAccBtn) {
-        dockAccBtn.title = hasAccount
-          ? (gdriveState.userName || gdriveState.userEmail || 'Conta Google conectada')
-          : 'Conta Google';
+        if (hasAccountIssue) {
+          dockAccBtn.title = gdriveState.lastErrorMsg || 'Falha na conta ou sincronização';
+        } else {
+          dockAccBtn.title = hasAccount
+            ? (gdriveState.userName || gdriveState.userEmail || 'Conta Google conectada')
+            : 'Conta Google';
+        }
       }
 
       syncAccountModalUI();
@@ -248,7 +277,10 @@
           driveBadge.textContent = 'Ativado';
           driveBadge.classList.add('is-on');
         }
-        if (sessionEl) sessionEl.textContent = 'Conectado';
+        if (sessionEl) {
+          sessionEl.textContent = gdriveState.hasSyncError ? 'Falha na sincronização' : 'Conectado';
+          sessionEl.style.color = gdriveState.hasSyncError ? 'var(--danger)' : '';
+        }
         if (btnConnect) btnConnect.classList.add('view-hidden');
         if (btnSync) btnSync.classList.remove('view-hidden');
         if (btnDisconnect) btnDisconnect.classList.remove('view-hidden');
@@ -259,7 +291,10 @@
           driveBadge.textContent = 'Desativado';
           driveBadge.classList.remove('is-on');
         }
-        if (sessionEl) sessionEl.textContent = 'Sessão expirada';
+        if (sessionEl) {
+          sessionEl.textContent = 'Sessão expirada';
+          sessionEl.style.color = 'var(--danger)';
+        }
         if (btnConnect) {
           btnConnect.textContent = 'Reconectar conta Google';
           btnConnect.classList.remove('view-hidden');
@@ -273,7 +308,10 @@
           driveBadge.textContent = 'Desativado';
           driveBadge.classList.remove('is-on');
         }
-        if (sessionEl) sessionEl.textContent = 'Não conectado';
+        if (sessionEl) {
+          sessionEl.textContent = 'Não conectado';
+          sessionEl.style.color = '';
+        }
         if (btnConnect) {
           btnConnect.textContent = 'Conectar conta Google';
           btnConnect.classList.remove('view-hidden');
@@ -337,12 +375,15 @@
 
       if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
         if (resolveSilent) resolveSilent(false);
-        if (syncMode !== 'none') showToast('Não foi possível autenticar com o Google.');
+        if (syncMode !== 'none') notifyDriveFailure('Não foi possível autenticar com o Google.', true);
+        else if (gdriveState.userEmail) setGoogleDriveError(true, 'Sessão Google expirada.');
         return;
       }
       const expiresIn = parseInt(tokenResp.expires_in, 10) || 3500;
       gdriveState.accessToken = tokenResp.access_token;
       gdriveState.expiresAt = Date.now() + expiresIn * 1000;
+      gdriveState.hasSyncError = false;
+      gdriveState.lastErrorMsg = '';
       localStorage.setItem(GDRIVE_TOKEN_KEY, JSON.stringify({
         accessToken: gdriveState.accessToken,
         expiresAt: gdriveState.expiresAt
@@ -354,9 +395,7 @@
       if (syncMode === 'none') return;
       const pulled = await syncFromGoogleDrive(false);
       if (!pulled) {
-        await pushToGoogleDriveNow(true);
-      } else {
-        showToast('Conectado e sincronizado com o Google Drive!');
+        await pushToGoogleDriveNow(false);
       }
     }
 
@@ -517,13 +556,14 @@
       gdriveState.userPicture = '';
       gdriveState.fileId = '';
       gdriveState.lastSyncAt = '';
+      gdriveState.hasSyncError = false;
+      gdriveState.lastErrorMsg = '';
       localStorage.removeItem(GDRIVE_TOKEN_KEY);
       localStorage.removeItem(GDRIVE_USER_KEY);
       localStorage.removeItem(GDRIVE_FILE_ID_KEY);
       localStorage.removeItem(GDRIVE_LAST_SYNC_KEY);
       updateGoogleDriveUI();
       if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
-      showToast('Desconectado do Google Drive.');
     }
 
     async function fetchGoogleUserInfo() {
@@ -579,7 +619,11 @@
       if (!hasValidGoogleToken()) {
         const refreshed = await trySilentGoogleRefresh();
         if (!refreshed) {
-          if (showFeedback) showToast('Conecte sua conta Google no menu para salvar no Drive.');
+          if (gdriveState.userEmail) {
+            notifyDriveFailure('Falha ao salvar no Drive: reconecte sua conta.', !!showFeedback);
+          } else if (showFeedback) {
+            showToast('Conecte sua conta Google para salvar no Drive.', 'error');
+          }
           return false;
         }
       }
@@ -608,7 +652,6 @@
             chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
             chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
             chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
-          chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
             chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
             hideIntroAll: !!state.hideIntroAll,
             hideTabsAll: !!state.hideTabsAll,
@@ -669,8 +712,7 @@
             const refreshed = await trySilentGoogleRefresh();
             if (refreshed) return pushToGoogleDriveNow(showFeedback, true);
           }
-          updateGoogleDriveUI();
-          if (showFeedback) showToast('Sessão Google expirada. Clique em Reconectar.');
+          notifyDriveFailure('Sessão Google expirada. Reconecte sua conta.', !!showFeedback);
           return false;
         }
         if (!resp.ok) {
@@ -680,9 +722,10 @@
             const errJson = JSON.parse(errTxt);
             detailMsg = (errJson && errJson.error && (errJson.error.message || errJson.error.status)) || '';
           } catch (e) {}
-          if (showFeedback) {
-            showToast(detailMsg ? `Drive (${resp.status}): ${detailMsg.slice(0, 90)}` : `Erro ao salvar no Google Drive (${resp.status}).`);
-          }
+          const errMessage = detailMsg
+            ? `Falha ao salvar no Drive (${resp.status}): ${detailMsg.slice(0, 80)}`
+            : `Falha ao salvar no Google Drive (${resp.status}).`;
+          notifyDriveFailure(errMessage, !!showFeedback);
           return false;
         }
         const resData = await resp.json().catch(() => ({}));
@@ -690,11 +733,11 @@
           gdriveState.fileId = resData.id;
           localStorage.setItem(GDRIVE_FILE_ID_KEY, gdriveState.fileId);
         }
+        setGoogleDriveError(false, '');
         recordGoogleDriveSync();
-        if (showFeedback) showToast('Salvo no Google Drive!', 'success');
         return true;
       } catch (e) {
-        if (showFeedback) showToast('Sem conexão para salvar no Google Drive.', 'error');
+        notifyDriveFailure('Falha ao salvar no Google Drive (sem conexão).', !!showFeedback);
         return false;
       } finally {
         gdriveState.isSyncing = false;
@@ -706,10 +749,7 @@
       if (!hasValidGoogleToken() && !gdriveState.userEmail) return;
       if (gdriveState.syncTimer) clearTimeout(gdriveState.syncTimer);
       gdriveState.syncTimer = setTimeout(async () => {
-        const ok = await pushToGoogleDriveNow(false);
-        if (ok && (!state.syncPrefs || state.syncPrefs.showSyncToast !== false)) {
-          showToast('Sincronizado com o Google Drive!', 'success');
-        }
+        await pushToGoogleDriveNow(false);
       }, 600);
     }
 
@@ -800,14 +840,17 @@
       if (!hasValidGoogleToken()) {
         const refreshed = await trySilentGoogleRefresh();
         if (!refreshed) {
-          if (showFeedback) showToast('Conecte sua conta Google primeiro.');
+          if (gdriveState.userEmail) {
+            notifyDriveFailure('Falha ao sincronizar: reconecte sua conta Google.', !!showFeedback);
+          } else if (showFeedback) {
+            showToast('Conecte sua conta Google primeiro.', 'error');
+          }
           return false;
         }
       }
       try {
         const fileId = gdriveState.fileId || await findGoogleDriveRepertoireFileId();
         if (!fileId) {
-          if (showFeedback) showToast('Nenhum arquivo encontrado no Drive ainda. Enviando repertório atual...');
           await pushToGoogleDriveNow(showFeedback);
           return false;
         }
@@ -822,7 +865,7 @@
           if (refreshed) return syncFromGoogleDrive(showFeedback, true);
         }
         if (!resp.ok) {
-          if (showFeedback) showToast('Não foi possível baixar do Google Drive.');
+          notifyDriveFailure('Falha ao sincronizar com o Google Drive.', !!showFeedback);
           return false;
         }
         const data = await resp.json();
@@ -891,19 +934,15 @@
           }
           saveData(true);
           renderHome();
+          setGoogleDriveError(false, '');
           recordGoogleDriveSync();
           if (mergeRes.needsPushBack) {
             scheduleGoogleDriveSave();
           }
-          if (showFeedback) {
-            showToast(mergeRes.mergedCount > 0
-              ? `Sincronizado com mesclagem inteligente (${mergeRes.songs.length} cifras)!`
-              : 'Repertório sincronizado com o Google Drive!', 'success');
-          }
           return true;
         }
       } catch (e) {
-        if (showFeedback) showToast('Erro ao sincronizar com o Google Drive.');
+        notifyDriveFailure('Falha ao sincronizar com o Google Drive.', !!showFeedback);
       }
       return false;
     }
@@ -1176,10 +1215,7 @@
         localStorage.setItem(m === 'light' ? THEME_LIGHT_VARIANT_KEY : THEME_DARK_VARIANT_KEY, v);
       } catch (e) {}
       if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
-      if (!silent) {
-        const label = (THEME_VARIANTS[m] && THEME_VARIANTS[m][v] && THEME_VARIANTS[m][v].label) || (m === 'dark' ? 'Escuro' : 'Claro');
-        showToast(`Tema ${label} ativado`);
-      }
+
     }
 
     function initTheme() {

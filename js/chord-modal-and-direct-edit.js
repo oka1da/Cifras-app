@@ -668,7 +668,6 @@
       const capoDiffersFromSaved = Number(state.liveCapo || 0) !== Number(song.capo || 0);
       state.liveModified = keyDiffersFromSaved || capoDiffersFromSaved;
       renderReader();
-      showToast(`Tom original restaurado: ${downloadedKey}`);
     }
 
     function restoreLiveCapo() {
@@ -684,7 +683,6 @@
       const capoDiffersFromSaved = Number(state.liveCapo || 0) !== Number(song.capo || 0);
       state.liveModified = keyDiffersFromSaved || capoDiffersFromSaved;
       renderReader();
-      showToast(downloadedCapo > 0 ? `Capo original restaurado (${downloadedCapo}ª casa)` : 'Capo original restaurado (sem capo)');
     }
 
     function cancelCtrlPopChanges(e) {
@@ -1053,7 +1051,6 @@
         }
         renderReader();
         syncAdjustPop();
-        showToast('Formas exibidas!', 'info');
       } else if (kind === 'intro') {
         const hidden = getEffectiveHideIntroForSong(song);
         if (!hidden) {
@@ -1071,7 +1068,6 @@
         }
         renderReader();
         syncAdjustPop();
-        showToast('Intro/Solo exibidos!', 'info');
       } else if (kind === 'tabs') {
         const hidden = getEffectiveHideTabsForSong(song);
         if (!hidden) {
@@ -1089,7 +1085,6 @@
         }
         renderReader();
         syncAdjustPop();
-        showToast('Tabs exibidas!', 'info');
       }
     }
 
@@ -1172,7 +1167,6 @@
       const scopeMsg = scope === 'once'
         ? 'somente desta vez'
         : (scope === 'all' ? 'em todas as músicas' : 'nesta música');
-      showToast(`${lbl} ${verbPast} ${scopeMsg}.`, 'info');
 
       renderReader();
       state._adjustReturnSubView = 'hide';
@@ -1247,7 +1241,7 @@
         state.activeDirectChord = null;
         hidePencilPopups(true);
         if (!wasEditing && typeof pushNav === 'function') pushNav('direct-edit');
-        showToast('Edição direta ativada: toque na letra para digitar, na área de acordes para digitar ou adicionar (＋), ou em um acorde para mover/deletar.');
+        showToast('Modo de edição ativado', 'info');
       } else {
         state.inlineEditingLineIdx = null;
         state.activeDirectChord = null;
@@ -1256,7 +1250,6 @@
           state.directDirty = false;
           state.directUndoStack = [];
           state.directRedoStack = [];
-          showToast('Edição cancelada.');
         }
         hidePencilPopups(true);
         if (wasEditing && skipHistory !== true && typeof popNav === 'function') popNav('direct-edit');

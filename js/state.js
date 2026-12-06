@@ -683,7 +683,7 @@ Eu já escuto os teus sinais`
         info: '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>'
       };
 
-      while (container.children.length >= 2) {
+      while (container.children.length >= 1) {
         container.firstElementChild.remove();
       }
 
@@ -694,8 +694,8 @@ Eu já escuto os teus sinais`
       container.appendChild(el);
       setTimeout(() => {
         el.classList.add('is-leaving');
-        setTimeout(() => { el.remove(); }, 220);
-      }, kind === 'error' ? 3600 : 2800);
+        setTimeout(() => { el.remove(); }, 180);
+      }, kind === 'error' ? 3000 : 1800);
     }
 
     function uid(prefix) {

@@ -631,7 +631,6 @@ function initTunerListeners() {
             tunerState.selectedIdx = 0;
             renderTunerControls();
           }
-          showToast(tunerState.autoMode ? 'Modo automático ativado' : 'Modo manual: toque na corda que deseja afinar');
         });
       }
       if ($('btn-tuner-tuning-select')) {

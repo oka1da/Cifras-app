@@ -218,10 +218,7 @@
           : 3;
         startAutoScroll(delaySec === 0, false, true, delaySec);
       }
-      const meta = [`Tom ${state.liveKey}`];
-      if (state.liveCapo > 0) meta.push(`Capo ${state.liveCapo}`);
-      meta.push(`Vel. ${state.scrollSpeed}`);
-      showToast(`Retomando: ${s.title} (${meta.join(' · ')})`, 'info');
+
     }
 
     function openSongAsPlayer(songId, playlistId, playlistIdx) {
@@ -1799,7 +1796,6 @@
       syncScrollPopPlaylistNav();
       const dot = $('scroll-pulse-dot');
       if (dot && !state.isScrolling) dot.classList.remove('active');
-      if (!silent && wasOn) showToast('Rolagem pelo microfone desligada.');
     }
 
     async function toggleMicAutoScroll(keepDockOpen) {
