@@ -163,6 +163,19 @@
       border-color: var(--accent);
       background: var(--accent-soft);
     }
+    .hub-icon-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stage-opt-row.is-disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
     .hub-header-actions {
       display: inline-flex;
       align-items: center;
