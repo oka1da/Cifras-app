@@ -104,6 +104,7 @@
       const TUNER_SCROLL_SPEED = 20; // px/seg — rolagem suave e lenta estilo GuitarTuna
       const TUNER_IN_TUNE_CENTS = 3.2; // Zona verde de confirmação (±3.2c)
       const TUNER_SNAP_CENTS = 2.8;    // Trava magnética para o centro (0c)
+      const TUNER_MAX_CENTS_PER_SEC = 260; // Slew rate limiter físico do ponteiro
 
       const tunerState = {
         open: false,
@@ -125,7 +126,10 @@
         gridOffsetY: 0,
         smoothCents: 0,
         displayCents: 0,
+        pinVelocity: 0,
         displayFreq: 0,
+        outlierFreq: 0,
+        outlierCount: 0,
         refToneMuteUntil: 0,
         refToneNoConfirmUntil: 0,
         hasSignal: false,
@@ -589,6 +593,52 @@
         ctx.restore();
       }
 
+      // Física de mola criticamente amortecida (sem overshoot) + Slew Rate Limiter (260 cents/s)
+      function stepTunerPinSpring(targetCents, dt, omega) {
+        const prev = tunerState.displayCents;
+        const x = prev - targetCents;
+        const v = tunerState.pinVelocity || 0;
+        const exp = Math.exp(-omega * dt);
+        const nextX = (x + (v + omega * x) * dt) * exp;
+        const nextV = (v - (v + omega * x) * omega * dt) * exp;
+
+        let next = targetCents + nextX;
+        const maxStep = TUNER_MAX_CENTS_PER_SEC * dt;
+        const delta = next - prev;
+        if (Math.abs(delta) > maxStep) {
+          const dir = delta > 0 ? 1 : -1;
+          next = prev + dir * maxStep;
+          tunerState.pinVelocity = dir * TUNER_MAX_CENTS_PER_SEC;
+        } else {
+          tunerState.pinVelocity = Math.max(-TUNER_MAX_CENTS_PER_SEC, Math.min(TUNER_MAX_CENTS_PER_SEC, nextV));
+        }
+        if (Math.abs(next - targetCents) < 0.03 && Math.abs(tunerState.pinVelocity) < 0.15) {
+          next = targetCents;
+          tunerState.pinVelocity = 0;
+        }
+        tunerState.displayCents = next;
+      }
+
+      // Mediana ponderada pela clareza (res.clarity) sobre a janela curta de 5 leituras válidas
+      function computeWeightedMedianFreq(win) {
+        if (!win.length) return 0;
+        if (win.length === 1) return win[0].freq;
+        const sorted = win.slice().sort((a, b) => a.freq - b.freq);
+        let totalW = 0;
+        for (let i = 0; i < sorted.length; i++) {
+          const c = Math.max(0.1, sorted[i].clarity || 0.9);
+          totalW += c * c;
+        }
+        let acc = 0;
+        const halfW = totalW * 0.5;
+        for (let i = 0; i < sorted.length; i++) {
+          const c = Math.max(0.1, sorted[i].clarity || 0.9);
+          acc += c * c;
+          if (acc >= halfW) return sorted[i].freq;
+        }
+        return sorted[sorted.length >> 1].freq;
+      }
+
       function tunerTick(ts) {
         if (!tunerState.open) return;
         const preset = getTunerPreset();
@@ -611,6 +661,7 @@
 
         const smoothOn = !state.micPrefs || state.micPrefs.smoothTuner !== false;
         let detectedThisFrame = false;
+        let holdCurrentOnTransient = false;
 
         if (tunerState.analyser && tunerState.buf && tunerState.audioCtx && now >= tunerState.refToneMuteUntil) {
           tunerState.analyser.getFloatTimeDomainData(tunerState.buf);
@@ -622,161 +673,190 @@
           const minValidHz = tunerState.presetId === 'bass_std' ? 35 : 60;
 
           if (res && res.freq >= minValidHz && res.freq <= 1150) {
-            detectedThisFrame = true;
-
-            // Janela de mediana curta (máx 4 amostras / 110ms) para resposta imediata sem lag visual
-            tunerState.freqWindow.push({ freq: res.freq, ts: now });
-            while (tunerState.freqWindow.length > 4 || (tunerState.freqWindow.length > 1 && now - tunerState.freqWindow[0].ts > 110)) {
-              tunerState.freqWindow.shift();
-            }
-            const sortedFreqs = tunerState.freqWindow.map(x => x.freq).sort((a, b) => a - b);
-            const medianFreq = sortedFreqs[sortedFreqs.length >> 1];
-
-            let targetIdx = tunerState.selectedIdx;
-            let waitingStringSwitch = false;
-
-            if (tunerState.autoMode || targetIdx < 0 || targetIdx >= preset.strings.length) {
-              let bestIdx = 0;
-              let bestDist = Infinity;
-              preset.strings.forEach((s, idx) => {
-                const dist = Math.abs(1200 * Math.log2(medianFreq / (s.freq * a4Ratio)));
-                if (dist < bestDist) {
-                  bestDist = dist;
-                  bestIdx = idx;
+            // 3. Descarta amostras fracas (clareza < 0.92) quando o sinal já está estabilizado
+            if (tunerState.hasSignal && res.clarity < 0.92) {
+              holdCurrentOnTransient = true;
+            } else {
+              // 1. Bloqueio de Outliers: se saltar > 35 cents em relação à leitura atual sem ser troca confirmada,
+              // ignora como ruído harmônico transitório a menos que repita por 3 frames consecutivos
+              let blockedAsOutlier = false;
+              let confirmedOutlierSwitch = false;
+              if (tunerState.hasSignal && tunerState.displayFreq > 0) {
+                const jumpCents = Math.abs(1200 * Math.log2(res.freq / tunerState.displayFreq));
+                if (jumpCents > 35) {
+                  if (tunerState.outlierCount > 0 && Math.abs(1200 * Math.log2(res.freq / tunerState.outlierFreq)) <= 35) {
+                    tunerState.outlierCount += 1;
+                    tunerState.outlierFreq = res.freq;
+                  } else {
+                    tunerState.outlierFreq = res.freq;
+                    tunerState.outlierCount = 1;
+                  }
+                  if (tunerState.outlierCount < 3) {
+                    blockedAsOutlier = true;
+                    holdCurrentOnTransient = true;
+                  } else {
+                    // Repetiu por 3 frames consecutivos: aceita a nova frequência e limpa a janela antiga
+                    tunerState.outlierCount = 0;
+                    tunerState.outlierFreq = 0;
+                    tunerState.freqWindow = [];
+                    confirmedOutlierSwitch = true;
+                  }
+                } else {
+                  tunerState.outlierCount = 0;
+                  tunerState.outlierFreq = 0;
                 }
-              });
+              }
 
-              if (bestIdx !== tunerState.selectedIdx) {
-                const hadActive = tunerState.hasSignal && tunerState.selectedIdx >= 0 && preset.strings[tunerState.selectedIdx];
-                if (!hadActive) {
-                  tunerState.selectedIdx = bestIdx;
-                  tunerState.candStrIdx = bestIdx;
-                  tunerState.candStrSince = now;
-                  tunerState.inTuneSince = 0;
-                  tunerState.chimePlayedForIdx = -1;
-                  renderTunerControls();
-                } else if (res.clarity > 0.91) {
-                  // Exige clareza > 0.91 para trocar de corda no modo automático (impede pulos no sustain final)
-                  if (tunerState.candStrIdx !== bestIdx) {
+              if (!blockedAsOutlier) {
+                detectedThisFrame = true;
+
+                // 3. Histórico curto de 5 leituras válidas ponderadas pela clareza
+                tunerState.freqWindow.push({ freq: res.freq, clarity: res.clarity, ts: now });
+                while (tunerState.freqWindow.length > 5 || (tunerState.freqWindow.length > 1 && now - tunerState.freqWindow[0].ts > 140)) {
+                  tunerState.freqWindow.shift();
+                }
+                const medianFreq = computeWeightedMedianFreq(tunerState.freqWindow);
+
+                let targetIdx = tunerState.selectedIdx;
+                let waitingStringSwitch = false;
+
+                if (tunerState.autoMode || targetIdx < 0 || targetIdx >= preset.strings.length) {
+                  let bestIdx = 0;
+                  let bestDist = Infinity;
+                  preset.strings.forEach((s, idx) => {
+                    const dist = Math.abs(1200 * Math.log2(medianFreq / (s.freq * a4Ratio)));
+                    if (dist < bestDist) {
+                      bestDist = dist;
+                      bestIdx = idx;
+                    }
+                  });
+
+                  if (bestIdx !== tunerState.selectedIdx) {
+                    const hadActive = tunerState.hasSignal && tunerState.selectedIdx >= 0 && preset.strings[tunerState.selectedIdx];
+                    if (!hadActive) {
+                      tunerState.selectedIdx = bestIdx;
+                      tunerState.candStrIdx = bestIdx;
+                      tunerState.candStrSince = now;
+                      tunerState.inTuneSince = 0;
+                      tunerState.chimePlayedForIdx = -1;
+                      renderTunerControls();
+                    } else if (res.clarity > 0.91) {
+                      if (tunerState.candStrIdx !== bestIdx) {
+                        tunerState.candStrIdx = bestIdx;
+                        tunerState.candStrSince = now;
+                      }
+                      const curDist = Math.abs(1200 * Math.log2(medianFreq / (preset.strings[tunerState.selectedIdx].freq * a4Ratio)));
+                      const switchWait = confirmedOutlierSwitch ? 0 : (curDist > 160 ? 55 : 100);
+                      if (now - tunerState.candStrSince >= switchWait) {
+                        tunerState.selectedIdx = bestIdx;
+                        tunerState.inTuneSince = 0;
+                        tunerState.chimePlayedForIdx = -1;
+                        tunerState.freqWindow = [{ freq: res.freq, clarity: res.clarity, ts: now }];
+                        const newTargetFreq = preset.strings[bestIdx].freq * a4Ratio;
+                        const initC = Math.max(-220, Math.min(220, 1200 * Math.log2(res.freq / newTargetFreq)));
+                        tunerState.smoothCents = initC;
+                        tunerState.displayFreq = res.freq;
+                        tunerState.pinVelocity = 0;
+                        if (trail.length && trail[0].active) {
+                          trail.unshift({ active: false, y: 56, pct: 50, cents: 0 });
+                        }
+                        renderTunerControls();
+                      } else {
+                        waitingStringSwitch = true;
+                      }
+                    } else {
+                      waitingStringSwitch = true;
+                    }
+                  } else {
                     tunerState.candStrIdx = bestIdx;
                     tunerState.candStrSince = now;
                   }
-                  const curDist = Math.abs(1200 * Math.log2(medianFreq / (preset.strings[tunerState.selectedIdx].freq * a4Ratio)));
-                  const switchWait = curDist > 160 ? 60 : 110;
-                  if (now - tunerState.candStrSince >= switchWait) {
-                    tunerState.selectedIdx = bestIdx;
-                    tunerState.inTuneSince = 0;
-                    tunerState.chimePlayedForIdx = -1;
-                    tunerState.freqWindow = [{ freq: res.freq, ts: now }];
-                    const newTargetFreq = preset.strings[bestIdx].freq * a4Ratio;
-                    const initC = Math.max(-220, Math.min(220, 1200 * Math.log2(res.freq / newTargetFreq)));
-                    tunerState.smoothCents = initC;
-                    tunerState.displayCents = Math.abs(initC) <= TUNER_SNAP_CENTS ? 0 : initC;
-                    tunerState.displayFreq = res.freq;
-                    if (trail.length && trail[0].active) {
-                      trail.unshift({ active: false, y: 56, pct: 50, cents: 0 });
+                  targetIdx = tunerState.selectedIdx >= 0 ? tunerState.selectedIdx : bestIdx;
+                }
+
+                const targetStr = preset.strings[targetIdx];
+                const targetFreq = targetStr.freq * a4Ratio;
+
+                if (!waitingStringSwitch) {
+                  const rawCents = 1200 * Math.log2(medianFreq / targetFreq);
+                  const clampedCents = Math.max(-220, Math.min(220, rawCents));
+
+                  const isLargeErr = Math.abs(clampedCents - tunerState.smoothCents) > 15 || Math.abs(clampedCents) > 15;
+                  const tau = isLargeErr
+                    ? (smoothOn ? 0.065 : 0.038)
+                    : (smoothOn ? 0.11 : 0.055);
+                  const alpha = 1 - Math.exp(-dt / tau);
+
+                  if (!tunerState.hasSignal) {
+                    tunerState.smoothCents = clampedCents;
+                    tunerState.displayFreq = medianFreq;
+                  } else {
+                    tunerState.smoothCents += (clampedCents - tunerState.smoothCents) * alpha;
+                    tunerState.displayFreq += (medianFreq - tunerState.displayFreq) * alpha;
+                  }
+
+                  // 2. Física de Mola Criticamente Amortecida + Trava Magnética (±2.8c -> 0c) + Slew Limiter (260c/s)
+                  const inSnapZone = Math.abs(tunerState.smoothCents) <= TUNER_SNAP_CENTS;
+                  const springTarget = inSnapZone ? 0 : tunerState.smoothCents;
+                  const springOmega = inSnapZone
+                    ? (smoothOn ? 18 : 24)
+                    : (smoothOn ? 14 : 21);
+                  stepTunerPinSpring(springTarget, dt, springOmega);
+                }
+
+                const wasSilent = !tunerState.hasSignal;
+                tunerState.hasSignal = true;
+                tunerState.lastSignalTs = now;
+
+                // 4. Rastro no canvas usa exclusivamente o displayCents filtrado pela mola (curva lisa sem quinas)
+                if (now - tunerState.lastTrailSampleTs >= 26 || wasSilent) {
+                  tunerState.lastTrailSampleTs = now;
+                  trail.unshift({
+                    active: true,
+                    y: 56,
+                    pct: centsToTunerPct(tunerState.displayCents),
+                    cents: tunerState.displayCents
+                  });
+                }
+
+                // Confirmação ágil em 380ms dentro de ±3.2 cents
+                if (
+                  now >= tunerState.refToneNoConfirmUntil &&
+                  Math.abs(tunerState.displayCents) <= TUNER_IN_TUNE_CENTS &&
+                  Math.abs(tunerState.smoothCents) <= TUNER_IN_TUNE_CENTS
+                ) {
+                  if (!tunerState.inTuneSince) tunerState.inTuneSince = now;
+                  if (now - tunerState.inTuneSince > 380 && !tunerState.tunedSet.has(targetIdx)) {
+                    tunerState.tunedSet.add(targetIdx);
+                    if (tunerState.chimePlayedForIdx !== targetIdx) {
+                      tunerState.chimePlayedForIdx = targetIdx;
+                      playTunerConfirmChime();
+                      if (typeof cmHaptic === 'function') cmHaptic(12);
                     }
                     renderTunerControls();
-                  } else {
-                    waitingStringSwitch = true;
+                    if (!tunerState.donePopupShown && tunerState.tunedSet.size >= preset.strings.length) {
+                      tunerState.donePopupShown = true;
+                      showTunerDonePopup();
+                    }
                   }
                 } else {
-                  // Clareza <= 0.91 em outra corda durante o decaimento: mantém a corda atual sem saltar
-                  waitingStringSwitch = true;
+                  tunerState.inTuneSince = 0;
                 }
-              } else {
-                tunerState.candStrIdx = bestIdx;
-                tunerState.candStrSince = now;
-              }
-              targetIdx = tunerState.selectedIdx >= 0 ? tunerState.selectedIdx : bestIdx;
-            }
 
-            const targetStr = preset.strings[targetIdx];
-            const targetFreq = targetStr.freq * a4Ratio;
-
-            if (!waitingStringSwitch) {
-              const rawCents = 1200 * Math.log2(medianFreq / targetFreq);
-              const clampedCents = Math.max(-220, Math.min(220, rawCents));
-
-              // Física de estágio único adaptativa estilo GuitarTuna:
-              // rápido (> 15c, tau=0.065) ao girar a tarraxa, firme (<= 15c, tau=0.11) perto do alvo
-              const isLargeErr = Math.abs(clampedCents - tunerState.smoothCents) > 15 || Math.abs(clampedCents) > 15;
-              const tau = isLargeErr
-                ? (smoothOn ? 0.065 : 0.038)
-                : (smoothOn ? 0.11 : 0.055);
-              const alpha = 1 - Math.exp(-dt / tau);
-
-              if (!tunerState.hasSignal) {
-                tunerState.smoothCents = clampedCents;
-                tunerState.displayCents = Math.abs(clampedCents) <= TUNER_SNAP_CENTS ? 0 : clampedCents;
-                tunerState.displayFreq = medianFreq;
-              } else {
-                tunerState.smoothCents += (clampedCents - tunerState.smoothCents) * alpha;
-                tunerState.displayFreq += (medianFreq - tunerState.displayFreq) * alpha;
-              }
-
-              // Trava Magnética (Magnetic Snap): puxa suavemente para 0c quando |smoothCents| <= 2.8c
-              if (Math.abs(tunerState.smoothCents) <= TUNER_SNAP_CENTS) {
-                const alphaSnap = 1 - Math.exp(-dt / 0.045);
-                tunerState.displayCents += (0 - tunerState.displayCents) * alphaSnap;
-                if (Math.abs(tunerState.displayCents) < 0.05) tunerState.displayCents = 0;
-              } else {
-                tunerState.displayCents = tunerState.smoothCents;
+                updateTunerPinUI(tunerState.displayCents, targetStr, tunerState.displayFreq, true, wasSilent);
               }
             }
-
-            const wasSilent = !tunerState.hasSignal;
-            tunerState.hasSignal = true;
-            tunerState.lastSignalTs = now;
-
-            if (now - tunerState.lastTrailSampleTs >= 28 || wasSilent) {
-              tunerState.lastTrailSampleTs = now;
-              trail.unshift({
-                active: true,
-                y: 56,
-                pct: centsToTunerPct(tunerState.displayCents),
-                cents: tunerState.displayCents
-              });
-            }
-
-            // Confirmação ágil em 380ms dentro de ±3.2 cents
-            if (
-              now >= tunerState.refToneNoConfirmUntil &&
-              Math.abs(tunerState.displayCents) <= TUNER_IN_TUNE_CENTS &&
-              Math.abs(tunerState.smoothCents) <= TUNER_IN_TUNE_CENTS
-            ) {
-              if (!tunerState.inTuneSince) tunerState.inTuneSince = now;
-              if (now - tunerState.inTuneSince > 380 && !tunerState.tunedSet.has(targetIdx)) {
-                tunerState.tunedSet.add(targetIdx);
-                if (tunerState.chimePlayedForIdx !== targetIdx) {
-                  tunerState.chimePlayedForIdx = targetIdx;
-                  playTunerConfirmChime();
-                  if (typeof cmHaptic === 'function') cmHaptic(12);
-                }
-                renderTunerControls();
-                if (!tunerState.donePopupShown && tunerState.tunedSet.size >= preset.strings.length) {
-                  tunerState.donePopupShown = true;
-                  showTunerDonePopup();
-                }
-              }
-            } else {
-              tunerState.inTuneSince = 0;
-            }
-
-            updateTunerPinUI(tunerState.displayCents, targetStr, tunerState.displayFreq, true, wasSilent);
           }
         }
 
         if (!detectedThisFrame) {
           const sinceLast = now - tunerState.lastSignalTs;
           const targetStr = tunerState.selectedIdx >= 0 ? preset.strings[tunerState.selectedIdx] : null;
-          if (tunerState.hasSignal && sinceLast <= 1050 && targetStr) {
-            // Mantém o pino deslizando suavemente na sustentação final da nota
+          if (tunerState.hasSignal && (holdCurrentOnTransient || sinceLast <= 1050) && targetStr) {
+            // Mantém o pino deslizando suavemente pela física de mola sem saltos durante outliers ou sustain final
             const targetDisplay = Math.abs(tunerState.smoothCents) <= TUNER_SNAP_CENTS ? 0 : tunerState.smoothCents;
-            const tauTail = smoothOn ? 0.14 : 0.08;
-            const alphaTail = 1 - Math.exp(-dt / tauTail);
-            tunerState.displayCents += (targetDisplay - tunerState.displayCents) * alphaTail;
-            if (now - tunerState.lastTrailSampleTs >= 32) {
+            stepTunerPinSpring(targetDisplay, dt, smoothOn ? 11 : 16);
+            if (now - tunerState.lastTrailSampleTs >= 28) {
               tunerState.lastTrailSampleTs = now;
               trail.unshift({
                 active: true,
@@ -790,15 +870,15 @@
             if (tunerState.hasSignal) {
               tunerState.hasSignal = false;
               tunerState.inTuneSince = 0;
+              tunerState.outlierCount = 0;
+              tunerState.outlierFreq = 0;
               tunerState.freqWindow = [];
               if (trail.length && trail[0].active) {
                 trail.unshift({ active: false, y: 56, pct: 50, cents: 0 });
               }
             }
-            // Retorno lento e suave do pino para o centro em repouso
-            const alphaIdle = 1 - Math.exp(-dt / 0.26);
-            tunerState.displayCents += (0 - tunerState.displayCents) * alphaIdle;
-            if (Math.abs(tunerState.displayCents) < 0.08) tunerState.displayCents = 0;
+            // Retorno orgânico do pino para o centro em repouso via mola amortecida
+            stepTunerPinSpring(0, dt, 7.5);
             updateTunerPinUI(tunerState.displayCents, targetStr, 0, false, false);
           }
         }
@@ -932,7 +1012,10 @@
         tunerState.freqWindow = [];
         tunerState.smoothCents = 0;
         tunerState.displayCents = 0;
+        tunerState.pinVelocity = 0;
         tunerState.displayFreq = 0;
+        tunerState.outlierFreq = 0;
+        tunerState.outlierCount = 0;
         tunerState.lastTickTs = 0;
         tunerState.lastTrailSampleTs = 0;
         tunerState.lastReadoutTs = 0;

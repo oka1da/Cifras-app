@@ -223,8 +223,9 @@
       position: absolute;
       top: 0;
       left: 50%;
-      transform: translateX(-50%);
-      will-change: left;
+      transform: translate3d(-50%, 0, 0);
+      transition: none;
+      will-change: left, transform;
       display: flex;
       align-items: center;
       justify-content: center;
