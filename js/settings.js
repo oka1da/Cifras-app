@@ -116,6 +116,9 @@
         if (micView) micView.classList.toggle('view-hidden', currentSettingsSection !== 'mic');
         if (syncView) syncView.classList.toggle('view-hidden', currentSettingsSection !== 'sync');
         if (backBtn) backBtn.classList.toggle('view-hidden', isMain);
+        const modalEl = $('settings-modal');
+        const scrollerEl = modalEl && modalEl.querySelector('.drawer-content');
+        if (scrollerEl) scrollerEl.scrollTop = 0;
         if (titleEl) {
           titleEl.textContent =
             currentSettingsSection === 'home'
@@ -430,7 +433,40 @@
         if (delayRowRes) delayRowRes.classList.toggle('is-disabled', !showRes || !resAuto);
       }
 
-      function openSettingsModal(initialSection) {
+      let _cfgHighlightTimer = null;
+      function focusSettingsGroup(groupId) {
+        const modal = $('settings-modal');
+        const targetEl = groupId ? $(groupId) : null;
+        if (!modal || !targetEl) return;
+        const scroller = modal.querySelector('.drawer-content');
+        if (_cfgHighlightTimer) {
+          clearTimeout(_cfgHighlightTimer);
+          _cfgHighlightTimer = null;
+        }
+        modal.querySelectorAll('.cfg-group-highlight').forEach(el => el.classList.remove('cfg-group-highlight'));
+        const scrollToTarget = () => {
+          if (scroller) {
+            const sr = scroller.getBoundingClientRect();
+            const tr = targetEl.getBoundingClientRect();
+            const nextTop = Math.max(0, scroller.scrollTop + (tr.top - sr.top) - 10);
+            scroller.scrollTo({ top: nextTop, behavior: 'smooth' });
+          } else if (targetEl.scrollIntoView) {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        };
+        requestAnimationFrame(() => {
+          scrollToTarget();
+          void targetEl.offsetWidth;
+          targetEl.classList.add('cfg-group-highlight');
+        });
+        setTimeout(scrollToTarget, 240);
+        _cfgHighlightTimer = setTimeout(() => {
+          targetEl.classList.remove('cfg-group-highlight');
+          _cfgHighlightTimer = null;
+        }, 2600);
+      }
+
+      function openSettingsModal(initialSection, opts) {
         setSettingsSection(initialSection || 'main');
         syncSettingsModalUI();
         const modal = $('settings-modal');
@@ -439,6 +475,13 @@
         if (modal) modal.classList.add('open');
         if (bd) bd.classList.add('open');
         if (!wasOpen && typeof pushNav === 'function') pushNav('settings');
+        const focusId = opts && opts.focusGroupId ? opts.focusGroupId : null;
+        if (focusId) {
+          focusSettingsGroup(focusId);
+        } else if (modal) {
+          const scroller = modal.querySelector('.drawer-content');
+          if (scroller) scroller.scrollTop = 0;
+        }
       }
 
       function closeSettingsModal(skipHistory) {
