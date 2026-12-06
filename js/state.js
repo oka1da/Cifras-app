@@ -805,6 +805,8 @@ Eu já escuto os teus sinais`
         if (top === 'ctrl-pop') closeCtrlPops(true);
         else if (top === 'direct-edit') setDirectEditMode(null, true, true);
         else if (top === 'chord-modal') closeChordModal(true);
+        else if (top === 'cm-dialog') closeCmDialog(true);
+        else if (top === 'metronome') closeMetronomeView(true);
         else if (top === 'tuner') closeTunerView(true);
         else if (top === 'account-modal') closeAccountModal(true);
         else if (top === 'settings') closeSettingsModal(true);
@@ -825,4 +827,165 @@ Eu já escuto os teus sinais`
         isHandlingPopState = false;
       }
     });
+
+    // MICRO-VIBRAÇÃO TÁTIL OPCIONAL (ANDROID)
+    function cmHaptic(pattern) {
+      try {
+        if (navigator && typeof navigator.vibrate === 'function') {
+          navigator.vibrate(pattern || 8);
+        }
+      } catch (e) {}
+    }
+
+    // INDICADOR DISCRETO DE STATUS OFFLINE
+    function syncOfflineStatusUI() {
+      const badge = $('home-offline-badge');
+      if (!badge) return;
+      const isOff = typeof navigator !== 'undefined' && navigator.onLine === false;
+      badge.classList.toggle('view-hidden', !isOff);
+    }
+
+    // DIÁLOGOS PRÓPRIOS (SUBSTITUEM CONFIRM / PROMPT NATIVOS DO NAVEGADOR)
+    let _cmDialogResolver = null;
+    let _cmDialogDefaultVal = null;
+
+    function closeCmDialog(skipHistory, resultVal) {
+      const modal = $('cm-dialog-modal');
+      const resolve = _cmDialogResolver;
+      const fallback = _cmDialogDefaultVal;
+      _cmDialogResolver = null;
+      _cmDialogDefaultVal = null;
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (wasOpen) {
+        if (typeof hideWithAnim === 'function') hideWithAnim(modal, 150);
+        else modal.classList.add('view-hidden');
+        if (skipHistory !== true && typeof popNav === 'function') popNav('cm-dialog');
+      }
+      if (typeof resolve === 'function') {
+        resolve(arguments.length >= 2 ? resultVal : fallback);
+      }
+    }
+
+    function openCmDialog(cfg) {
+      return new Promise((resolve) => {
+        const modal = $('cm-dialog-modal');
+        const titleEl = $('cm-dialog-title');
+        const msgEl = $('cm-dialog-msg');
+        const inpEl = $('cm-dialog-input');
+        const actsEl = $('cm-dialog-actions');
+        if (!modal || !titleEl || !msgEl || !inpEl || !actsEl) {
+          resolve(cfg && 'cancelValue' in cfg ? cfg.cancelValue : false);
+          return;
+        }
+        if (_cmDialogResolver) {
+          const prev = _cmDialogResolver;
+          const prevDef = _cmDialogDefaultVal;
+          _cmDialogResolver = null;
+          prev(prevDef);
+        }
+        _cmDialogResolver = resolve;
+        _cmDialogDefaultVal = cfg && 'cancelValue' in cfg ? cfg.cancelValue : false;
+
+        titleEl.textContent = (cfg && cfg.title) || 'Confirmar';
+        const msg = (cfg && cfg.message) || '';
+        msgEl.textContent = msg;
+        msgEl.classList.toggle('view-hidden', !msg);
+
+        const isPrompt = !!(cfg && cfg.input);
+        inpEl.classList.toggle('view-hidden', !isPrompt);
+        if (isPrompt) {
+          inpEl.value = cfg.defaultValue !== undefined ? String(cfg.defaultValue) : '';
+          inpEl.placeholder = cfg.placeholder || '';
+        }
+
+        const buttons = (cfg && Array.isArray(cfg.buttons) && cfg.buttons.length)
+          ? cfg.buttons
+          : [
+              { label: 'Cancelar', value: false, cls: '' },
+              { label: 'Confirmar', value: true, cls: 'btn-primary' }
+            ];
+        actsEl.classList.toggle('is-stacked', !!(cfg && cfg.stacked) || buttons.length >= 3);
+        actsEl.innerHTML = '';
+        buttons.forEach((b) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          if (b.cls) btn.className = b.cls;
+          btn.textContent = b.label;
+          btn.addEventListener('click', () => {
+            if (isPrompt && b.submitInput) {
+              closeCmDialog(false, inpEl.value);
+            } else {
+              closeCmDialog(false, b.value);
+            }
+          });
+          actsEl.appendChild(btn);
+        });
+
+        inpEl.onkeydown = (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            closeCmDialog(false, inpEl.value);
+          } else if (ev.key === 'Escape') {
+            ev.preventDefault();
+            closeCmDialog(false, null);
+          }
+        };
+        modal.onclick = (ev) => {
+          if (ev.target === modal) closeCmDialog(false, _cmDialogDefaultVal);
+        };
+
+        cancelHideAnim(modal);
+        const wasOpen = !modal.classList.contains('view-hidden');
+        modal.classList.remove('view-hidden');
+        if (!wasOpen && typeof pushNav === 'function') pushNav('cm-dialog');
+        if (isPrompt) {
+          setTimeout(() => { inpEl.focus(); inpEl.select(); }, 40);
+        }
+      });
+    }
+
+    function cmConfirm(message, opts) {
+      const o = opts || {};
+      return openCmDialog({
+        title: o.title || 'Confirmar',
+        message: message || '',
+        cancelValue: false,
+        buttons: [
+          { label: o.cancelLabel || 'Cancelar', value: false, cls: '' },
+          { label: o.confirmLabel || 'Confirmar', value: true, cls: o.danger ? 'cm-dialog-btn-danger' : 'btn-primary' }
+        ]
+      });
+    }
+
+    function cmPrompt(message, defaultVal, opts) {
+      const o = opts || {};
+      return openCmDialog({
+        title: o.title || 'Digite',
+        message: message || '',
+        input: true,
+        defaultValue: defaultVal !== undefined ? defaultVal : '',
+        placeholder: o.placeholder || '',
+        cancelValue: null,
+        buttons: [
+          { label: o.cancelLabel || 'Cancelar', value: null, cls: '' },
+          { label: o.confirmLabel || 'Aplicar', submitInput: true, cls: 'btn-primary' }
+        ]
+      });
+    }
+
+    function cmChoice(title, message, options) {
+      const buttons = (options || []).map(opt => ({
+        label: opt.label,
+        value: opt.value,
+        cls: opt.danger ? 'cm-dialog-btn-danger' : (opt.primary ? 'btn-primary' : '')
+      }));
+      buttons.push({ label: 'Cancelar', value: null, cls: 'btn-ghost' });
+      return openCmDialog({
+        title: title || 'Escolher opção',
+        message: message || '',
+        stacked: true,
+        cancelValue: null,
+        buttons
+      });
+    }
 

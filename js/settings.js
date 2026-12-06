@@ -221,6 +221,12 @@
           btn.classList.toggle('is-active', isMatch);
           btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
         });
+        const curAccent = typeof getThemeAccent === 'function' ? getThemeAccent() : 'mono';
+        document.querySelectorAll('#cfg-accent-grid [data-accent-pick]').forEach(btn => {
+          const isAct = btn.dataset.accentPick === curAccent;
+          btn.classList.toggle('is-active', isAct);
+          btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        });
 
         // Contas e sincronização
         const sp = state.syncPrefs || {
@@ -544,12 +550,21 @@ function initSettingsListeners() {
           }
         });
       });
+      document.querySelectorAll('#cfg-accent-grid [data-accent-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (typeof applyThemeAccent === 'function') {
+            applyThemeAccent(btn.dataset.accentPick || 'mono', false);
+          }
+          if (typeof scheduleGoogleDriveSave === 'function') scheduleGoogleDriveSave();
+        });
+      });
       if ($('btn-cfg-theme-reset')) {
         $('btn-cfg-theme-reset').addEventListener('click', () => {
           try {
             localStorage.setItem('ciframaster_theme_dark_variant', 'grafite');
             localStorage.setItem('ciframaster_theme_light_variant', 'classico');
           } catch (err) {}
+          if (typeof applyThemeAccent === 'function') applyThemeAccent('mono', false);
           if (typeof applyTheme === 'function') applyTheme('dark', 'grafite', true);
         });
       }

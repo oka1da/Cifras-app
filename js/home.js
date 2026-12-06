@@ -468,6 +468,7 @@
       order.splice(order.indexOf(target) + (delta > 0 ? 1 : 0), 0, key);
       state.homePrefs = Object.assign({}, hp, { sectionOrder: order });
       saveHomePrefs();
+      if (typeof cmHaptic === 'function') cmHaptic(8);
       renderHome();
     }
 
@@ -909,13 +910,14 @@
       });
 
       contentEl.querySelectorAll('[data-del-song]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
           e.stopPropagation();
           closeAllSongMenus(null);
           const id = btn.dataset.delSong;
           const song = state.songs.find(s => s.id === id);
           if (!song) return;
-          if (!confirm(`Deseja realmente excluir a cifra "${song.title}"?`)) return;
+          const ok = await cmConfirm(`Deseja excluir a cifra "${song.title}"?`, { title: 'Excluir cifra', confirmLabel: 'Excluir', danger: true });
+          if (!ok) return;
           if (typeof markSongDeleted === 'function') markSongDeleted(id);
           state.songs = state.songs.filter(s => s.id !== id);
           state.playlists.forEach(p => { p.songIds = p.songIds.filter(sid => sid !== id); });
@@ -944,11 +946,11 @@
       });
 
       contentEl.querySelectorAll('[data-del-pl]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async (e) => {
           e.stopPropagation();
           const id = btn.dataset.delPl;
           const pl = state.playlists.find(p => p.id === id);
-          if (pl && confirm(`Excluir a playlist "${pl.name}"?`)) {
+          if (pl && await cmConfirm(`Excluir a playlist "${pl.name}"?`, { title: 'Excluir playlist', confirmLabel: 'Excluir', danger: true })) {
             if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(id);
             state.playlists = state.playlists.filter(p => p.id !== id);
             state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== id);

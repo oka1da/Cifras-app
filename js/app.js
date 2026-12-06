@@ -37,9 +37,15 @@
       // Drawer & Home Dock
       $('btn-open-drawer').addEventListener('click', openSideDrawer);
       initTunerListeners();
+      if (typeof initMetronomeListeners === 'function') initMetronomeListeners();
+      if (typeof syncOfflineStatusUI === 'function') {
+        syncOfflineStatusUI();
+        window.addEventListener('online', syncOfflineStatusUI);
+        window.addEventListener('offline', syncOfflineStatusUI);
+      }
       if ($('btn-home-metronome')) {
         $('btn-home-metronome').addEventListener('click', () => {
-          showToast('Metrônomo em breve!');
+          if (typeof openMetronomeView === 'function') openMetronomeView();
         });
       }
       if ($('btn-home-account')) {
@@ -104,7 +110,12 @@
           }
           closeSideDrawer();
           closeAccountModal();
+          if ($('cm-dialog-modal') && !$('cm-dialog-modal').classList.contains('view-hidden')) {
+            closeCmDialog();
+            return;
+          }
           if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
+          if (typeof metronomeState !== 'undefined' && metronomeState.open) closeMetronomeView();
           if (tunerState.open) closeTunerView();
         }
         if (!$('song-modal').classList.contains('view-hidden') && !$('ed-visual-pane').classList.contains('view-hidden') && state.selectedChordRef) {
@@ -157,13 +168,67 @@
         if (!f) return;
         try {
           const data = JSON.parse(await f.text());
-          if (Array.isArray(data.songs)) state.songs = data.songs;
-          if (Array.isArray(data.playlists)) state.playlists = data.playlists;
-          saveData();
-          renderHome();
-          showToast('Backup JSON importado com sucesso!');
+          const impSongs = Array.isArray(data.songs) ? data.songs : null;
+          const impPls = Array.isArray(data.playlists) ? data.playlists : null;
+          if (!impSongs && !impPls) {
+            showToast('Arquivo JSON inválido.', 'error');
+            return;
+          }
+          const songCount = impSongs ? impSongs.length : 0;
+          const plCount = impPls ? impPls.length : 0;
+          const mode = await cmChoice(
+            'Importar backup JSON',
+            `O arquivo contém ${songCount} cifra(s) e ${plCount} playlist(s). Como deseja importar?`,
+            [
+              { label: 'Mesclar com o repertório atual (recomendado)', value: 'merge', primary: true },
+              { label: 'Substituir todo o repertório', value: 'replace', danger: true }
+            ]
+          );
+          if (!mode) return;
+          if (mode === 'merge') {
+            const existingSongIds = new Set(state.songs.map(s => s.id));
+            let addedSongs = 0;
+            (impSongs || []).forEach(s => {
+              if (!s || !s.id) return;
+              if (!existingSongIds.has(s.id)) {
+                state.songs.push(ensureSongOriginals({ ...s }));
+                existingSongIds.add(s.id);
+                addedSongs++;
+              } else {
+                const idx = state.songs.findIndex(x => x.id === s.id);
+                if (idx >= 0 && Number(s.updatedAt || 0) > Number(state.songs[idx].updatedAt || 0)) {
+                  state.songs[idx] = ensureSongOriginals({ ...s });
+                }
+              }
+            });
+            const existingPlIds = new Set(state.playlists.map(p => p.id));
+            let addedPls = 0;
+            (impPls || []).forEach(p => {
+              if (!p || !p.id) return;
+              if (!existingPlIds.has(p.id)) {
+                state.playlists.push({ ...p, songIds: Array.isArray(p.songIds) ? p.songIds.filter(id => existingSongIds.has(id)) : [] });
+                existingPlIds.add(p.id);
+                addedPls++;
+              } else {
+                const cur = state.playlists.find(x => x.id === p.id);
+                if (cur && Array.isArray(p.songIds)) {
+                  const setIds = new Set(cur.songIds || []);
+                  p.songIds.forEach(id => { if (existingSongIds.has(id) && !setIds.has(id)) cur.songIds.push(id); });
+                }
+              }
+            });
+            saveData();
+            renderHome();
+            showToast(`Mesclado: +${addedSongs} cifra(s) e +${addedPls} playlist(s)`, 'success');
+          } else {
+            if (impSongs) state.songs = impSongs.map(ensureSongOriginals);
+            if (impPls) state.playlists = impPls;
+            saveData();
+            renderHome();
+            showToast('Backup JSON restaurado!', 'success');
+          }
         } catch {
-          showToast('Arquivo JSON inválido.');
+          showToast('Arquivo JSON inválido.', 'error');
         }
       });
 
@@ -239,6 +304,12 @@
           if (tunerBtn) {
             e.stopPropagation();
             if (typeof openTunerView === 'function') openTunerView(tunerBtn.dataset.metaTuner || 'guitar_std');
+            return;
+          }
+          const metroBtn = e.target.closest('[data-meta-metronome]');
+          if (metroBtn) {
+            e.stopPropagation();
+            if (typeof openMetronomeView === 'function') openMetronomeView(Number(metroBtn.dataset.metaMetronome) || undefined);
             return;
           }
           const noteBtn = e.target.closest('[data-meta-edit-note]');
@@ -331,6 +402,14 @@
             : { presetId: 'guitar_std' };
           closeCtrlPops(true, true);
           if (typeof openTunerView === 'function') openTunerView(meta.presetId || 'guitar_std');
+        });
+      }
+      if ($('btn-adjust-open-metronome')) {
+        $('btn-adjust-open-metronome').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const song = state.songs.find(s => s.id === state.currentSongId);
+          closeCtrlPops(true, true);
+          if (typeof openMetronomeView === 'function') openMetronomeView(song && song.bpm ? Number(song.bpm) : undefined);
         });
       }
       if ($('adjust-twocol-toggle')) {
@@ -1231,13 +1310,13 @@
 
       $('adj-left').addEventListener('click', () => shiftSelectedChord(-1));
       $('adj-right').addEventListener('click', () => shiftSelectedChord(1));
-      $('adj-rename').addEventListener('click', () => {
+      $('adj-rename').addEventListener('click', async () => {
         const ref = state.selectedChordRef;
         if (!ref) return;
         const lines = $('ed-content').value.split('\n');
         const oldTok = lines[ref.line].slice(ref.start, ref.start + ref.len);
-        const nextTok = prompt('Novo acorde:', oldTok);
-        if (!nextTok) return;
+        const nextTok = await cmPrompt('Digite o novo acorde:', oldTok, { title: 'Renomear acorde', placeholder: 'Ex: G, Am7, D/F#', confirmLabel: 'Renomear' });
+        if (!nextTok || !nextTok.trim()) return;
         lines[ref.line] = lines[ref.line].slice(0, ref.start) + nextTok.trim() + lines[ref.line].slice(ref.start + ref.len);
         ref.len = nextTok.trim().length;
         $('ed-content').value = lines.join('\n');
@@ -1252,14 +1331,14 @@
         $('ed-content').value = lines.join('\n');
         renderVisualAdjuster();
       });
-      $('adj-add').addEventListener('click', () => {
+      $('adj-add').addEventListener('click', async () => {
         const cur = state.selectedCursor;
         const ref = state.selectedChordRef;
         const targetLine = cur ? cur.line : (ref ? ref.line : 0);
         const targetCol = cur ? cur.col : (ref ? ref.start + ref.len + 2 : 0);
-        const chord = prompt(`Qual acorde deseja adicionar (Linha ${targetLine + 1}, Col ${targetCol + 1})?`, 'G');
-        if (!chord) return;
-        insertChordAtPosition(targetLine, targetCol, chord);
+        const chord = await cmPrompt(`Linha ${targetLine + 1}, Coluna ${targetCol + 1}`, 'G', { title: 'Adicionar acorde', placeholder: 'Ex: G, Am7, D/F#', confirmLabel: 'Adicionar' });
+        if (!chord || !chord.trim()) return;
+        insertChordAtPosition(targetLine, targetCol, chord.trim());
       });
 
       $('btn-save-song').addEventListener('click', () => {
@@ -1268,6 +1347,8 @@
         const style = $('ed-style').value.trim() || 'Outros';
         const key = $('ed-key').value || 'C';
         const tuning = $('ed-tuning') ? ($('ed-tuning').value || '') : '';
+        const rawBpm = $('ed-bpm') ? parseInt($('ed-bpm').value, 10) : 0;
+        const bpm = (Number.isFinite(rawBpm) && rawBpm >= 30 && rawBpm <= 240) ? rawBpm : 0;
         const notes = $('ed-notes') ? $('ed-notes').value.trim() : '';
         const content = $('ed-content').value;
         if (!title || !artist) { showToast('Preencha o título e o artista.'); return; }
@@ -1280,6 +1361,8 @@
             song.style = style;
             song.key = key;
             song.tuning = tuning;
+            if (bpm) song.bpm = bpm;
+            else delete song.bpm;
             song.notes = notes;
             song.content = content;
             if (typeof touchSong === 'function') touchSong(song);
@@ -1290,7 +1373,9 @@
             renderReader();
           }
         } else {
-          state.songs.push({ id: uid('song'), title, artist, style, key, originalKey: key, capo: 0, originalCapo: 0, tuning, notes, showChordDiagrams: true, content, originalContent: content, updatedAt: Date.now() });
+          const newObj = { id: uid('song'), title, artist, style, key, originalKey: key, capo: 0, originalCapo: 0, tuning, notes, showChordDiagrams: true, content, originalContent: content, updatedAt: Date.now() };
+          if (bpm) newObj.bpm = bpm;
+          state.songs.push(newObj);
         }
         saveData();
         renderHome();
@@ -1298,9 +1383,10 @@
         showToast('Cifra salva com sucesso!');
       });
 
-      $('btn-delete-song').addEventListener('click', () => {
+      $('btn-delete-song').addEventListener('click', async () => {
         if (!state.editingSongId) return;
-        if (!confirm('Deseja realmente excluir esta cifra?')) return;
+        const ok = await cmConfirm('Deseja realmente excluir esta cifra?', { title: 'Excluir cifra', confirmLabel: 'Excluir', danger: true });
+        if (!ok) return;
         if (typeof markSongDeleted === 'function') markSongDeleted(state.editingSongId);
         state.songs = state.songs.filter(s => s.id !== state.editingSongId);
         state.playlists.forEach(p => { p.songIds = p.songIds.filter(id => id !== state.editingSongId); });

@@ -647,6 +647,7 @@
             theme: document.documentElement.getAttribute('data-theme') || 'dark',
             themeDarkVariant: getThemeVariant('dark'),
             themeLightVariant: getThemeVariant('light'),
+            themeAccent: getThemeAccent(),
             fontSize: state.fontSize,
             showChordDiagrams: state.showChordDiagrams !== false,
             chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
@@ -918,6 +919,9 @@
                 applyTheme(data.prefs.theme, nextThemeVar, true);
               }
             }
+            if (data.prefs.themeAccent && THEME_ACCENTS.includes(data.prefs.themeAccent) && data.prefs.themeAccent !== getThemeAccent()) {
+              applyThemeAccent(data.prefs.themeAccent, false);
+            }
             if (typeof data.prefs.showChordDiagrams === 'boolean') {
               state.showChordDiagrams = data.prefs.showChordDiagrams;
             }
@@ -1182,12 +1186,15 @@
 
     const THEME_DARK_VARIANT_KEY = 'ciframaster_theme_dark_variant';
     const THEME_LIGHT_VARIANT_KEY = 'ciframaster_theme_light_variant';
+    const THEME_ACCENT_KEY = 'ciframaster_accent';
+    const THEME_ACCENTS = ['mono', 'amber', 'cyan', 'green', 'coral', 'violet'];
     const THEME_VARIANTS = {
       dark: {
-        grafite: { label: 'Grafite', bg: '#212226' },
-        amoled:  { label: 'AMOLED',  bg: '#000000' },
-        ardosia: { label: 'Ardósia', bg: '#161b22' },
-        carvao:  { label: 'Carvão',  bg: '#1f1d1b' }
+        grafite:       { label: 'Grafite',        bg: '#212226' },
+        amoled:        { label: 'AMOLED',         bg: '#000000' },
+        ardosia:       { label: 'Ardósia',        bg: '#161b22' },
+        carvao:        { label: 'Carvão',         bg: '#1f1d1b' },
+        altocontraste: { label: 'Alto Contraste', bg: '#000000' }
       },
       light: {
         classico: { label: 'Clássico',    bg: '#f2f3f5' },
@@ -1247,10 +1254,30 @@
 
     }
 
+    function getThemeAccent() {
+      let saved = 'mono';
+      try { saved = localStorage.getItem(THEME_ACCENT_KEY) || 'mono'; } catch (e) {}
+      return THEME_ACCENTS.includes(saved) ? saved : 'mono';
+    }
+
+    function applyThemeAccent(accentId, skipSave) {
+      const clean = THEME_ACCENTS.includes(accentId) ? accentId : 'mono';
+      if (clean === 'mono') {
+        document.documentElement.removeAttribute('data-accent');
+      } else {
+        document.documentElement.setAttribute('data-accent', clean);
+      }
+      if (!skipSave) {
+        try { localStorage.setItem(THEME_ACCENT_KEY, clean); } catch (e) {}
+      }
+      if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+    }
+
     function initTheme() {
       let saved = 'dark';
       try { saved = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
       applyTheme(saved, getThemeVariant(saved), true);
+      applyThemeAccent(getThemeAccent(), true);
       loadFontPrefs();
       loadRecentSongs();
     }

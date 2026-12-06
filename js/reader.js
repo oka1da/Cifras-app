@@ -168,6 +168,10 @@
         const meta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(tuningId) : { shortLabel: tuningId, presetId: tuningId };
         parts.push(`<button type="button" class="reader-meta-chip reader-meta-chip-tuning" data-meta-tuner="${escapeHtml(meta.presetId || 'guitar_std')}" title="Abrir afinador em ${escapeHtml(meta.shortLabel)}"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg><span>Afinação: ${escapeHtml(meta.shortLabel)}</span></button>`);
       }
+      const songBpm = Number(song.bpm || 0);
+      if (songBpm >= 30 && songBpm <= 240) {
+        parts.push(`<button type="button" class="reader-meta-chip reader-meta-chip-bpm" data-meta-metronome="${songBpm}" title="Abrir metrônomo em ${songBpm} BPM"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg><span>${songBpm} BPM</span></button>`);
+      }
       if (noteText) {
         parts.push(`<button type="button" class="reader-meta-chip reader-meta-chip-note" data-meta-edit-note="1" title="Editar anotação rápida"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>${escapeHtml(noteText)}</span></button>`);
       }
@@ -357,6 +361,9 @@
         });
       }
       state.readerDidScroll = false;
+      if (typeof closeMetronomeView === 'function' && typeof metronomeState !== 'undefined' && metronomeState.open) {
+        closeMetronomeView(true);
+      }
       stopStageNextCountdown();
       releaseStageWakeLock();
       state.directEditMode = null;

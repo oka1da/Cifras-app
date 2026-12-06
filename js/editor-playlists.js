@@ -16,6 +16,7 @@
       $('ed-key').value = ALL_KEYS.includes(k) ? k : 'C';
       $('ed-trans-select').value = ALL_KEYS.includes(k) ? k : 'C';
       if ($('ed-tuning')) $('ed-tuning').value = (song && song.tuning) ? song.tuning : '';
+      if ($('ed-bpm')) $('ed-bpm').value = (song && Number(song.bpm) >= 30) ? String(song.bpm) : '';
       if ($('ed-notes')) $('ed-notes').value = (song && song.notes) ? song.notes : '';
       $('ed-content').value = song ? song.content : '';
 
@@ -224,15 +225,15 @@
           updateAdjusterButtons();
           renderVisualAdjuster();
         });
-        rowEl.addEventListener('dblclick', (e) => {
+        rowEl.addEventListener('dblclick', async (e) => {
           if (e.target.closest('.adj-chord-token')) return;
           const lIdx = parseInt(rowEl.dataset.line, 10);
           const rect = rowEl.getBoundingClientRect();
           const charW = measureAdjCharWidth(canvas);
           const relX = Math.max(0, e.clientX - rect.left);
           const col = Math.max(0, Math.round(relX / charW));
-          const chord = prompt(`Adicionar acorde na Linha ${lIdx + 1}, Col ${col + 1}:`, 'G');
-          if (chord) insertChordAtPosition(lIdx, col, chord);
+          const chord = await cmPrompt(`Linha ${lIdx + 1}, Coluna ${col + 1}`, 'G', { title: 'Adicionar acorde', placeholder: 'Ex: G, Am7, D/F#', confirmLabel: 'Adicionar' });
+          if (chord && chord.trim()) insertChordAtPosition(lIdx, col, chord.trim());
         });
       });
       updateAdjusterButtons();
@@ -585,11 +586,12 @@
       if (skipHistory !== true) popNav('playlist-modal');
     }
 
-    function deleteEditingPlaylist() {
+    async function deleteEditingPlaylist() {
       if (!state.editingPlaylistId) return;
       const pl = state.playlists.find(p => p.id === state.editingPlaylistId);
       if (!pl) return;
-      if (!confirm(`Deseja realmente excluir a playlist "${pl.name}"?`)) return;
+      const ok = await cmConfirm(`Deseja excluir a playlist "${pl.name}"?`, { title: 'Excluir playlist', confirmLabel: 'Excluir', danger: true });
+      if (!ok) return;
       if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(pl.id);
       state.playlists = state.playlists.filter(p => p.id !== pl.id);
       state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== pl.id);

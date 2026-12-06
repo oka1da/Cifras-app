@@ -531,6 +531,18 @@
 
       // ---------- Dados ----------
       async function performHomeOnlineSearch(query, requestId) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          const qn = homeNorm(query);
+          const fallbackMatches = HOME_TOP_FALLBACK.filter(item =>
+            homeNorm(item.title).includes(qn) ||
+            homeNorm(item.artist).includes(qn) ||
+            homeNorm(item.style).includes(qn)
+          );
+          homeSearchOnlineItems = prioritizeCifraClubResults(fallbackMatches);
+          homeSearchOnlineMessage = homeSearchOnlineItems.length ? '' : 'Sem conexão com a internet. Exibindo apenas cifras do seu repertório.';
+          renderRepertoireSearchPopup();
+          return;
+        }
         const ctrl = new AbortController();
         homeSearchAbort = ctrl;
         let timedOut = false;
