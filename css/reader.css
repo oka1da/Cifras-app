@@ -1849,77 +1849,146 @@
   color: var(--text-muted);
 }
 
-/* MENU DE AJUSTES DA CIFRA (#adjust-pop E #adjust-scope-pop) */
+/* MENU COMPACTO DE AJUSTES DA CIFRA (#adjust-pop E #adjust-scope-pop) */
 .adjust-pop-wrap {
-  width: min(92vw, 344px);
+  width: min(88vw, 296px);
 }
 .adjust-pop-card {
-  padding: 10px 11px 11px;
-  gap: 9px;
+  padding: 8px 9px 9px;
+  gap: 7px;
+  border-radius: 20px;
 }
 .adjust-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   padding: 0 2px;
+  min-height: 28px;
+}
+.adjust-card-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
 }
 .adjust-card-head-title {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 0.88rem;
+  gap: 6px;
+  font-size: 0.84rem;
   font-weight: 800;
   color: var(--text);
   letter-spacing: -0.01em;
+  min-width: 0;
 }
-.adjust-head-close {
-  width: 34px;
-  height: 34px;
+.adjust-head-btn {
+  width: 28px;
+  height: 28px;
   padding: 0;
   border-radius: 999px;
+  flex-shrink: 0;
 }
-.adjust-head-close:hover {
+.adjust-head-btn:hover {
   background: var(--accent-soft);
   color: var(--accent);
 }
-.adjust-section-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 15px;
-  padding: 9px 10px;
+.adjust-main-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 5px;
 }
-.adjust-size-row {
+.adjust-compact-row,
+.adjust-nav-row {
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 9px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
+.adjust-nav-row {
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+}
+.adjust-nav-row:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.adjust-nav-row:active {
+  transform: scale(0.98);
+}
+.adjust-nav-row.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.adjust-nav-row.is-primary .adjust-row-lbl {
+  color: var(--accent-fg);
+  font-weight: 800;
+}
+.adjust-nav-row.is-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
+}
 .adjust-row-lbl {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: 7px;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--text);
+  min-width: 0;
+  white-space: nowrap;
+}
+.adjust-nav-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.adjust-nav-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  max-width: 96px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.adjust-nav-badge.has-hidden {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .adjust-zoom-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
+  flex-shrink: 0;
 }
 .adjust-zoom-btn {
-  height: 32px;
-  min-width: 38px;
-  padding: 0 9px;
+  height: 28px;
+  min-width: 34px;
+  padding: 0 7px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--bg-elev);
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   display: inline-flex;
@@ -1935,140 +2004,70 @@
   opacity: 0.35;
 }
 .adjust-zoom-reset {
-  min-width: 32px;
-  width: 32px;
+  min-width: 28px;
+  width: 28px;
   padding: 0;
 }
 .adjust-size-val {
-  min-width: 44px;
+  min-width: 38px;
   text-align: center;
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--chord-color);
 }
-.adjust-sub-label {
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--text-muted);
-}
-.adjust-font-block {
+.adjust-sub-pane {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
-.adjust-font-strip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 1px;
-}
-.adjust-font-strip::-webkit-scrollbar {
-  display: none;
-}
-.adjust-font-chip {
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  font-size: 0.74rem;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.adjust-font-chip:hover {
-  border-color: var(--accent);
-  color: var(--text);
-}
-.adjust-font-chip.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
-}
-.adjust-sublink-btn {
-  width: 100%;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 10px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-size: 0.78rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.adjust-sublink-btn:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.adjust-sublink-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
 }
 .adjust-vis-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
+  gap: 6px;
 }
 .adjust-vis-card {
   width: 100%;
-  padding: 9px 6px 8px;
-  border-radius: 12px;
-  background: var(--bg-elev);
+  padding: 7px 4px 6px;
+  border-radius: 11px;
+  background: var(--bg-card);
   border: 1px solid var(--border);
   color: var(--text);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   text-align: center;
-  transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+  transition: border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease, transform 0.1s ease;
 }
 .adjust-vis-card:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
 .adjust-vis-card:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 .adjust-vis-ico {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
+  width: 22px;
+  height: 22px;
   color: var(--text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .adjust-vis-name {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--text);
-  line-height: 1.15;
+  line-height: 1.1;
   white-space: nowrap;
 }
 .adjust-vis-status {
-  font-size: 0.64rem;
+  font-size: 0.6rem;
   font-weight: 700;
   line-height: 1;
-  padding: 2px 6px;
+  padding: 2px 5px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
@@ -2080,7 +2079,7 @@
 }
 .adjust-vis-card.is-hidden-item .adjust-vis-ico {
   color: var(--text-muted);
-  opacity: 0.72;
+  opacity: 0.65;
 }
 .adjust-vis-card.is-hidden-item .adjust-vis-name {
   color: var(--text-muted);
@@ -2091,93 +2090,63 @@
   border: 1px solid var(--border);
 }
 .adjust-vis-card.is-unavailable {
-  opacity: 0.42;
+  opacity: 0.4;
 }
 .adjust-vis-card.is-unavailable .adjust-vis-status {
   background: transparent;
   color: var(--text-muted);
 }
-.adjust-edit-btn {
-  width: 100%;
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
-  font-weight: 800;
-}
-.adjust-edit-btn:hover {
-  background: var(--accent-hover) !important;
-  border-color: var(--accent-hover) !important;
-  color: var(--accent-fg) !important;
-}
 
-/* SUB-POP-UP DE ESCOPO (APENAS DESTA VEZ / SEMPRE NESTA MÚSICA) */
+/* SUB-POP-UP COMPACTO DE ESCOPO (DESTA VEZ · NESTA MÚSICA · TODAS) */
+.adjust-scope-wrap {
+  width: min(86vw, 282px);
+}
 .adjust-scope-card {
-  padding: 12px;
-  gap: 10px;
+  padding: 8px 9px 9px;
+  gap: 7px;
+  border-radius: 20px;
 }
-.adjust-scope-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 2px 4px;
-}
-.adjust-scope-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.adjust-scope-titles {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.adjust-scope-titles strong {
-  font-size: 0.92rem;
+.adjust-scope-head-title {
+  font-size: 0.82rem;
   font-weight: 800;
   color: var(--text);
   line-height: 1.2;
-}
-.adjust-scope-titles span {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .adjust-scope-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
 }
 .adjust-scope-opt {
   width: 100%;
-  padding: 10px 11px;
-  border-radius: 13px;
+  padding: 7px 9px;
+  border-radius: 11px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   color: var(--text);
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: 8px;
   text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
 }
 .adjust-scope-opt:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+.adjust-scope-opt:active {
+  transform: scale(0.98);
+}
 .adjust-scope-opt.is-accent {
   border-color: var(--accent);
 }
 .adjust-scope-opt-ico {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
@@ -2195,19 +2164,19 @@
 .adjust-scope-opt-text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 .adjust-scope-opt-text strong {
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: var(--text);
-  line-height: 1.2;
+  line-height: 1.15;
 }
 .adjust-scope-opt-text span {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 /* MODO PALCO — LINHAS DE OPÇÕES EM COLUNA (FORMAS DE ACORDES) */
