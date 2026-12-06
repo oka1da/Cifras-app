@@ -91,6 +91,9 @@
         }
       ];
 
+      const TUNER_GRID_CELL = 22;
+      const TUNER_SCROLL_SPEED = 20; // px/seg — rolagem suave e lenta estilo GuitarTuna
+
       const tunerState = {
         open: false,
         presetId: 'guitar_std',
@@ -102,12 +105,23 @@
         analyser: null,
         stream: null,
         buf: null,
+        yinDiff: null,
+        yinCmnd: null,
         rafId: null,
+        lastTickTs: 0,
+        lastTrailSampleTs: 0,
+        lastReadoutTs: 0,
+        gridOffsetY: 0,
         smoothCents: 0,
+        displayCents: 0,
+        displayFreq: 0,
         hasSignal: false,
         lastSignalTs: 0,
         inTuneSince: 0,
         chimePlayedForIdx: -1,
+        candStrIdx: -1,
+        candStrSince: 0,
+        freqWindow: [],
         trail: []
       };
 
@@ -185,51 +199,107 @@
         } catch (e) {}
       }
 
-      function detectPitchYIN(buf, sampleRate) {
-        let rms = 0;
-        for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
-        rms = Math.sqrt(rms / buf.length);
-        if (rms < getTunerRmsThreshold()) return -1;
+      function centsToTunerPct(cents) {
+        // Escala não-linear suave (estilo GuitarTuna): alta resolução perto do centro (±50c)
+        const norm = Math.tanh((Number(cents) || 0) / 46);
+        return Math.max(5, Math.min(95, 50 + norm * 44));
+      }
 
-        const half = Math.floor(buf.length / 2);
-        const minLag = Math.floor(sampleRate / 1100);
-        const maxLag = Math.min(half - 1, Math.floor(sampleRate / 36));
-        const diff = new Float32Array(maxLag + 1);
-        const cmnd = new Float32Array(maxLag + 1);
+      function detectPitchYIN(buf, sampleRate, hintFreq) {
+        const len = buf.length;
+        // Remove DC offset para RMS e diferença limpos
+        let mean = 0;
+        for (let i = 0; i < len; i++) mean += buf[i];
+        mean /= len;
+
+        let rmsSum = 0;
+        for (let i = 0; i < len; i++) {
+          const v = buf[i] - mean;
+          rmsSum += v * v;
+        }
+        const rms = Math.sqrt(rmsSum / len);
+        if (rms < getTunerRmsThreshold()) return null;
+
+        const half = len >> 1;
+        const minLag = Math.max(16, Math.floor(sampleRate / 1150));
+        const maxLag = Math.min(half - 2, Math.floor(sampleRate / 35));
+        if (maxLag <= minLag) return null;
+
+        if (!tunerState.yinDiff || tunerState.yinDiff.length < maxLag + 1) {
+          tunerState.yinDiff = new Float32Array(maxLag + 1);
+          tunerState.yinCmnd = new Float32Array(maxLag + 1);
+        }
+        const diff = tunerState.yinDiff;
+        const cmnd = tunerState.yinCmnd;
 
         let runningSum = 0;
         cmnd[0] = 1;
         for (let tau = 1; tau <= maxLag; tau++) {
           let sum = 0;
           for (let i = 0; i < half; i++) {
-            const d = buf[i] - buf[i + tau];
+            const d = (buf[i] - mean) - (buf[i + tau] - mean);
             sum += d * d;
           }
           diff[tau] = sum;
           runningSum += sum;
-          cmnd[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1;
+          cmnd[tau] = runningSum > 0 ? (sum * tau) / runningSum : 1;
         }
 
+        const refineTau = (t) => {
+          const x0 = t > 1 ? cmnd[t - 1] : cmnd[t];
+          const x1 = cmnd[t];
+          const x2 = t + 1 < maxLag ? cmnd[t + 1] : cmnd[t];
+          const denom = 2 * (2 * x1 - x2 - x0);
+          const shift = denom !== 0 ? (x2 - x0) / denom : 0;
+          return t + (Math.abs(shift) < 1 ? shift : 0);
+        };
+
         let bestTau = -1;
-        const threshold = 0.16;
+        const strictThresh = 0.12;
         for (let tau = minLag; tau < maxLag; tau++) {
-          if (cmnd[tau] < threshold) {
+          if (cmnd[tau] < strictThresh) {
             while (tau + 1 < maxLag && cmnd[tau + 1] < cmnd[tau]) tau++;
             bestTau = tau;
             break;
           }
         }
-        if (bestTau === -1) return -1;
+        if (bestTau === -1) {
+          let minVal = 0.165;
+          for (let tau = minLag; tau < maxLag; tau++) {
+            if (cmnd[tau] < minVal) {
+              minVal = cmnd[tau];
+              bestTau = tau;
+            }
+          }
+        }
+        if (bestTau === -1) return null;
 
-        // Parabolic interpolation for sub-cent accuracy
-        const x0 = bestTau > 1 ? cmnd[bestTau - 1] : cmnd[bestTau];
-        const x1 = cmnd[bestTau];
-        const x2 = bestTau + 1 < maxLag ? cmnd[bestTau + 1] : cmnd[bestTau];
-        const denom = 2 * (2 * x1 - x2 - x0);
-        const shift = denom !== 0 ? (x2 - x0) / denom : 0;
-        const refinedTau = bestTau + (Math.abs(shift) < 1 ? shift : 0);
-        if (refinedTau <= 0) return -1;
-        return sampleRate / refinedTau;
+        // Proteção contra erro de 2ª harmônica (muito comum nas cordas graves E6/A5/D4 do violão)
+        const doubleTau = bestTau * 2;
+        if (doubleTau > minLag && doubleTau < maxLag - 2) {
+          let subBest = doubleTau;
+          const searchR = Math.max(2, Math.round(doubleTau * 0.03));
+          for (let t = Math.max(minLag, doubleTau - searchR); t <= Math.min(maxLag - 1, doubleTau + searchR); t++) {
+            if (cmnd[t] < cmnd[subBest]) subBest = t;
+          }
+          if (cmnd[subBest] < 0.21) {
+            const subFreq = sampleRate / refineTau(subBest);
+            const curFreq = sampleRate / refineTau(bestTau);
+            if (hintFreq > 0) {
+              const curDist = Math.abs(Math.log2(curFreq / hintFreq));
+              const subDist = Math.abs(Math.log2(subFreq / hintFreq));
+              if (subDist < curDist * 0.65) bestTau = subBest;
+            } else if (cmnd[subBest] <= cmnd[bestTau] + 0.035) {
+              bestTau = subBest;
+            }
+          }
+        }
+
+        const refined = refineTau(bestTau);
+        if (refined <= 0) return null;
+        const freq = sampleRate / refined;
+        if (freq < 35 || freq > 1150) return null;
+        return { freq, clarity: Math.max(0, 1 - cmnd[bestTau]), rms };
       }
 
       function renderTunerControls() {
@@ -280,7 +350,7 @@
         }
       }
 
-      function updateTunerPinUI(cents, targetStr, detectedFreq, activeSignal) {
+      function updateTunerPinUI(cents, targetStr, detectedFreq, activeSignal, forceText) {
         const anchor = $('tuner-pin-anchor');
         const pin = $('tuner-pin');
         const pinVal = $('tuner-pin-val');
@@ -290,8 +360,10 @@
         const centerLine = $('tuner-center-line');
         if (!anchor || !pin) return;
 
+        const pct = activeSignal && targetStr ? centsToTunerPct(cents) : centsToTunerPct(cents);
+        anchor.style.left = pct.toFixed(3) + '%';
+
         if (!activeSignal || !targetStr) {
-          anchor.style.left = '50%';
           pin.classList.remove('state-tuned', 'state-close', 'state-far');
           if (pinVal) pinVal.textContent = '';
           if (hint) hint.classList.remove('visible', 'is-tuned');
@@ -307,21 +379,28 @@
           return;
         }
 
-        const clampedPct = Math.max(4, Math.min(96, 50 + (cents / 120) * 46));
-        anchor.style.left = clampedPct.toFixed(2) + '%';
-
         const absC = Math.abs(cents);
         const rounded = Math.round(cents);
-        const isTuned = absC <= 5;
-        const isClose = !isTuned && absC <= 35;
+        const isTuned = absC <= 3.5;
+        const isClose = !isTuned && absC <= 20;
 
         pin.classList.toggle('state-tuned', isTuned);
         pin.classList.toggle('state-close', isClose);
         pin.classList.toggle('state-far', !isTuned && !isClose);
         if (centerLine) centerLine.classList.toggle('is-tuned', isTuned);
 
-        if (pinVal) {
-          pinVal.textContent = isTuned ? '✓' : (rounded > 0 ? `+${rounded}` : `${rounded}`);
+        const now = performance.now();
+        const shouldRefreshText = forceText || (now - tunerState.lastReadoutTs >= 85);
+        if (shouldRefreshText) {
+          tunerState.lastReadoutTs = now;
+          if (pinVal) {
+            pinVal.textContent = isTuned ? '✓' : (rounded > 0 ? `+${rounded}` : `${rounded}`);
+          }
+          if (freqLabel) {
+            const targetHz = targetStr.freq * getTunerA4Ratio();
+            const showHz = detectedFreq > 0 ? detectedFreq : targetHz;
+            freqLabel.textContent = `${showHz.toFixed(1)} Hz · alvo ${targetHz.toFixed(1)} Hz`;
+          }
         }
         if (hint) {
           hint.classList.add('visible');
@@ -344,13 +423,15 @@
           noteCircle.textContent = targetStr.label;
           noteCircle.classList.toggle('is-tuned', isTuned);
         }
-        if (freqLabel) {
-          const targetHz = targetStr.freq * getTunerA4Ratio();
-          freqLabel.textContent = `${detectedFreq.toFixed(1)} Hz · alvo ${targetHz.toFixed(1)} Hz`;
-        }
       }
 
-      function drawTunerTrail() {
+      function getTunerTrailRgb(absC) {
+        if (absC <= 3.5) return [34, 197, 94];
+        if (absC <= 20) return [245, 158, 11];
+        return [239, 68, 68];
+      }
+
+      function drawTunerCanvas(isTunedNow, activeSignal) {
         const canvas = $('tuner-graph-canvas');
         if (!canvas) return;
         const rect = canvas.getBoundingClientRect();
@@ -365,88 +446,250 @@
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, w, h);
 
-        const startY = 66 * dpr;
-        const stepY = 2.6 * dpr;
-        const trackPad = 28 * dpr;
-        const trackW = w - trackPad * 2;
+        const isLight = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light';
+        const cell = TUNER_GRID_CELL * dpr;
+        const cx = w * 0.5;
 
-        if (tunerState.trail.length < 2) return;
-        ctx.lineCap = 'round';
-        ctx.lineWidth = 2.2 * dpr;
+        // 1. Fundo quadriculado com rolagem contínua para baixo (estilo GuitarTuna)
+        ctx.save();
+        ctx.strokeStyle = isLight ? 'rgba(9, 9, 11, 0.068)' : 'rgba(255, 255, 255, 0.055)';
+        ctx.lineWidth = Math.max(1, Math.round(dpr * 0.85));
 
-        for (let i = 1; i < tunerState.trail.length; i++) {
-          const prev = tunerState.trail[i - 1];
-          const curr = tunerState.trail[i];
-          if (!prev.active || !curr.active) continue;
-          const y1 = startY + (i - 1) * stepY;
-          const y2 = startY + i * stepY;
-          if (y1 > h) break;
-          const alpha = Math.max(0, 1 - (y1 - startY) / (h - startY));
-          const x1 = trackPad + (prev.pct / 100) * trackW;
-          const x2 = trackPad + (curr.pct / 100) * trackW;
-          const absC = Math.abs(curr.cents);
-          const color = absC <= 5
-            ? `rgba(34, 197, 94, ${(alpha * 0.9).toFixed(2)})`
-            : (absC <= 35
-              ? `rgba(245, 158, 11, ${(alpha * 0.85).toFixed(2)})`
-              : `rgba(239, 68, 68, ${(alpha * 0.85).toFixed(2)})`);
-          ctx.strokeStyle = color;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
+        ctx.beginPath();
+        // Linhas verticais simétricas a partir do centro
+        for (let x = cx; x <= w + 1; x += cell) {
+          const px = Math.round(x) + 0.5;
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, h);
         }
+        for (let x = cx - cell; x >= -1; x -= cell) {
+          const px = Math.round(x) + 0.5;
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, h);
+        }
+        // Linhas horizontais rolando suavemente para baixo (sub-pixel)
+        const offsetPx = (tunerState.gridOffsetY % TUNER_GRID_CELL) * dpr;
+        for (let y = offsetPx; y <= h + cell; y += cell) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+        }
+        ctx.stroke();
+
+        // Faixa central sutil de alvo (acende em verde suave quando afinado)
+        const bandHalf = 10 * dpr;
+        const bandGrad = ctx.createLinearGradient(cx - bandHalf, 0, cx + bandHalf, 0);
+        if (isTunedNow && activeSignal) {
+          bandGrad.addColorStop(0, 'rgba(34, 197, 94, 0)');
+          bandGrad.addColorStop(0.5, 'rgba(34, 197, 94, 0.16)');
+          bandGrad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+        } else {
+          const neutralA = isLight ? 0.045 : 0.035;
+          bandGrad.addColorStop(0, 'rgba(148, 163, 184, 0)');
+          bandGrad.addColorStop(0.5, `rgba(148, 163, 184, ${neutralA})`);
+          bandGrad.addColorStop(1, 'rgba(148, 163, 184, 0)');
+        }
+        ctx.fillStyle = bandGrad;
+        ctx.fillRect(cx - bandHalf, 0, bandHalf * 2, h);
+        ctx.restore();
+
+        // 2. Desenho suave e lento da linha de afinação (curvas Bézier em sincronia com o grid)
+        const startY = 56 * dpr;
+        const trackPad = 24 * dpr;
+        const trackW = w - trackPad * 2;
+        const trail = tunerState.trail;
+        if (!trail.length) return;
+
+        // Monta lista de segmentos contínuos ativos (conectando à ponta atual do pino)
+        const segments = [];
+        let curSeg = [];
+        if (activeSignal) {
+          const livePct = centsToTunerPct(tunerState.displayCents);
+          curSeg.push({
+            x: trackPad + (livePct / 100) * trackW,
+            y: startY,
+            cents: tunerState.displayCents
+          });
+        }
+        for (let i = 0; i < trail.length; i++) {
+          const pt = trail[i];
+          const py = pt.y * dpr;
+          if (py > h + 10 * dpr) break;
+          if (!pt.active) {
+            if (curSeg.length >= 2) segments.push(curSeg);
+            curSeg = [];
+            continue;
+          }
+          const px = trackPad + (pt.pct / 100) * trackW;
+          if (!curSeg.length || py > curSeg[curSeg.length - 1].y + 0.4 * dpr) {
+            curSeg.push({ x: px, y: py, cents: pt.cents });
+          }
+        }
+        if (curSeg.length >= 2) segments.push(curSeg);
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const drawBezierSeg = (pts, widthPx, alphaScale) => {
+          for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[Math.max(0, i - 1)];
+            const p1 = pts[i];
+            const p2 = pts[i + 1];
+            const p3 = pts[Math.min(pts.length - 1, i + 2)];
+
+            const m1x = i === 0 ? p1.x : (p0.x + p1.x) * 0.5;
+            const m1y = i === 0 ? p1.y : (p0.y + p1.y) * 0.5;
+            const m2x = i === pts.length - 2 ? p2.x : (p1.x + p2.x) * 0.5;
+            const m2y = i === pts.length - 2 ? p2.y : (p1.y + p2.y) * 0.5;
+
+            const span = Math.max(1, h - startY);
+            const progress = Math.max(0, Math.min(1, (p1.y - startY) / span));
+            const alpha = Math.pow(1 - progress, 1.35) * alphaScale;
+            if (alpha <= 0.01) continue;
+
+            const [r, g, b] = getTunerTrailRgb(Math.abs(p1.cents));
+            ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = widthPx;
+            ctx.beginPath();
+            ctx.moveTo(m1x, m1y);
+            ctx.quadraticCurveTo(p1.x, p1.y, m2x, m2y);
+            ctx.stroke();
+          }
+        };
+
+        for (const seg of segments) {
+          drawBezierSeg(seg, 5.4 * dpr, 0.24);
+          drawBezierSeg(seg, 2.35 * dpr, 0.94);
+        }
+        ctx.restore();
       }
 
-      function tunerTick() {
+      function tunerTick(ts) {
         if (!tunerState.open) return;
         const preset = getTunerPreset();
-        const now = performance.now();
+        const now = typeof ts === 'number' ? ts : performance.now();
+        const dt = tunerState.lastTickTs
+          ? Math.min(0.05, Math.max(0.001, (now - tunerState.lastTickTs) / 1000))
+          : 0.016;
+        tunerState.lastTickTs = now;
+
+        // Avança o quadriculado e os pontos do traço na mesma velocidade suave para baixo
+        const dy = TUNER_SCROLL_SPEED * dt;
+        tunerState.gridOffsetY = (tunerState.gridOffsetY + dy) % TUNER_GRID_CELL;
+        const trail = tunerState.trail;
+        for (let i = 0; i < trail.length; i++) {
+          trail[i].y += dy;
+        }
+        while (trail.length && trail[trail.length - 1].y > 190) {
+          trail.pop();
+        }
+
+        const smoothOn = !state.micPrefs || state.micPrefs.smoothTuner !== false;
+        let detectedThisFrame = false;
 
         if (tunerState.analyser && tunerState.buf && tunerState.audioCtx) {
           tunerState.analyser.getFloatTimeDomainData(tunerState.buf);
-          const freq = detectPitchYIN(tunerState.buf, tunerState.audioCtx.sampleRate);
+          const a4Ratio = getTunerA4Ratio();
+          const curStrHint = (tunerState.selectedIdx >= 0 && preset.strings[tunerState.selectedIdx])
+            ? preset.strings[tunerState.selectedIdx].freq * a4Ratio
+            : 0;
+          const res = detectPitchYIN(tunerState.buf, tunerState.audioCtx.sampleRate, curStrHint);
 
-          if (freq > 35 && freq < 1150) {
-            const a4Ratio = getTunerA4Ratio();
+          if (res && res.freq > 35 && res.freq < 1150) {
+            detectedThisFrame = true;
+
+            // Filtro de mediana móvel (elimina picos do ataque da palheta/dedo sem perder precisão)
+            tunerState.freqWindow.push({ freq: res.freq, ts: now });
+            while (tunerState.freqWindow.length > 7 || (tunerState.freqWindow.length > 1 && now - tunerState.freqWindow[0].ts > 260)) {
+              tunerState.freqWindow.shift();
+            }
+            const sortedFreqs = tunerState.freqWindow.map(x => x.freq).sort((a, b) => a - b);
+            const medianFreq = sortedFreqs[sortedFreqs.length >> 1];
+
             let targetIdx = tunerState.selectedIdx;
             if (tunerState.autoMode || targetIdx < 0 || targetIdx >= preset.strings.length) {
               let bestIdx = 0;
               let bestDist = Infinity;
               preset.strings.forEach((s, idx) => {
-                const dist = Math.abs(1200 * Math.log2(freq / (s.freq * a4Ratio)));
+                const dist = Math.abs(1200 * Math.log2(medianFreq / (s.freq * a4Ratio)));
                 if (dist < bestDist) {
                   bestDist = dist;
                   bestIdx = idx;
                 }
               });
+
               if (bestIdx !== tunerState.selectedIdx) {
-                tunerState.selectedIdx = bestIdx;
-                tunerState.inTuneSince = 0;
-                tunerState.chimePlayedForIdx = -1;
-                renderTunerControls();
+                const hadActive = tunerState.hasSignal && tunerState.selectedIdx >= 0 && preset.strings[tunerState.selectedIdx];
+                if (!hadActive) {
+                  tunerState.selectedIdx = bestIdx;
+                  tunerState.candStrIdx = bestIdx;
+                  tunerState.candStrSince = now;
+                  tunerState.inTuneSince = 0;
+                  tunerState.chimePlayedForIdx = -1;
+                  renderTunerControls();
+                } else {
+                  if (tunerState.candStrIdx !== bestIdx) {
+                    tunerState.candStrIdx = bestIdx;
+                    tunerState.candStrSince = now;
+                  }
+                  const curDist = Math.abs(1200 * Math.log2(medianFreq / (preset.strings[tunerState.selectedIdx].freq * a4Ratio)));
+                  const switchWait = curDist > 160 ? 75 : 140;
+                  if (now - tunerState.candStrSince >= switchWait) {
+                    tunerState.selectedIdx = bestIdx;
+                    tunerState.inTuneSince = 0;
+                    tunerState.chimePlayedForIdx = -1;
+                    tunerState.freqWindow = [{ freq: res.freq, ts: now }];
+                    // Quebra suavemente o traço ao trocar de corda
+                    if (trail.length && trail[0].active) {
+                      trail.unshift({ active: false, y: 56, pct: 50, cents: 0 });
+                    }
+                    renderTunerControls();
+                  }
+                }
+              } else {
+                tunerState.candStrIdx = bestIdx;
+                tunerState.candStrSince = now;
               }
-              targetIdx = bestIdx;
+              targetIdx = tunerState.selectedIdx >= 0 ? tunerState.selectedIdx : bestIdx;
             }
 
             const targetStr = preset.strings[targetIdx];
             const targetFreq = targetStr.freq * a4Ratio;
-            const rawCents = 1200 * Math.log2(freq / targetFreq);
-            const clampedCents = Math.max(-250, Math.min(250, rawCents));
-            const smoothFactor = (!state.micPrefs || state.micPrefs.smoothTuner !== false) ? 0.74 : 0.38;
-            tunerState.smoothCents = tunerState.hasSignal
-              ? tunerState.smoothCents * smoothFactor + clampedCents * (1 - smoothFactor)
-              : clampedCents;
+            const rawCents = 1200 * Math.log2(medianFreq / targetFreq);
+            const clampedCents = Math.max(-220, Math.min(220, rawCents));
+
+            // Amortecimento exponencial suave e independente da taxa de atualização (60Hz / 120Hz)
+            const tauAudio = smoothOn ? 0.22 : 0.085;
+            const alphaAudio = 1 - Math.exp(-dt / tauAudio);
+            if (!tunerState.hasSignal) {
+              tunerState.smoothCents = clampedCents;
+              tunerState.displayCents = clampedCents;
+              tunerState.displayFreq = medianFreq;
+            } else {
+              tunerState.smoothCents += (clampedCents - tunerState.smoothCents) * alphaAudio;
+              tunerState.displayFreq += (medianFreq - tunerState.displayFreq) * alphaAudio;
+            }
+            const tauVis = smoothOn ? 0.14 : 0.055;
+            const alphaVis = 1 - Math.exp(-dt / tauVis);
+            tunerState.displayCents += (tunerState.smoothCents - tunerState.displayCents) * alphaVis;
+
+            const wasSilent = !tunerState.hasSignal;
             tunerState.hasSignal = true;
             tunerState.lastSignalTs = now;
 
-            const pct = Math.max(4, Math.min(96, 50 + (tunerState.smoothCents / 120) * 46));
-            tunerState.trail.unshift({ active: true, pct, cents: tunerState.smoothCents });
-            if (tunerState.trail.length > 70) tunerState.trail.pop();
+            if (now - tunerState.lastTrailSampleTs >= 28 || wasSilent) {
+              tunerState.lastTrailSampleTs = now;
+              trail.unshift({
+                active: true,
+                y: 56,
+                pct: centsToTunerPct(tunerState.displayCents),
+                cents: tunerState.displayCents
+              });
+            }
 
-            if (Math.abs(tunerState.smoothCents) <= 5) {
+            if (Math.abs(tunerState.displayCents) <= 3.5 && Math.abs(tunerState.smoothCents) <= 4.0) {
               if (!tunerState.inTuneSince) tunerState.inTuneSince = now;
-              if (now - tunerState.inTuneSince > 450 && !tunerState.tunedSet.has(targetIdx)) {
+              if (now - tunerState.inTuneSince > 520 && !tunerState.tunedSet.has(targetIdx)) {
                 tunerState.tunedSet.add(targetIdx);
                 if (tunerState.chimePlayedForIdx !== targetIdx) {
                   tunerState.chimePlayedForIdx = targetIdx;
@@ -463,20 +706,47 @@
               tunerState.inTuneSince = 0;
             }
 
-            updateTunerPinUI(tunerState.smoothCents, targetStr, freq, true);
-          } else {
-            tunerState.trail.unshift({ active: false, pct: 50, cents: 0 });
-            if (tunerState.trail.length > 70) tunerState.trail.pop();
-            if (now - tunerState.lastSignalTs > 1100) {
-              tunerState.hasSignal = false;
-              tunerState.inTuneSince = 0;
-              const targetStr = tunerState.selectedIdx >= 0 ? preset.strings[tunerState.selectedIdx] : null;
-              updateTunerPinUI(0, targetStr, 0, false);
-            }
+            updateTunerPinUI(tunerState.displayCents, targetStr, tunerState.displayFreq, true, wasSilent);
           }
         }
 
-        drawTunerTrail();
+        if (!detectedThisFrame) {
+          const sinceLast = now - tunerState.lastSignalTs;
+          const targetStr = tunerState.selectedIdx >= 0 ? preset.strings[tunerState.selectedIdx] : null;
+          if (tunerState.hasSignal && sinceLast <= 1050 && targetStr) {
+            // Mantém o pino deslizando suavemente na sustentação final da nota
+            const tauTail = smoothOn ? 0.22 : 0.10;
+            const alphaTail = 1 - Math.exp(-dt / tauTail);
+            tunerState.displayCents += (tunerState.smoothCents - tunerState.displayCents) * alphaTail;
+            if (now - tunerState.lastTrailSampleTs >= 32) {
+              tunerState.lastTrailSampleTs = now;
+              trail.unshift({
+                active: true,
+                y: 56,
+                pct: centsToTunerPct(tunerState.displayCents),
+                cents: tunerState.displayCents
+              });
+            }
+            updateTunerPinUI(tunerState.displayCents, targetStr, tunerState.displayFreq, true, false);
+          } else {
+            if (tunerState.hasSignal) {
+              tunerState.hasSignal = false;
+              tunerState.inTuneSince = 0;
+              tunerState.freqWindow = [];
+              if (trail.length && trail[0].active) {
+                trail.unshift({ active: false, y: 56, pct: 50, cents: 0 });
+              }
+            }
+            // Retorno lento e suave do pino para o centro em repouso
+            const alphaIdle = 1 - Math.exp(-dt / 0.26);
+            tunerState.displayCents += (0 - tunerState.displayCents) * alphaIdle;
+            if (Math.abs(tunerState.displayCents) < 0.08) tunerState.displayCents = 0;
+            updateTunerPinUI(tunerState.displayCents, targetStr, 0, false, false);
+          }
+        }
+
+        const isTunedNow = tunerState.hasSignal && Math.abs(tunerState.displayCents) <= 3.5;
+        drawTunerCanvas(isTunedNow, tunerState.hasSignal);
         tunerState.rafId = requestAnimationFrame(tunerTick);
       }
 
@@ -496,10 +766,27 @@
           }
           const Ctx = window.AudioContext || window.webkitAudioContext;
           const ctx = new Ctx();
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
           const source = ctx.createMediaStreamSource(stream);
+          // Filtro passa-banda musical (34 Hz – 1150 Hz): limpa ruído grave e harmônicos agudos
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 34;
+          hp.Q.value = 0.707;
+
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 1150;
+          lp.Q.value = 0.707;
+
           const analyser = ctx.createAnalyser();
           analyser.fftSize = 4096;
-          source.connect(analyser);
+
+          source.connect(hp);
+          hp.connect(lp);
+          lp.connect(analyser);
 
           tunerState.stream = stream;
           tunerState.audioCtx = ctx;
@@ -562,6 +849,15 @@
         tunerState.donePopupShown = false;
         hideTunerDonePopup();
         tunerState.trail = [];
+        tunerState.freqWindow = [];
+        tunerState.smoothCents = 0;
+        tunerState.displayCents = 0;
+        tunerState.displayFreq = 0;
+        tunerState.lastTickTs = 0;
+        tunerState.lastTrailSampleTs = 0;
+        tunerState.lastReadoutTs = 0;
+        tunerState.candStrIdx = -1;
+        tunerState.candStrSince = 0;
         tunerState.inTuneSince = 0;
         if ($('tuner-auto-toggle')) $('tuner-auto-toggle').checked = !!tunerState.autoMode;
         if ($('btn-home-tuner')) $('btn-home-tuner').classList.add('active');
@@ -652,6 +948,10 @@ function initTunerListeners() {
           tunerState.selectedIdx = -1;
           tunerState.tunedSet.clear();
           tunerState.trail = [];
+          tunerState.freqWindow = [];
+          tunerState.smoothCents = 0;
+          tunerState.displayCents = 0;
+          tunerState.hasSignal = false;
           $('tuner-tuning-menu').classList.add('view-hidden');
           if ($('btn-tuner-tuning-select')) $('btn-tuner-tuning-select').setAttribute('aria-expanded', 'false');
           renderTunerControls();
