@@ -826,3 +826,280 @@
   background: rgba(239, 68, 68, 0.14);
   color: var(--danger);
 }
+
+/* METRÔNOMO CARD OVERLAY (MESMO PADRÃO DO AFINADOR) */
+#metronome-view {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: calc(12px + env(safe-area-inset-top)) 12px calc(92px + env(safe-area-inset-bottom));
+  user-select: none;
+  -webkit-user-select: none;
+}
+#metronome-view.is-above-reader {
+  z-index: 100035;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+#metronome-view.is-closing {
+  animation: modalBackdropOut 0.17s ease forwards !important;
+  pointer-events: none;
+}
+#metronome-view.is-closing .metro-card {
+  animation: tunerCardPopOut 0.17s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+}
+.metro-card {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  max-height: 100%;
+  background: var(--bg-elev);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: tunerCardPopUp 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: border-color 0.08s ease, box-shadow 0.08s ease;
+}
+.metro-card.is-pulse-accent {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow);
+}
+.metro-card.is-pulse-beat {
+  border-color: var(--text-muted);
+}
+.metro-header {
+  padding: 12px 14px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.metro-head-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.metro-head-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.15;
+}
+.metro-head-sub {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.metro-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.metro-stage {
+  padding: 14px 12px 12px;
+  border-radius: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: background 0.08s ease, border-color 0.08s ease;
+}
+.metro-card.is-silent.is-pulse-accent .metro-stage {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.metro-bpm-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+}
+.metro-bpm-num {
+  font-family: var(--mono);
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+.metro-bpm-unit {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.metro-tempo-name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-top: -4px;
+}
+.metro-beats-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 22px;
+}
+.metro-beat-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--border);
+  transition: transform 0.07s ease, background 0.07s ease, border-color 0.07s ease, box-shadow 0.07s ease;
+}
+.metro-beat-dot.is-first {
+  width: 14px;
+  height: 14px;
+}
+.metro-beat-dot.is-active {
+  background: var(--text);
+  border-color: var(--text);
+  transform: scale(1.25);
+}
+.metro-beat-dot.is-first.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-soft);
+  transform: scale(1.32);
+}
+.metro-slider-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.metro-step-btn {
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text);
+  flex-shrink: 0;
+}
+.metro-step-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.metro-slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+  height: 4px;
+  cursor: pointer;
+}
+.metro-main-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  gap: 8px;
+}
+.metro-action-btn {
+  height: 42px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.metro-play-btn {
+  height: 42px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+.metro-action-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.metro-opts-card {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.metro-opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.metro-opt-lbl {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.metro-seg-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.metro-seg-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.metro-seg-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.metro-song-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.metro-song-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.metro-song-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
