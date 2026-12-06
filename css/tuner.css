@@ -510,7 +510,7 @@
     .song-card-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 10px;
     }
     .song-card-info {
@@ -747,8 +747,9 @@
   flex-shrink: 0;
 }
 .song-menu-btn {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
+  margin: -5px -8px -5px 0;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -759,6 +760,10 @@
   justify-content: center;
   flex-shrink: 0;
   transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+.song-menu-btn .song-menu-ico {
+  width: 20px;
+  height: 20px;
 }
 .song-menu-btn:hover,
 .song-card.has-menu-open .song-menu-btn {

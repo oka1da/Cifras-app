@@ -878,10 +878,29 @@
   gap: 8px;
   width: 100%;
 }
+.home-cat-grid.is-tuning-grid {
+  grid-template-columns: 1fr;
+}
 @media (min-width: 680px) {
   .home-cat-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .home-cat-grid.is-tuning-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.home-cat-card.is-tuning-card {
+  padding: 13px 12px 13px 14px;
+}
+.home-cat-card-name.is-tuning-name {
+  white-space: normal;
+  line-height: 1.3;
+}
+.home-cat-tuning-notes {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 .home-cat-card {
   width: 100%;
