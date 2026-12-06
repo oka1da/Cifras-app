@@ -758,6 +758,63 @@ function initTunerListeners() {
         row.innerHTML = html;
       }
 
+      function syncMetronomeReaderBars() {
+        const running = !!metronomeState.running;
+        const bpm = metronomeState.bpm || 100;
+        const sigLabel = metronomeState.beatsPerBar === 6 ? '6/8' : `${metronomeState.beatsPerBar}/4`;
+        const playSvg = running
+          ? '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
+          : '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>';
+        const modeIco = metronomeState.silentVisual
+          ? (metronomeState.vibrateFirst
+              ? '<svg class="ico-svg ico-svg-sm" style="width:12px;height:12px;" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M2 8v8"/><path d="M22 8v8"/></svg>'
+              : '<svg class="ico-svg ico-svg-sm" style="width:12px;height:12px;" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>')
+          : '<svg class="ico-svg ico-svg-sm" style="width:12px;height:12px;" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+
+        ['reader-metro-open-pill', 'reader-metro-mini-pill', 'scroll-pop-metro-row'].forEach(id => {
+          const el = $(id);
+          if (!el) return;
+          el.classList.toggle('is-running', running);
+          if (!running) el.classList.remove('is-beat-accent');
+        });
+        document.querySelectorAll('[data-metro-bpm-text]').forEach(el => {
+          const compact = !!el.closest('.is-compact');
+          el.textContent = compact ? `${bpm}` : `${bpm} BPM`;
+        });
+        document.querySelectorAll('[data-metro-sig-text]').forEach(el => {
+          el.textContent = sigLabel;
+        });
+        document.querySelectorAll('[data-metro-mode-ico]').forEach(el => {
+          el.innerHTML = running ? modeIco : '';
+        });
+        ['btn-reader-metro-open-toggle', 'btn-reader-metro-mini-toggle', 'btn-scroll-metro-toggle'].forEach(id => {
+          const b = $(id);
+          if (!b) return;
+          b.innerHTML = playSvg;
+          b.setAttribute('aria-label', running ? 'Parar metrônomo' : 'Iniciar metrônomo');
+          b.title = running ? 'Parar metrônomo' : 'Iniciar metrônomo';
+        });
+        const homeDot = $('home-metro-live-dot');
+        if (homeDot) homeDot.classList.toggle('view-hidden', !running);
+        if (!running) {
+          document.querySelectorAll('[data-metro-led]').forEach(led => {
+            led.classList.remove('is-accent', 'is-tick');
+          });
+        }
+      }
+
+      function syncMetronomeWithCurrentSong(song) {
+        if (!song) {
+          syncMetronomeReaderBars();
+          return;
+        }
+        const sb = Number(song.bpm || 0);
+        if (sb >= 30 && sb <= 240) {
+          metronomeState.bpm = Math.round(sb);
+        }
+        syncMetronomeUI();
+      }
+
       function syncMetronomeUI() {
         const bpmEl = $('metro-bpm-val');
         const nameEl = $('metro-tempo-name');
@@ -801,9 +858,10 @@ function initTunerListeners() {
         if (songBar) songBar.classList.toggle('view-hidden', !curSong);
         if (subEl) {
           subEl.textContent = curSong
-            ? `${curSong.title}${curSong.bpm ? ` · salvo ${curSong.bpm} BPM` : ''}`
+            ? `${curSong.title}${curSong.bpm ? ` · salvo ${curSong.bpm} BPM` : ''} · continua tocando ao fechar`
             : 'Pulso preciso com Tap Tempo';
         }
+        syncMetronomeReaderBars();
       }
 
       function setMetronomeBpm(nextBpm) {
@@ -816,39 +874,82 @@ function initTunerListeners() {
       function scheduleMetronomeSound(time, isFirstBeat, isSubdiv) {
         if (metronomeState.silentVisual || !metronomeState.audioCtx) return;
         const ctx = metronomeState.audioCtx;
+        // Som percussivo nítido (woodblock / clique acústico audível junto ao violão)
         const osc = ctx.createOscillator();
+        const clickOsc = ctx.createOscillator();
         const gain = ctx.createGain();
-        const freq = isSubdiv ? 660 : (isFirstBeat && metronomeState.accentFirst ? 1280 : 880);
-        const vol = isSubdiv ? 0.12 : (isFirstBeat && metronomeState.accentFirst ? 0.36 : 0.24);
+        const clickGain = ctx.createGain();
+        const accented = isFirstBeat && metronomeState.accentFirst;
+        const freq = isSubdiv ? 740 : (accented ? 1560 : 1040);
+        const vol = isSubdiv ? 0.16 : (accented ? 0.52 : 0.34);
+
         osc.type = isSubdiv ? 'sine' : 'triangle';
         osc.frequency.setValueAtTime(freq, time);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, time + 0.045);
+
         gain.gain.setValueAtTime(0.0001, time);
-        gain.gain.linearRampToValueAtTime(vol, time + 0.004);
-        gain.gain.exponentialRampToValueAtTime(0.0005, time + 0.045);
+        gain.gain.linearRampToValueAtTime(vol, time + 0.002);
+        gain.gain.exponentialRampToValueAtTime(0.0006, time + 0.055);
+
+        clickOsc.type = 'sine';
+        clickOsc.frequency.setValueAtTime(accented ? 3100 : 2200, time);
+        clickGain.gain.setValueAtTime(0.0001, time);
+        clickGain.gain.linearRampToValueAtTime(isSubdiv ? 0.06 : (accented ? 0.22 : 0.14), time + 0.001);
+        clickGain.gain.exponentialRampToValueAtTime(0.0005, time + 0.014);
+
         osc.connect(gain);
+        clickOsc.connect(clickGain);
         gain.connect(ctx.destination);
+        clickGain.connect(ctx.destination);
+
         osc.start(time);
-        osc.stop(time + 0.05);
+        clickOsc.start(time);
+        osc.stop(time + 0.06);
+        clickOsc.stop(time + 0.02);
       }
 
       function triggerMetronomeVisualBeat(beatIdx, isFirstBeat, isSubdiv) {
         if (!metronomeState.running) return;
-        const card = $('metro-card');
         if (!isSubdiv) {
-          document.querySelectorAll('#metro-beats-row [data-metro-dot]').forEach(dot => {
-            dot.classList.toggle('is-active', Number(dot.dataset.metroDot) === beatIdx);
-          });
-          if (card) {
-            card.classList.remove('is-pulse-accent', 'is-pulse-beat');
-            void card.offsetWidth;
-            card.classList.add(isFirstBeat ? 'is-pulse-accent' : 'is-pulse-beat');
-            const tid = setTimeout(() => {
-              if (card) card.classList.remove('is-pulse-accent', 'is-pulse-beat');
-            }, 95);
-            metronomeState.pulseTimers.push(tid);
+          // 1. Modal do metrônomo (se estiver aberto)
+          const card = $('metro-card');
+          if (metronomeState.open) {
+            document.querySelectorAll('#metro-beats-row [data-metro-dot]').forEach(dot => {
+              dot.classList.toggle('is-active', Number(dot.dataset.metroDot) === beatIdx);
+            });
+            if (card) {
+              card.classList.remove('is-pulse-accent', 'is-pulse-beat');
+              void card.offsetWidth;
+              card.classList.add(isFirstBeat ? 'is-pulse-accent' : 'is-pulse-beat');
+              const tid = setTimeout(() => {
+                if (card) card.classList.remove('is-pulse-accent', 'is-pulse-beat');
+              }, 105);
+              metronomeState.pulseTimers.push(tid);
+            }
           }
-          if (isFirstBeat && metronomeState.vibrateFirst && typeof cmHaptic === 'function') {
-            cmHaptic(14);
+
+          // 2. Pílulas vivas nos controles abertos, card de rolagem e controles compactos
+          const leds = document.querySelectorAll('[data-metro-led]');
+          const pills = ['reader-metro-open-pill', 'reader-metro-mini-pill', 'scroll-pop-metro-row']
+            .map(id => $(id))
+            .filter(Boolean);
+          leds.forEach(led => {
+            led.classList.remove('is-accent', 'is-tick');
+            void led.offsetWidth;
+            led.classList.add(isFirstBeat ? 'is-accent' : 'is-tick');
+          });
+          if (isFirstBeat) {
+            pills.forEach(p => p.classList.add('is-beat-accent'));
+          }
+          const ledTid = setTimeout(() => {
+            leds.forEach(led => led.classList.remove('is-accent', 'is-tick'));
+            pills.forEach(p => p.classList.remove('is-beat-accent'));
+          }, 115);
+          metronomeState.pulseTimers.push(ledTid);
+
+          // 3. Vibração no pulso (forte no tempo 1, suave nos demais tempos)
+          if (metronomeState.vibrateFirst && typeof cmHaptic === 'function') {
+            cmHaptic(isFirstBeat ? 28 : 11);
           }
         }
       }
@@ -856,6 +957,13 @@ function initTunerListeners() {
       function metronomeScheduler() {
         if (!metronomeState.running || !metronomeState.audioCtx) return;
         const ctx = metronomeState.audioCtx;
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        // Proteção contra rajada de cliques se a aba ficou em segundo plano
+        if (metronomeState.nextNoteTime < ctx.currentTime - 0.15) {
+          metronomeState.nextNoteTime = ctx.currentTime + 0.03;
+        }
         const lookahead = 0.12;
         while (metronomeState.nextNoteTime < ctx.currentTime + lookahead) {
           const step = metronomeState.currentStep;
@@ -892,10 +1000,11 @@ function initTunerListeners() {
         }
         metronomeState.running = true;
         metronomeState.currentStep = 0;
-        metronomeState.nextNoteTime = metronomeState.audioCtx.currentTime + 0.04;
+        metronomeState.nextNoteTime = metronomeState.audioCtx.currentTime + 0.035;
         if (metronomeState.timerId) clearInterval(metronomeState.timerId);
         metronomeState.timerId = setInterval(metronomeScheduler, 25);
         metronomeScheduler();
+        if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
         syncMetronomeUI();
       }
 
@@ -910,7 +1019,13 @@ function initTunerListeners() {
         }
         document.querySelectorAll('#metro-beats-row [data-metro-dot]').forEach(d => d.classList.remove('is-active'));
         if ($('metro-card')) $('metro-card').classList.remove('is-pulse-accent', 'is-pulse-beat');
+        if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
         syncMetronomeUI();
+      }
+
+      function toggleMetronomeRunning() {
+        if (metronomeState.running) stopMetronome();
+        else startMetronome();
       }
 
       function handleMetronomeTap() {
@@ -939,12 +1054,12 @@ function initTunerListeners() {
           return;
         }
         if (tunerState.open) closeTunerView(true);
-        loadMetronomePrefs();
+        if (!metronomeState.running) loadMetronomePrefs();
         const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
         const curSong = readerOpen && state.currentSongId ? state.songs.find(s => s.id === state.currentSongId) : null;
         if (Number.isFinite(Number(initialBpm)) && Number(initialBpm) >= 30) {
           metronomeState.bpm = Math.max(30, Math.min(240, Math.round(Number(initialBpm))));
-        } else if (curSong && Number.isFinite(Number(curSong.bpm)) && Number(curSong.bpm) >= 30) {
+        } else if (!metronomeState.running && curSong && Number.isFinite(Number(curSong.bpm)) && Number(curSong.bpm) >= 30) {
           metronomeState.bpm = Math.max(30, Math.min(240, Math.round(Number(curSong.bpm))));
         }
         const mv = $('metronome-view');
@@ -962,10 +1077,12 @@ function initTunerListeners() {
         if (!wasOpen && typeof pushNav === 'function') pushNav('metronome');
       }
 
-      function closeMetronomeView(skipHistory) {
+      function closeMetronomeView(skipHistory, shouldStop) {
+        if (shouldStop === true && metronomeState.running) {
+          stopMetronome();
+        }
         if (!metronomeState.open) return;
         metronomeState.open = false;
-        stopMetronome();
         if ($('btn-home-metronome')) $('btn-home-metronome').classList.remove('active');
         const mv = $('metronome-view');
         if (typeof hideWithAnim === 'function') {
@@ -976,17 +1093,36 @@ function initTunerListeners() {
           mv.classList.add('view-hidden');
           mv.classList.remove('is-above-reader');
         }
+        syncMetronomeReaderBars();
         if (skipHistory !== true && typeof popNav === 'function') popNav('metronome');
       }
 
       function initMetronomeListeners() {
         loadMetronomePrefs();
+        syncMetronomeReaderBars();
         if ($('btn-metro-close')) $('btn-metro-close').addEventListener('click', () => closeMetronomeView());
         if ($('metronome-view')) {
           $('metronome-view').addEventListener('click', (e) => {
             if (e.target === $('metronome-view')) closeMetronomeView();
           });
         }
+        // Controles vivos do metrônomo no leitor (controles abertos, card de rolagem e controles compactos)
+        ['btn-reader-metro-open-cfg', 'btn-reader-metro-mini-cfg', 'btn-scroll-metro-cfg'].forEach(id => {
+          const el = $(id);
+          if (!el) return;
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openMetronomeView();
+          });
+        });
+        ['btn-reader-metro-open-toggle', 'btn-reader-metro-mini-toggle', 'btn-scroll-metro-toggle'].forEach(id => {
+          const el = $(id);
+          if (!el) return;
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleMetronomeRunning();
+          });
+        });
         if ($('metro-bpm-slider')) {
           $('metro-bpm-slider').addEventListener('input', (e) => setMetronomeBpm(e.target.value));
         }
@@ -996,10 +1132,7 @@ function initTunerListeners() {
         if ($('btn-metro-inc5')) $('btn-metro-inc5').addEventListener('click', () => setMetronomeBpm(metronomeState.bpm + 5));
         if ($('btn-metro-tap')) $('btn-metro-tap').addEventListener('click', handleMetronomeTap);
         if ($('btn-metro-toggle')) {
-          $('btn-metro-toggle').addEventListener('click', () => {
-            if (metronomeState.running) stopMetronome();
-            else startMetronome();
-          });
+          $('btn-metro-toggle').addEventListener('click', () => toggleMetronomeRunning());
         }
         if ($('btn-metro-silent')) {
           $('btn-metro-silent').addEventListener('click', () => {
@@ -1018,6 +1151,7 @@ function initTunerListeners() {
           $('metro-vibrate-toggle').addEventListener('change', (e) => {
             metronomeState.vibrateFirst = !!e.target.checked;
             saveMetronomePrefs();
+            syncMetronomeUI();
           });
         }
         document.querySelectorAll('[data-metro-sig]').forEach(btn => {
@@ -1058,4 +1192,3 @@ function initTunerListeners() {
           });
         }
       }
-

@@ -250,7 +250,7 @@ Eu já escuto os teus sinais`
       recent: 'Últimas tocadas',
       resume: 'Continuar tocando',
       playlists: 'Playlists',
-      styles: 'Cifras por estilo'
+      styles: 'Explorar cifras'
     };
     function sanitizeHomeSectionOrder(order) {
       const out = [];
@@ -564,6 +564,8 @@ Eu já escuto os teus sinais`
       playlists: [],
       activeTab: 'Todas',
       homeGroupBy: 'style',
+      homeGroupFilter: null,
+      homeGroupExpanded: false,
       selectedHomeStyle: null,
       playlistsPanelOpen: false,
       homePrefs: initialHomePrefs,

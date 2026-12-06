@@ -315,118 +315,183 @@
         `;
       }
 
-      // 3. CIFRAS AGRUPADAS (ESTILO · AFINAÇÃO · TOM · ARTISTA)
+      // 3. EXPLORAR CIFRAS — CARD NO PADRÃO DO TOPO (ESTILO · AFINAÇÃO · TOM · ARTISTA)
       blocks.playlists = html;
       html = '';
       if (state.activeTab !== 'Playlists') {
-        const groupMode = ['style', 'tuning', 'key', 'artist'].includes(state.homeGroupBy) ? state.homeGroupBy : 'style';
-        const styleSourceSongs = (state.activeTab === 'Todas' && groupMode === 'style')
-          ? filteredSongs
-          : state.songs.filter(s => {
-              if (!q) return true;
-              return (s.title || '').toLowerCase().includes(q) ||
-                     (s.artist || '').toLowerCase().includes(q) ||
-                     (s.style || '').toLowerCase().includes(q);
-            });
-
-        if (!reorderMode && state.activeTab === 'Todas' && state.songs.length > 0) {
-          html += `
-            <div class="home-groupby-bar" role="group" aria-label="Agrupar repertório por">
-              <span class="home-groupby-label">Agrupar por</span>
-              <div class="home-groupby-pills">
-                <button type="button" class="home-groupby-pill ${groupMode === 'style' ? 'active' : ''}" data-home-groupby="style">Estilo</button>
-                <button type="button" class="home-groupby-pill ${groupMode === 'tuning' ? 'active' : ''}" data-home-groupby="tuning">Afinação</button>
-                <button type="button" class="home-groupby-pill ${groupMode === 'key' ? 'active' : ''}" data-home-groupby="key">Tom</button>
-                <button type="button" class="home-groupby-pill ${groupMode === 'artist' ? 'active' : ''}" data-home-groupby="artist">Artista</button>
+        const renderSongCardItem = (s) => {
+          const tunMeta = s.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(s.tuning) : null;
+          return `
+            <article class="song-card" data-open-song="${escapeHtml(s.id)}">
+              <div class="song-card-top">
+                <div class="song-card-info">
+                  <div class="song-title">${escapeHtml(s.title)}</div>
+                  <div class="song-card-subline">
+                    <span class="song-artist">${escapeHtml(s.artist)}</span>
+                    ${tunMeta && s.tuning ? `<span class="song-card-tuning-dot">· ${escapeHtml(tunMeta.shortLabel)}</span>` : ''}
+                  </div>
+                </div>
+                <div class="song-badges-right">
+                  ${s.capo ? `<span class="capo-pill">Capo ${s.capo}ª</span>` : ''}
+                  <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                  <button type="button" class="song-menu-btn" data-song-menu-toggle="${escapeHtml(s.id)}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(s.title)}" aria-haspopup="menu" aria-expanded="false">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
+                  </button>
+                </div>
               </div>
-            </div>`;
-        }
+              <div class="song-card-menu view-hidden" data-song-menu="${escapeHtml(s.id)}" role="menu">
+                <button type="button" class="song-card-menu-item" data-edit-song="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span>Editar cifra</span>
+                </button>
+                <button type="button" class="song-card-menu-item" data-move-song-pl="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
+                  <span>Mover para playlist</span>
+                </button>
+                <button type="button" class="song-card-menu-item" data-dup-song="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span>Duplicar cifra</span>
+                </button>
+                <button type="button" class="song-card-menu-item" data-export-song="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                  <span>Exportar / Compartilhar</span>
+                </button>
+                <button type="button" class="song-card-menu-item danger" data-del-song="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                  <span>Excluir cifra</span>
+                </button>
+              </div>
+            </article>`;
+        };
 
-        const grouped = {};
-        for (const s of styleSourceSongs) {
-          const songStyle = (s.style || 'Outros').trim();
-          if (state.activeTab !== 'Todas' && songStyle !== state.activeTab) continue;
-          let grpKey = songStyle;
-          if (state.activeTab === 'Todas') {
+        const allMatchedSongs = state.songs.filter(s => {
+          if (!q) return true;
+          return (s.title || '').toLowerCase().includes(q) ||
+                 (s.artist || '').toLowerCase().includes(q) ||
+                 (s.style || '').toLowerCase().includes(q);
+        });
+
+        if (state.activeTab !== 'Todas') {
+          const tabList = allMatchedSongs
+            .filter(s => ((s.style || 'Outros').trim() === state.activeTab))
+            .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+          if (tabList.length === 0) {
+            html += `<div class="empty-state">Nenhuma cifra encontrada neste estilo.</div>`;
+          } else {
+            html += `<section class="section-block">
+              <div class="section-title">
+                <h2>${escapeHtml(state.activeTab)} <span class="count-badge">${tabList.length}</span></h2>
+              </div>
+              <div class="songs-grid">${tabList.map(renderSongCardItem).join('')}</div>
+            </section>`;
+          }
+        } else if (state.songs.length === 0) {
+          html += `<div class="empty-state">Nenhuma cifra cadastrada ainda. Use o menu para adicionar novas cifras.</div>`;
+        } else {
+          const groupMode = ['style', 'tuning', 'key', 'artist'].includes(state.homeGroupBy) ? state.homeGroupBy : 'style';
+          const grouped = {};
+          for (const s of allMatchedSongs) {
+            let grpKey = (s.style || 'Outros').trim() || 'Outros';
             if (groupMode === 'tuning') {
               const tMeta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(s.tuning || '') : { shortLabel: 'Padrão' };
-              grpKey = s.tuning ? tMeta.shortLabel : 'Padrão (E A D G B E)';
+              grpKey = s.tuning ? tMeta.shortLabel : 'Padrão';
             } else if (groupMode === 'key') {
-              grpKey = `Tom ${s.key || 'C'}`;
+              grpKey = s.key || 'C';
             } else if (groupMode === 'artist') {
               grpKey = (s.artist || 'Sem artista').trim() || 'Sem artista';
             }
+            if (!grouped[grpKey]) grouped[grpKey] = [];
+            grouped[grpKey].push(s);
           }
-          if (!grouped[grpKey]) grouped[grpKey] = [];
-          grouped[grpKey].push(s);
-        }
-        const groupNames = Object.keys(grouped).sort((a, b) => {
-          if (groupMode === 'tuning') {
-            if (a.startsWith('Padrão')) return -1;
-            if (b.startsWith('Padrão')) return 1;
-          }
-          return a.localeCompare(b, 'pt-BR');
-        });
 
-        if (groupNames.length === 0) {
-          if (state.activeTab !== 'Todas' || state.playlists.length === 0 || state.songs.length === 0) {
-            html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu para adicionar novas cifras.</div>`;
+          const groupNames = Object.keys(grouped).sort((a, b) => {
+            if (groupMode === 'tuning') {
+              if (a === 'Padrão') return -1;
+              if (b === 'Padrão') return 1;
+            }
+            if (hp.sortMode !== 'alpha') {
+              const diff = grouped[b].length - grouped[a].length;
+              if (diff !== 0) return diff;
+            }
+            return a.localeCompare(b, 'pt-BR');
+          });
+
+          if (state.homeGroupFilter && !grouped[state.homeGroupFilter]) {
+            state.homeGroupFilter = null;
           }
-        } else {
-          for (const st of groupNames) {
-            const list = grouped[st].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
-            html += `<section class="section-block">
-              <div class="section-title">
-                <h2>${escapeHtml(st)} <span class="count-badge">${list.length}</span></h2>
+          const activeFilter = state.homeGroupFilter || null;
+          const defaultTiles = 4;
+          const primaryGroups = groupNames.slice(0, defaultTiles);
+          const extraGroups = groupNames.slice(defaultTiles);
+          if (extraGroups.length === 0 && state.homeGroupExpanded) state.homeGroupExpanded = false;
+          const isExp = extraGroups.length > 0 && !!state.homeGroupExpanded;
+
+          const renderFilterTile = (grp) => {
+            const cnt = grouped[grp].length;
+            const isSel = activeFilter === grp;
+            const label = groupMode === 'key' ? `Tom ${grp}` : grp;
+            return `
+              <button type="button" class="hub-filter-card ${isSel ? 'is-selected' : ''}" data-home-group-pick="${escapeHtml(grp)}" aria-pressed="${isSel ? 'true' : 'false'}">
+                <span class="hub-filter-name">${escapeHtml(label)}</span>
+                <span class="hub-filter-count">${cnt}</span>
+              </button>`;
+          };
+
+          html += `
+            <section class="home-hub-section" aria-label="Explorar cifras">
+              <div class="hub-section-header">
+                <h2>Explorar cifras <span class="count-badge">${allMatchedSongs.length}</span></h2>
               </div>
-              <div class="songs-grid">
-                ${list.map(s => {
-                  const tunMeta = s.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(s.tuning) : null;
-                  return `
-                  <article class="song-card" data-open-song="${escapeHtml(s.id)}">
-                    <div class="song-card-top">
-                      <div class="song-card-info">
-                        <div class="song-title">${escapeHtml(s.title)}</div>
-                        <div class="song-card-subline">
-                          <span class="song-artist">${escapeHtml(s.artist)}</span>
-                          ${tunMeta && s.tuning ? `<span class="song-card-tuning-dot">· ${escapeHtml(tunMeta.shortLabel)}</span>` : ''}
-                        </div>
-                      </div>
-                      <div class="song-badges-right">
-                        ${s.capo ? `<span class="capo-pill">Capo ${s.capo}ª</span>` : ''}
-                        <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
-                        <button type="button" class="song-menu-btn" data-song-menu-toggle="${escapeHtml(s.id)}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(s.title)}" aria-haspopup="menu" aria-expanded="false">
-                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
-                        </button>
-                      </div>
-                    </div>
-                    <div class="song-card-menu view-hidden" data-song-menu="${escapeHtml(s.id)}" role="menu">
-                      <button type="button" class="song-card-menu-item" data-edit-song="${escapeHtml(s.id)}" role="menuitem">
-                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                        <span>Editar cifra</span>
-                      </button>
-                      <button type="button" class="song-card-menu-item" data-move-song-pl="${escapeHtml(s.id)}" role="menuitem">
-                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
-                        <span>Mover para playlist</span>
-                      </button>
-                      <button type="button" class="song-card-menu-item" data-dup-song="${escapeHtml(s.id)}" role="menuitem">
-                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                        <span>Duplicar cifra</span>
-                      </button>
-                      <button type="button" class="song-card-menu-item" data-export-song="${escapeHtml(s.id)}" role="menuitem">
-                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-                        <span>Exportar / Compartilhar</span>
-                      </button>
-                      <button type="button" class="song-card-menu-item danger" data-del-song="${escapeHtml(s.id)}" role="menuitem">
-                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
-                        <span>Excluir cifra</span>
-                      </button>
-                    </div>
-                  </article>`;
-                }).join('')}
+              <div class="repertoire-hub-card ${isExp ? 'open' : ''}" id="repertoire-hub-card">
+                <div class="repertoire-hub-body">
+                  <div class="repertoire-seg-bar" role="tablist" aria-label="Filtrar cifras por">
+                    <button type="button" class="repertoire-seg-btn ${groupMode === 'style' ? 'active' : ''}" data-home-groupby="style" role="tab" aria-selected="${groupMode === 'style' ? 'true' : 'false'}">Estilo</button>
+                    <button type="button" class="repertoire-seg-btn ${groupMode === 'tuning' ? 'active' : ''}" data-home-groupby="tuning" role="tab" aria-selected="${groupMode === 'tuning' ? 'true' : 'false'}">Afinação</button>
+                    <button type="button" class="repertoire-seg-btn ${groupMode === 'key' ? 'active' : ''}" data-home-groupby="key" role="tab" aria-selected="${groupMode === 'key' ? 'true' : 'false'}">Tom</button>
+                    <button type="button" class="repertoire-seg-btn ${groupMode === 'artist' ? 'active' : ''}" data-home-groupby="artist" role="tab" aria-selected="${groupMode === 'artist' ? 'true' : 'false'}">Artista</button>
+                  </div>
+                  ${groupNames.length === 0
+                    ? `<div class="hub-pl-empty">Nenhuma cifra encontrada</div>`
+                    : `<div class="hub-filter-grid">${primaryGroups.map(renderFilterTile).join('')}</div>${extraGroups.length > 0 ? `<div class="hub-filter-extra-collapse ${isExp ? 'is-open' : ''}" id="hub-filter-extra-collapse" aria-hidden="${isExp ? 'false' : 'true'}"><div class="hub-filter-extra-inner"><div class="hub-filter-grid">${extraGroups.map(renderFilterTile).join('')}</div></div></div>` : ''}`
+                  }
+                </div>
+                ${extraGroups.length > 0 ? `
+                  <div class="playlists-hub-footer">
+                    <button type="button" class="playlists-hub-more-btn" id="btn-toggle-repertoire-more" data-remaining-count="${extraGroups.length}" aria-expanded="${isExp ? 'true' : 'false'}">
+                      <span>${isExp ? 'Ver menos' : `Ver mais (${extraGroups.length})`}</span>
+                      <svg class="ico-svg ico-svg-sm playlists-hub-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                  </div>
+                ` : ''}
               </div>
-            </section>`;
+          `;
+
+          if (activeFilter && grouped[activeFilter]) {
+            const selSongs = [...grouped[activeFilter]].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+            const selTitle = groupMode === 'key' ? `Tom ${activeFilter}` : activeFilter;
+            html += `
+              <div class="section-block repertoire-selected-section">
+                <div class="section-title">
+                  <h2>${escapeHtml(selTitle)} <span class="count-badge">${selSongs.length}</span></h2>
+                  <button type="button" class="repertoire-clear-btn" id="btn-clear-home-group">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    <span>Limpar</span>
+                  </button>
+                </div>
+                <div class="songs-grid">${selSongs.map(renderSongCardItem).join('')}</div>
+              </div>`;
+          } else if (filteredSongs.length > 0) {
+            const looseSorted = [...filteredSongs].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+            html += `
+              <div class="section-block repertoire-selected-section">
+                <div class="section-title">
+                  <h2>Sem playlist <span class="count-badge">${looseSorted.length}</span></h2>
+                </div>
+                <div class="songs-grid">${looseSorted.map(renderSongCardItem).join('')}</div>
+              </div>`;
           }
+
+          html += `</section>`;
         }
       }
 
@@ -585,9 +650,47 @@
           const nextMode = btn.dataset.homeGroupby;
           if (!nextMode || state.homeGroupBy === nextMode) return;
           state.homeGroupBy = nextMode;
+          state.homeGroupFilter = null;
+          state.homeGroupExpanded = false;
           renderHome({ skipEntryAnim: true });
         });
       });
+
+      contentEl.querySelectorAll('[data-home-group-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.homeGroupPick;
+          if (!val) return;
+          state.homeGroupFilter = (state.homeGroupFilter === val) ? null : val;
+          renderHome({ skipEntryAnim: true });
+        });
+      });
+
+      const clearGrpBtn = $('btn-clear-home-group');
+      if (clearGrpBtn) {
+        clearGrpBtn.addEventListener('click', () => {
+          state.homeGroupFilter = null;
+          renderHome({ skipEntryAnim: true });
+        });
+      }
+
+      const moreRepBtn = $('btn-toggle-repertoire-more');
+      if (moreRepBtn) {
+        moreRepBtn.addEventListener('click', () => {
+          state.homeGroupExpanded = !state.homeGroupExpanded;
+          const isExp = !!state.homeGroupExpanded;
+          const card = $('repertoire-hub-card');
+          const extra = $('hub-filter-extra-collapse');
+          const rem = moreRepBtn.dataset.remainingCount || '';
+          if (card) card.classList.toggle('open', isExp);
+          if (extra) {
+            extra.classList.toggle('is-open', isExp);
+            extra.setAttribute('aria-hidden', isExp ? 'false' : 'true');
+          }
+          moreRepBtn.setAttribute('aria-expanded', isExp ? 'true' : 'false');
+          const sp = moreRepBtn.querySelector('span');
+          if (sp) sp.textContent = isExp ? 'Ver menos' : `Ver mais (${rem})`;
+        });
+      }
 
       contentEl.querySelectorAll('[data-home-style-card]').forEach(btn => {
         btn.addEventListener('click', () => {

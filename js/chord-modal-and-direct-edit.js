@@ -907,6 +907,11 @@
       const hasPending = !!(state.liveModified || state.directDirty);
       const showActionRow = !isBlockingPopOpen && (inDirectEdit || hasPending);
       saveRow.classList.toggle('view-hidden', !showActionRow);
+      const metroOpenRow = $('reader-metro-open-row');
+      if (metroOpenRow) {
+        const scrollPopOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
+        metroOpenRow.classList.toggle('view-hidden', isBlockingPopOpen || scrollPopOpen || inDirectEdit);
+      }
 
       const saveBtn = $('btn-save-live-key');
       const restoreBtn = $('btn-bottom-restore-live');

@@ -358,6 +358,7 @@
       const bandEl = $('reader-focus-band');
       if (bandEl) bandEl.classList.add('active');
 
+      if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(song);
       syncStageWakeLock();
       syncScrollPopPlaylistNav();
       if (wantScroll) {
@@ -395,8 +396,10 @@
       }
       state.readerDidScroll = false;
       setReaderZenMode(false);
-      if (typeof closeMetronomeView === 'function' && typeof metronomeState !== 'undefined' && metronomeState.open) {
-        closeMetronomeView(true);
+      if (typeof closeMetronomeView === 'function') {
+        closeMetronomeView(true, true);
+      } else if (typeof stopMetronome === 'function') {
+        stopMetronome();
       }
       stopStageNextCountdown();
       releaseStageWakeLock();
@@ -958,12 +961,13 @@
     function syncStageWakeLock() {
       const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
       const pp = state.playerPrefs || (typeof loadPlayerPrefs === 'function' ? loadPlayerPrefs() : {});
-      const wantAwake = readerOpen && (
+      const metroOn = (typeof metronomeState !== 'undefined' && !!metronomeState.running);
+      const wantAwake = metroOn || (readerOpen && (
         (state.stageMode && state.stageKeepAwake) ||
         state.isScrolling ||
         state.micScrollEnabled ||
         (pp.keepAwakeAlways !== false)
-      );
+      ));
       if (wantAwake) {
         requestStageWakeLock();
       } else {

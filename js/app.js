@@ -78,6 +78,9 @@
         if (state.micScrollEnabled && micCtx && micCtx.state === 'suspended') {
           micCtx.resume().catch(() => {});
         }
+        if (typeof metronomeState !== 'undefined' && metronomeState.running && metronomeState.audioCtx && metronomeState.audioCtx.state === 'suspended') {
+          metronomeState.audioCtx.resume().catch(() => {});
+        }
         if (gdriveState.userEmail && !hasValidGoogleToken()) {
           await trySilentGoogleRefresh();
         }
