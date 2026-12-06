@@ -72,6 +72,23 @@
       --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
     }
 
+    [data-theme="dark"][data-theme-variant="altocontraste"] {
+      --bg: #000000;
+      --bg-elev: #141418;
+      --bg-card: #0b0b0e;
+      --border: #34343f;
+      --text: #ffffff;
+      --text-muted: #b4b4c0;
+      --accent: #facc15;
+      --accent-hover: #eab308;
+      --accent-fg: #000000;
+      --accent-soft: rgba(250, 204, 21, 0.16);
+      --chord-color: #facc15;
+      --lyrics-color: #ffffff;
+      --hover-tint: rgba(250, 204, 21, 0.10);
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.78);
+    }
+
     /* === MODO CLARO (4 MODELOS) === */
     [data-theme="light"],
     [data-theme="light"][data-theme-variant="classico"] {
@@ -213,4 +230,102 @@
     .btn-ghost:hover { background: var(--accent-soft); border-color: transparent; }
     .btn-sm { padding: 5px 10px; font-size: 0.8rem; border-radius: 8px; }
     .btn-icon { width: 38px; height: 38px; padding: 0; }
+
+    /* === COR DE DESTAQUE (ACCENT) INDEPENDENTE DO TEMA === */
+    [data-theme="dark"][data-accent="amber"] {
+      --accent: #facc15;
+      --accent-hover: #eab308;
+      --accent-fg: #09090b;
+      --accent-soft: rgba(250, 204, 21, 0.16);
+      --chord-color: #facc15;
+    }
+    [data-theme="light"][data-accent="amber"] {
+      --accent: #b45309;
+      --accent-hover: #92400e;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(180, 83, 9, 0.12);
+      --chord-color: #b45309;
+    }
+    [data-theme="dark"][data-accent="cyan"] {
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-fg: #04121c;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --chord-color: #38bdf8;
+    }
+    [data-theme="light"][data-accent="cyan"] {
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --chord-color: #0284c7;
+    }
+    [data-theme="dark"][data-accent="green"] {
+      --accent: #34d399;
+      --accent-hover: #10b981;
+      --accent-fg: #041b12;
+      --accent-soft: rgba(52, 211, 153, 0.16);
+      --chord-color: #34d399;
+    }
+    [data-theme="light"][data-accent="green"] {
+      --accent: #15803d;
+      --accent-hover: #166534;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(21, 128, 61, 0.12);
+      --chord-color: #15803d;
+    }
+    [data-theme="dark"][data-accent="coral"] {
+      --accent: #fb7185;
+      --accent-hover: #f43f5e;
+      --accent-fg: #1d060b;
+      --accent-soft: rgba(251, 113, 133, 0.16);
+      --chord-color: #fb7185;
+    }
+    [data-theme="light"][data-accent="coral"] {
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(225, 29, 72, 0.12);
+      --chord-color: #e11d48;
+    }
+    [data-theme="dark"][data-accent="violet"] {
+      --accent: #a78bfa;
+      --accent-hover: #8b5cf6;
+      --accent-fg: #130b24;
+      --accent-soft: rgba(167, 139, 250, 0.16);
+      --chord-color: #a78bfa;
+    }
+    [data-theme="light"][data-accent="violet"] {
+      --accent: #6d28d9;
+      --accent-hover: #5b21b6;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(109, 40, 217, 0.12);
+      --chord-color: #6d28d9;
+    }
+
+    /* SELO DISCRETO DE STATUS OFFLINE */
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: #f59e0b;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .offline-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #f59e0b;
+      flex-shrink: 0;
+    }
 

@@ -802,3 +802,44 @@
     .cfg-anim-back {
       animation: cfgSlideInBack 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
+
+    /* SELETOR DE COR DE DESTAQUE (ACCENT) */
+    .cfg-accent-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+      padding: 0 12px 12px;
+    }
+    .cfg-accent-chip {
+      height: 36px;
+      padding: 0 9px;
+      border-radius: 11px;
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 7px;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+    }
+    .cfg-accent-chip:hover {
+      border-color: var(--accent);
+    }
+    .cfg-accent-chip.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .cfg-accent-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+    [data-theme="light"] .cfg-accent-dot {
+      border-color: rgba(0, 0, 0, 0.18);
+    }
+

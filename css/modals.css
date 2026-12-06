@@ -1359,3 +1359,79 @@
   min-height: 340px;
   border-radius: 0 0 12px 12px;
 }
+
+/* DIÁLOGO PRÓPRIO (CONFIRMAÇÃO, PROMPT E ESCOLHA — SUBSTITUI CONFIRM/PROMPT NATIVOS) */
+#cm-dialog-modal {
+  z-index: 100060;
+}
+.cm-dialog-box {
+  max-width: 360px !important;
+  border-radius: 18px !important;
+}
+.cm-dialog-body {
+  padding: 18px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cm-dialog-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.25;
+}
+.cm-dialog-msg {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.cm-dialog-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+  outline: none;
+}
+.cm-dialog-input:focus {
+  border-color: var(--accent);
+}
+.cm-dialog-actions {
+  padding: 0 18px 16px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.cm-dialog-actions.is-stacked {
+  flex-direction: column;
+}
+.cm-dialog-actions button {
+  height: 38px;
+  border-radius: 999px;
+  padding: 0 16px;
+  font-size: 0.83rem;
+  font-weight: 700;
+}
+.cm-dialog-actions:not(.is-stacked) button {
+  flex: 1;
+}
+.cm-dialog-actions.is-stacked button {
+  width: 100%;
+}
+.cm-dialog-btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+.cm-dialog-btn-danger:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
