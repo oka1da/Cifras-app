@@ -589,7 +589,7 @@
       }
       const slug = name
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9_-]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .toLowerCase() || 'playlist';
@@ -609,8 +609,7 @@
           blocks.push('');
           blocks.push('');
         });
-        const blob = new Blob([blocks.join('
-')], { type: 'text/plain;charset=utf-8' });
+        const blob = new Blob([blocks.join('\n')], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
