@@ -417,7 +417,7 @@
           closePlaylistViewModal(true);
           state.sequenceEnabled = true;
           state.shuffleEnabled = false;
-          openSongAsPlayer(validSongs[0].id, pl.id, 0);
+          openPlaylistAsPlayer(validSongs[0].id, pl.id, 0);
         });
       }
       const shufBtn = $('pl-pop-play-shuf');
@@ -428,7 +428,7 @@
           state.sequenceEnabled = false;
           state.shuffleEnabled = true;
           const startIdx = Math.floor(Math.random() * validSongs.length);
-          openSongAsPlayer(validSongs[startIdx].id, pl.id, startIdx);
+          openPlaylistAsPlayer(validSongs[startIdx].id, pl.id, startIdx);
         });
       }
 

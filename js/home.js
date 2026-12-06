@@ -284,7 +284,8 @@
                     <span>Modo Palco</span>
                   </button>
                 ` : ''}
-                <button type="button" class="hub-new-btn" id="btn-hub-new-playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Nova</button>
+                <button type="button" class="hub-new-btn hub-icon-btn" id="btn-hub-playlist-settings" title="Configurações das playlists" aria-label="Configurações das playlists"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+                <button type="button" class="hub-new-btn hub-icon-btn" id="btn-hub-new-playlist" title="Nova playlist" aria-label="Nova playlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
               </div>
             </div>
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}" id="playlists-hub-card">
@@ -560,6 +561,14 @@
         });
       }
 
+      const hubPlSettingsBtn = $('btn-hub-playlist-settings');
+      if (hubPlSettingsBtn) {
+        hubPlSettingsBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof openPlaylistSettingsModal === 'function') openPlaylistSettingsModal();
+        });
+      }
+
       const hubNewPlBtn = $('btn-hub-new-playlist');
       if (hubNewPlBtn) {
         hubNewPlBtn.addEventListener('click', (e) => {
@@ -656,7 +665,7 @@
         closeAllMiniPlayPops(null);
         state.sequenceEnabled = !!seq;
         state.shuffleEnabled = !!shuf;
-        openSongAsPlayer(validIds[idx], pl.id, idx);
+        openPlaylistAsPlayer(validIds[idx], pl.id, idx);
       };
 
       contentEl.querySelectorAll('[data-mini-seq-pl]').forEach(btn => {
@@ -837,7 +846,7 @@
           if (!validIds.length) return;
           state.sequenceEnabled = true;
           state.shuffleEnabled = false;
-          openSongAsPlayer(validIds[0], pl.id, 0);
+          openPlaylistAsPlayer(validIds[0], pl.id, 0);
           showToast('Sequência ativada!');
         });
       });
@@ -851,7 +860,7 @@
           state.sequenceEnabled = false;
           state.shuffleEnabled = true;
           const startIdx = Math.floor(Math.random() * validIds.length);
-          openSongAsPlayer(validIds[startIdx], pl.id, startIdx);
+          openPlaylistAsPlayer(validIds[startIdx], pl.id, startIdx);
           showToast('Modo aleatório ativado!');
         });
       });

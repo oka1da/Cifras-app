@@ -69,6 +69,26 @@
       });
     }
 
+    function openPlaylistAsPlayer(songId, playlistId, playlistIdx) {
+      const plp = state.playlistPrefs || loadPlaylistPrefs();
+      const shouldScroll = state.stageMode ? true : (plp.autoScroll !== false);
+      const startMin = !!(state.stageMode && state.stageStartMinimized);
+      const useDelay = state.stageMode
+        ? !!state.stageWaitBeforeScroll
+        : (plp.startDelayEnabled !== false);
+      const delaySec = state.stageMode
+        ? (Number.isFinite(Number(state.autoScrollDelaySec)) ? Math.max(0, Math.round(Number(state.autoScrollDelaySec))) : 5)
+        : Math.max(1, Math.min(30, Math.round(Number(plp.startDelaySec) || 5)));
+      if (typeof setScrollModeUI === 'function') setScrollModeUI(false);
+      openSongReader(songId, playlistId, playlistIdx, {
+        autoscroll: shouldScroll,
+        keepScrollMenuOpen: shouldScroll ? !startMin : false,
+        keepMinimized: shouldScroll ? startMin : false,
+        skipCountdown: !useDelay || delaySec <= 0,
+        customDelaySec: useDelay ? delaySec : 0
+      });
+    }
+
     function openSongReader(songId, playlistId, playlistIdx, opts) {
       const song = state.songs.find(s => s.id === songId);
       if (!song) return;
@@ -77,6 +97,7 @@
       const wantScroll = !(opts && opts.autoscroll === false);
       const keepMinimized = !!(opts && opts.keepMinimized);
       const skipCountdown = !!(opts && opts.skipCountdown);
+      const customDelaySec = (opts && typeof opts.customDelaySec === 'number') ? opts.customDelaySec : undefined;
       const cardOpen = keepMinimized ? false : !(opts && opts.keepScrollMenuOpen === false);
 
       stopStageNextCountdown();
@@ -135,7 +156,7 @@
       syncStageWakeLock();
       syncScrollPopPlaylistNav();
       if (wantScroll) {
-        startAutoScroll(skipCountdown, cardOpen, keepMinimized);
+        startAutoScroll(skipCountdown, cardOpen, keepMinimized, customDelaySec);
       } else if (cardOpen) {
         showScrollCardLayout();
       } else if (keepMinimized) {
@@ -493,18 +514,37 @@
       return state.shuffleOrder[0];
     }
 
-    function goToPlaylistTrack(newIndex, fromShuffleStep) {
+    function goToPlaylistTrack(newIndex, fromShuffleStep, trackOpts) {
       if (!state.currentPlaylistId) return;
       const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
       if (!pl) return;
       const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
       if (newIndex < 0 || newIndex >= validIds.length) return;
+      const isAutoNext = !!(trackOpts && trackOpts.isAutoNext);
       const keepShuffle = state.shuffleEnabled;
       const prevOrder = [...state.shuffleOrder];
       const prevPos = state.shufflePos;
       const wasMicActive = !!state.micScrollEnabled;
       const wasAutoMode = wasMicActive || !!($('btn-mode-auto') && $('btn-mode-auto').classList.contains('active'));
       const wasMinimized = !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'));
+
+      const plp = state.playlistPrefs || loadPlaylistPrefs();
+      const shouldScroll = wasAutoMode ? false : (state.stageMode ? true : (plp.autoScroll !== false));
+      let skipCd = false;
+      let customDelay = undefined;
+      if (state.stageMode) {
+        skipCd = !state.stageWaitBeforeScroll;
+        customDelay = state.stageWaitBeforeScroll
+          ? (Number.isFinite(Number(state.autoScrollDelaySec)) ? Math.max(0, Math.round(Number(state.autoScrollDelaySec))) : 5)
+          : 0;
+      } else {
+        const useDelay = isAutoNext
+          ? (plp.autoNextScrollDelay !== false)
+          : (plp.startDelayEnabled !== false);
+        const sec = Math.max(1, Math.min(30, Math.round(Number(plp.startDelaySec) || 5)));
+        skipCd = !useDelay || sec <= 0;
+        customDelay = useDelay ? sec : 0;
+      }
 
       stopStageNextCountdown();
       if (wasMicActive) {
@@ -513,10 +553,11 @@
       stopAutoScroll();
       // Troca de faixa preservando o estado minimizado quando o card estava recolhido
       openSongReader(validIds[newIndex], pl.id, newIndex, {
-        autoscroll: !wasAutoMode,
-        keepScrollMenuOpen: !wasMinimized,
-        keepMinimized: wasMinimized,
-        skipCountdown: !!(state.stageMode && !state.stageWaitBeforeScroll)
+        autoscroll: shouldScroll,
+        keepScrollMenuOpen: shouldScroll ? !wasMinimized : false,
+        keepMinimized: shouldScroll ? wasMinimized : false,
+        skipCountdown: skipCd,
+        customDelaySec: customDelay
       });
 
       if (wasAutoMode) {
@@ -532,7 +573,7 @@
           buildShuffleQueue(pl.id, newIndex);
         }
         renderReader();
-        if (!wasMinimized) showScrollCardLayout();
+        if (shouldScroll && !wasMinimized) showScrollCardLayout();
       }
       fitLyricsToScreen($('cifra-content').textContent);
       refreshTitleMarquees();
@@ -551,7 +592,7 @@
           toggleMicAutoScroll(wasMinimized);
           if (!wasMinimized) showScrollCardLayout();
         }, 60);
-      } else if (!wasMinimized) {
+      } else if (shouldScroll && !wasMinimized) {
         showScrollCardLayout();
       }
     }
@@ -822,23 +863,121 @@
       if (badge) badge.classList.remove('visible');
     }
 
+    function syncPlaylistSettingsModalUI() {
+      const plp = state.playlistPrefs || loadPlaylistPrefs();
+      const autoScroll = plp.autoScroll !== false;
+      const startDelay = plp.startDelayEnabled !== false;
+      const startDelaySec = Math.max(1, Math.min(30, Math.round(Number(plp.startDelaySec) || 5)));
+      const autoNext = plp.autoNext !== false;
+      const autoNextDelaySec = Number.isFinite(Number(plp.autoNextDelaySec))
+        ? Math.max(0, Math.min(60, Math.round(Number(plp.autoNextDelaySec))))
+        : 5;
+      const autoNextScrollDelay = plp.autoNextScrollDelay !== false;
+
+      const setSw = (id, on) => {
+        const el = $(id);
+        if (!el) return;
+        el.classList.toggle('is-on', !!on);
+        el.setAttribute('aria-checked', on ? 'true' : 'false');
+      };
+
+      setSw('btn-pl-cfg-autoscroll', autoScroll);
+      setSw('btn-pl-cfg-start-delay', startDelay);
+      setSw('btn-pl-cfg-autonext', autoNext);
+      setSw('btn-pl-cfg-autonext-scroll-delay', autoNextScrollDelay);
+
+      const startSecVal = $('pl-cfg-start-delay-val');
+      if (startSecVal) startSecVal.textContent = `${startDelaySec}s`;
+      const autoNextVal = $('pl-cfg-autonext-delay-val');
+      if (autoNextVal) autoNextVal.textContent = `${autoNextDelaySec}s`;
+
+      const startDelayRow = $('pl-cfg-start-delay-row');
+      const startDelaySecRow = $('pl-cfg-start-delay-sec-row');
+      const autoNextRow = $('pl-cfg-autonext-row');
+      const autoNextDelayRow = $('pl-cfg-autonext-delay-row');
+      const autoNextScrollDelayRow = $('pl-cfg-autonext-scroll-delay-row');
+
+      if (startDelayRow) startDelayRow.classList.toggle('is-disabled', !autoScroll);
+      if (startDelaySecRow) startDelaySecRow.classList.toggle('is-disabled', !autoScroll || (!startDelay && !(autoNext && autoNextScrollDelay)));
+      if (autoNextRow) autoNextRow.classList.toggle('is-disabled', !autoScroll);
+      if (autoNextDelayRow) autoNextDelayRow.classList.toggle('is-disabled', !autoScroll || !autoNext);
+      if (autoNextScrollDelayRow) autoNextScrollDelayRow.classList.toggle('is-disabled', !autoScroll || !autoNext);
+
+      if ($('btn-pl-cfg-start-delay-down')) $('btn-pl-cfg-start-delay-down').disabled = !autoScroll || startDelaySec <= 1;
+      if ($('btn-pl-cfg-start-delay-up')) $('btn-pl-cfg-start-delay-up').disabled = !autoScroll || startDelaySec >= 30;
+      if ($('btn-pl-cfg-autonext-delay-down')) $('btn-pl-cfg-autonext-delay-down').disabled = !autoScroll || !autoNext || autoNextDelaySec <= 0;
+      if ($('btn-pl-cfg-autonext-delay-up')) $('btn-pl-cfg-autonext-delay-up').disabled = !autoScroll || !autoNext || autoNextDelaySec >= 60;
+    }
+
+    function openPlaylistSettingsModal() {
+      syncPlaylistSettingsModalUI();
+      const modal = $('playlist-settings-modal');
+      if (modal) {
+        const wasOpen = !modal.classList.contains('view-hidden');
+        modal.classList.remove('view-hidden');
+        if (!wasOpen && typeof pushNav === 'function') pushNav('playlist-settings-modal');
+      }
+    }
+
+    function closePlaylistSettingsModal(skipHistory) {
+      const modal = $('playlist-settings-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (modal) modal.classList.add('view-hidden');
+      if (wasOpen && skipHistory !== true && typeof popNav === 'function') popNav('playlist-settings-modal');
+    }
+
     function startStageNextCountdown() {
-      if (!state.stageMode) return false;
+      const plp = state.playlistPrefs || loadPlaylistPrefs();
+      const allowedByStage = !!state.stageMode;
+      const allowedByPl = !!(state.currentPlaylistId && plp.autoNext !== false);
+      if (!allowedByStage && !allowedByPl) return false;
       if (stageNextTimer) return true;
       const target = getNextStageTrackTarget();
       if (!target) return false;
+
+      const advanceNow = () => {
+        const freshTarget = getNextStageTrackTarget();
+        if (!freshTarget) {
+          stopAutoScroll();
+          return;
+        }
+        if (freshTarget.mode === 'shuffle') {
+          const nextIdx = getNextShuffleIndex(freshTarget.validSongs.length);
+          if (nextIdx !== -1 && freshTarget.validSongs[nextIdx]) {
+            showToast(`Aleatório → ${freshTarget.validSongs[nextIdx].title}`);
+            goToPlaylistTrack(nextIdx, true, { isAutoNext: true });
+          }
+        } else {
+          if (freshTarget.validSongs[freshTarget.nextIdx]) {
+            showToast(`Próxima → ${freshTarget.validSongs[freshTarget.nextIdx].title}`);
+          }
+          goToPlaylistTrack(freshTarget.nextIdx, false, { isAutoNext: true });
+        }
+        syncScrollPopPlaylistNav();
+      };
+
+      const delaySec = allowedByStage
+        ? Math.max(1, parseInt(state.stageDelaySec, 10) || 10)
+        : (Number.isFinite(Number(plp.autoNextDelaySec)) ? Math.max(0, Math.min(60, Math.round(Number(plp.autoNextDelaySec)))) : 5);
+
+      if (delaySec <= 0) {
+        advanceNow();
+        return true;
+      }
 
       const badge = $('stage-countdown-badge');
       const numEl = $('stage-countdown-num');
       if (!badge || !numEl) return false;
 
-      let remaining = Math.max(1, parseInt(state.stageDelaySec, 10) || 10);
+      let remaining = delaySec;
       numEl.textContent = `${remaining}s`;
       badge.classList.add('visible');
       syncCountdownBadgePosition();
 
       stageNextTimer = setInterval(() => {
-        if (!state.stageMode || $('reader-view').classList.contains('view-hidden')) {
+        const curPlp = state.playlistPrefs || loadPlaylistPrefs();
+        const stillAllowed = !!state.stageMode || !!(state.currentPlaylistId && curPlp.autoNext !== false);
+        if (!stillAllowed || $('reader-view').classList.contains('view-hidden')) {
           stopStageNextCountdown();
           return;
         }
@@ -847,18 +986,7 @@
           numEl.textContent = `${remaining}s`;
         } else {
           stopStageNextCountdown();
-          const freshTarget = getNextStageTrackTarget();
-          if (!freshTarget) return;
-          if (freshTarget.mode === 'shuffle') {
-            const nextIdx = getNextShuffleIndex(freshTarget.validSongs.length);
-            if (nextIdx !== -1 && freshTarget.validSongs[nextIdx]) {
-              showToast(`Aleatório → ${freshTarget.validSongs[nextIdx].title}`);
-              goToPlaylistTrack(nextIdx, true);
-            }
-          } else {
-            goToPlaylistTrack(freshTarget.nextIdx, false);
-          }
-          syncScrollPopPlaylistNav();
+          advanceNow();
         }
       }, 1000);
       return true;
@@ -1288,7 +1416,9 @@
         seqGlideRafId = requestAnimationFrame(seqGlideLoop);
       }
       updateSeqBadge(true);
-      if (state.stageMode && nextDistinctIdx(targetIdx) === -1) {
+      const plpMic = state.playlistPrefs || loadPlaylistPrefs();
+      const canAutoNextMic = !!state.stageMode || !!(state.currentPlaylistId && plpMic.autoNext !== false);
+      if (canAutoNextMic && nextDistinctIdx(targetIdx) === -1) {
         startStageNextCountdown();
       } else if (stageNextTimer && nextDistinctIdx(targetIdx) !== -1) {
         stopStageNextCountdown();
@@ -1544,19 +1674,9 @@ function beginScrollLoop() {
             stopAutoScroll();
             return;
           }
-          if (state.currentPlaylistId && state.sequenceEnabled) {
-            const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
-            const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
-            const nextIdx = state.currentPlaylistIndex + 1 < validSongs.length ? state.currentPlaylistIndex + 1 : -1;
-            if (nextIdx !== -1 && validSongs[nextIdx]) {
-              const nextTitle = validSongs[nextIdx].title;
-              showToast(`Próxima → ${nextTitle}`);
-              setTimeout(() => {
-                if (!state.isScrolling) return;
-                goToPlaylistTrack(nextIdx, false);
-              }, 1200);
-              return;
-            }
+          const plpEnd = state.playlistPrefs || loadPlaylistPrefs();
+          if (state.currentPlaylistId && plpEnd.autoNext !== false) {
+            if (startStageNextCountdown()) return;
           }
           stopAutoScroll();
           return;

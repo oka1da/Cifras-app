@@ -599,7 +599,8 @@
             chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
             chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
             hideIntroAll: !!state.hideIntroAll,
-            hideTabsAll: !!state.hideTabsAll
+            hideTabsAll: !!state.hideTabsAll,
+            playlistPrefs: state.playlistPrefs
           };
         }
         const payload = JSON.stringify(payloadObj, null, 2);
@@ -773,6 +774,10 @@
             }
             if (typeof data.prefs.hideTabsAll === 'boolean') {
               state.hideTabsAll = data.prefs.hideTabsAll;
+            }
+            if (data.prefs.playlistPrefs && typeof data.prefs.playlistPrefs === 'object') {
+              state.playlistPrefs = Object.assign({}, loadPlaylistPrefs(), data.prefs.playlistPrefs);
+              try { localStorage.setItem(PLAYLIST_PREFS_KEY, JSON.stringify(state.playlistPrefs)); } catch (e) {}
             }
             saveFontPrefs();
           }

@@ -442,8 +442,44 @@ Eu já escuto os teus sinais`
       if (typeof syncReaderZoomButtonsUI === 'function') syncReaderZoomButtonsUI();
     }
 
+
+    const PLAYLIST_PREFS_KEY = 'ciframaster_playlist_prefs';
+    function loadPlaylistPrefs() {
+      const defaults = {
+        autoScroll: true,
+        startDelayEnabled: true,
+        startDelaySec: 5,
+        autoNext: true,
+        autoNextDelaySec: 5,
+        autoNextScrollDelay: true
+      };
+      try {
+        const raw = localStorage.getItem(PLAYLIST_PREFS_KEY);
+        if (!raw) return defaults;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return defaults;
+        return {
+          autoScroll: p.autoScroll !== false,
+          startDelayEnabled: p.startDelayEnabled !== false,
+          startDelaySec: Number.isFinite(Number(p.startDelaySec)) ? Math.max(1, Math.min(30, Math.round(Number(p.startDelaySec)))) : 5,
+          autoNext: p.autoNext !== false,
+          autoNextDelaySec: Number.isFinite(Number(p.autoNextDelaySec)) ? Math.max(0, Math.min(60, Math.round(Number(p.autoNextDelaySec)))) : 5,
+          autoNextScrollDelay: p.autoNextScrollDelay !== false
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+    function savePlaylistPrefs() {
+      try {
+        localStorage.setItem(PLAYLIST_PREFS_KEY, JSON.stringify(state.playlistPrefs));
+      } catch (e) {}
+      if (typeof scheduleGoogleDriveSave === 'function') scheduleGoogleDriveSave();
+    }
+
     // STATE
     const initialHomePrefs = loadHomePrefs();
+    const initialPlaylistPrefs = loadPlaylistPrefs();
     const initialSyncPrefs = loadSyncPrefs();
     const initialMicPrefs = loadMicPrefs();
     const initialPlayerPrefs = loadPlayerPrefs();
@@ -457,6 +493,7 @@ Eu já escuto os teus sinais`
       syncPrefs: initialSyncPrefs,
       micPrefs: initialMicPrefs,
       playerPrefs: initialPlayerPrefs,
+      playlistPrefs: initialPlaylistPrefs,
       recentSongsExpanded: false,
       recentSongIds: [],
       recentPlaylistIds: [],
@@ -669,6 +706,7 @@ Eu já escuto os teus sinais`
         else if (top === 'online-direct-edit') exitOnlineDirectEdit(true, true);
         else if (top === 'online-preview-modal') closeOnlinePreviewModal(true);
         else if (top === 'online-modal') closeOnlineModal(true);
+        else if (top === 'playlist-settings-modal') closePlaylistSettingsModal(true);
         else if (top === 'stage-mode-modal') closeStageModeModal(true);
         else if (top === 'reader') closeReader(true);
       } finally {

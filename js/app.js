@@ -105,6 +105,7 @@
           }
           closeSideDrawer();
           closeAccountModal();
+          if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
           if (tunerState.open) closeTunerView();
         }
         if (!$('song-modal').classList.contains('view-hidden') && !$('ed-visual-pane').classList.contains('view-hidden') && state.selectedChordRef) {
@@ -883,6 +884,81 @@
           try { localStorage.setItem('ciframaster_mic_strict_seq', state.micStrictSeq ? '1' : '0'); } catch (err) {}
           syncAutoScrollOptsUI();
           showToast(state.micStrictSeq ? 'Sequência estrita ativada (não pula acordes).' : 'Recuperação de 1 acorde ativada.');
+        });
+      }
+      syncPlaylistSettingsModalUI();
+      if ($('btn-close-pl-settings-modal')) {
+        $('btn-close-pl-settings-modal').addEventListener('click', () => closePlaylistSettingsModal());
+      }
+      if ($('btn-close-pl-settings-footer')) {
+        $('btn-close-pl-settings-footer').addEventListener('click', () => closePlaylistSettingsModal());
+      }
+      if ($('playlist-settings-modal')) {
+        $('playlist-settings-modal').addEventListener('click', (e) => {
+          if (e.target === $('playlist-settings-modal')) closePlaylistSettingsModal();
+        });
+      }
+      const updatePlaylistPref = (patch, msg) => {
+        state.playlistPrefs = Object.assign({}, state.playlistPrefs || loadPlaylistPrefs(), patch);
+        savePlaylistPrefs();
+        syncPlaylistSettingsModalUI();
+        if (msg) showToast(msg, 'info');
+      };
+      if ($('btn-pl-cfg-autoscroll')) {
+        $('btn-pl-cfg-autoscroll').addEventListener('click', () => {
+          const cur = (state.playlistPrefs || loadPlaylistPrefs()).autoScroll !== false;
+          updatePlaylistPref(
+            { autoScroll: !cur },
+            !cur ? 'Playlists iniciarão com rolagem automática.' : 'Playlists abrirão sem rolagem automática.'
+          );
+        });
+      }
+      if ($('btn-pl-cfg-start-delay')) {
+        $('btn-pl-cfg-start-delay').addEventListener('click', () => {
+          const cur = (state.playlistPrefs || loadPlaylistPrefs()).startDelayEnabled !== false;
+          updatePlaylistPref({ startDelayEnabled: !cur });
+        });
+      }
+      if ($('btn-pl-cfg-start-delay-down')) {
+        $('btn-pl-cfg-start-delay-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cur = Math.round(Number((state.playlistPrefs || loadPlaylistPrefs()).startDelaySec) || 5);
+          updatePlaylistPref({ startDelaySec: Math.max(1, cur - 1) });
+        });
+      }
+      if ($('btn-pl-cfg-start-delay-up')) {
+        $('btn-pl-cfg-start-delay-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cur = Math.round(Number((state.playlistPrefs || loadPlaylistPrefs()).startDelaySec) || 5);
+          updatePlaylistPref({ startDelaySec: Math.min(30, cur + 1) });
+        });
+      }
+      if ($('btn-pl-cfg-autonext')) {
+        $('btn-pl-cfg-autonext').addEventListener('click', () => {
+          const cur = (state.playlistPrefs || loadPlaylistPrefs()).autoNext !== false;
+          updatePlaylistPref({ autoNext: !cur });
+        });
+      }
+      if ($('btn-pl-cfg-autonext-delay-down')) {
+        $('btn-pl-cfg-autonext-delay-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const raw = (state.playlistPrefs || loadPlaylistPrefs()).autoNextDelaySec;
+          const cur = Number.isFinite(Number(raw)) ? Math.round(Number(raw)) : 5;
+          updatePlaylistPref({ autoNextDelaySec: Math.max(0, cur - 1) });
+        });
+      }
+      if ($('btn-pl-cfg-autonext-delay-up')) {
+        $('btn-pl-cfg-autonext-delay-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const raw = (state.playlistPrefs || loadPlaylistPrefs()).autoNextDelaySec;
+          const cur = Number.isFinite(Number(raw)) ? Math.round(Number(raw)) : 5;
+          updatePlaylistPref({ autoNextDelaySec: Math.min(60, cur + 1) });
+        });
+      }
+      if ($('btn-pl-cfg-autonext-scroll-delay')) {
+        $('btn-pl-cfg-autonext-scroll-delay').addEventListener('click', () => {
+          const cur = (state.playlistPrefs || loadPlaylistPrefs()).autoNextScrollDelay !== false;
+          updatePlaylistPref({ autoNextScrollDelay: !cur });
         });
       }
       syncStageModeUI();
