@@ -605,7 +605,7 @@
       flex: 1;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 36vh 18px 42vh;
+      padding: var(--reader-scroll-top-pad, calc(66px + env(safe-area-inset-top))) 18px 42vh;
       position: relative;
       touch-action: pan-y;
       transition: padding 0.18s ease;
@@ -1738,7 +1738,7 @@
 .chord-diagrams-bar {
   display: flex;
   align-items: stretch;
-  gap: 8px;
+  gap: calc(8px * var(--chord-diag-scale, 1));
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -1750,32 +1750,33 @@
 .chord-diagrams-inline {
   width: 100%;
   max-width: 960px;
-  margin: 0 auto 14px;
-  padding: 4px 2px 10px;
+  margin: 0 auto var(--inline-diagrams-gap, 16px);
+  padding: 2px 2px calc(10px * var(--chord-diag-scale, 1));
   border-bottom: 1px solid var(--border);
+  transition: margin-bottom 0.18s ease, padding 0.18s ease;
 }
 .chord-diagrams-inline.is-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(76px * var(--chord-diag-scale, 1)), 1fr));
   overflow-x: visible;
-  gap: 8px;
+  gap: calc(8px * var(--chord-diag-scale, 1));
 }
 .chord-diagrams-fixed {
   position: fixed;
-  top: calc(54px + env(safe-area-inset-top));
+  top: 0;
   left: 0;
   right: 0;
   z-index: 43;
-  padding: 6px 12px 8px;
+  padding: var(--fixed-diagrams-top, calc(56px + env(safe-area-inset-top))) 12px calc(7px * var(--chord-diag-scale, 1));
   background: var(--player-bg, var(--bg));
   border-bottom: 1px solid var(--border);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
 #reader-view.player-hide-topbar .chord-diagrams-fixed {
-  top: calc(8px + env(safe-area-inset-top));
+  padding-top: var(--fixed-diagrams-top, calc(8px + env(safe-area-inset-top)));
 }
 #reader-view[data-player-btn-size="large"] .chord-diagrams-fixed {
-  top: calc(60px + env(safe-area-inset-top));
+  padding-top: var(--fixed-diagrams-top, calc(62px + env(safe-area-inset-top)));
 }
 #reader-view.is-direct-edit-mode .chord-diagrams-bar {
   display: none !important;
@@ -1790,13 +1791,16 @@
   top: calc(164px + env(safe-area-inset-top));
 }
 #reader-view.has-fixed-chord-diagrams #reader-scroll-area {
-  padding-top: max(36vh, 178px);
+  padding-top: var(--reader-scroll-top-pad, calc(176px + env(safe-area-inset-top)));
+}
+#reader-view.is-direct-edit-mode #reader-scroll-area {
+  padding-top: calc(24px + env(safe-area-inset-top));
 }
 .chord-mini-card {
   flex: 0 0 auto;
-  min-width: 74px;
-  padding: 6px 6px 5px;
-  border-radius: 12px;
+  min-width: calc(74px * var(--chord-diag-scale, 1));
+  padding: calc(6px * var(--chord-diag-scale, 1)) calc(6px * var(--chord-diag-scale, 1)) calc(5px * var(--chord-diag-scale, 1));
+  border-radius: calc(12px * var(--chord-diag-scale, 1));
   background: var(--bg-card);
   border: 1px solid var(--border);
   color: var(--text);
@@ -1804,7 +1808,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 3px;
+  gap: calc(3px * var(--chord-diag-scale, 1));
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
 }
@@ -1821,7 +1825,7 @@
 }
 .chord-mini-name {
   font-family: var(--mono);
-  font-size: 0.74rem;
+  font-size: max(10px, calc(11.84px * var(--chord-diag-scale, 1)));
   font-weight: 800;
   line-height: 1.1;
   color: var(--user-chord-color, var(--chord-color));
@@ -1838,10 +1842,12 @@
 }
 .chord-mini-svg svg {
   display: block;
+  width: calc(58px * var(--chord-diag-scale, 1));
+  height: calc(62px * var(--chord-diag-scale, 1));
 }
 .chord-mini-empty {
-  width: 58px;
-  height: 62px;
+  width: calc(58px * var(--chord-diag-scale, 1));
+  height: calc(62px * var(--chord-diag-scale, 1));
   display: inline-flex;
   align-items: center;
   justify-content: center;
