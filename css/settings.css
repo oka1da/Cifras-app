@@ -754,3 +754,23 @@
       opacity: 1;
       transform: scale(1);
     }
+
+    @keyframes cfgGroupHighlightPulse {
+      0% {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-soft), 0 0 18px var(--accent-soft);
+      }
+      55% {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft), 0 0 22px var(--accent-soft);
+      }
+      100% {
+        border-color: var(--border);
+        box-shadow: none;
+      }
+    }
+    .cfg-group.cfg-group-highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+      animation: cfgGroupHighlightPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }

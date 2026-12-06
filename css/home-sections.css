@@ -164,13 +164,25 @@
       background: var(--accent-soft);
     }
     .hub-icon-btn {
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+    }
+    .hub-icon-btn:hover {
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .hub-icon-btn:active {
+      transform: scale(0.9);
     }
     .stage-opt-row.is-disabled {
       opacity: 0.45;
@@ -179,8 +191,11 @@
     .hub-header-actions {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-shrink: 0;
+    }
+    .hub-header-actions .hub-stage-btn {
+      margin-right: 2px;
     }
     .hub-stage-btn {
       gap: 6px;
