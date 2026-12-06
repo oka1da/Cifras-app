@@ -531,10 +531,16 @@
 
       // ---------- Dados ----------
       async function performHomeOnlineSearch(query, requestId) {
-        homeSearchAbort = new AbortController();
+        const ctrl = new AbortController();
+        homeSearchAbort = ctrl;
+        let timedOut = false;
+        const timeoutId = setTimeout(() => {
+          timedOut = true;
+          try { ctrl.abort(); } catch (e) {}
+        }, 15000);
         try {
           const resp = await fetch(`/api/search?q=${encodeURIComponent(query)}&source=Todos`, {
-            signal: homeSearchAbort.signal
+            signal: ctrl.signal
           });
           if (!resp.ok) throw new Error('Servidor de busca indisponível');
           const data = await resp.json();
@@ -542,7 +548,7 @@
           homeSearchOnlineItems = prioritizeCifraClubResults(Array.isArray(data.results) ? data.results : []);
           homeSearchOnlineMessage = homeSearchOnlineItems.length ? '' : 'Nenhum resultado encontrado.';
         } catch (err) {
-          if (err && err.name === 'AbortError') return;
+          if (err && err.name === 'AbortError' && !timedOut) return;
           if (requestId !== homeSearchRequestId) return;
           const qn = homeNorm(query);
           const fallbackMatches = HOME_TOP_FALLBACK.filter(item =>
@@ -551,11 +557,13 @@
             homeNorm(item.style).includes(qn)
           );
           homeSearchOnlineItems = prioritizeCifraClubResults(fallbackMatches);
-          homeSearchOnlineMessage = homeSearchOnlineItems.length ? '' : 'Nenhum resultado encontrado.';
+          homeSearchOnlineMessage = homeSearchOnlineItems.length
+            ? ''
+            : (timedOut ? 'A busca demorou demais. Tente novamente.' : 'Nenhum resultado encontrado.');
         } finally {
+          clearTimeout(timeoutId);
           if (requestId === homeSearchRequestId) {
-            homeSearchAbort = null;
-            homePopupAnimDir = cleanMode === 'all' ? 'from-right' : 'from-left';
+            if (homeSearchAbort === ctrl) homeSearchAbort = null;
             renderRepertoireSearchPopup();
           }
         }
@@ -565,6 +573,11 @@
         const q = (query || '').trim();
         if (!q) return;
         cancelHomeSuggest();
+        if (/^https?:\/\//i.test(q)) {
+          loadOnlineCifraByUrl(q, null);
+          return;
+        }
+        enterRepertoireSearchMode();
         $('home-search').value = q;
         state.searchQuery = q;
         homeSearchMode = 'results';
@@ -604,9 +617,12 @@
           : `Carregando mais acessadas de ${st}...`;
         renderRepertoireSearchPopup();
         $('home-search-popup').scrollTop = 0;
-        homeSearchAbort = new AbortController();
+        const ctrl = new AbortController();
+        homeSearchAbort = ctrl;
+        let timedOut = false;
+        const timeoutId = setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch (e) {} }, 15000);
         try {
-          const resp = await fetch(`/api/style?name=${encodeURIComponent(st)}&mode=${encodeURIComponent(cleanMode)}`, { signal: homeSearchAbort.signal });
+          const resp = await fetch(`/api/style?name=${encodeURIComponent(st)}&mode=${encodeURIComponent(cleanMode)}`, { signal: ctrl.signal });
           if (!resp.ok) throw new Error('Falha ao carregar estilo');
           const data = await resp.json();
           if (requestId !== homeSearchRequestId) return;
@@ -621,14 +637,15 @@
             homeSearchOnlineMessage = fb.length ? '' : 'Nenhuma cifra encontrada neste estilo.';
           }
         } catch (err) {
-          if (err && err.name === 'AbortError') return;
+          if (err && err.name === 'AbortError' && !timedOut) return;
           if (requestId !== homeSearchRequestId) return;
           const fb = HOME_STYLE_TOP_FALLBACK[st] || [];
           homeSearchOnlineItems = fb;
           homeSearchOnlineMessage = fb.length ? '' : 'Nenhuma cifra encontrada neste estilo.';
         } finally {
+          clearTimeout(timeoutId);
           if (requestId === homeSearchRequestId) {
-            homeSearchAbort = null;
+            if (homeSearchAbort === ctrl) homeSearchAbort = null;
             renderRepertoireSearchPopup();
           }
         }

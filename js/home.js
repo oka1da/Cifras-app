@@ -55,21 +55,24 @@
       const extraStyles = allStyles.filter(st => st !== 'Todas' && st !== 'Playlists' && st.toLowerCase() !== 'online');
       const allTabs = ['Todas', 'Playlists', ...extraStyles];
       if (!hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
-      tabsEl.innerHTML = allTabs.map(tab => `
+      const tabsHtml = allTabs.map(tab => `
         <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
       `).join('');
-
-      tabsEl.querySelectorAll('.tab-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const nextTab = btn.dataset.tab;
-          state.activeTab = nextTab;
-          state.selectedHomeStyle = null;
-          if (nextTab && nextTab !== 'Todas' && nextTab !== 'Playlists') {
-            recordStyleUsage(nextTab);
-          }
-          renderHome();
+      if (tabsEl && tabsEl.dataset.lastHtml !== tabsHtml) {
+        tabsEl.dataset.lastHtml = tabsHtml;
+        tabsEl.innerHTML = tabsHtml;
+        tabsEl.querySelectorAll('.tab-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const nextTab = btn.dataset.tab;
+            state.activeTab = nextTab;
+            state.selectedHomeStyle = null;
+            if (nextTab && nextTab !== 'Todas' && nextTab !== 'Playlists') {
+              recordStyleUsage(nextTab);
+            }
+            renderHome({ skipEntryAnim: true });
+          });
         });
-      });
+      }
 
       const q = state.searchQuery.trim().toLowerCase();
       const filteredSongs = homeSongs.filter(s => {
@@ -426,17 +429,15 @@
           </div>`;
       });
 
-      const skipEntryAnim = !!(opts && opts.skipEntryAnim);
-      contentEl.classList.toggle('is-reordering', reorderMode);
-      contentEl.classList.toggle('no-entry-anim', skipEntryAnim);
-      contentEl.innerHTML = html;
-      if (skipEntryAnim) {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            if (contentEl) contentEl.classList.remove('no-entry-anim');
-          });
-        });
+      const forceRedraw = !!(opts && opts.force);
+      const htmlKey = (reorderMode ? 'R:' : 'N:') + html;
+      if (!forceRedraw && contentEl.dataset.lastHomeHtml === htmlKey) {
+        return;
       }
+      contentEl.dataset.lastHomeHtml = htmlKey;
+      contentEl.classList.toggle('is-reordering', reorderMode);
+      contentEl.classList.add('no-entry-anim');
+      contentEl.innerHTML = html;
       bindHomeEvents();
       if (reorderMode) bindHomeReorderEvents();
     }

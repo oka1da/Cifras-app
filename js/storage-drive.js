@@ -870,18 +870,33 @@
         }
         const data = await resp.json();
         if (Array.isArray(data.songs) && data.songs.length > 0) {
+          const prevSnap = JSON.stringify({
+            songs: state.songs,
+            playlists: state.playlists,
+            homePrefs: state.homePrefs,
+            playerPrefs: state.playerPrefs
+          });
+          const curThemeMode = document.documentElement.getAttribute('data-theme') || 'dark';
+          const curThemeVar = document.documentElement.getAttribute('data-theme-variant') || getThemeVariant(curThemeMode);
+
           const mergeRes = mergeRepertoireWithRemote(data);
           state.songs = mergeRes.songs.map(ensureSongOriginals);
           state.playlists = mergeRes.playlists;
           if (data.prefs && typeof data.prefs === 'object' && (!state.syncPrefs || state.syncPrefs.includePrefsInBackup !== false)) {
             if (data.prefs.playerPrefs && typeof data.prefs.playerPrefs === 'object') {
+              const prevPp = JSON.stringify(state.playerPrefs || {});
               state.playerPrefs = Object.assign({}, state.playerPrefs || loadPlayerPrefs(), data.prefs.playerPrefs);
-              savePlayerPrefs();
-              applyPlayerPrefs();
+              if (JSON.stringify(state.playerPrefs) !== prevPp) {
+                savePlayerPrefs();
+                applyPlayerPrefs();
+              }
             }
             if (data.prefs.homePrefs && typeof data.prefs.homePrefs === 'object') {
+              const prevHp = JSON.stringify(state.homePrefs || {});
               state.homePrefs = Object.assign({}, state.homePrefs || loadHomePrefs(), data.prefs.homePrefs);
-              saveHomePrefs();
+              if (JSON.stringify(state.homePrefs) !== prevHp) {
+                saveHomePrefs();
+              }
             }
             if (typeof data.prefs.autoScrollOnOpen === 'boolean') {
               state.autoScrollOnOpen = data.prefs.autoScrollOnOpen;
@@ -898,7 +913,10 @@
               try { localStorage.setItem(THEME_LIGHT_VARIANT_KEY, data.prefs.themeLightVariant); } catch (e) {}
             }
             if (data.prefs.theme === 'dark' || data.prefs.theme === 'light') {
-              applyTheme(data.prefs.theme, getThemeVariant(data.prefs.theme), true);
+              const nextThemeVar = getThemeVariant(data.prefs.theme);
+              if (data.prefs.theme !== curThemeMode || nextThemeVar !== curThemeVar) {
+                applyTheme(data.prefs.theme, nextThemeVar, true);
+              }
             }
             if (typeof data.prefs.showChordDiagrams === 'boolean') {
               state.showChordDiagrams = data.prefs.showChordDiagrams;
@@ -932,9 +950,19 @@
             }
             saveFontPrefs();
           }
-          saveData(true);
-          renderHome();
-          setGoogleDriveError(false, '');
+          const afterSnap = JSON.stringify({
+            songs: state.songs,
+            playlists: state.playlists,
+            homePrefs: state.homePrefs,
+            playerPrefs: state.playerPrefs
+          });
+          if (afterSnap !== prevSnap) {
+            saveData(true);
+            renderHome({ skipEntryAnim: true });
+          }
+          if (gdriveState.hasSyncError) {
+            setGoogleDriveError(false, '');
+          }
           recordGoogleDriveSync();
           if (mergeRes.needsPushBack) {
             scheduleGoogleDriveSave();
@@ -1081,6 +1109,7 @@
           chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
           chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
           chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
+          chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
           hideIntroAll: !!state.hideIntroAll,
           hideTabsAll: !!state.hideTabsAll
         }));
