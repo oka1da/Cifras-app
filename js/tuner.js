@@ -245,7 +245,10 @@
           rmsSum += v * v;
         }
         const rms = Math.sqrt(rmsSum / len);
-        if (rms < getTunerRmsThreshold()) return null;
+        const baseRmsThresh = getTunerRmsThreshold();
+        const trebleRmsThresh = baseRmsThresh * 0.6;
+        // Permite passagem inicial a partir de 60% do limiar para captar Si (B3) e Mizinha (E4)
+        if (rms < trebleRmsThresh) return null;
 
         const half = len >> 1;
         const isBass = tunerState.presetId === 'bass_std';
@@ -331,7 +334,16 @@
         if (refined <= 0) return null;
         const freq = sampleRate / refined;
         if (freq < minFreqHz || freq > 1150) return null;
-        return { freq, clarity: Math.max(0, 1 - cmnd[bestTau]), rms };
+
+        const clarity = Math.max(0, 1 - cmnd[bestTau]);
+        // Sensibilidade dinâmica por frequência:
+        // Cordas agudas (> 210 Hz: B3/E4) aceitam RMS 40% menor e clareza >= 0.85; graves mantêm rigor (>= 0.90 e RMS padrão)
+        const isTreble = freq > 210 || hintFreq > 210;
+        const reqRms = isTreble ? trebleRmsThresh : baseRmsThresh;
+        const reqClarity = isTreble ? 0.85 : 0.90;
+        if (rms < reqRms || clarity < reqClarity) return null;
+
+        return { freq, clarity, rms };
       }
 
       function renderTunerControls() {
@@ -681,12 +693,15 @@
           const minValidHz = tunerState.presetId === 'bass_std' ? 35 : 60;
 
           if (res && res.freq >= minValidHz && res.freq <= 1150) {
-            // 3. Descarta amostras fracas (clareza < 0.92) quando o sinal já está estabilizado
-            if (tunerState.hasSignal && res.clarity < 0.92) {
+            const isTrebleNote = res.freq > 210 || manualHint > 210;
+            const minSteadyClarity = isTrebleNote ? 0.85 : 0.90;
+            const reqOutlierFrames = isTrebleNote ? 2 : 3;
+
+            // Descarta amostras fracas quando o sinal já está estabilizado (0.85 p/ agudas >210Hz, 0.90 p/ graves)
+            if (tunerState.hasSignal && res.clarity < minSteadyClarity) {
               holdCurrentOnTransient = true;
             } else {
-              // 1. Bloqueio de Outliers: se saltar > 35 cents em relação à leitura atual sem ser troca confirmada,
-              // ignora como ruído harmônico transitório a menos que repita por 3 frames consecutivos
+              // 1. Bloqueio de Outliers: exige 2 frames consecutivos para cordas finas (>210Hz) e 3 frames para graves
               let blockedAsOutlier = false;
               let confirmedOutlierSwitch = false;
               if (tunerState.hasSignal && tunerState.displayFreq > 0) {
@@ -699,11 +714,10 @@
                     tunerState.outlierFreq = res.freq;
                     tunerState.outlierCount = 1;
                   }
-                  if (tunerState.outlierCount < 3) {
+                  if (tunerState.outlierCount < reqOutlierFrames) {
                     blockedAsOutlier = true;
                     holdCurrentOnTransient = true;
                   } else {
-                    // Repetiu por 3 frames consecutivos: aceita a nova frequência e limpa a janela antiga
                     tunerState.outlierCount = 0;
                     tunerState.outlierFreq = 0;
                     tunerState.freqWindow = [];
@@ -748,7 +762,7 @@
                       tunerState.inTuneSince = 0;
                       tunerState.chimePlayedForIdx = -1;
                       renderTunerControls();
-                    } else if (res.clarity > 0.91) {
+                    } else if (res.clarity >= (isTrebleNote ? 0.85 : 0.91)) {
                       if (tunerState.candStrIdx !== bestIdx) {
                         tunerState.candStrIdx = bestIdx;
                         tunerState.candStrSince = now;
@@ -935,7 +949,7 @@
             ctx.resume().catch(() => {});
           }
           const source = ctx.createMediaStreamSource(stream);
-          // Filtragem acústica anti-harmônico: highpass 34 Hz + lowpass 680 Hz (Q=0.707) + compressor suave
+          // Filtragem acústica: highpass 34 Hz + lowpass 950 Hz (Q=0.707) p/ passar E4 (329.6/659Hz) + compressor suave
           const hp = ctx.createBiquadFilter();
           hp.type = 'highpass';
           hp.frequency.value = 34;
@@ -943,7 +957,7 @@
 
           const lp = ctx.createBiquadFilter();
           lp.type = 'lowpass';
-          lp.frequency.value = 680;
+          lp.frequency.value = 950;
           lp.Q.value = 0.707;
 
           const comp = ctx.createDynamicsCompressor();
