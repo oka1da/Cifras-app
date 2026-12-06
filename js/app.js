@@ -6,6 +6,58 @@
       await loadData();
       renderHome();
       setupReaderGestures();
+      (function initEdgeSwipeGestures() {
+        let sx = 0, sy = 0, activeKind = '';
+        document.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) { activeKind = ''; return; }
+          if (e.target.closest('input[type="range"], .chord-diagrams-bar, .tabs-bar')) { activeKind = ''; return; }
+          const t = e.touches[0];
+          sx = t.clientX;
+          sy = t.clientY;
+          const dr = $('side-drawer');
+          const cfg = $('settings-modal');
+          if (cfg && cfg.classList.contains('open')) {
+            activeKind = 'close-settings';
+          } else if (dr && dr.classList.contains('open')) {
+            activeKind = 'close-drawer';
+          } else {
+            const homeVis = $('home-view') && !$('home-view').classList.contains('view-hidden');
+            const homeSearching = $('home-view') && $('home-view').classList.contains('is-repertoire-searching');
+            const anyOverlay =
+              (typeof tunerState !== 'undefined' && tunerState.open) ||
+              (typeof metronomeState !== 'undefined' && metronomeState.open) ||
+              !!document.querySelector('.modal-overlay:not(.view-hidden)');
+            if (homeVis && !homeSearching && !anyOverlay && sx <= 26) {
+              activeKind = 'open-drawer';
+            } else {
+              activeKind = '';
+            }
+          }
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+          if (!activeKind || !e.changedTouches || !e.changedTouches[0]) return;
+          const t = e.changedTouches[0];
+          const dx = t.clientX - sx;
+          const dy = t.clientY - sy;
+          const kind = activeKind;
+          activeKind = '';
+          if (Math.abs(dx) < 54 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+          if (kind === 'open-drawer' && dx > 54) {
+            openSideDrawer();
+            if (typeof cmHaptic === 'function') cmHaptic(8);
+          } else if (kind === 'close-drawer' && dx < -54) {
+            closeSideDrawer(false);
+          } else if (kind === 'close-settings' && dx < -54) {
+            if (typeof currentSettingsSection !== 'undefined' && currentSettingsSection !== 'main' && typeof setSettingsSection === 'function') {
+              setSettingsSection('main', 'back');
+              if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+            } else {
+              closeSettingsModal(false);
+            }
+          }
+        }, { passive: true });
+      })();
       setupPWA();
       await fetchServerGoogleClientId();
       updateGoogleDriveUI();
@@ -103,6 +155,10 @@
       $('drawer-backdrop').addEventListener('click', () => closeSideDrawer(false));
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          if ($('cm-dialog-modal') && !$('cm-dialog-modal').classList.contains('view-hidden')) {
+            closeCmDialog();
+            return;
+          }
           const cfgModal = $('settings-modal');
           if (cfgModal && cfgModal.classList.contains('open')) {
             closeSettingsModal();
@@ -110,17 +166,81 @@
           }
           closeSideDrawer();
           closeAccountModal();
-          if ($('cm-dialog-modal') && !$('cm-dialog-modal').classList.contains('view-hidden')) {
-            closeCmDialog();
-            return;
-          }
           if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
           if (typeof metronomeState !== 'undefined' && metronomeState.open) closeMetronomeView();
           if (tunerState.open) closeTunerView();
+          if (state.zenMode && typeof setReaderZenMode === 'function') {
+            setReaderZenMode(false);
+            return;
+          }
         }
         if (!$('song-modal').classList.contains('view-hidden') && !$('ed-visual-pane').classList.contains('view-hidden') && state.selectedChordRef) {
           if (e.key === 'ArrowLeft') { e.preventDefault(); shiftSelectedChord(-1); }
           if (e.key === 'ArrowRight') { e.preventDefault(); shiftSelectedChord(1); }
+          return;
+        }
+
+        // PEDAL BLUETOOTH & ATALHOS DE TECLADO NO LEITOR
+        const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+        if (!readerOpen || state.directEditMode) return;
+        const activeTag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select' || (document.activeElement && document.activeElement.isContentEditable)) return;
+        const anyBlockingOverlay =
+          ($('chord-modal') && !$('chord-modal').classList.contains('view-hidden')) ||
+          ($('song-modal') && !$('song-modal').classList.contains('view-hidden')) ||
+          ($('cm-dialog-modal') && !$('cm-dialog-modal').classList.contains('view-hidden')) ||
+          ($('stage-mode-modal') && !$('stage-mode-modal').classList.contains('view-hidden')) ||
+          (typeof tunerState !== 'undefined' && tunerState.open) ||
+          (typeof metronomeState !== 'undefined' && metronomeState.open);
+        if (anyBlockingOverlay) return;
+
+        const scrollArea = $('reader-scroll-area');
+        if (e.code === 'Space' || e.key === ' ') {
+          e.preventDefault();
+          const isAutoMode = $('btn-mode-auto') && $('btn-mode-auto').classList.contains('active');
+          if (isAutoMode) {
+            if (state.micScrollEnabled) stopMicAutoScroll(false);
+            else toggleMicAutoScroll(true);
+          } else {
+            if (state.isScrolling) {
+              state.scrollPausedInDock = true;
+              stopAutoScroll();
+              syncFloatingScrollControls();
+            } else {
+              startAutoScroll(true, false, true);
+            }
+          }
+        } else if (e.key === 'PageDown' || e.key === 'ArrowDown') {
+          if (!scrollArea) return;
+          e.preventDefault();
+          const stepPx = Math.max(140, Math.round(scrollArea.clientHeight * 0.58));
+          scrollArea.scrollBy({ top: stepPx, behavior: 'smooth' });
+        } else if (e.key === 'PageUp' || e.key === 'ArrowUp') {
+          if (!scrollArea) return;
+          e.preventDefault();
+          const stepPx = Math.max(140, Math.round(scrollArea.clientHeight * 0.58));
+          scrollArea.scrollBy({ top: -stepPx, behavior: 'smooth' });
+        } else if (e.key === 'ArrowRight' && state.currentPlaylistId) {
+          e.preventDefault();
+          const nextBtn = $('btn-mini-pl-next');
+          if (nextBtn && !nextBtn.disabled) nextBtn.click();
+        } else if (e.key === 'ArrowLeft' && state.currentPlaylistId) {
+          e.preventDefault();
+          const prevBtn = $('btn-mini-pl-prev');
+          if (prevBtn && !prevBtn.disabled) prevBtn.click();
+        } else if (e.key === 'Home' && scrollArea) {
+          e.preventDefault();
+          stopStageNextCountdown();
+          scrollArea.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          setScrollSpeed(state.scrollSpeed + 0.5);
+        } else if (e.key === '-' || e.key === '_') {
+          e.preventDefault();
+          setScrollSpeed(state.scrollSpeed - 0.5);
+        } else if (e.key === 'z' || e.key === 'Z') {
+          e.preventDefault();
+          if (typeof toggleReaderZenMode === 'function') toggleReaderZenMode();
         }
       });
 
@@ -293,6 +413,7 @@
         const el = e.target.closest('.chord-clickable');
         if (!el) return;
         if (state.micScrollEnabled) { micResyncToChord(el); return; }
+        if (state.stageMode && state.stageLockChords && !state.directEditMode) return;
         const lineIdx = parseInt(el.dataset.line, 10);
         const occIdx = parseInt(el.dataset.occ, 10);
         const chord = el.dataset.chord || el.textContent.trim();
@@ -1177,6 +1298,13 @@
           syncStageModeUI();
         });
       }
+      if ($('btn-stage-lock-chords')) {
+        $('btn-stage-lock-chords').addEventListener('click', () => {
+          state.stageLockChords = !state.stageLockChords;
+          try { localStorage.setItem('ciframaster_stage_lock_chords', state.stageLockChords ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
       if ($('btn-stage-show-diagrams')) {
         $('btn-stage-show-diagrams').addEventListener('click', () => {
           state.stageShowChordDiagrams = state.stageShowChordDiagrams === false ? true : false;
@@ -1212,8 +1340,30 @@
         });
       }
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
-      $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 1));
-      $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 1));
+      $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 0.5));
+      $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 0.5));
+      if ($('btn-reader-scroll-top')) {
+        $('btn-reader-scroll-top').addEventListener('click', (e) => {
+          e.stopPropagation();
+          stopStageNextCountdown();
+          const areaEl = $('reader-scroll-area');
+          if (areaEl) areaEl.scrollTo({ top: 0, behavior: 'smooth' });
+          if (typeof cmHaptic === 'function') cmHaptic(8);
+        });
+      }
+      if ($('stage-next-banner')) {
+        const triggerNextBanner = (e) => {
+          e.stopPropagation();
+          triggerPlaylistNext();
+        };
+        $('stage-next-banner').addEventListener('click', triggerNextBanner);
+        $('stage-next-banner').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerNextBanner(e);
+          }
+        });
+      }
 
       if ($('btn-minimize-scroll')) {
         $('btn-minimize-scroll').addEventListener('click', () => {

@@ -789,6 +789,7 @@
     }
 
     function openCtrlPop(which) {
+      if (typeof setReaderZenMode === 'function' && state.zenMode) setReaderZenMode(false);
       closeCtrlPops(true, true);
       const bd = $('ctrl-pop-backdrop');
       if (typeof cancelHideAnim === 'function') cancelHideAnim(bd);
@@ -1232,6 +1233,7 @@
       const wasEditing = !!state.directEditMode;
       state.directEditMode = mode || null;
       if (state.directEditMode) {
+        if (typeof setReaderZenMode === 'function' && state.zenMode) setReaderZenMode(false);
         if (state.directDraftContent === null) {
           state.directDraftContent = song.content || '';
         }
