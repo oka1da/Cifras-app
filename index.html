@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>CifraMaster — Organizador de Cifras</title>
-  <meta name="description" content="Organizador e leitor de cifras musicais com auto-rolagem, transposição em tempo real, capotraste inteligente e playlists." />
+  <meta name="description" content="Organizador e leitor de cifras musicais com auto-rolagem, transposição em tempo real, capotraste inteligente e setlists." />
   <meta name="theme-color" content="#212226" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -68,7 +68,7 @@
     <div class="drawer-content">
       <div class="drawer-section-label">Repertório</div>
       <button class="drawer-item" id="drawer-new-song"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Nova Cifra</button>
-      <button class="drawer-item" id="drawer-new-playlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg> Nova Playlist</button>
+      <button class="drawer-item" id="drawer-new-playlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg> Novo Setlist</button>
       <button class="drawer-item" id="drawer-import-file"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> Importar PDF / TXT</button>
 
       <div class="drawer-section-label">Backup Local</div>
@@ -453,7 +453,7 @@
       <div id="reader-chord-diagrams-inline" class="chord-diagrams-bar chord-diagrams-inline view-hidden" aria-label="Formas de acordes"></div>
       <div id="reader-song-meta-bar" class="reader-song-meta-bar view-hidden" aria-label="Afinação e anotação da música"></div>
       <div id="cifra-content"></div>
-      <div id="stage-next-banner" class="stage-next-banner view-hidden" role="button" tabindex="0" aria-label="Próxima música da playlist"></div>
+      <div id="stage-next-banner" class="stage-next-banner view-hidden" role="button" tabindex="0" aria-label="Próxima música do setlist"></div>
     </div>
 
     <button type="button" id="btn-reader-scroll-top" class="reader-scroll-top-btn view-hidden" title="Voltar ao topo da cifra" aria-label="Voltar ao topo">
@@ -508,7 +508,7 @@
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
         </button>
         <div class="dock-right-stack">
-          <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa da playlist">
+          <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa do setlist">
             <button class="dock-arrow-btn" id="btn-mini-pl-prev" aria-label="Música anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
             <button class="dock-arrow-btn" id="btn-mini-pl-next" aria-label="Próxima música"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
@@ -587,7 +587,7 @@
               <button type="button" class="auto-opt-pill" id="btn-auto-skip-intro" aria-pressed="false" title="Pular introduções, riffs e solos na leitura do microfone">Ignorar Intro/Solos</button>
               <button type="button" class="auto-opt-pill active" id="btn-auto-strict-seq" aria-pressed="true" title="Seguir acorde por acorde sem pular linhas">Sequência estrita</button>
             </div>
-            <div class="scroll-deck-nav-row view-hidden" id="scroll-deck-nav-row" role="group" aria-label="Trocar música da playlist">
+            <div class="scroll-deck-nav-row view-hidden" id="scroll-deck-nav-row" role="group" aria-label="Trocar música do setlist">
               <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-prev" aria-label="Música anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Anterior</button>
               <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-next" aria-label="Próxima música">Próxima <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
             </div>
@@ -1055,16 +1055,16 @@
           <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <div class="pl-editor-head-titles">
-          <h3 id="playlist-modal-title">Nova Playlist</h3>
+          <h3 id="playlist-modal-title">Novo Setlist</h3>
           <span id="pl-modal-count-badge" class="pl-editor-head-sub">0 músicas</span>
         </div>
         <div class="pl-editor-header-actions">
           <div class="pl-export-wrap" id="pl-export-wrap">
-            <button type="button" class="btn-sm pl-head-pill-btn" id="btn-pl-export-toggle" title="Exportar playlist" aria-haspopup="menu" aria-expanded="false">
+            <button type="button" class="btn-sm pl-head-pill-btn" id="btn-pl-export-toggle" title="Exportar setlist" aria-haspopup="menu" aria-expanded="false">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span>Exportar</span>
             </button>
-            <div id="pl-export-popover" class="pl-export-popover view-hidden" role="menu" aria-label="Exportar playlist">
+            <div id="pl-export-popover" class="pl-export-popover view-hidden" role="menu" aria-label="Exportar setlist">
               <button type="button" class="pl-export-opt" id="btn-pl-export-json" role="menuitem">
                 <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
                 <span class="pl-export-opt-text">
@@ -1088,7 +1088,7 @@
               </button>
             </div>
           </div>
-          <button type="button" class="btn-icon btn-danger pl-head-del-btn view-hidden" id="btn-delete-pl" title="Excluir playlist" aria-label="Excluir playlist">
+          <button type="button" class="btn-icon btn-danger pl-head-del-btn view-hidden" id="btn-delete-pl" title="Excluir setlist" aria-label="Excluir setlist">
             <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
           </button>
         </div>
@@ -1097,13 +1097,13 @@
       <div class="pl-editor-body" id="pl-editor-body">
         <div class="pl-editor-inner">
           <div class="pl-editor-section">
-            <label class="pl-section-label" for="pl-name-input">Nome da Playlist</label>
+            <label class="pl-section-label" for="pl-name-input">Nome do Setlist</label>
             <input type="text" id="pl-name-input" class="pl-name-field" placeholder="Ex: Repertório Acústico" autocomplete="off" />
           </div>
 
           <div class="pl-editor-section">
             <div class="pl-section-head">
-              <span class="pl-section-label">Músicas na playlist</span>
+              <span class="pl-section-label">Músicas no setlist</span>
               <span class="pl-drag-hint" title="Segure o botão de mover e arraste para mudar a ordem">
                 <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7 4-4 4 4"/><line x1="6" y1="12" x2="18" y2="12"/><path d="m8 17 4 4 4-4"/></svg>
                 <span>Segure e arraste</span>
@@ -1124,7 +1124,7 @@
 
       <div class="pl-editor-footer">
         <button type="button" class="pl-footer-cancel-btn" id="btn-cancel-pl">Cancelar</button>
-        <button type="button" class="btn-primary pl-footer-save-btn" id="btn-save-pl">Salvar Playlist</button>
+        <button type="button" class="btn-primary pl-footer-save-btn" id="btn-save-pl">Salvar Setlist</button>
       </div>
     </div>
   </div>
@@ -1134,7 +1134,7 @@
     <div class="modal-box" style="max-width:520px;">
       <div class="modal-header">
         <div style="min-width:0;flex:1;">
-          <h3 id="pl-view-modal-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Playlist</h3>
+          <h3 id="pl-view-modal-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Setlist</h3>
           <div id="pl-view-modal-sub" style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;"></div>
         </div>
         <button type="button" class="btn-icon btn-ghost" id="btn-close-pl-view-modal" title="Fechar" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -1151,14 +1151,14 @@
   <div id="move-pl-modal" class="modal-overlay view-hidden" style="z-index:100030;">
     <div class="modal-box" style="max-width:440px;">
       <div class="modal-header">
-        <h3 id="move-pl-modal-title">Mover para Playlist</h3>
+        <h3 id="move-pl-modal-title">Mover para Setlist</h3>
         <button class="btn-icon btn-ghost" id="btn-close-move-pl-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body" style="gap:12px;">
         <div id="move-pl-song-label" style="font-size:0.86rem;color:var(--text-muted);"></div>
         <div id="move-pl-list" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
         <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;gap:8px;align-items:center;">
-          <input type="text" id="move-pl-new-name" placeholder="Ou criar nova playlist..." style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:8px 12px;font-size:0.86rem;outline:none;" />
+          <input type="text" id="move-pl-new-name" placeholder="Ou criar novo setlist..." style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:8px 12px;font-size:0.86rem;outline:none;" />
           <button type="button" class="btn-sm btn-primary" id="btn-move-pl-create" style="border-radius:999px;height:34px;padding:0 12px;">Criar</button>
         </div>
       </div>
@@ -1199,7 +1199,7 @@
           </div>
           <div class="acc-info-row">
             <span class="acc-info-label">Repertório salvo</span>
-            <span class="acc-info-val" id="acc-modal-repertoire">0 cifras · 0 playlists</span>
+            <span class="acc-info-val" id="acc-modal-repertoire">0 cifras · 0 setlists</span>
           </div>
         </div>
 
@@ -1218,7 +1218,7 @@
     <div class="modal-box" style="max-width:440px;">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-          <h3 id="pl-settings-modal-title">Configurações de Playlists</h3>
+          <h3 id="pl-settings-modal-title">Configurações de Setlists</h3>
         </div>
         <button type="button" class="btn-icon btn-ghost" id="btn-close-pl-settings-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
@@ -1226,10 +1226,10 @@
         <div class="stage-opt-list" id="pl-settings-opt-list">
           <div class="stage-opt-row">
             <div class="stage-opt-info">
-              <span class="stage-opt-title">Executar playlists com rolagem</span>
+              <span class="stage-opt-title">Executar setlists com rolagem</span>
               <span class="stage-opt-sub">Ao dar play em Sequência ou Aleatório, inicia rolando no padrão com o card aberto</span>
             </div>
-            <button type="button" class="stage-switch-btn" id="btn-pl-cfg-autoscroll" role="switch" aria-checked="true" aria-label="Executar playlists com rolagem"></button>
+            <button type="button" class="stage-switch-btn" id="btn-pl-cfg-autoscroll" role="switch" aria-checked="true" aria-label="Executar setlists com rolagem"></button>
           </div>
 
           <div class="stage-opt-row" id="pl-cfg-start-delay-row">
@@ -1280,7 +1280,7 @@
             <button type="button" class="stage-switch-btn" id="btn-pl-cfg-autonext-scroll-delay" role="switch" aria-checked="true" aria-label="Atraso na rolagem ao passar automaticamente"></button>
           </div>
         </div>
-        <div style="font-size:0.75rem;color:var(--text-muted);text-align:center;line-height:1.35;">Essas configurações ficam salvas para todas as playlists até você alterar novamente.</div>
+        <div style="font-size:0.75rem;color:var(--text-muted);text-align:center;line-height:1.35;">Essas configurações ficam salvas para todos os setlists até você alterar novamente.</div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-primary" id="btn-close-pl-settings-footer" style="border-radius:999px;">Concluir</button>
@@ -1304,7 +1304,7 @@
             <span class="stage-hero-title">Ativar Modo Palco</span>
             <button type="button" class="stage-switch-btn" id="btn-stage-mode-toggle" role="switch" aria-checked="false" aria-label="Ativar ou desativar Modo Palco"></button>
           </div>
-          <p class="stage-hero-desc">Ideal para tocar ao vivo sem precisar encostar na tela. Ao terminar de rolar a música (no modo Padrão ou Inteligente), abre uma contagem discreta e passa automaticamente para a próxima faixa da playlist.</p>
+          <p class="stage-hero-desc">Ideal para tocar ao vivo sem precisar encostar na tela. Ao terminar de rolar a música (no modo Padrão ou Inteligente), abre uma contagem discreta e passa automaticamente para a próxima faixa do setlist.</p>
         </div>
 
         <div class="stage-opt-list" id="stage-opt-list">
@@ -1346,10 +1346,10 @@
 
           <div class="stage-opt-row">
             <div class="stage-opt-info">
-              <span class="stage-opt-title">Repetir playlist ao finalizar</span>
+              <span class="stage-opt-title">Repetir setlist ao finalizar</span>
               <span class="stage-opt-sub">Volta para a primeira música após terminar a última faixa</span>
             </div>
-            <button type="button" class="stage-switch-btn" id="btn-stage-loop-pl" role="switch" aria-checked="false" aria-label="Repetir playlist ao finalizar"></button>
+            <button type="button" class="stage-switch-btn" id="btn-stage-loop-pl" role="switch" aria-checked="false" aria-label="Repetir setlist ao finalizar"></button>
           </div>
 
           <div class="stage-opt-row">
@@ -1493,7 +1493,7 @@
           <label class="cfg-row" for="cfg-home-show-tabs">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Barra de estilos no topo</div>
-              <div class="cfg-row-sub">Exibe os filtros Todas, Playlists e estilos musicais</div>
+              <div class="cfg-row-sub">Exibe os filtros Todas, Setlists, Estilo, Afinação, Tom e Artista</div>
             </div>
             <span class="cfg-switch">
               <input type="checkbox" id="cfg-home-show-tabs" />
@@ -1503,7 +1503,7 @@
           <label class="cfg-subrow" for="cfg-home-show-stage" style="cursor:pointer;">
             <div class="cfg-row-text">
               <div class="cfg-row-title" style="font-size:0.83rem;">Botão "Modo Palco"</div>
-              <div class="cfg-row-sub">Exibe o atalho do Modo Palco no cabeçalho de Playlists</div>
+              <div class="cfg-row-sub">Exibe o atalho do Modo Palco no cabeçalho de Setlists</div>
             </div>
             <span class="cfg-switch">
               <input type="checkbox" id="cfg-home-show-stage" />
@@ -1515,30 +1515,30 @@
         <div class="cfg-group">
           <div class="cfg-row" style="cursor:default;">
             <div class="cfg-row-text">
-              <div class="cfg-row-title">Playlists visíveis</div>
+              <div class="cfg-row-title">Setlists visíveis</div>
               <div class="cfg-row-sub">Quantidade exibida antes do botão "Ver mais"</div>
             </div>
             <div class="cfg-stepper">
-              <button type="button" class="cfg-step-btn" id="btn-cfg-pl-limit-dec" aria-label="Diminuir playlists visíveis">−</button>
+              <button type="button" class="cfg-step-btn" id="btn-cfg-pl-limit-dec" aria-label="Diminuir setlists visíveis">−</button>
               <span class="cfg-step-val" id="cfg-pl-limit-val">3</span>
-              <button type="button" class="cfg-step-btn" id="btn-cfg-pl-limit-inc" aria-label="Aumentar playlists visíveis">+</button>
+              <button type="button" class="cfg-step-btn" id="btn-cfg-pl-limit-inc" aria-label="Aumentar setlists visíveis">+</button>
             </div>
           </div>
           <div class="cfg-subrow">
             <div class="cfg-row-text">
-              <div class="cfg-row-title" style="font-size:0.83rem;">Cifras sem playlist</div>
+              <div class="cfg-row-title" style="font-size:0.83rem;">Cifras sem setlist</div>
               <div class="cfg-row-sub">Quantidade exibida antes do botão "Ver mais"</div>
             </div>
             <div class="cfg-stepper">
-              <button type="button" class="cfg-step-btn" id="btn-cfg-loose-limit-dec" aria-label="Diminuir cifras sem playlist visíveis">−</button>
+              <button type="button" class="cfg-step-btn" id="btn-cfg-loose-limit-dec" aria-label="Diminuir cifras sem setlist visíveis">−</button>
               <span class="cfg-step-val" id="cfg-loose-limit-val">3</span>
-              <button type="button" class="cfg-step-btn" id="btn-cfg-loose-limit-inc" aria-label="Aumentar cifras sem playlist visíveis">+</button>
+              <button type="button" class="cfg-step-btn" id="btn-cfg-loose-limit-inc" aria-label="Aumentar cifras sem setlist visíveis">+</button>
             </div>
           </div>
           <div class="cfg-subrow">
             <div class="cfg-row-text">
               <div class="cfg-row-title" style="font-size:0.83rem;">Ordenação</div>
-              <div class="cfg-row-sub">Ordem das playlists e estilos</div>
+              <div class="cfg-row-sub">Ordem dos setlists e categorias</div>
             </div>
             <div class="cfg-seg-group" role="group" aria-label="Ordenação da tela inicial">
               <button type="button" class="cfg-seg-btn" id="btn-cfg-sort-freq" data-home-sort="freq">Uso</button>
@@ -1551,7 +1551,7 @@
           <div class="cfg-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:10px;">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Posição dos cards</div>
-              <div class="cfg-row-sub">Abre a tela inicial para você arrastar e trocar a ordem de Últimas tocadas, Continuar tocando, Playlists e No repertório sem playlist</div>
+              <div class="cfg-row-sub">Abre a tela inicial para você arrastar e trocar a ordem de Últimas tocadas, Continuar tocando, Setlists e No repertório sem setlist</div>
             </div>
             <div style="display:flex;gap:8px;">
               <button type="button" class="btn-primary btn-sm" id="btn-cfg-home-reorder" style="flex:1;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
@@ -2167,7 +2167,7 @@
           <label class="cfg-row" for="cfg-sync-auto-edit">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Sincronizar a cada ajuste</div>
-              <div class="cfg-row-sub">Envia automaticamente para o Google Drive ao editar cifras ou playlists</div>
+              <div class="cfg-row-sub">Envia automaticamente para o Google Drive ao editar cifras ou setlists</div>
             </div>
             <span class="cfg-switch">
               <input type="checkbox" id="cfg-sync-auto-edit" />
@@ -2296,9 +2296,9 @@
 
       <!-- BARRA INFERIOR: PLAYLIST INTELIGENTE · EDITAR · SALVAR -->
       <div class="online-preview-footer" id="online-preview-footer">
-        <button type="button" class="online-pl-trigger" id="btn-online-playlist-picker" aria-haspopup="dialog" aria-expanded="false" title="Escolher playlist">
+        <button type="button" class="online-pl-trigger" id="btn-online-playlist-picker" aria-haspopup="dialog" aria-expanded="false" title="Escolher setlist">
           <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
-          <span class="online-pl-trigger-label" id="online-pl-trigger-label">Sem playlist</span>
+          <span class="online-pl-trigger-label" id="online-pl-trigger-label">Sem setlist</span>
           <svg class="ico-svg ico-svg-sm online-pl-trigger-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
         </button>
         <button type="button" class="online-edit-dock-btn" id="btn-online-edit-dock" title="Editar letra e acordes em tela cheia" aria-label="Editar cifra">
@@ -2311,16 +2311,16 @@
 
     <!-- SELETOR INTELIGENTE DE PLAYLIST (POP-UP ACIMA DA BARRA INFERIOR) -->
     <div id="online-pl-backdrop" class="online-pl-backdrop view-hidden" aria-hidden="true"></div>
-    <div id="online-playlist-popover" class="online-playlist-popover view-hidden" role="dialog" aria-label="Escolher playlist para salvar">
+    <div id="online-playlist-popover" class="online-playlist-popover view-hidden" role="dialog" aria-label="Escolher setlist para salvar">
       <div class="online-pl-pop-head">
-        <span>Salvar em playlist</span>
+        <span>Salvar em setlist</span>
         <button type="button" class="btn-icon btn-ghost online-pl-pop-close" id="btn-close-online-pl-pop" aria-label="Fechar">
           <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
       <div class="online-pl-pop-list" id="online-pl-pop-list"></div>
       <div class="online-pl-pop-create">
-        <input type="text" id="online-new-playlist-name" placeholder="Nova playlist..." autocomplete="off" />
+        <input type="text" id="online-new-playlist-name" placeholder="Novo setlist..." autocomplete="off" />
         <button type="button" class="btn-sm btn-primary" id="btn-online-pl-create">Criar</button>
       </div>
     </div>
