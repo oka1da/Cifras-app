@@ -1044,7 +1044,6 @@
   background: var(--bg-elev);
 }
 .loose-hub-card .playlists-hub-footer {
-  border-top: 1px solid var(--border);
   border-radius: 0 0 15px 15px;
   overflow: hidden;
 }
@@ -1057,7 +1056,10 @@
   opacity: 0;
   margin-top: 0;
   pointer-events: none;
-  transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, margin-top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease,
+    margin-top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .loose-extra-collapse.is-open {
   grid-template-rows: 1fr;
@@ -1071,6 +1073,25 @@
 }
 .loose-extra-collapse.is-open .loose-extra-inner {
   overflow: visible;
+}
+.loose-extra-collapse .loose-song-extra {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.975);
+  transition:
+    opacity 0.22s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.15s ease,
+    background 0.15s ease;
+  transition-delay: 0ms, 0ms, 0ms, 0ms;
+}
+.loose-extra-collapse.is-open .loose-song-extra {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition-delay:
+    calc(min(var(--stagger-i, 0), 8) * 28ms),
+    calc(min(var(--stagger-i, 0), 8) * 28ms),
+    0ms,
+    0ms;
 }
 .home-hub-section.has-song-menu-open {
   position: relative;
