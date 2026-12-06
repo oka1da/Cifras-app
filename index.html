@@ -148,17 +148,28 @@
   <div id="tuner-view" class="view-hidden" role="dialog" aria-modal="true" aria-label="Afinador">
     <div class="tuner-card">
       <header class="tuner-header">
-        <div class="tuner-header-left">
-          <div class="tuner-title-group">
-            <div class="tuner-brand-title">Afinador</div>
-            <button type="button" class="tuner-tuning-trigger" id="btn-tuner-tuning-select" aria-haspopup="listbox" aria-expanded="false">
-              <span id="tuner-instrument-label">Guitarra 6 cordas</span>
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        <div class="tuner-header-top">
+          <div class="tuner-brand-title">Afinador</div>
+          <div class="tuner-header-actions">
+            <button type="button" class="btn-icon btn-ghost" id="btn-tuner-reset" title="Recomeçar afinação" aria-label="Recomeçar afinação">
+              <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
             </button>
-            <div class="tuner-tuning-sub" id="tuner-tuning-sub">Padrão · E A D G B E</div>
+            <button type="button" class="btn-icon btn-ghost" id="btn-tuner-mic-settings" title="Configurações do microfone" aria-label="Configurações do microfone">
+              <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <button type="button" class="btn-icon btn-ghost" id="btn-tuner-back" title="Fechar afinador" aria-label="Fechar">
+              <svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
           </div>
         </div>
-        <div class="tuner-header-right">
+        <div class="tuner-header-subbar">
+          <button type="button" class="tuner-tuning-trigger" id="btn-tuner-tuning-select" aria-haspopup="listbox" aria-expanded="false">
+            <span class="tuner-tuning-trigger-main">
+              <span id="tuner-instrument-label">Guitarra 6 cordas</span>
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+            <span class="tuner-tuning-sub" id="tuner-tuning-sub">Padrão · E A D G B E</span>
+          </button>
           <label class="tuner-auto-wrap" for="tuner-auto-toggle">
             <span class="tuner-auto-label">Auto</span>
             <span class="cfg-switch">
@@ -166,15 +177,6 @@
               <span class="cfg-switch-slider" aria-hidden="true"></span>
             </span>
           </label>
-          <button type="button" class="btn-icon btn-ghost" id="btn-tuner-reset" title="Recomeçar afinação" aria-label="Recomeçar afinação">
-            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-          </button>
-          <button type="button" class="btn-icon btn-ghost" id="btn-tuner-mic-settings" title="Configurações do microfone" aria-label="Configurações do microfone">
-            <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
-          <button type="button" class="btn-icon btn-ghost" id="btn-tuner-back" title="Fechar afinador" aria-label="Fechar">
-            <svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-          </button>
         </div>
       </header>
 
@@ -333,16 +335,17 @@
 
       <div class="tuner-footer-tip">Toque em qualquer corda para ouvir a nota de referência</div>
 
-      <div id="tuner-done-overlay" class="tuner-done-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="tuner-done-title">
+      <div id="tuner-done-overlay" class="tuner-done-overlay view-hidden" role="status" aria-live="polite" aria-labelledby="tuner-done-title">
         <div class="tuner-done-box">
-          <div class="tuner-done-badge" aria-hidden="true">
-            <svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          <div class="tuner-done-head">
+            <div class="tuner-done-badge" aria-hidden="true">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <h4 class="tuner-done-title" id="tuner-done-title">Instrumento afinado!</h4>
           </div>
-          <h4 class="tuner-done-title" id="tuner-done-title">Instrumento afinado!</h4>
-          <p class="tuner-done-sub">Todas as cordas estão prontas. Bora tocar suas cifras?</p>
           <div class="tuner-done-actions">
-            <button type="button" class="btn-primary" id="btn-tuner-done-play">Tocar músicas</button>
-            <button type="button" class="btn-ghost" id="btn-tuner-done-stay">Continuar afinando</button>
+            <button type="button" class="btn-primary" id="btn-tuner-done-play">Tocar</button>
+            <button type="button" class="btn-ghost" id="btn-tuner-done-stay">Fechar</button>
           </div>
         </div>
       </div>

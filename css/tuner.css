@@ -38,60 +38,86 @@
       animation: tunerCardPopUp 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .tuner-header {
-      padding: 12px 14px 10px;
+      padding: 10px 14px 10px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
       gap: 8px;
       background: var(--bg-elev);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
-    .tuner-header-left {
+    .tuner-header-top {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      min-width: 0;
+      min-height: 30px;
     }
-    .tuner-header-right {
+    .tuner-header-actions {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 4px;
       flex-shrink: 0;
     }
-    .tuner-title-group {
-      min-width: 0;
+    .tuner-header-actions .btn-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+    }
+    .tuner-header-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
     }
     .tuner-brand-title {
-      font-size: 0.98rem;
+      font-size: 1rem;
       font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--text);
       line-height: 1.15;
     }
     .tuner-tuning-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 1px 0;
-      margin-top: 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 0;
       border: 0;
       background: transparent;
       color: var(--text);
-      font-size: 0.74rem;
-      font-weight: 600;
-      border-radius: 6px;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+    .tuner-tuning-trigger-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text);
       max-width: 100%;
     }
-    .tuner-tuning-trigger:hover {
+    .tuner-tuning-trigger:hover .tuner-tuning-trigger-main {
       color: var(--accent);
-      border-color: transparent;
     }
     .tuner-tuning-sub {
-      font-size: 0.67rem;
+      font-size: 0.68rem;
       color: var(--text-muted);
-      font-weight: 500;
-      line-height: 1.1;
+      font-weight: 600;
+      font-family: var(--mono);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
     }
     .tuner-auto-wrap {
       display: inline-flex;
@@ -99,6 +125,8 @@
       gap: 6px;
       flex-shrink: 0;
       cursor: pointer;
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
     }
     .tuner-auto-label {
       font-size: 0.64rem;
@@ -109,7 +137,7 @@
     }
     .tuner-tuning-menu {
       position: absolute;
-      top: 62px;
+      top: 96px;
       left: 12px;
       right: 12px;
       z-index: 20;
@@ -626,73 +654,81 @@
 
 
 
-/* POPUP DE AFINAÇÃO CONCLUÍDA (ADAPTADO AO LAYOUT DO AFINADOR) */
+/* BALÃO COMPACTO DE AFINAÇÃO CONCLUÍDA (NO MEIO DO BRAÇO DO VIOLÃO) */
 .tuner-done-overlay {
   position: absolute;
-  inset: 0;
+  left: 12px;
+  right: 12px;
+  bottom: 78px;
   z-index: 30;
-  background: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(5px);
+  background: transparent;
+  pointer-events: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 0;
   animation: modalFadeIn 0.2s ease both;
 }
 .tuner-done-overlay.view-hidden {
   display: none !important;
 }
 .tuner-done-box {
-  width: 100%;
-  max-width: 290px;
-  padding: 22px 18px 18px;
-  border-radius: 18px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  pointer-events: auto;
+  width: auto;
+  min-width: 192px;
+  max-width: 232px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--bg-elev);
+  border: 1.5px solid rgba(34, 197, 94, 0.58);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   animation: modalBoxIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+.tuner-done-head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
 .tuner-done-badge {
-  width: 52px;
-  height: 52px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
   border-radius: 999px;
-  background: rgba(34, 197, 94, 0.16);
-  border: 1.5px solid rgba(34, 197, 94, 0.55);
+  background: rgba(34, 197, 94, 0.18);
+  border: 1.5px solid rgba(34, 197, 94, 0.65);
   color: #22c55e;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .tuner-done-title {
-  margin: 2px 0 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--text);
-}
-.tuner-done-sub {
   margin: 0;
   font-size: 0.82rem;
-  line-height: 1.4;
-  color: var(--text-muted);
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
 }
 .tuner-done-actions {
   width: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
+  flex-direction: row;
+  gap: 6px;
+  margin-top: 0;
 }
 .tuner-done-actions button {
-  width: 100%;
-  height: 40px;
-  border-radius: 12px;
-  font-size: 0.86rem;
+  flex: 1;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 0.74rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 /* AFINADOR: ANIMAÇÃO DE SAÍDA E SOBREPOSIÇÃO ACIMA DO LEITOR */

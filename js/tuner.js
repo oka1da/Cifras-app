@@ -132,6 +132,9 @@
         outlierFreq: 0,
         outlierCount: 0,
         isLockedTuned: false,
+        lockedTuned: false,
+        lastRms: 0,
+        pluckPeakRms: 0,
         refToneMuteUntil: 0,
         refToneNoConfirmUntil: 0,
         hasSignal: false,
@@ -772,6 +775,8 @@
                         tunerState.selectedIdx = bestIdx;
                         tunerState.inTuneSince = 0;
                         tunerState.isLockedTuned = false;
+                        tunerState.lockedTuned = false;
+                        tunerState.pluckPeakRms = res.rms;
                         tunerState.chimePlayedForIdx = -1;
                         tunerState.freqWindow = [{ freq: res.freq, clarity: res.clarity, ts: now }];
                         const newTargetFreq = preset.strings[bestIdx].freq * a4Ratio;
@@ -798,38 +803,73 @@
 
                 const targetStr = preset.strings[targetIdx];
                 const targetFreq = targetStr.freq * a4Ratio;
+                const isNewStrongPluck = !tunerState.hasSignal || (tunerState.lastRms > 0 && res.rms > tunerState.lastRms * 1.8);
+                if (isNewStrongPluck) {
+                  tunerState.pluckPeakRms = res.rms;
+                } else {
+                  tunerState.pluckPeakRms = Math.max(tunerState.pluckPeakRms || 0, res.rms);
+                }
 
                 if (!waitingStringSwitch) {
                   const rawCents = 1200 * Math.log2(medianFreq / targetFreq);
                   const clampedCents = Math.max(-220, Math.min(220, rawCents));
 
-                  const isLargeErr = Math.abs(clampedCents - tunerState.smoothCents) > 15 || Math.abs(clampedCents) > 15;
-                  const tau = isLargeErr
-                    ? (smoothOn ? 0.065 : 0.038)
-                    : (smoothOn ? 0.11 : 0.055);
-                  const alpha = 1 - Math.exp(-dt / tau);
-
-                  if (!tunerState.hasSignal) {
-                    tunerState.smoothCents = clampedCents;
-                    tunerState.displayFreq = medianFreq;
-                  } else {
-                    tunerState.smoothCents += (clampedCents - tunerState.smoothCents) * alpha;
-                    tunerState.displayFreq += (medianFreq - tunerState.displayFreq) * alpha;
+                  // 1. Trava de Estado Afinado (Post-Tune Lock):
+                  // Enquanto lockedTuned === true, ignora quedas naturais do sustain;
+                  // só destrava com nova palhetada forte (rms > lastRms * 1.8) claramente fora do verde (|rawCents| > 12)
+                  if (tunerState.lockedTuned) {
+                    if (isNewStrongPluck && Math.abs(rawCents) > 12) {
+                      tunerState.lockedTuned = false;
+                      tunerState.isLockedTuned = false;
+                      tunerState.inTuneSince = 0;
+                    } else {
+                      tunerState.smoothCents = 0;
+                      tunerState.displayCents = 0;
+                      tunerState.pinVelocity = 0;
+                      tunerState.isLockedTuned = true;
+                      tunerState.displayFreq += (targetFreq - tunerState.displayFreq) * Math.min(1, dt * 8);
+                    }
                   }
 
-                  // Zona verde ampla com histerese (entra em ±6.5c, mantém até ±8.5c) + Trava Magnética para 0c
-                  const absSmooth = Math.abs(tunerState.smoothCents);
-                  const inGreenZone = tunerState.isLockedTuned
-                    ? absSmooth <= TUNER_IN_TUNE_EXIT
-                    : absSmooth <= TUNER_IN_TUNE_ENTER;
-                  tunerState.isLockedTuned = inGreenZone;
+                  if (!tunerState.lockedTuned) {
+                    const isLargeErr = Math.abs(clampedCents - tunerState.smoothCents) > 15 || Math.abs(clampedCents) > 15;
+                    const tau = isLargeErr
+                      ? (smoothOn ? 0.065 : 0.038)
+                      : (smoothOn ? 0.11 : 0.055);
+                    const alpha = 1 - Math.exp(-dt / tau);
 
-                  const springTarget = inGreenZone ? 0 : tunerState.smoothCents;
-                  const springOmega = inGreenZone
-                    ? (smoothOn ? 18 : 24)
-                    : (smoothOn ? 14 : 21);
-                  stepTunerPinSpring(springTarget, dt, springOmega);
+                    if (!tunerState.hasSignal) {
+                      tunerState.smoothCents = clampedCents;
+                      tunerState.displayFreq = medianFreq;
+                    } else {
+                      tunerState.smoothCents += (clampedCents - tunerState.smoothCents) * alpha;
+                      tunerState.displayFreq += (medianFreq - tunerState.displayFreq) * alpha;
+                    }
+
+                    // 3. Proteção contra ruído residual no final da nota:
+                    // Se o volume caiu abaixo de 45% do pico da palhetada e a nota já estava na zona verde (<= 7c),
+                    // reforça a trava central para impedir que a queda natural de tensão puxe o pino para bemol/vermelho
+                    const isWeakTail = tunerState.hasSignal && tunerState.pluckPeakRms > 0 && res.rms < tunerState.pluckPeakRms * 0.45;
+                    if (isWeakTail && (tunerState.isLockedTuned || Math.abs(tunerState.smoothCents) <= 7)) {
+                      tunerState.smoothCents *= Math.exp(-dt / 0.09);
+                      tunerState.isLockedTuned = true;
+                    }
+
+                    // Zona verde ampla com histerese (entra em ±6.5c, mantém até ±8.5c) + Trava Magnética para 0c
+                    const absSmooth = Math.abs(tunerState.smoothCents);
+                    const inGreenZone = tunerState.isLockedTuned
+                      ? absSmooth <= TUNER_IN_TUNE_EXIT
+                      : absSmooth <= TUNER_IN_TUNE_ENTER;
+                    tunerState.isLockedTuned = inGreenZone;
+
+                    const springTarget = inGreenZone ? 0 : tunerState.smoothCents;
+                    const springOmega = inGreenZone
+                      ? (smoothOn ? 18 : 24)
+                      : (smoothOn ? 14 : 21);
+                    stepTunerPinSpring(springTarget, dt, springOmega);
+                  }
                 }
+                tunerState.lastRms = res.rms;
 
                 const wasSilent = !tunerState.hasSignal;
                 tunerState.hasSignal = true;
@@ -846,20 +886,27 @@
                   });
                 }
 
-                // Confirmação ágil em 260ms assim que entra na zona verde (sem depender do atraso visual da mola)
-                if (now >= tunerState.refToneNoConfirmUntil && tunerState.isLockedTuned) {
+                // Confirmação ágil + ativação da Trava Pós-Afinação (lockedTuned = true, displayCents = 0, smoothCents = 0)
+                if (now >= tunerState.refToneNoConfirmUntil && (tunerState.isLockedTuned || tunerState.lockedTuned)) {
                   if (!tunerState.inTuneSince) tunerState.inTuneSince = now;
-                  if (now - tunerState.inTuneSince >= TUNER_CONFIRM_MS && !tunerState.tunedSet.has(targetIdx)) {
-                    tunerState.tunedSet.add(targetIdx);
-                    if (tunerState.chimePlayedForIdx !== targetIdx) {
-                      tunerState.chimePlayedForIdx = targetIdx;
-                      playTunerConfirmChime();
-                      if (typeof cmHaptic === 'function') cmHaptic(12);
-                    }
-                    renderTunerControls();
-                    if (!tunerState.donePopupShown && tunerState.tunedSet.size >= preset.strings.length) {
-                      tunerState.donePopupShown = true;
-                      showTunerDonePopup();
+                  if (now - tunerState.inTuneSince >= TUNER_CONFIRM_MS) {
+                    tunerState.lockedTuned = true;
+                    tunerState.isLockedTuned = true;
+                    tunerState.smoothCents = 0;
+                    tunerState.displayCents = 0;
+                    tunerState.pinVelocity = 0;
+                    if (!tunerState.tunedSet.has(targetIdx)) {
+                      tunerState.tunedSet.add(targetIdx);
+                      if (tunerState.chimePlayedForIdx !== targetIdx) {
+                        tunerState.chimePlayedForIdx = targetIdx;
+                        playTunerConfirmChime();
+                        if (typeof cmHaptic === 'function') cmHaptic(12);
+                      }
+                      renderTunerControls();
+                      if (!tunerState.donePopupShown && tunerState.tunedSet.size >= preset.strings.length) {
+                        tunerState.donePopupShown = true;
+                        showTunerDonePopup();
+                      }
                     }
                   }
                 } else {
@@ -876,32 +923,44 @@
           const sinceLast = now - tunerState.lastSignalTs;
           const targetIdx = tunerState.selectedIdx;
           const targetStr = targetIdx >= 0 ? preset.strings[targetIdx] : null;
-          // 3. Retenção de sustain maior (1400ms) para cordas agudas (> 200 Hz: B3 e E4)
           const isTrebleActive = (targetStr && targetStr.freq * getTunerA4Ratio() > 200) || tunerState.displayFreq > 200;
-          const sustainHoldMs = isTrebleActive ? 1400 : 1050;
+          const sustainHoldMs = (tunerState.lockedTuned || isTrebleActive) ? 1400 : 1050;
           if (tunerState.hasSignal && (holdCurrentOnTransient || sinceLast <= sustainHoldMs) && targetStr) {
-            // Mantém o pino deslizando suavemente pela física de mola sem saltos durante outliers ou sustain final
-            const targetDisplay = tunerState.isLockedTuned ? 0 : tunerState.smoothCents;
-            stepTunerPinSpring(targetDisplay, dt, smoothOn ? 11 : 16);
-            // Continua contando a confirmação verde durante micro-quedas de clareza na sustentação afinada
-            if (
-              now >= tunerState.refToneNoConfirmUntil &&
-              tunerState.isLockedTuned &&
-              sinceLast <= 420 &&
-              tunerState.inTuneSince &&
-              now - tunerState.inTuneSince >= TUNER_CONFIRM_MS &&
-              !tunerState.tunedSet.has(targetIdx)
-            ) {
-              tunerState.tunedSet.add(targetIdx);
-              if (tunerState.chimePlayedForIdx !== targetIdx) {
-                tunerState.chimePlayedForIdx = targetIdx;
-                playTunerConfirmChime();
-                if (typeof cmHaptic === 'function') cmHaptic(12);
-              }
-              renderTunerControls();
-              if (!tunerState.donePopupShown && tunerState.tunedSet.size >= preset.strings.length) {
-                tunerState.donePopupShown = true;
-                showTunerDonePopup();
+            // 2. Decaimento silencioso mantendo o verde (sem cair para amarelo/vermelho)
+            const keepGreenLocked = tunerState.lockedTuned || (targetIdx >= 0 && tunerState.tunedSet.has(targetIdx));
+            if (keepGreenLocked) {
+              tunerState.lockedTuned = true;
+              tunerState.isLockedTuned = true;
+              tunerState.smoothCents = 0;
+              tunerState.displayCents = 0;
+              tunerState.pinVelocity = 0;
+            } else {
+              const targetDisplay = tunerState.isLockedTuned ? 0 : tunerState.smoothCents;
+              stepTunerPinSpring(targetDisplay, dt, smoothOn ? 11 : 16);
+              if (
+                now >= tunerState.refToneNoConfirmUntil &&
+                tunerState.isLockedTuned &&
+                sinceLast <= 420 &&
+                tunerState.inTuneSince &&
+                now - tunerState.inTuneSince >= TUNER_CONFIRM_MS
+              ) {
+                tunerState.lockedTuned = true;
+                tunerState.smoothCents = 0;
+                tunerState.displayCents = 0;
+                tunerState.pinVelocity = 0;
+                if (!tunerState.tunedSet.has(targetIdx)) {
+                  tunerState.tunedSet.add(targetIdx);
+                  if (tunerState.chimePlayedForIdx !== targetIdx) {
+                    tunerState.chimePlayedForIdx = targetIdx;
+                    playTunerConfirmChime();
+                    if (typeof cmHaptic === 'function') cmHaptic(12);
+                  }
+                  renderTunerControls();
+                  if (!tunerState.donePopupShown && tunerState.tunedSet.size >= preset.strings.length) {
+                    tunerState.donePopupShown = true;
+                    showTunerDonePopup();
+                  }
+                }
               }
             }
             if (now - tunerState.lastTrailSampleTs >= 28) {
@@ -918,6 +977,9 @@
             if (tunerState.hasSignal) {
               tunerState.hasSignal = false;
               tunerState.isLockedTuned = false;
+              tunerState.lockedTuned = false;
+              tunerState.lastRms = 0;
+              tunerState.pluckPeakRms = 0;
               tunerState.inTuneSince = 0;
               tunerState.outlierCount = 0;
               tunerState.outlierFreq = 0;
@@ -926,13 +988,13 @@
                 trail.unshift({ active: false, y: 56, pct: 50, cents: 0 });
               }
             }
-            // Retorno orgânico do pino para o centro em repouso via mola amortecida
+            // Retorno orgânico do pino para o centro em repouso sem nunca passar pelo vermelho
             stepTunerPinSpring(0, dt, 7.5);
             updateTunerPinUI(tunerState.displayCents, targetStr, 0, false, false);
           }
         }
 
-        const isTunedNow = tunerState.hasSignal && tunerState.isLockedTuned;
+        const isTunedNow = tunerState.hasSignal && (tunerState.isLockedTuned || tunerState.lockedTuned);
         drawTunerCanvas(isTunedNow, tunerState.hasSignal);
         tunerState.rafId = requestAnimationFrame(tunerTick);
       }
@@ -1061,6 +1123,9 @@
         tunerState.open = true;
         tunerState.hasSignal = false;
         tunerState.isLockedTuned = false;
+        tunerState.lockedTuned = false;
+        tunerState.lastRms = 0;
+        tunerState.pluckPeakRms = 0;
         tunerState.donePopupShown = false;
         hideTunerDonePopup();
         tunerState.trail = [];
@@ -1119,6 +1184,9 @@
         if ($('tuner-auto-toggle')) $('tuner-auto-toggle').checked = true;
         tunerState.hasSignal = false;
         tunerState.isLockedTuned = false;
+        tunerState.lockedTuned = false;
+        tunerState.lastRms = 0;
+        tunerState.pluckPeakRms = 0;
         tunerState.inTuneSince = 0;
         tunerState.chimePlayedForIdx = -1;
         tunerState.candStrIdx = -1;
