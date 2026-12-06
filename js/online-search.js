@@ -883,7 +883,9 @@
 
       const countBadge = $('pl-modal-count-badge');
       if (countBadge) {
-        countBadge.textContent = `${validDraftIds.length} ${validDraftIds.length === 1 ? 'música' : 'músicas'}`;
+        const draftSongs = validDraftIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+        const durTxt = (draftSongs.length && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(draftSongs) : '';
+        countBadge.textContent = `${validDraftIds.length} ${validDraftIds.length === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}`;
       }
 
       const reorderSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7 4-4 4 4"/><line x1="6" y1="12" x2="18" y2="12"/><path d="m8 17 4 4 4-4"/></svg>';

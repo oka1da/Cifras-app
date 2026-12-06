@@ -18,6 +18,8 @@
       if ($('ed-tuning')) $('ed-tuning').value = (song && song.tuning) ? song.tuning : '';
       if ($('ed-bpm')) $('ed-bpm').value = (song && Number(song.bpm) >= 30) ? String(song.bpm) : '';
       if ($('ed-notes')) $('ed-notes').value = (song && song.notes) ? song.notes : '';
+      if ($('ed-duration')) $('ed-duration').value = (song && song.duration) ? song.duration : '';
+      if ($('ed-ref-url')) $('ed-ref-url').value = (song && song.refUrl) ? song.refUrl : '';
       $('ed-content').value = song ? song.content : '';
 
       $('btn-delete-song').classList.toggle('view-hidden', !song);
@@ -390,7 +392,8 @@
       const validSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
 
       $('pl-view-modal-title').textContent = pl.name;
-      $('pl-view-modal-sub').textContent = `${validSongs.length} ${validSongs.length === 1 ? 'música' : 'músicas'}`;
+      const pvDur = (validSongs.length && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(validSongs) : '';
+      $('pl-view-modal-sub').textContent = `${validSongs.length} ${validSongs.length === 1 ? 'música' : 'músicas'}${pvDur ? ' · ' + pvDur : ''}`;
 
       const bodyEl = $('pl-view-modal-body');
       bodyEl.innerHTML = `
@@ -618,6 +621,26 @@
         .replace(/[^a-zA-Z0-9_-]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .toLowerCase() || 'playlist';
+
+      if (format === 'pdf') {
+        if (typeof printCifraSheet === 'function') {
+          const entries = songs.map(s => {
+            const tunMeta = s.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(s.tuning) : null;
+            return {
+              title: s.title,
+              artist: s.artist,
+              key: s.key || 'C',
+              capo: Number(s.capo || 0),
+              bpm: s.bpm,
+              tuningLabel: (tunMeta && s.tuning) ? tunMeta.shortLabel : '',
+              notes: s.notes || '',
+              content: s.content || ''
+            };
+          });
+          printCifraSheet(entries, { twoColumns: false, docTitle: `Playlist - ${name}` });
+        }
+        return;
+      }
 
       if (format === 'txt') {
         const blocks = [

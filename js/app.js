@@ -278,6 +278,51 @@
         showToast('Backup JSON exportado!');
       });
 
+      if ($('drawer-export-zip')) {
+        $('drawer-export-zip').addEventListener('click', () => {
+          closeSideDrawer();
+          if (!state.songs.length || typeof buildZipBlob !== 'function') {
+            showToast('Nenhuma cifra para exportar.', 'error');
+            return;
+          }
+          const slugify = (s) => String(s || 'sem-nome')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-zA-Z0-9 _-]+/g, '')
+            .trim()
+            .replace(/\s+/g, '-') || 'cifra';
+          const usedPaths = new Set();
+          const entries = state.songs.map((s) => {
+            const folder = slugify(s.style || 'Outros');
+            const baseName = slugify(`${s.title || 'Cifra'}-${s.artist || ''}`);
+            let path = `${folder}/${baseName}.txt`;
+            let n = 2;
+            while (usedPaths.has(path.toLowerCase())) {
+              path = `${folder}/${baseName}-${n++}.txt`;
+            }
+            usedPaths.add(path.toLowerCase());
+            const tunMeta = s.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(s.tuning) : null;
+            const head = [
+              `${s.title || 'Sem título'} — ${s.artist || 'Artista'}`,
+              `Tom: ${s.key || 'C'}${Number(s.capo || 0) > 0 ? ` | Capo: ${s.capo}ª casa` : ''}${tunMeta && s.tuning ? ` | Afinação: ${tunMeta.shortLabel}` : ''}${Number(s.bpm || 0) >= 30 ? ` | ${s.bpm} BPM` : ''}`,
+              s.notes ? `Nota: ${s.notes}` : '',
+              s.refUrl ? `Referência: ${s.refUrl}` : '',
+              '='.repeat(42),
+              ''
+            ].filter(Boolean).join('\n');
+            return { name: path, content: head + '\n' + String(s.content || '').trim() + '\n' };
+          });
+          const blob = buildZipBlob(entries);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'ciframaster-cifras-txt.zip';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast(`${entries.length} cifra(s) exportadas em ZIP!`, 'success');
+        });
+      }
+
       $('drawer-import-json').addEventListener('click', () => {
         closeSideDrawer();
         $('json-import-input').value = '';
@@ -455,6 +500,26 @@
         });
       });
       $('btn-close-chord-modal').addEventListener('click', () => closeChordModal());
+      const triggerActiveChordSound = () => {
+        if (!activeChordModalCtx || !Array.isArray(activeChordModalCtx.voicings) || !activeChordModalCtx.voicings.length) return;
+        const frets = activeChordModalCtx.voicings[activeChordModalCtx.varIdx] || activeChordModalCtx.voicings[0];
+        const capo = activeChordModalCtx.isOnline
+          ? Number((state.selectedOnlineSong && state.selectedOnlineSong.capo) || 0)
+          : Number(state.liveCapo || 0);
+        if (typeof playChordStrum === 'function') playChordStrum(frets, capo);
+      };
+      if ($('btn-chord-play-sound')) {
+        $('btn-chord-play-sound').addEventListener('click', (e) => {
+          e.stopPropagation();
+          triggerActiveChordSound();
+        });
+      }
+      if ($('chord-svg-container')) {
+        $('chord-svg-container').addEventListener('click', (e) => {
+          e.stopPropagation();
+          triggerActiveChordSound();
+        });
+      }
       $('btn-chord-var-prev').addEventListener('click', () => {
         if (!activeChordModalCtx || activeChordModalCtx.voicings.length < 2) return;
         const len = activeChordModalCtx.voicings.length;
@@ -1500,6 +1565,8 @@
         const rawBpm = $('ed-bpm') ? parseInt($('ed-bpm').value, 10) : 0;
         const bpm = (Number.isFinite(rawBpm) && rawBpm >= 30 && rawBpm <= 240) ? rawBpm : 0;
         const notes = $('ed-notes') ? $('ed-notes').value.trim() : '';
+        const duration = $('ed-duration') ? $('ed-duration').value.trim() : '';
+        const refUrl = $('ed-ref-url') ? $('ed-ref-url').value.trim() : '';
         const content = $('ed-content').value;
         if (!title || !artist) { showToast('Preencha o título e o artista.'); return; }
 
@@ -1514,6 +1581,10 @@
             if (bpm) song.bpm = bpm;
             else delete song.bpm;
             song.notes = notes;
+            if (duration) song.duration = duration;
+            else delete song.duration;
+            if (refUrl && /^https?:\/\//i.test(refUrl)) song.refUrl = refUrl;
+            else delete song.refUrl;
             song.content = content;
             if (typeof touchSong === 'function') touchSong(song);
           }
@@ -1525,6 +1596,8 @@
         } else {
           const newObj = { id: uid('song'), title, artist, style, key, originalKey: key, capo: 0, originalCapo: 0, tuning, notes, showChordDiagrams: true, content, originalContent: content, updatedAt: Date.now() };
           if (bpm) newObj.bpm = bpm;
+          if (duration) newObj.duration = duration;
+          if (refUrl && /^https?:\/\//i.test(refUrl)) newObj.refUrl = refUrl;
           state.songs.push(newObj);
         }
         saveData();
@@ -1605,6 +1678,12 @@
         $('btn-pl-export-txt').addEventListener('click', (e) => {
           e.stopPropagation();
           exportCurrentPlaylist('txt');
+        });
+      }
+      if ($('btn-pl-export-pdf')) {
+        $('btn-pl-export-pdf').addEventListener('click', (e) => {
+          e.stopPropagation();
+          exportCurrentPlaylist('pdf');
         });
       }
       document.addEventListener('click', (e) => {

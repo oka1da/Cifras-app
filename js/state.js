@@ -563,6 +563,7 @@ Eu já escuto os teus sinais`
       songs: [],
       playlists: [],
       activeTab: 'Todas',
+      homeGroupBy: 'style',
       selectedHomeStyle: null,
       playlistsPanelOpen: false,
       homePrefs: initialHomePrefs,
@@ -595,6 +596,7 @@ Eu já escuto os teus sinais`
       chordDiagramsLayout: 'strip',
       chordDiagramsScale: 1,
       chordDiagramsTwoRows: false,
+      leftHandedChords: false,
       hideIntroAll: false,
       hideTabsAll: false,
       activeColorTarget: 'lyrics',
@@ -989,5 +991,143 @@ Eu já escuto os teus sinais`
         cancelValue: null,
         buttons
       });
+    }
+
+    // DURAÇÃO ESTIMADA DE CIFRA E PLAYLIST
+    function parseDurationToSec(raw) {
+      if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return Math.round(raw);
+      const s = String(raw || '').trim();
+      if (!s) return 0;
+      const m = s.match(/^(\d{1,2}):(\d{2})$/);
+      if (m) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+      const mins = parseFloat(s.replace(',', '.'));
+      if (Number.isFinite(mins) && mins > 0 && mins < 40) return Math.round(mins * 60);
+      return 0;
+    }
+
+    function estimateSongDurationSec(song) {
+      if (!song) return 210;
+      const explicit = parseDurationToSec(song.duration);
+      if (explicit >= 30 && explicit <= 1800) return explicit;
+      const lines = String(song.content || '').split('\n').filter(l => l.trim().length > 0);
+      if (!lines.length) return 195;
+      // ~3.5s por linha útil (acorde+letra), calibrado entre 2m15s e 6m30s
+      return Math.max(135, Math.min(390, Math.round(lines.length * 3.4)));
+    }
+
+    function formatDurationShort(totalSec) {
+      const sec = Math.max(0, Math.round(Number(totalSec) || 0));
+      if (!sec) return '';
+      const mins = Math.max(1, Math.round(sec / 60));
+      if (mins < 60) return `~${mins} min`;
+      const h = Math.floor(mins / 60);
+      const rem = mins % 60;
+      return rem > 0 ? `~${h}h ${rem}min` : `~${h}h`;
+    }
+
+    function formatPlaylistTotalDuration(songsList) {
+      if (!Array.isArray(songsList) || !songsList.length) return '';
+      let total = 0;
+      for (const s of songsList) total += estimateSongDurationSec(s);
+      return formatDurationShort(total);
+    }
+
+    function getRefUrlLabel(url) {
+      const u = String(url || '').toLowerCase();
+      if (u.includes('youtube.com') || u.includes('youtu.be')) return 'YouTube';
+      if (u.includes('spotify.com')) return 'Spotify';
+      if (u.includes('deezer.com')) return 'Deezer';
+      if (u.includes('soundcloud.com')) return 'SoundCloud';
+      return 'Referência';
+    }
+
+    // GERADOR ZIP PURO (ZERO DEPENDÊNCIAS, 100% OFFLINE — FORMATO PKZIP STORE + CRC32)
+    function buildZipBlob(entries) {
+      const enc = new TextEncoder();
+      const crcTable = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        crcTable[n] = c >>> 0;
+      }
+      const crc32 = (bytes) => {
+        let c = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          c = crcTable[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+        }
+        return (c ^ 0xffffffff) >>> 0;
+      };
+
+      const now = new Date();
+      const dosTime = ((now.getHours() & 0x1f) << 11) | ((now.getMinutes() & 0x3f) << 5) | ((now.getSeconds() >> 1) & 0x1f);
+      const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7f) << 9) | (((now.getMonth() + 1) & 0x0f) << 5) | (now.getDate() & 0x1f);
+
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = enc.encode(String(entry.name || 'cifra.txt'));
+        const dataBytes = entry.data instanceof Uint8Array ? entry.data : enc.encode(String(entry.content || ''));
+        const crc = crc32(dataBytes);
+
+        const lh = new ArrayBuffer(30 + nameBytes.length);
+        const lv = new DataView(lh);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+        lv.setUint16(8, 0, true);      // STORE
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        new Uint8Array(lh, 30).set(nameBytes);
+
+        const ch = new ArrayBuffer(46 + nameBytes.length);
+        const cv = new DataView(ch);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        new Uint8Array(ch, 46).set(nameBytes);
+
+        localParts.push(new Uint8Array(lh), dataBytes);
+        centralParts.push(new Uint8Array(ch));
+        offset += 30 + nameBytes.length + dataBytes.length;
+      }
+
+      let centralSize = 0;
+      for (const p of centralParts) centralSize += p.length;
+
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
     }
 

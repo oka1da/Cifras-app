@@ -350,6 +350,8 @@
         const diagLayoutRow = $('cfg-appearance-diagrams-layout-row');
         const diagLayoutSub = $('cfg-diagrams-layout-sub');
         if (chkShowDiag) chkShowDiag.checked = showDiag;
+        const chkLeft = $('cfg-appearance-left-handed');
+        if (chkLeft) chkLeft.checked = !!state.leftHandedChords;
         if (diagPosRow) diagPosRow.classList.toggle('is-disabled', !showDiag);
         if (diagLayoutRow) diagLayoutRow.classList.toggle('is-disabled', !showDiag || diagPos === 'fixed');
         if (diagLayoutSub) {
@@ -719,6 +721,18 @@ function initSettingsListeners() {
           }
         });
       });
+      if ($('cfg-appearance-left-handed')) {
+        $('cfg-appearance-left-handed').addEventListener('change', (e) => {
+          state.leftHandedChords = !!e.target.checked;
+          saveFontPrefs();
+          syncSettingsModalUI();
+          if (typeof scheduleGoogleDriveSave === 'function') scheduleGoogleDriveSave();
+          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
+          if ($('online-preview-modal') && !$('online-preview-modal').classList.contains('view-hidden') && typeof renderOnlinePreviewContent === 'function') {
+            renderOnlinePreviewContent();
+          }
+        });
+      }
       if ($('btn-cfg-appearance-reset')) {
         $('btn-cfg-appearance-reset').addEventListener('click', () => {
           state.fontSize = DEFAULT_FONT_SIZE;
@@ -729,6 +743,7 @@ function initSettingsListeners() {
           state.chordDiagramsLayout = 'strip';
           state.chordDiagramsScale = 1;
           state.chordDiagramsTwoRows = false;
+          state.leftHandedChords = false;
           document.documentElement.style.setProperty('--chord-diag-scale', '1');
           applyFontFamily('roboto');
           applyReaderColors();

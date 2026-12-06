@@ -81,7 +81,76 @@
       'Bm':     [[-1,2,4,4,3,2]],
       'B7':     [[-1,2,1,2,0,2], [-1,2,4,2,4,2]],
       'Bm7':    [[-1,2,4,2,3,2], [-1,2,0,2,0,2]],
-      'B/D#':   [[-1,-1,1,4,4,2]]
+      'B/D#':   [[-1,-1,1,4,4,2]],
+      // Voicings brasileiros & baixos invertidos populares no violão
+      'C/B':     [[-1,2,2,0,1,0], [-1,2,0,0,1,0]],
+      'C7(9)':   [[-1,3,2,3,3,-1]],
+      'C7(b9)':  [[-1,3,2,3,2,-1]],
+      'C7(13)':  [[-1,3,2,3,3,5]],
+      'C7M(9)':  [[-1,3,2,4,3,-1], [-1,3,0,0,0,0]],
+      'C6(9)':   [[-1,3,2,2,3,3]],
+      'Cm7(11)': [[-1,3,3,3,4,-1]],
+      'Cm7(b5)': [[-1,3,4,3,4,-1]],
+      'D/C':     [[-1,3,0,2,3,2]],
+      'D/B':     [[-1,2,0,2,3,2]],
+      'D7(9)':   [[-1,5,4,5,5,-1], [-1,-1,0,2,1,0]],
+      'D7(b9)':  [[-1,5,4,5,4,-1]],
+      'D7(13)':  [[-1,-1,0,2,1,2]],
+      'D7M(9)':  [[-1,5,4,6,5,-1], [-1,-1,0,2,2,0]],
+      'D6(9)':   [[-1,5,4,4,5,5]],
+      'Dm/C':    [[-1,3,0,2,3,1]],
+      'Dm7(9)':  [[-1,5,3,5,5,-1], [-1,-1,0,2,1,0]],
+      'Dm7(11)': [[-1,-1,0,0,1,1], [-1,5,5,5,6,-1]],
+      'Dm7(b5)': [[-1,-1,0,1,1,1]],
+      'E/D':     [[-1,-1,0,1,0,0]],
+      'E7(9)':   [[0,2,0,1,0,2], [-1,7,6,7,7,-1]],
+      'E7(b9)':  [[0,2,0,1,0,1]],
+      'E7(13)':  [[0,2,0,1,2,0]],
+      'Em/D':    [[-1,-1,0,0,0,0]],
+      'Em/B':    [[-1,2,2,0,0,0]],
+      'Em7(9)':  [[0,2,0,0,0,2], [0,2,2,0,3,2]],
+      'Em7(11)': [[0,0,0,0,0,0], [0,2,2,0,3,0]],
+      'Em7(b5)': [[0,1,2,0,3,0]],
+      'F/G':     [[3,-1,3,2,1,1], [3,3,3,2,1,1]],
+      'F/A':     [[-1,0,3,2,1,1]],
+      'F/C':     [[-1,3,3,2,1,1]],
+      'F7M/C':   [[-1,3,3,2,1,0]],
+      'F7M(9)':  [[-1,-1,3,2,1,3], [1,-1,2,0,1,0]],
+      'F7(9)':   [[1,-1,1,2,1,3]],
+      'F7(13)':  [[1,-1,1,2,3,-1]],
+      'F#m7(11)':[ [2,0,2,2,0,0], [2,-1,2,2,0,0] ],
+      'F#m7(b5)':[ [2,-1,2,2,1,-1] ],
+      'G/F#':    [[2,2,0,0,0,3], [2,2,0,0,3,3]],
+      'G/D':     [[-1,-1,0,0,0,3]],
+      'G/A':     [[-1,0,0,0,0,3]],
+      'G7(9)':   [[3,-1,3,2,0,1], [3,2,0,2,0,1]],
+      'G7(b9)':  [[3,-1,3,1,0,1]],
+      'G7(13)':  [[3,-1,3,4,5,-1], [3,2,0,0,0,0]],
+      'G7M(9)':  [[3,-1,4,2,3,-1]],
+      'G6(9)':   [[3,2,0,2,0,0]],
+      'Gm7(11)': [[3,-1,3,3,1,-1]],
+      'A/G':     [[3,0,2,2,2,0]],
+      'A/E':     [[0,0,2,2,2,0]],
+      'A7(9)':   [[-1,0,2,0,2,3], [5,-1,5,4,2,-1]],
+      'A7(b9)':  [[-1,0,2,3,2,3]],
+      'A7(13)':  [[-1,0,2,0,2,2], [5,-1,5,6,7,-1]],
+      'A7M(9)':  [[-1,0,2,1,0,0]],
+      'A6(9)':   [[-1,0,4,4,5,5]],
+      'Am/F#':   [[2,0,2,2,1,0]],
+      'Am7(9)':  [[-1,0,2,4,1,0], [5,-1,5,5,5,7]],
+      'Am7(11)': [[-1,0,0,0,1,0], [5,-1,5,5,3,-1]],
+      'Am7(b5)': [[-1,0,1,0,1,-1]],
+      'B7(9)':   [[-1,2,1,2,2,-1]],
+      'B7(b9)':  [[-1,2,1,2,1,-1]],
+      'B7(13)':  [[-1,2,1,2,2,4]],
+      'Bm/A':    [[-1,0,4,4,3,2]],
+      'Bm7(11)': [[-1,2,0,2,2,0], [7,-1,7,7,5,-1]],
+      'Bm7(b5)': [[-1,2,3,2,3,-1]],
+      'C#m7(b5)':[ [-1,4,5,4,5,-1] ],
+      'C#m7':    [[-1,4,6,4,5,4]],
+      'G#m7':    [[4,6,4,4,4,4]],
+      'Eb7M':    [[-1,6,5,3,3,3]],
+      'Bb7M':    [[-1,1,3,2,3,1]]
     };
 
     function getMovableShapes(rootIdx, suffix) {
@@ -104,6 +173,8 @@
         'º':      [0,-1,2,0,2,-1],
         'aug':    [0,3,2,1,1,0],
         '6':      [0,-1,2,1,2,-1],
+        '7(13)':  [0,-1,0,1,2,-1],
+        'm7(11)': [0,-1,0,0,0,-1],
         'm7(b5)': [0,-1,0,0,-1,-1]
       };
       const aMap = {
@@ -121,13 +192,24 @@
         'dim':    [-1,0,1,2,1,-1],
         '°':      [-1,0,1,2,1,-1],
         'º':      [-1,0,1,2,1,-1],
+        '7(9)':   [-1,2,1,2,2,-1],
+        '7(b9)':  [-1,2,1,2,1,-1],
+        '7M(9)':  [-1,2,1,3,2,-1],
+        'm7(9)':  [-1,2,0,2,2,-1],
         'm7(b5)': [-1,0,1,0,1,-1],
         '6':      [-1,0,2,2,2,2]
       };
 
-      let key = s;
+      let key = s.replace(/ø/g, 'm7(b5)').replace(/maj7/i, '7M').replace(/7\+/g, '7M');
       if (!(key in eMap) && !(key in aMap)) {
-        if (/^m.*7/.test(s)) key = 'm7';
+        if (/m7\(?b5\)?|m7-5/.test(key)) key = 'm7(b5)';
+        else if (/m7\(?11\)?/.test(key)) key = 'm7(11)';
+        else if (/m7\(?9\)?/.test(key)) key = 'm7(9)';
+        else if (/7\(?13\)?/.test(key)) key = '7(13)';
+        else if (/7\(?b9\)?/.test(key)) key = '7(b9)';
+        else if (/7\(?9\)?/.test(key)) key = '7(9)';
+        else if (/7M\(?9\)?/.test(key)) key = '7M(9)';
+        else if (/^m.*7/.test(key)) key = 'm7';
         else if (/^m/.test(s)) key = 'm';
         else if (/7M|maj7|7\+/.test(s)) key = '7M';
         else if (/7/.test(s)) key = '7';
@@ -184,11 +266,113 @@
       return results;
     }
 
+    // ESTIMADOR DE DEDILHADO (DEDOS 1–4) + SINTETIZADOR DE ACORDE (WEB AUDIO)
+    let _chordAudioCtx = null;
+    function playChordStrum(frets, capo) {
+      if (!Array.isArray(frets) || frets.length !== 6) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!_chordAudioCtx || _chordAudioCtx.state === 'closed') {
+          _chordAudioCtx = new Ctx();
+        }
+        const ctx = _chordAudioCtx;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const baseFreqs = [82.41, 110.00, 146.83, 196.00, 246.94, 329.63]; // E2 A2 D3 G3 B3 E4
+        const capoSemi = Math.max(0, Number(capo) || 0);
+        const now = ctx.currentTime + 0.015;
+        let strumIdx = 0;
+
+        for (let s = 0; s < 6; s++) {
+          const f = frets[s];
+          if (typeof f !== 'number' || f < 0) continue;
+          const freq = baseFreqs[s] * Math.pow(2, (f + capoSemi) / 12);
+          const t0 = now + strumIdx * 0.032;
+          strumIdx++;
+
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          const g2 = ctx.createGain();
+
+          osc1.type = 'triangle';
+          osc1.frequency.setValueAtTime(freq, t0);
+          osc2.type = 'sawtooth';
+          osc2.frequency.setValueAtTime(freq * 2, t0);
+          g2.gain.setValueAtTime(0.11, t0);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(Math.min(3400, freq * 7.5), t0);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(280, freq * 1.9), t0 + 1.35);
+
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.linearRampToValueAtTime(0.16, t0 + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0006, t0 + 1.55);
+
+          osc1.connect(filter);
+          osc2.connect(g2);
+          g2.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc1.start(t0);
+          osc2.start(t0);
+          osc1.stop(t0 + 1.6);
+          osc2.stop(t0 + 1.6);
+        }
+        if (typeof cmHaptic === 'function') cmHaptic(8);
+      } catch (e) {}
+    }
+
+    function estimateChordFingers(frets) {
+      const fingers = [0, 0, 0, 0, 0, 0];
+      if (!Array.isArray(frets) || frets.length !== 6) return { fingers, barre: null };
+      const pressed = [];
+      for (let s = 0; s < 6; s++) {
+        if (frets[s] > 0) pressed.push({ s, f: frets[s] });
+      }
+      if (!pressed.length) return { fingers, barre: null };
+      const minFret = Math.min(...pressed.map(p => p.f));
+
+      // Detect valid barre on minFret
+      const minIdx = pressed.filter(p => p.f === minFret).map(p => p.s);
+      let barre = null;
+      if (minIdx.length >= 2) {
+        const firstS = minIdx[0];
+        const lastS = minIdx[minIdx.length - 1];
+        let valid = true;
+        for (let s = firstS; s <= lastS; s++) {
+          if (frets[s] < minFret) { valid = false; break; }
+        }
+        if (valid) {
+          barre = { fret: minFret, fromS: firstS, toS: lastS };
+          for (const s of minIdx) fingers[s] = 1;
+        }
+      }
+
+      const remaining = pressed
+        .filter(p => fingers[p.s] === 0)
+        .sort((a, b) => (a.f - b.f) || (a.s - b.s));
+
+      let nextFinger = barre ? 2 : 1;
+      for (const p of remaining) {
+        fingers[p.s] = Math.min(4, nextFinger);
+        nextFinger++;
+      }
+      return { fingers, barre };
+    }
+
     function renderChordSvg(frets) {
       if (!frets || frets.length !== 6) {
         return `<div style="padding:24px;color:var(--text-muted);font-size:0.86rem;">Diagrama não disponível para este acorde.</div>`;
       }
-      const pressed = frets.filter(f => f > 0);
+      const leftHanded = !!(typeof state !== 'undefined' && state.leftHandedChords);
+      const dispFrets = leftHanded ? [...frets].reverse() : frets;
+      const { fingers: origFingers, barre: origBarre } = estimateChordFingers(frets);
+      const dispFingers = leftHanded ? [...origFingers].reverse() : origFingers;
+
+      const pressed = dispFrets.filter(f => f > 0);
       const minFret = pressed.length ? Math.min(...pressed) : 1;
       const maxFret = pressed.length ? Math.max(...pressed) : 1;
       const baseFret = maxFret <= 5 ? 1 : minFret;
@@ -201,6 +385,8 @@
       // Nut or fret indicator
       if (baseFret === 1) {
         svg += `<rect x="${x0 - 1}" y="${y0 - 4}" width="${sGap * 5 + 2}" height="5" rx="2" fill="var(--text)"/>`;
+      } else if (leftHanded) {
+        svg += `<text x="${x0 + sGap * 5 + 10}" y="${y0 + fGap * 0.65}" text-anchor="start" font-size="13" font-weight="700" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
       } else {
         svg += `<text x="${x0 - 10}" y="${y0 + fGap * 0.65}" text-anchor="end" font-size="13" font-weight="700" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
       }
@@ -210,34 +396,29 @@
         const y = y0 + f * fGap;
         svg += `<line x1="${x0}" y1="${y}" x2="${x0 + sGap * 5}" y2="${y}" stroke="var(--border)" stroke-width="1.5"/>`;
       }
-      // String lines
+      // String lines (thicker for bass strings, mirrored when left-handed)
       for (let s = 0; s < 6; s++) {
         const x = x0 + s * sGap;
-        svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + fGap * numFrets}" stroke="var(--text-muted)" stroke-width="${1.8 - s * 0.14}"/>`;
+        const origS = leftHanded ? (5 - s) : s;
+        svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + fGap * numFrets}" stroke="var(--text-muted)" stroke-width="${(1.8 - origS * 0.14).toFixed(2)}"/>`;
       }
 
-      // Detect barre on minFret if >= 2 strings use minFret and no open string between them
-      const minIndices = [];
-      frets.forEach((f, i) => { if (f === minFret && minFret > 0) minIndices.push(i); });
-      if (minIndices.length >= 2) {
-        const firstS = minIndices[0], lastS = minIndices[minIndices.length - 1];
-        let validBarre = true;
-        for (let s = firstS; s <= lastS; s++) {
-          if (frets[s] < minFret) { validBarre = false; break; }
-        }
-        if (validBarre && (minFret - baseFret + 1) >= 1 && (minFret - baseFret + 1) <= numFrets) {
-          const by = y0 + (minFret - baseFret + 0.5) * fGap;
-          const bx1 = x0 + firstS * sGap;
-          const bx2 = x0 + lastS * sGap;
-          svg += `<line x1="${bx1}" y1="${by}" x2="${bx2}" y2="${by}" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" opacity="0.88"/>`;
-        }
+      // Barre indicator
+      if (origBarre && (origBarre.fret - baseFret + 1) >= 1 && (origBarre.fret - baseFret + 1) <= numFrets) {
+        const by = y0 + (origBarre.fret - baseFret + 0.5) * fGap;
+        const sA = leftHanded ? (5 - origBarre.toS) : origBarre.fromS;
+        const sB = leftHanded ? (5 - origBarre.fromS) : origBarre.toS;
+        const bx1 = x0 + sA * sGap;
+        const bx2 = x0 + sB * sGap;
+        svg += `<line x1="${bx1}" y1="${by}" x2="${bx2}" y2="${by}" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" opacity="0.9"/>`;
       }
 
-      // Dots, X, O
-      const stringNames = ['E','A','D','G','B','e'];
+      // Dots with finger numbers (1–4), X, O
+      const stringNames = leftHanded ? ['e','B','G','D','A','E'] : ['E','A','D','G','B','e'];
       for (let s = 0; s < 6; s++) {
         const x = x0 + s * sGap;
-        const f = frets[s];
+        const f = dispFrets[s];
+        const finger = dispFingers[s];
         if (f < 0) {
           svg += `<text x="${x}" y="${y0 - 12}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-muted)" font-family="var(--mono)">×</text>`;
         } else if (f === 0) {
@@ -246,7 +427,10 @@
           const rel = f - baseFret + 1;
           if (rel >= 1 && rel <= numFrets) {
             const cy = y0 + (rel - 0.5) * fGap;
-            svg += `<circle cx="${x}" cy="${cy}" r="8.5" fill="var(--accent)"/>`;
+            svg += `<circle cx="${x}" cy="${cy}" r="9" fill="var(--accent)"/>`;
+            if (finger >= 1 && finger <= 4) {
+              svg += `<text x="${x}" y="${cy + 3.6}" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--accent-fg)" font-family="var(--sans)">${finger}</text>`;
+            }
           }
         }
         svg += `<text x="${x}" y="${y0 + fGap * numFrets + 16}" text-anchor="middle" font-size="11" fill="var(--text-muted)" font-family="var(--mono)">${stringNames[s]}</text>`;
@@ -285,18 +469,22 @@
       if (!frets || frets.length !== 6) {
         return '<span class="chord-mini-empty">—</span>';
       }
-      const pressed = frets.filter(f => f > 0);
+      const leftHanded = !!(typeof state !== 'undefined' && state.leftHandedChords);
+      const dispFrets = leftHanded ? [...frets].reverse() : frets;
+      const pressed = dispFrets.filter(f => f > 0);
       const minFret = pressed.length ? Math.min(...pressed) : 1;
       const maxFret = pressed.length ? Math.max(...pressed) : 1;
       const baseFret = maxFret <= 5 ? 1 : minFret;
 
       const W = 58, H = 62;
-      const x0 = 13, y0 = 13, sGap = 7.4, fGap = 9.2;
+      const x0 = leftHanded ? 8 : 13, y0 = 13, sGap = 7.4, fGap = 9.2;
       const numFrets = 5;
       let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
 
       if (baseFret === 1) {
         svg += `<rect x="${x0 - 0.5}" y="${y0 - 2}" width="${(sGap * 5 + 1).toFixed(1)}" height="2.4" rx="1" fill="var(--text)"/>`;
+      } else if (leftHanded) {
+        svg += `<text x="${(x0 + sGap * 5 + 3).toFixed(1)}" y="${(y0 + fGap * 0.72).toFixed(1)}" text-anchor="start" font-size="6.8" font-weight="800" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
       } else {
         svg += `<text x="${x0 - 3}" y="${(y0 + fGap * 0.72).toFixed(1)}" text-anchor="end" font-size="6.8" font-weight="800" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
       }
@@ -311,12 +499,12 @@
       }
 
       const minIndices = [];
-      frets.forEach((f, i) => { if (f === minFret && minFret > 0) minIndices.push(i); });
+      dispFrets.forEach((f, i) => { if (f === minFret && minFret > 0) minIndices.push(i); });
       if (minIndices.length >= 2) {
         const firstS = minIndices[0], lastS = minIndices[minIndices.length - 1];
         let validBarre = true;
         for (let s = firstS; s <= lastS; s++) {
-          if (frets[s] < minFret) { validBarre = false; break; }
+          if (dispFrets[s] < minFret) { validBarre = false; break; }
         }
         if (validBarre && (minFret - baseFret + 1) >= 1 && (minFret - baseFret + 1) <= numFrets) {
           const by = (y0 + (minFret - baseFret + 0.5) * fGap).toFixed(1);
@@ -328,7 +516,7 @@
 
       for (let s = 0; s < 6; s++) {
         const x = (x0 + s * sGap).toFixed(1);
-        const f = frets[s];
+        const f = dispFrets[s];
         if (f < 0) {
           svg += `<text x="${x}" y="${y0 - 4}" text-anchor="middle" font-size="6.8" font-weight="700" fill="var(--text-muted)" font-family="var(--mono)">×</text>`;
         } else if (f === 0) {
@@ -374,19 +562,23 @@
 
       $('chord-modal-title').textContent = `Acorde: ${chordName}`;
       const nav = $('chord-var-nav');
+      const playBtn = $('btn-chord-play-sound');
+      const leftTxt = state.leftHandedChords ? ' · Modo canhoto' : '';
       if (voicings.length > 0) {
         $('chord-svg-container').innerHTML = renderChordSvg(voicings[activeChordModalCtx.varIdx]);
+        if (playBtn) playBtn.classList.remove('view-hidden');
         if (voicings.length > 1) {
           nav.classList.remove('view-hidden');
           $('chord-var-label').textContent = `Forma ${activeChordModalCtx.varIdx + 1}/${voicings.length}`;
         } else {
           nav.classList.add('view-hidden');
         }
-        $('chord-diagram-note').textContent = activeCapo > 0
+        $('chord-diagram-note').textContent = (activeCapo > 0
           ? `Forma tocada com Capo na ${activeCapo}ª casa`
-          : 'Afinação padrão (E A D G B e)';
+          : 'Afinação padrão (E A D G B e)') + leftTxt;
       } else {
         $('chord-svg-container').innerHTML = renderChordSvg(null);
+        if (playBtn) playBtn.classList.add('view-hidden');
         nav.classList.add('view-hidden');
         $('chord-diagram-note').textContent = 'Você ainda pode trocar e salvar este acorde abaixo.';
       }
@@ -865,6 +1057,57 @@
       return clone;
     }
 
+    function buildPrintSongHtml(entry, twoColumns) {
+      const lines = String(entry.content || '').replace(/\r\n?/g, '\n').split('\n');
+      const bodyLines = lines.map(raw => {
+        const clean = normalizeLineChars(raw);
+        if (/^\s*\[[^\]]+\]\s*$/.test(clean)) {
+          return `<div class="cm-print-section">${escapeHtml(clean.trim())}</div>`;
+        }
+        if (isChordLine(clean)) {
+          return `<div class="cm-print-chord-line">${escapeHtml(clean)}</div>`;
+        }
+        return `<div class="cm-print-lyric-line">${clean.trim() === '' ? '&nbsp;' : escapeHtml(clean)}</div>`;
+      }).join('');
+
+      const metaParts = [
+        entry.artist || '',
+        `Tom: ${entry.key || 'C'}`,
+        Number(entry.capo || 0) > 0 ? `Capo ${entry.capo}ª` : '',
+        entry.tuningLabel ? `Afinação: ${entry.tuningLabel}` : '',
+        Number(entry.bpm || 0) >= 30 ? `${entry.bpm} BPM` : ''
+      ].filter(Boolean);
+
+      return `
+        <article class="cm-print-song">
+          <header class="cm-print-head">
+            <h1 class="cm-print-title">${escapeHtml(entry.title || 'Sem título')}</h1>
+            <div class="cm-print-meta">${escapeHtml(metaParts.join(' · '))}</div>
+          </header>
+          ${entry.notes ? `<div class="cm-print-note">${escapeHtml(entry.notes)}</div>` : ''}
+          <div class="cm-print-body ${twoColumns ? 'is-two-col' : ''}">${bodyLines}</div>
+        </article>
+      `;
+    }
+
+    function printCifraSheet(entries, opts) {
+      const sheet = $('cm-print-sheet');
+      if (!sheet || !Array.isArray(entries) || !entries.length) return;
+      const twoCols = !!(opts && opts.twoColumns);
+      sheet.innerHTML = entries.map(e => buildPrintSongHtml(e, twoCols)).join('');
+      const prevTitle = document.title;
+      if (opts && opts.docTitle) document.title = opts.docTitle;
+      const cleanup = () => {
+        document.title = prevTitle;
+        sheet.innerHTML = '';
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      setTimeout(() => {
+        try { window.print(); } catch (err) { cleanup(); showToast('Impressão indisponível neste navegador.', 'error'); }
+      }, 60);
+    }
+
     async function exportOrShareSongById(songId, useLiveState) {
       const song = state.songs.find(s => s.id === songId);
       if (!song) return;
@@ -877,8 +1120,38 @@
       const totalShift = keyShift - capoOut;
       const shapeKey = transposeKeyName(keyOut, -capoOut);
       const contentOut = transposeContent(String(song.content || ''), totalShift, shapeKey);
-
       const tuningMeta = song.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(song.tuning) : null;
+
+      const choice = (typeof cmChoice === 'function')
+        ? await cmChoice(
+            'Exportar cifra',
+            `${song.title || 'Sem título'} (${keyOut}${capoOut > 0 ? ' · Capo ' + capoOut + 'ª' : ''})`,
+            [
+              { label: 'Compartilhar / Baixar TXT', value: 'txt', primary: true },
+              { label: 'Imprimir / Salvar PDF (1 coluna)', value: 'pdf1' },
+              { label: 'Imprimir / Salvar PDF (2 colunas)', value: 'pdf2' }
+            ]
+          )
+        : 'txt';
+      if (!choice) return;
+
+      if (choice === 'pdf1' || choice === 'pdf2') {
+        printCifraSheet([{
+          title: song.title,
+          artist: song.artist,
+          key: keyOut,
+          capo: capoOut,
+          bpm: song.bpm,
+          tuningLabel: (tuningMeta && song.tuning) ? tuningMeta.shortLabel : '',
+          notes: song.notes || '',
+          content: contentOut
+        }], {
+          twoColumns: choice === 'pdf2',
+          docTitle: `${song.title || 'Cifra'} (${keyOut})`
+        });
+        return;
+      }
+
       const header = [
         `${song.title || 'Sem título'} — ${song.artist || 'Artista'}`,
         `Tom: ${keyOut}${capoOut > 0 ? ` | Capo: ${capoOut}ª casa` : ''}${tuningMeta && song.tuning ? ` | Afinação: ${tuningMeta.shortLabel}` : ''}`,

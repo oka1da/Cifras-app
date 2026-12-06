@@ -654,6 +654,7 @@
             chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
             chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
             chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
+            leftHandedChords: !!state.leftHandedChords,
             hideIntroAll: !!state.hideIntroAll,
             hideTabsAll: !!state.hideTabsAll,
             playlistPrefs: state.playlistPrefs
@@ -942,6 +943,9 @@
             if (typeof data.prefs.chordDiagramsTwoRows === 'boolean') {
               state.chordDiagramsTwoRows = data.prefs.chordDiagramsTwoRows;
             }
+            if (typeof data.prefs.leftHandedChords === 'boolean') {
+              state.leftHandedChords = data.prefs.leftHandedChords;
+            }
             if (typeof data.prefs.hideIntroAll === 'boolean') {
               state.hideIntroAll = data.prefs.hideIntroAll;
             }
@@ -979,11 +983,81 @@
       return false;
     }
 
+    // ARMAZENAMENTO PRINCIPAL EM INDEXEDDB (COM MIGRAÇÃO AUTOMÁTICA DO LOCALSTORAGE)
+    const CifraMasterIDB = {
+      dbName: 'ciframaster_db',
+      storeName: 'kv',
+      _dbPromise: null,
+      open() {
+        if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+        if (this._dbPromise) return this._dbPromise;
+        this._dbPromise = new Promise((resolve) => {
+          try {
+            const req = indexedDB.open(this.dbName, 1);
+            req.onupgradeneeded = (ev) => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains(this.storeName)) {
+                db.createObjectStore(this.storeName);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return this._dbPromise;
+      },
+      async get(key) {
+        const db = await this.open();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(this.storeName, 'readonly');
+            const req = tx.objectStore(this.storeName).get(key);
+            req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      },
+      async set(key, value) {
+        const db = await this.open();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(this.storeName, 'readwrite');
+            tx.objectStore(this.storeName).put(value, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (e) {
+            resolve(false);
+          }
+        });
+      }
+    };
+
     async function loadData() {
       loadGoogleDriveSession();
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
+        let parsed = null;
+        const idbData = await CifraMasterIDB.get(STORAGE_KEY);
+        if (idbData && typeof idbData === 'object' && Array.isArray(idbData.songs) && idbData.songs.length > 0) {
+          parsed = idbData;
+        } else {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.songs)) {
+              CifraMasterIDB.set(STORAGE_KEY, {
+                songs: parsed.songs,
+                playlists: Array.isArray(parsed.playlists) ? parsed.playlists : []
+              }).catch(() => {});
+            }
+          }
+        }
+        if (!parsed) {
           const def = createDefaultData();
           state.songs = def.songs;
           state.playlists = def.playlists;
@@ -993,7 +1067,6 @@
           }
           return;
         }
-        const parsed = JSON.parse(raw);
         state.songs = (Array.isArray(parsed.songs) && parsed.songs.length > 0 ? parsed.songs : EXAMPLE_SONGS.map(s => ({ ...s }))).map(ensureSongOriginals);
         state.playlists = Array.isArray(parsed.playlists) ? parsed.playlists : [];
       } catch (e) {
@@ -1003,17 +1076,29 @@
       }
     }
 
+    let _idbSaveTimer = null;
     function saveData(skipRemote) {
+      const payload = {
+        songs: state.songs,
+        playlists: state.playlists
+      };
+      let lsSaved = false;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          songs: state.songs,
-          playlists: state.playlists
-        }));
-        if (!skipRemote) {
-          scheduleGoogleDriveSave();
-        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        lsSaved = true;
       } catch (e) {
-        showToast('Erro ao salvar no navegador.');
+        // Se o repertório ultrapassar a cota de ~5MB do localStorage, o IndexedDB segura com folga
+      }
+      clearTimeout(_idbSaveTimer);
+      _idbSaveTimer = setTimeout(() => {
+        CifraMasterIDB.set(STORAGE_KEY, payload).then((ok) => {
+          if (!ok && !lsSaved) {
+            showToast('Erro ao salvar no navegador.', 'error');
+          }
+        });
+      }, 40);
+      if (!skipRemote) {
+        scheduleGoogleDriveSave();
       }
     }
 
@@ -1087,6 +1172,9 @@
           if (p && typeof p.chordDiagramsTwoRows === 'boolean') {
             state.chordDiagramsTwoRows = p.chordDiagramsTwoRows;
           }
+          if (p && typeof p.leftHandedChords === 'boolean') {
+            state.leftHandedChords = p.leftHandedChords;
+          }
           if (p && typeof p.hideIntroAll === 'boolean') {
             state.hideIntroAll = p.hideIntroAll;
           }
@@ -1114,6 +1202,7 @@
           chordDiagramsLayout: state.chordDiagramsLayout === 'grid' ? 'grid' : 'strip',
           chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
           chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
+            leftHandedChords: !!state.leftHandedChords,
           hideIntroAll: !!state.hideIntroAll,
           hideTabsAll: !!state.hideTabsAll
         }));

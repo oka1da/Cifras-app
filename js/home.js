@@ -248,14 +248,17 @@
         const visiblePls = isPanelOpen ? sortedRecentPls : topThreePls;
 
         const renderHubMiniCard = (pl, extraIdx) => {
-          const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+          const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+          const cnt = plSongs.length;
+          const durTxt = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
           return `
             <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
-              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar playlist">
+              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar playlist${durTxt ? ' · ' + durTxt : ''}">
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
               <div class="hub-pl-mini-actions">
-                <span class="hub-pl-mini-meta" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}">${cnt}</span>
+                ${durTxt ? `<span class="hub-pl-mini-dur" title="Tempo estimado da playlist">${escapeHtml(durTxt)}</span>` : ''}
+                <span class="hub-pl-mini-meta" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">${cnt}</span>
                 <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 </button>
@@ -312,11 +315,12 @@
         `;
       }
 
-      // 3. CIFRAS AGRUPADAS POR ESTILO
+      // 3. CIFRAS AGRUPADAS (ESTILO · AFINAÇÃO · TOM · ARTISTA)
       blocks.playlists = html;
       html = '';
       if (state.activeTab !== 'Playlists') {
-        const styleSourceSongs = state.activeTab === 'Todas'
+        const groupMode = ['style', 'tuning', 'key', 'artist'].includes(state.homeGroupBy) ? state.homeGroupBy : 'style';
+        const styleSourceSongs = (state.activeTab === 'Todas' && groupMode === 'style')
           ? filteredSongs
           : state.songs.filter(s => {
               if (!q) return true;
@@ -324,14 +328,45 @@
                      (s.artist || '').toLowerCase().includes(q) ||
                      (s.style || '').toLowerCase().includes(q);
             });
+
+        if (!reorderMode && state.activeTab === 'Todas' && state.songs.length > 0) {
+          html += `
+            <div class="home-groupby-bar" role="group" aria-label="Agrupar repertório por">
+              <span class="home-groupby-label">Agrupar por</span>
+              <div class="home-groupby-pills">
+                <button type="button" class="home-groupby-pill ${groupMode === 'style' ? 'active' : ''}" data-home-groupby="style">Estilo</button>
+                <button type="button" class="home-groupby-pill ${groupMode === 'tuning' ? 'active' : ''}" data-home-groupby="tuning">Afinação</button>
+                <button type="button" class="home-groupby-pill ${groupMode === 'key' ? 'active' : ''}" data-home-groupby="key">Tom</button>
+                <button type="button" class="home-groupby-pill ${groupMode === 'artist' ? 'active' : ''}" data-home-groupby="artist">Artista</button>
+              </div>
+            </div>`;
+        }
+
         const grouped = {};
         for (const s of styleSourceSongs) {
-          const st = (s.style || 'Outros').trim();
-          if (state.activeTab !== 'Todas' && st !== state.activeTab) continue;
-          if (!grouped[st]) grouped[st] = [];
-          grouped[st].push(s);
+          const songStyle = (s.style || 'Outros').trim();
+          if (state.activeTab !== 'Todas' && songStyle !== state.activeTab) continue;
+          let grpKey = songStyle;
+          if (state.activeTab === 'Todas') {
+            if (groupMode === 'tuning') {
+              const tMeta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(s.tuning || '') : { shortLabel: 'Padrão' };
+              grpKey = s.tuning ? tMeta.shortLabel : 'Padrão (E A D G B E)';
+            } else if (groupMode === 'key') {
+              grpKey = `Tom ${s.key || 'C'}`;
+            } else if (groupMode === 'artist') {
+              grpKey = (s.artist || 'Sem artista').trim() || 'Sem artista';
+            }
+          }
+          if (!grouped[grpKey]) grouped[grpKey] = [];
+          grouped[grpKey].push(s);
         }
-        const groupNames = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        const groupNames = Object.keys(grouped).sort((a, b) => {
+          if (groupMode === 'tuning') {
+            if (a.startsWith('Padrão')) return -1;
+            if (b.startsWith('Padrão')) return 1;
+          }
+          return a.localeCompare(b, 'pt-BR');
+        });
 
         if (groupNames.length === 0) {
           if (state.activeTab !== 'Todas' || state.playlists.length === 0 || state.songs.length === 0) {
@@ -544,6 +579,15 @@
 
     function bindHomeEvents() {
       const contentEl = $('home-content');
+
+      contentEl.querySelectorAll('[data-home-groupby]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.homeGroupby;
+          if (!nextMode || state.homeGroupBy === nextMode) return;
+          state.homeGroupBy = nextMode;
+          renderHome({ skipEntryAnim: true });
+        });
+      });
 
       contentEl.querySelectorAll('[data-home-style-card]').forEach(btn => {
         btn.addEventListener('click', () => {
