@@ -486,6 +486,16 @@
 
     <div id="floating-controls-dock">
       <div class="floating-dock-extras-row" id="floating-dock-extras-row">
+        <div class="mini-zoom-group view-hidden" id="mini-key-group" title="Ajuste rápido de tom">
+          <button type="button" class="mini-speed-btn" id="btn-mini-key-down" aria-label="Diminuir meio tom">−</button>
+          <span class="mini-speed-val mini-key-val" id="mini-key-val">C</span>
+          <button type="button" class="mini-speed-btn" id="btn-mini-key-up" aria-label="Aumentar meio tom">+</button>
+        </div>
+        <div class="mini-zoom-group view-hidden" id="mini-capo-group" title="Ajuste rápido de capotraste">
+          <button type="button" class="mini-speed-btn" id="btn-mini-capo-down" aria-label="Diminuir casa do capo">−</button>
+          <span class="mini-speed-val mini-capo-val" id="mini-capo-val">C0</span>
+          <button type="button" class="mini-speed-btn" id="btn-mini-capo-up" aria-label="Aumentar casa do capo">+</button>
+        </div>
         <div class="mini-zoom-group view-hidden" id="mini-zoom-group" title="Zoom rápido da cifra">
           <button type="button" class="mini-speed-btn" id="btn-mini-zoom-down" aria-label="Diminuir fonte">A−</button>
           <span class="mini-speed-val" id="mini-zoom-val">17</span>
@@ -1367,32 +1377,52 @@
             </div>
           </div>
 
-          <!-- GRUPO 2: TELA E LEITURA -->
+          <!-- GRUPO 2: TELA E CONTROLES -->
           <div class="stage-group">
-            <div class="stage-group-label">Tela e leitura</div>
+            <div class="stage-group-label">Tela e controles</div>
             <div class="stage-opt-list">
               <div class="stage-opt-row">
                 <div class="stage-opt-info">
                   <span class="stage-opt-title">Tela 100% limpa (somente cifra)</span>
-                  <span class="stage-opt-sub">Oculta todos os botões e o topo; ao tocar na tela, exibe os controles compactos</span>
+                  <span class="stage-opt-sub">Abre apenas a cifra na tela; toque na cifra para exibir os controles escolhidos abaixo</span>
                 </div>
                 <button type="button" class="stage-switch-btn" id="btn-stage-clean-screen" role="switch" aria-checked="false" aria-label="Tela 100% limpa (somente cifra)"></button>
               </div>
 
-              <div class="stage-opt-row" id="stage-auto-hide-row">
+              <div class="stage-opt-row stage-opt-row-col">
                 <div class="stage-opt-info">
-                  <span class="stage-opt-title">Ocultar controles após 5s sem toque</span>
-                  <span class="stage-opt-sub">Esconde os compactos automaticamente depois que você terminar de ajustá-los</span>
+                  <span class="stage-opt-title">Escolher o que exibir</span>
+                  <span class="stage-opt-sub">Selecione os controles rápidos que ficam disponíveis na tela no Modo Palco</span>
                 </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-auto-hide" role="switch" aria-checked="true" aria-label="Ocultar controles após 5s sem toque"></button>
+                <div class="stage-controls-grid" id="stage-controls-grid" role="group" aria-label="Controles exibidos na tela">
+                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="key" aria-pressed="false"><span class="stage-ctrl-dot"></span><span>Tom (−/+)</span></button>
+                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="zoom" aria-pressed="false"><span class="stage-ctrl-dot"></span><span>Zoom (A−/A+)</span></button>
+                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="capo" aria-pressed="false"><span class="stage-ctrl-dot"></span><span>Capo (−/+)</span></button>
+                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="playPause" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Play / Pause</span></button>
+                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="playlistNav" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Próx. / Anterior</span></button>
+                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="speed" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Velocidade</span></button>
+                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="metronome" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Metrônomo</span></button>
+                </div>
               </div>
 
-              <div class="stage-opt-row" id="stage-start-min-row">
+              <div class="stage-opt-row" id="stage-auto-hide-row">
                 <div class="stage-opt-info">
-                  <span class="stage-opt-title">Iniciar com menus compactos</span>
-                  <span class="stage-opt-sub">Abre a música direto nos menus compactos para mais espaço de leitura</span>
+                  <span class="stage-opt-title">Ocultar controles automaticamente</span>
+                  <span class="stage-opt-sub">Esconde os controles da tela após alguns segundos sem toque</span>
                 </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-start-min" role="switch" aria-checked="false" aria-label="Iniciar com menus compactos"></button>
+                <button type="button" class="stage-switch-btn" id="btn-stage-auto-hide" role="switch" aria-checked="true" aria-label="Ocultar controles automaticamente"></button>
+              </div>
+
+              <div class="stage-opt-row" id="stage-auto-hide-sec-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Tempo para ocultar</span>
+                  <span class="stage-opt-sub">Segundos sem toque antes de esconder os controles</span>
+                </div>
+                <div class="stage-delay-stepper" title="Tempo para ocultar os controles">
+                  <button type="button" class="stage-delay-btn" id="btn-stage-autohide-sec-down" aria-label="Diminuir tempo para ocultar">−</button>
+                  <span class="stage-delay-val" id="stage-autohide-sec-val">5s</span>
+                  <button type="button" class="stage-delay-btn" id="btn-stage-autohide-sec-up" aria-label="Aumentar tempo para ocultar">+</button>
+                </div>
               </div>
 
               <div class="stage-opt-row">
@@ -1412,29 +1442,6 @@
                   <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-font-boost="0">Padrão</button>
                   <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-font-boost="2">+2px</button>
                   <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-font-boost="4">+4px</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- GRUPO 3: CONTROLES VISÍVEIS NA TELA -->
-          <div class="stage-group">
-            <div class="stage-group-label">Controles visíveis na tela</div>
-            <div class="stage-opt-list">
-              <div class="stage-opt-row stage-opt-row-col">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Escolha o que aparece no palco</span>
-                  <span class="stage-opt-sub">Toque para ativar ou ocultar cada controle na tela do reprodutor</span>
-                </div>
-                <div class="stage-controls-grid" id="stage-controls-grid" role="group" aria-label="Controles visíveis na tela">
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="topbar" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Barra do topo</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="key" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Tom</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="zoom" aria-pressed="false"><span class="stage-ctrl-dot"></span><span>Zoom (A−/A+)</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="speed" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Velocidade</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="metronome" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Metrônomo</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="playlistNav" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Trocar música</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="progress" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Progresso</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="scrollTop" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Botão Topo</span></button>
                 </div>
               </div>
             </div>
