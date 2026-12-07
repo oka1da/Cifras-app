@@ -414,7 +414,24 @@ Eu já escuto os teus sinais`
     const RESUME_SESSION_KEY = 'ciframaster_resume_session';
     const ACTIVE_PLAYLIST_SESSION_KEY = 'ciframaster_active_pl_session';
     const STAGE_ACTIVE_PLAYLIST_SESSION_KEY = 'ciframaster_stage_active_pl_session';
+    const STAGE_HIDDEN_PLAYLISTS_KEY = 'ciframaster_stage_hidden_pls';
     let _resumeExpiryTimer = null;
+
+    function loadStageHiddenPlaylistIds() {
+      try {
+        const raw = localStorage.getItem(STAGE_HIDDEN_PLAYLISTS_KEY);
+        if (!raw) return [];
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr.filter(id => typeof id === 'string' && id) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    function saveStageHiddenPlaylistIds() {
+      try {
+        localStorage.setItem(STAGE_HIDDEN_PLAYLISTS_KEY, JSON.stringify(state.stageHiddenPlaylistIds || []));
+      } catch (e) {}
+    }
 
     function loadPlayerPrefs() {
       const defaults = {
@@ -631,6 +648,8 @@ Eu já escuto os teus sinais`
       stageRecentSongIds: [],
       activePlaylistSession: null,
       stageActivePlaylistSession: null,
+      stageHiddenPlaylistIds: loadStageHiddenPlaylistIds(),
+      stagePlFilterOpen: false,
       recentPlaylistIds: [],
       styleUsage: {},
       playlistUsage: {},

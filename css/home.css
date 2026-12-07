@@ -1535,13 +1535,59 @@ body.stage-home-active {
   color: #facc15;
 }
 
-/* PÍLULA MODO PALCO AO LADO DO TÍTULO SETLISTS & BOTÕES CONTINUAR/CANCELAR */
-.stage-home-pill-btn {
-  height: 30px;
-  padding: 0 11px;
+/* PÍLULA MODO PALCO AO LADO DO TÍTULO SETLISTS & BOTÕES OCULTAR / DESLIGAR */
+.stage-home-filter-btn {
+  height: 32px;
+  min-width: 34px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1.5px solid #3f3f52;
+  background: #14141c;
+  color: #e4e4ec;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-family: var(--mono);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+.stage-home-filter-btn:hover,
+.stage-home-filter-btn.is-open {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.14);
+  color: #facc15;
+}
+.stage-home-filter-btn.is-filtered {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: rgba(250, 204, 21, 0.12);
+  color: #facc15;
+}
+.stage-home-filter-btn:active {
+  transform: scale(0.95);
+}
+.stage-filter-badge {
+  line-height: 1;
+}
+
+.stage-home-pill-group {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
   border-radius: 999px;
   border: 1.5px solid #facc15;
   background: rgba(250, 204, 21, 0.14);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.stage-home-pill-btn {
+  height: 100%;
+  padding: 0 10px 0 11px;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
   color: #facc15;
   font-size: 0.76rem;
   font-weight: 800;
@@ -1561,11 +1607,134 @@ body.stage-home-active {
   flex-shrink: 0;
 }
 .stage-home-pill-btn:hover {
-  background: rgba(250, 204, 21, 0.24);
+  background: rgba(250, 204, 21, 0.22);
   color: #facc15;
 }
 .stage-home-pill-btn:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
+}
+.stage-home-power-btn {
+  height: 100%;
+  width: 34px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid rgba(250, 204, 21, 0.42);
+  border-radius: 0;
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+.stage-home-power-btn:hover {
+  background: rgba(239, 68, 68, 0.30);
+  color: #ffffff;
+}
+.stage-home-power-btn:active {
+  transform: scale(0.94);
+}
+
+/* Painel rápido de seleção de setlists visíveis no Modo Palco */
+.stage-pl-filter-panel {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #14141c;
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: fadeIn 0.15s ease;
+}
+.stage-pl-filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stage-pl-filter-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #facc15;
+}
+.stage-pl-filter-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.stage-pl-filter-action {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  background: rgba(250, 204, 21, 0.10);
+  color: #facc15;
+  font-size: 0.73rem;
+  font-weight: 700;
+}
+.stage-pl-filter-done {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 0;
+  background: #facc15;
+  color: #000000;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.stage-pl-filter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.stage-pl-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #1b1b26;
+  border: 1px solid #2b2b3b;
+  cursor: pointer;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+.stage-pl-filter-row.is-hidden-pl {
+  opacity: 0.56;
+}
+.stage-pl-filter-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.stage-pl-filter-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #f4f4f8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-pl-filter-meta {
+  font-size: 0.7rem;
+  color: #9e9eb2;
+}
+.stage-pl-filter-empty {
+  font-size: 0.8rem;
+  color: #9e9eb2;
+  padding: 6px 2px;
+}
+.stage-pl-all-hidden {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 10px !important;
 }
 
 /* Grupo Continuar + Cancelar no lugar do Play (modo normal — 2 linhas para não espremer nomes longos) */

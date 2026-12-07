@@ -179,7 +179,12 @@
 
       // 2. SEÇÃO E CARD DE PLAYLISTS
       if (state.activeTab === 'Todas' || state.activeTab === 'Setlists') {
+        const stageHiddenSet = new Set(Array.isArray(state.stageHiddenPlaylistIds) ? state.stageHiddenPlaylistIds : []);
+        const hiddenStageCount = isStageHome
+          ? state.playlists.filter(pl => stageHiddenSet.has(pl.id)).length
+          : 0;
         const filteredPls = state.playlists.filter(pl => {
+          if (isStageHome && stageHiddenSet.has(pl.id)) return false;
           if (!q) return true;
           if ((pl.name || '').toLowerCase().includes(q)) return true;
           return pl.songIds.some(id => {
@@ -259,28 +264,75 @@
           `;
         };
 
+        const stageFilterOpen = isStageHome && !!state.stagePlFilterOpen;
         html += `
           <section class="home-hub-section" aria-label="Setlists">
             <div class="hub-section-header">
               <h2>Setlists <span class="count-badge">${filteredPls.length}</span></h2>
               <div class="hub-header-actions">
                 ${isStageHome ? `
-                  <button type="button" class="stage-home-pill-btn" id="btn-stage-home-settings" title="Configurações do Modo Palco" aria-label="Configurações do Modo Palco">
-                    <span class="stage-status-dot" aria-hidden="true"></span>
-                    <span>Modo Palco</span>
-                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  <button type="button" class="stage-home-filter-btn ${hiddenStageCount > 0 ? 'is-filtered' : ''} ${stageFilterOpen ? 'is-open' : ''}" id="btn-stage-filter-playlists" title="Ocultar ou mostrar setlists no Modo Palco" aria-label="Ocultar ou mostrar setlists no Modo Palco" aria-expanded="${stageFilterOpen ? 'true' : 'false'}">
+                    ${hiddenStageCount > 0
+                      ? `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`
+                      : `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`
+                    }
+                    ${hiddenStageCount > 0 ? `<span class="stage-filter-badge">${filteredPls.length}/${state.playlists.length}</span>` : ''}
                   </button>
+                  <div class="stage-home-pill-group" role="group" aria-label="Controles do Modo Palco">
+                    <button type="button" class="stage-home-pill-btn" id="btn-stage-home-settings" title="Configurações do Modo Palco" aria-label="Configurações do Modo Palco">
+                      <span class="stage-status-dot" aria-hidden="true"></span>
+                      <span>Modo Palco</span>
+                      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    </button>
+                    <button type="button" class="stage-home-power-btn" id="btn-stage-home-power" title="Desativar Modo Palco" aria-label="Desativar Modo Palco">
+                      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+                    </button>
+                  </div>
                 ` : `
                   <button type="button" class="hub-icon-btn" id="btn-hub-playlist-settings" title="Configurações dos setlists" aria-label="Configurações dos setlists"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
                   <button type="button" class="hub-icon-btn" id="btn-hub-new-playlist" title="Novo setlist" aria-label="Novo setlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
                 `}
               </div>
             </div>
+            ${stageFilterOpen ? `
+              <div class="stage-pl-filter-panel" id="stage-pl-filter-panel" role="region" aria-label="Setlists visíveis no Modo Palco">
+                <div class="stage-pl-filter-head">
+                  <span class="stage-pl-filter-title">Setlists visíveis no Modo Palco</span>
+                  <div class="stage-pl-filter-head-actions">
+                    ${hiddenStageCount > 0 ? `<button type="button" class="stage-pl-filter-action" id="btn-stage-show-all-pls">Mostrar todos</button>` : ''}
+                    <button type="button" class="stage-pl-filter-done" id="btn-stage-filter-done">OK</button>
+                  </div>
+                </div>
+                <div class="stage-pl-filter-list">
+                  ${state.playlists.length === 0
+                    ? `<div class="stage-pl-filter-empty">Nenhum setlist criado</div>`
+                    : state.playlists.map(pl => {
+                        const isVis = !stageHiddenSet.has(pl.id);
+                        const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+                        return `
+                          <label class="stage-pl-filter-row ${isVis ? '' : 'is-hidden-pl'}">
+                            <span class="stage-pl-filter-info">
+                              <span class="stage-pl-filter-name">${escapeHtml(pl.name)}</span>
+                              <span class="stage-pl-filter-meta">${cnt} ${cnt === 1 ? 'música' : 'músicas'}</span>
+                            </span>
+                            <span class="cfg-switch">
+                              <input type="checkbox" data-stage-pl-vis="${escapeHtml(pl.id)}" ${isVis ? 'checked' : ''} />
+                              <span class="cfg-switch-slider" aria-hidden="true"></span>
+                            </span>
+                          </label>
+                        `;
+                      }).join('')
+                  }
+                </div>
+              </div>
+            ` : ''}
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}" id="playlists-hub-card">
               <div class="playlists-hub-main">
                 <div class="playlists-hub-right">
                   ${topThreePls.length === 0
-                    ? `<div class="hub-pl-empty">Nenhum setlist ainda</div>`
+                    ? (isStageHome && hiddenStageCount > 0
+                        ? `<div class="hub-pl-empty stage-pl-all-hidden"><span>Todos os setlists estão ocultos neste modo</span><button type="button" class="stage-pl-filter-action" id="btn-stage-empty-show-all">Mostrar setlists</button></div>`
+                        : `<div class="hub-pl-empty">Nenhum setlist ainda</div>`)
                     : `<div class="hub-pl-cards">${topThreePls.map(pl => renderHubMiniCard(pl)).join('')}</div>${remainingPls.length > 0 ? `<div class="hub-pl-extra-collapse ${isPanelOpen ? 'is-open' : ''}" id="hub-pl-extra-collapse" aria-hidden="${isPanelOpen ? 'false' : 'true'}"><div class="hub-pl-extra-inner"><div class="hub-pl-cards hub-pl-extra-cards" id="hub-pl-extra-cards">${remainingPls.map((pl, idx) => renderHubMiniCard(pl, idx)).join('')}</div></div></div>` : ''}`
                   }
                 </div>
@@ -837,6 +889,66 @@
           if (typeof openStageModeModal === 'function') openStageModeModal();
         });
       }
+
+      const stageHomePowerBtn = $('btn-stage-home-power');
+      if (stageHomePowerBtn) {
+        stageHomePowerBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof confirmExitStageMode === 'function') {
+            confirmExitStageMode(false);
+          } else {
+            state.stageMode = false;
+            if (typeof syncStageModeUI === 'function') syncStageModeUI();
+            renderHome({ skipEntryAnim: true });
+          }
+        });
+      }
+
+      const stageFilterBtn = $('btn-stage-filter-playlists');
+      if (stageFilterBtn) {
+        stageFilterBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.stagePlFilterOpen = !state.stagePlFilterOpen;
+          renderHome({ skipEntryAnim: true });
+        });
+      }
+      const stageFilterDoneBtn = $('btn-stage-filter-done');
+      if (stageFilterDoneBtn) {
+        stageFilterDoneBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.stagePlFilterOpen = false;
+          renderHome({ skipEntryAnim: true });
+        });
+      }
+      const showAllStagePls = () => {
+        state.stageHiddenPlaylistIds = [];
+        if (typeof saveStageHiddenPlaylistIds === 'function') saveStageHiddenPlaylistIds();
+        renderHome({ skipEntryAnim: true });
+      };
+      if ($('btn-stage-show-all-pls')) {
+        $('btn-stage-show-all-pls').addEventListener('click', (e) => {
+          e.stopPropagation();
+          showAllStagePls();
+        });
+      }
+      if ($('btn-stage-empty-show-all')) {
+        $('btn-stage-empty-show-all').addEventListener('click', (e) => {
+          e.stopPropagation();
+          showAllStagePls();
+        });
+      }
+      contentEl.querySelectorAll('[data-stage-pl-vis]').forEach(chk => {
+        chk.addEventListener('change', (e) => {
+          const plId = chk.dataset.stagePlVis;
+          if (!plId) return;
+          const set = new Set(Array.isArray(state.stageHiddenPlaylistIds) ? state.stageHiddenPlaylistIds : []);
+          if (e.target.checked) set.delete(plId);
+          else set.add(plId);
+          state.stageHiddenPlaylistIds = Array.from(set);
+          if (typeof saveStageHiddenPlaylistIds === 'function') saveStageHiddenPlaylistIds();
+          renderHome({ skipEntryAnim: true });
+        });
+      });
 
       const hubPlSettingsBtn = $('btn-hub-playlist-settings');
       if (hubPlSettingsBtn) {
