@@ -1251,59 +1251,160 @@ body.stage-home-active {
   padding: 2px 9px;
 }
 
+.hub-pl-pill-label {
+  display: none;
+}
+
 /* Setlists maiores e alto contraste */
 #home-view.is-stage-home .playlists-hub-card {
   background: #0a0a0e;
   border: 1.5px solid #3f3f50;
-  border-radius: 18px;
+  border-radius: 20px;
 }
 #home-view.is-stage-home .playlists-hub-main {
-  padding: 10px;
+  padding: 12px;
 }
 #home-view.is-stage-home .hub-pl-cards {
-  gap: 9px;
+  gap: 11px;
 }
 #home-view.is-stage-home .hub-pl-mini-card {
-  padding: 14px 12px 14px 16px;
-  border-radius: 15px;
-  border: 1.5px solid #48485c;
+  min-height: 76px;
+  padding: 15px 14px 15px 18px;
+  border-radius: 16px;
+  border: 1.5px solid #4c4c62;
   background: #14141c;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  row-gap: 0;
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 #home-view.is-stage-home .hub-pl-mini-card:hover {
   border-color: #facc15;
   background: #1b1b26;
 }
+#home-view.is-stage-home .hub-pl-mini-card.has-play-open,
+#home-view.is-stage-home .hub-pl-mini-card.has-play-open:hover {
+  border-color: #facc15;
+  background: #181822;
+}
+#home-view.is-stage-home .hub-pl-mini-open {
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 4px 0;
+}
 #home-view.is-stage-home .hub-pl-mini-name {
-  font-size: 1.14rem;
+  font-size: 1.2rem;
   font-weight: 800;
   color: #ffffff;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+#home-view.is-stage-home .hub-pl-mini-actions {
+  gap: 10px;
+  flex-shrink: 0;
+}
+#home-view.is-stage-home .hub-pl-mini-card.has-play-open > .hub-pl-mini-actions {
+  display: inline-flex;
 }
 #home-view.is-stage-home .hub-pl-mini-summary {
   font-size: 0.84rem;
   font-weight: 700;
-  color: #d4d4e0;
+  color: #e2e2ee;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #0b0b10;
+  border: 1px solid #3c3c4f;
 }
 #home-view.is-stage-home .hub-pl-pill-icon {
-  width: 42px;
-  height: 40px;
-  border: 1.5px solid #525268;
+  width: 48px;
+  height: 46px;
+  border: 1.5px solid #56566e;
   background: #0b0b10;
   color: #facc15;
 }
 #home-view.is-stage-home .hub-pl-pill-icon svg {
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
 }
 #home-view.is-stage-home .hub-pl-pill-icon:hover {
   border-color: #facc15;
   background: rgba(250, 204, 21, 0.2);
   color: #facc15;
 }
+#home-view.is-stage-home .hub-pl-pill-icon[data-mini-play-toggle].active {
+  background: #facc15;
+  border-color: #facc15;
+  color: #000000;
+}
+#home-view.is-stage-home .hub-pl-play-popover {
+  flex: 1 0 100%;
+  width: 100%;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(250, 204, 21, 0.28);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: fadeIn 0.16s ease;
+}
+#home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-label {
+  display: inline;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+#home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl],
+#home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] {
+  flex: 1;
+  width: auto;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 13px;
+  gap: 7px;
+}
+#home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl] {
+  background: #facc15;
+  border-color: #facc15;
+  color: #000000;
+}
+#home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl]:hover {
+  background: #eab308;
+  border-color: #eab308;
+  color: #000000;
+}
+#home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] {
+  background: #1d1d29;
+  border-color: #facc15;
+  color: #ffffff;
+}
+#home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] svg {
+  color: #facc15;
+}
+#home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl]:hover {
+  background: rgba(250, 204, 21, 0.18);
+  color: #ffffff;
+}
+#home-view.is-stage-home .hub-pl-play-popover [data-mini-cancel-pl] {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  border-color: #525268;
+  background: #0d0d13;
+  color: #c8c8d6;
+  flex-shrink: 0;
+}
+#home-view.is-stage-home .hub-pl-play-popover [data-mini-cancel-pl]:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.16);
+  color: #ef4444;
+}
 #home-view.is-stage-home .playlists-hub-more-btn {
-  padding: 11px 14px 12px;
-  font-size: 0.86rem;
+  padding: 13px 14px 14px;
+  font-size: 0.9rem;
   font-weight: 800;
   color: #facc15;
 }
