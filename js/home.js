@@ -228,7 +228,7 @@
         const isPanelOpen = remainingPls.length > 0 && !!state.playlistsPanelOpen;
         const visiblePls = isPanelOpen ? sortedRecentPls : topThreePls;
 
-        const pinSvgIcon = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+        const pinSvgIcon = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-2l-2-2V5h1V3H6v2h1v8l-2 2z"/></svg>`;
         const renderHubMiniCard = (pl, extraIdx) => {
           const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
           const cnt = plSongs.length;
@@ -998,11 +998,25 @@
         $('btn-stage-pin-playlists').addEventListener('click', togglePinPanel);
       }
 
-      // Menu de 3 pontinhos dos cards de setlist na Tela Inicial (fora do Modo Palco)
-      const closeAllPlMenus = () => {
-        contentEl.querySelectorAll('.hub-pl-more-menu').forEach(m => m.classList.add('view-hidden'));
-        contentEl.querySelectorAll('.hub-pl-mini-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
-        contentEl.querySelectorAll('[data-mini-pl-menu]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+      // Menu de 3 pontinhos dos cards de setlist na Tela Inicial (mesmo comportamento do repertório sem setlists)
+      const closeAllPlMenus = (exceptId) => {
+        contentEl.querySelectorAll('.hub-pl-more-menu').forEach(m => {
+          if (!exceptId || m.dataset.miniPlDropdown !== exceptId) {
+            m.classList.add('view-hidden');
+            m.classList.remove('open-up');
+          }
+        });
+        contentEl.querySelectorAll('.hub-pl-mini-card.has-menu-open').forEach(c => {
+          if (!exceptId || c.dataset.miniPlCard !== exceptId) c.classList.remove('has-menu-open');
+        });
+        contentEl.querySelectorAll('.home-hub-section.has-pl-menu-open, .home-block.has-pl-menu-open, .playlists-hub-card.has-pl-menu-open').forEach(el => {
+          if (!exceptId || !el.querySelector(`.hub-pl-mini-card[data-mini-pl-card="${CSS.escape(exceptId)}"]`)) {
+            el.classList.remove('has-pl-menu-open');
+          }
+        });
+        contentEl.querySelectorAll('[data-mini-pl-menu]').forEach(b => {
+          if (!exceptId || b.dataset.miniPlMenu !== exceptId) b.setAttribute('aria-expanded', 'false');
+        });
       };
       contentEl.querySelectorAll('[data-mini-pl-menu]').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -1010,13 +1024,43 @@
           const plId = btn.dataset.miniPlMenu;
           const card = btn.closest('.hub-pl-mini-card');
           const menu = card ? card.querySelector(`[data-mini-pl-dropdown="${CSS.escape(plId)}"]`) : null;
-          if (!menu) return;
-          const wasOpen = !menu.classList.contains('view-hidden');
-          closeAllPlMenus();
-          if (!wasOpen) {
-            menu.classList.remove('view-hidden');
-            if (card) card.classList.add('has-menu-open');
-            btn.setAttribute('aria-expanded', 'true');
+          if (!card || !menu) return;
+          const willOpen = menu.classList.contains('view-hidden');
+          closeAllPlMenus(willOpen ? plId : null);
+          const secEl = card.closest('.home-hub-section');
+          const blkEl = card.closest('.home-block');
+          const hubEl = card.closest('.playlists-hub-card');
+          if (!willOpen) {
+            menu.classList.add('view-hidden');
+            menu.classList.remove('open-up');
+            card.classList.remove('has-menu-open');
+            if (secEl) secEl.classList.remove('has-pl-menu-open');
+            if (blkEl) blkEl.classList.remove('has-pl-menu-open');
+            if (hubEl) hubEl.classList.remove('has-pl-menu-open');
+            btn.setAttribute('aria-expanded', 'false');
+            return;
+          }
+          menu.classList.remove('open-up');
+          menu.classList.remove('view-hidden');
+          card.classList.add('has-menu-open');
+          if (secEl) secEl.classList.add('has-pl-menu-open');
+          if (blkEl) blkEl.classList.add('has-pl-menu-open');
+          if (hubEl) hubEl.classList.add('has-pl-menu-open');
+          btn.setAttribute('aria-expanded', 'true');
+
+          const cardRect = card.getBoundingClientRect();
+          const menuH = menu.offsetHeight || 175;
+          const dockEl = $('home-dock-wrap');
+          const dockTop = (dockEl && dockEl.offsetParent !== null)
+            ? dockEl.getBoundingClientRect().top
+            : window.innerHeight;
+          const safeBottom = Math.min(window.innerHeight, dockTop) - 10;
+          const spaceBelow = safeBottom - cardRect.bottom;
+          const headerEl = document.querySelector('.home-header');
+          const safeTop = (headerEl ? headerEl.getBoundingClientRect().bottom : 0) + 8;
+          const spaceAbove = cardRect.top - safeTop;
+          if (spaceBelow < menuH + 6 && spaceAbove > spaceBelow) {
+            menu.classList.add('open-up');
           }
         });
       });
@@ -1024,8 +1068,12 @@
         window._cmPlMoreMenuOutsideBound = true;
         document.addEventListener('click', (e) => {
           if (e.target && e.target.closest && e.target.closest('.hub-pl-more-menu, [data-mini-pl-menu]')) return;
-          document.querySelectorAll('.hub-pl-more-menu').forEach(m => m.classList.add('view-hidden'));
+          document.querySelectorAll('.hub-pl-more-menu').forEach(m => {
+            m.classList.add('view-hidden');
+            m.classList.remove('open-up');
+          });
           document.querySelectorAll('.hub-pl-mini-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
+          document.querySelectorAll('.home-hub-section.has-pl-menu-open, .home-block.has-pl-menu-open, .playlists-hub-card.has-pl-menu-open').forEach(el => el.classList.remove('has-pl-menu-open'));
           document.querySelectorAll('[data-mini-pl-menu]').forEach(b => b.setAttribute('aria-expanded', 'false'));
         });
       }

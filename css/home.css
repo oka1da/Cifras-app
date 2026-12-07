@@ -1756,7 +1756,18 @@ body.stage-home-active {
   border-color: var(--accent);
 }
 #home-view:not(.is-stage-home) .hub-pl-mini-card.has-menu-open {
-  z-index: 30;
+  z-index: 65;
+}
+#home-view:not(.is-stage-home) .home-hub-section.has-pl-menu-open,
+#home-view:not(.is-stage-home) .home-block.has-pl-menu-open,
+#home-view:not(.is-stage-home) .playlists-hub-card.has-pl-menu-open {
+  position: relative;
+  z-index: 60;
+  overflow: visible;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.has-pl-menu-open .hub-pl-extra-collapse.is-open,
+#home-view:not(.is-stage-home) .playlists-hub-card.has-pl-menu-open .hub-pl-extra-inner {
+  overflow: visible;
 }
 #home-view:not(.is-stage-home) .hub-pl-mini-open {
   grid-column: 1;
@@ -1804,7 +1815,7 @@ body.stage-home-active {
 }
 #home-view:not(.is-stage-home) .hub-pl-more-menu {
   position: absolute;
-  top: 42px;
+  top: calc(100% + 4px);
   right: 8px;
   min-width: 196px;
   padding: 5px;
@@ -1815,9 +1826,16 @@ body.stage-home-active {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  z-index: 65;
+  z-index: 70;
   transform-origin: top right;
+  will-change: transform, opacity;
   animation: songMenuPopIn 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-menu.open-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  transform-origin: bottom right;
+  animation: songMenuPopUp 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 #home-view:not(.is-stage-home) .hub-pl-more-menu.view-hidden {
   display: none !important;
