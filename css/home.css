@@ -1534,3 +1534,119 @@ body.stage-home-active {
   font-weight: 700;
   color: #facc15;
 }
+
+/* PÍLULA MODO PALCO AO LADO DO TÍTULO SETLISTS & BOTÕES CONTINUAR/CANCELAR */
+.stage-home-pill-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1.5px solid #facc15;
+  background: rgba(250, 204, 21, 0.14);
+  color: #facc15;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.stage-home-pill-btn .stage-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #facc15;
+  flex-shrink: 0;
+}
+.stage-home-pill-btn:hover {
+  background: rgba(250, 204, 21, 0.24);
+  color: #facc15;
+}
+.stage-home-pill-btn:active {
+  transform: scale(0.95);
+}
+
+/* Grupo Continuar + Cancelar no lugar do Play (modo normal) */
+.hub-pl-resume-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.hub-pl-resume-btn {
+  width: auto !important;
+  padding: 0 10px !important;
+  gap: 5px;
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent-fg) !important;
+}
+.hub-pl-resume-btn svg {
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0;
+}
+.hub-pl-resume-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.hub-pl-stop-btn {
+  width: 32px;
+  height: 32px;
+}
+
+/* Grupo Continuar + Cancelar no Modo Palco (Linha 2 ao lado da pílula de tempo) */
+#home-view.is-stage-home .hub-pl-mini-card.has-active-session {
+  border-color: #facc15;
+  background: #181822;
+}
+#home-view.is-stage-home .hub-pl-resume-group {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+#home-view.is-stage-home .hub-pl-resume-btn {
+  height: 36px;
+  padding: 0 13px !important;
+  border-radius: 11px;
+  background: #facc15 !important;
+  border: 1.5px solid #facc15 !important;
+  color: #000000 !important;
+}
+#home-view.is-stage-home .hub-pl-resume-btn:hover {
+  background: #eab308 !important;
+  border-color: #eab308 !important;
+}
+#home-view.is-stage-home .hub-pl-resume-btn .hub-pl-resume-label {
+  font-size: 0.84rem;
+}
+#home-view.is-stage-home .hub-pl-stop-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  border: 1.5px solid #525268;
+  background: #0d0d13;
+  color: #c8c8d6;
+}
+#home-view.is-stage-home .hub-pl-stop-btn:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.16);
+  color: #ef4444;
+}
+#home-view.is-stage-home .recent-clear-btn,
+#home-view.is-stage-home .recent-card-remove {
+  color: #c8c8d6;
+}
+#home-view.is-stage-home .recent-clear-btn:hover,
+#home-view.is-stage-home .recent-card-remove:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}

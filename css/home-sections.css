@@ -118,8 +118,65 @@
     .recent-card:active {
       transform: scale(0.97);
     }
-    .recent-card-title-wrap {
+    .recent-header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .recent-clear-btn {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+    }
+    .recent-clear-btn:hover {
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .recent-clear-btn:active {
+      transform: scale(0.9);
+    }
+    .recent-card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
       width: 100%;
+      min-width: 0;
+    }
+    .recent-card-remove {
+      width: 22px;
+      height: 22px;
+      margin: -3px -4px -3px 0;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-muted);
+      opacity: 0.65;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+    .recent-card-remove:hover {
+      opacity: 1;
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--danger);
+    }
+    .recent-card-title-wrap {
+      flex: 1;
+      min-width: 0;
       overflow: hidden;
       white-space: nowrap;
       position: relative;
