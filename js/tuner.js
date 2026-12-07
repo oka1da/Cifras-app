@@ -111,6 +111,8 @@
 
       const tunerState = {
         open: false,
+        openedAt: 0,
+        micSessionId: 0,
         presetId: 'guitar_std',
         autoMode: true,
         selectedIdx: -1,
@@ -1012,6 +1014,7 @@
       }
 
       async function startTunerMic() {
+        const sessionId = ++tunerState.micSessionId;
         const retryBtn = $('btn-tuner-mic-retry');
         if (retryBtn) retryBtn.classList.add('view-hidden');
         try {
@@ -1033,9 +1036,17 @@
           const stream = await navigator.mediaDevices.getUserMedia({
             audio: tunerAudioConstraints
           });
-          if (!tunerState.open) {
-            stream.getTracks().forEach(t => t.stop());
+          if (!tunerState.open || sessionId !== tunerState.micSessionId) {
+            stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
             return;
+          }
+          if (tunerState.stream) {
+            tunerState.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+            tunerState.stream = null;
+          }
+          if (tunerState.audioCtx) {
+            try { tunerState.audioCtx.close(); } catch (e) {}
+            tunerState.audioCtx = null;
           }
           const Ctx = window.AudioContext || window.webkitAudioContext;
           const ctx = new Ctx({ latencyHint: 'interactive' });
@@ -1087,6 +1098,7 @@
       }
 
       function stopTunerMic() {
+        tunerState.micSessionId++;
         if (tunerState.rafId) {
           cancelAnimationFrame(tunerState.rafId);
           tunerState.rafId = null;
@@ -1118,8 +1130,13 @@
           ? presetIdOrEvent
           : null;
         if (tunerState.open && !requestedPreset) {
+          if (performance.now() - (tunerState.openedAt || 0) < 350) return;
           closeTunerView();
           return;
+        }
+        if (typeof metronomeState !== 'undefined' && metronomeState.open) {
+          if (typeof markNavReplace === 'function') markNavReplace('metronome');
+          closeMetronomeView(true);
         }
         const tv = $('tuner-view');
         if (typeof cancelHideAnim === 'function') cancelHideAnim(tv);
@@ -1133,6 +1150,7 @@
         if (tv) tv.classList.toggle('is-above-reader', readerOpen);
         const alreadyOpen = !!tunerState.open;
         tunerState.open = true;
+        tunerState.openedAt = performance.now();
         tunerState.hasSignal = false;
         tunerState.isLockedTuned = false;
         tunerState.lockedTuned = false;
@@ -1220,10 +1238,16 @@
 
 function initTunerListeners() {
       if ($('btn-home-tuner')) {
-        $('btn-home-tuner').addEventListener('click', openTunerView);
+        $('btn-home-tuner').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openTunerView();
+        });
       }
       if ($('btn-tuner-back')) {
-        $('btn-tuner-back').addEventListener('click', closeTunerView);
+        $('btn-tuner-back').addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeTunerView();
+        });
       }
       if ($('btn-tuner-reset')) {
         $('btn-tuner-reset').addEventListener('click', (e) => {
@@ -1297,11 +1321,21 @@ function initTunerListeners() {
         });
       }
       if ($('tuner-view')) {
+        let tunerBackdropDown = false;
+        $('tuner-view').addEventListener('pointerdown', (e) => {
+          tunerBackdropDown = (e.target === $('tuner-view'));
+        }, { passive: true });
         $('tuner-view').addEventListener('click', (e) => {
           if (e.target === $('tuner-view')) {
+            if (!tunerBackdropDown || (performance.now() - (tunerState.openedAt || 0)) < 380) {
+              tunerBackdropDown = false;
+              return;
+            }
+            tunerBackdropDown = false;
             closeTunerView();
             return;
           }
+          tunerBackdropDown = false;
           const strBtn = e.target.closest('[data-tuner-str]');
           if (strBtn) {
             const idx = parseInt(strBtn.dataset.tunerStr, 10);
@@ -1737,7 +1771,10 @@ function initTunerListeners() {
           closeMetronomeView();
           return;
         }
-        if (tunerState.open) closeTunerView(true);
+        if (tunerState.open) {
+          if (typeof markNavReplace === 'function') markNavReplace('tuner');
+          closeTunerView(true);
+        }
         if (!metronomeState.running) loadMetronomePrefs();
         const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
         const curSong = readerOpen && state.currentSongId ? state.songs.find(s => s.id === state.currentSongId) : null;

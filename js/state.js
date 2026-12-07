@@ -263,6 +263,7 @@ Eu já escuto os teus sinais`
     function loadHomePrefs() {
       const defaults = {
         showRecent: true,
+        recentDefaultCount: 4,
         recentExpandedLimit: 10,
         showStyleTabs: true,
         showStageBtn: true,
@@ -276,9 +277,11 @@ Eu já escuto os teus sinais`
         if (!raw) return defaults;
         const p = JSON.parse(raw);
         if (!p || typeof p !== 'object') return defaults;
+        const recentDefaultCount = Number(p.recentDefaultCount) === 2 ? 2 : 4;
         return {
           showRecent: p.showRecent !== false,
-          recentExpandedLimit: Number.isFinite(Number(p.recentExpandedLimit)) ? Math.max(4, Math.min(20, Math.round(Number(p.recentExpandedLimit)))) : 10,
+          recentDefaultCount,
+          recentExpandedLimit: Number.isFinite(Number(p.recentExpandedLimit)) ? Math.max(recentDefaultCount, Math.min(20, Math.round(Number(p.recentExpandedLimit)))) : 10,
           showStyleTabs: p.showStyleTabs !== false,
           showStageBtn: p.showStageBtn !== false,
           playlistsLimit: Number.isFinite(Number(p.playlistsLimit)) ? Math.max(1, Math.min(10, Math.round(Number(p.playlistsLimit)))) : 3,
@@ -807,6 +810,15 @@ Eu já escuto os teus sinais`
         return;
       }
       if (navStack.length === 0) return;
+      if (
+        navStack[navStack.length - 1] === 'tuner' &&
+        typeof tunerState !== 'undefined' &&
+        tunerState.open &&
+        (performance.now() - (tunerState.openedAt || 0)) < 380
+      ) {
+        try { history.pushState({ cmNav: 'tuner' }, ''); } catch (e) {}
+        return;
+      }
       const top = navStack.pop();
       if (navPendingReplaceTag === top) navPendingReplaceTag = null;
       isHandlingPopState = true;

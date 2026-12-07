@@ -39,7 +39,7 @@
         });
       });
       const homeSongs = state.songs.filter(s => !songPlaylistMap.has(s.id));
-      const hp = state.homePrefs || { showRecent: true, recentExpandedLimit: 10, showStyleTabs: true, showStageBtn: true, playlistsLimit: 3, looseSongsLimit: 3, sortMode: 'freq' };
+      const hp = state.homePrefs || { showRecent: true, recentDefaultCount: 4, recentExpandedLimit: 10, showStyleTabs: true, showStageBtn: true, playlistsLimit: 3, looseSongsLimit: 3, sortMode: 'freq' };
       const allStyles = Array.from(new Set(state.songs.map(s => (s.style || 'Outros').trim()).filter(Boolean)))
         .sort((a, b) => {
           if (hp.sortMode === 'alpha') return a.localeCompare(b, 'pt-BR');
@@ -97,7 +97,7 @@
       if (activeResume) scheduleResumeExpiryTimer();
 
       if (hp.showRecent && state.activeTab === 'Todas' && !q) {
-        const recentDefaultCount = 4;
+        const recentDefaultCount = Number(hp.recentDefaultCount) === 2 ? 2 : 4;
         const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
         let recentSongs = state.recentSongIds
           .filter(id => !activeResume || id !== activeResume.songId)

@@ -172,6 +172,7 @@
         // Tela inicial preferences
         const hp = state.homePrefs || {
           showRecent: true,
+          recentDefaultCount: 4,
           recentExpandedLimit: 10,
           showStyleTabs: true,
           showStageBtn: true,
@@ -180,7 +181,12 @@
           sortMode: 'freq',
         };
         const chkRecent = $('cfg-home-show-recent');
+        const showRecentSub = $('cfg-home-show-recent-sub');
+        const recentCountRow = $('cfg-home-recent-count-row');
+        const btnRecentCount2 = $('btn-cfg-recent-count-2');
+        const btnRecentCount4 = $('btn-cfg-recent-count-4');
         const recentLimitRow = $('cfg-home-recent-limit-row');
+        const recentLimitSub = $('cfg-home-recent-limit-sub');
         const recentLimitVal = $('cfg-recent-limit-val');
         const btnRecentDec = $('btn-cfg-recent-limit-dec');
         const btnRecentInc = $('btn-cfg-recent-limit-inc');
@@ -195,15 +201,27 @@
         const btnSortFreq = $('btn-cfg-sort-freq');
         const btnSortAlpha = $('btn-cfg-sort-alpha');
         const showRecent = hp.showRecent !== false;
-        const recentExpandedLimit = Math.max(4, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
+        const recentDefaultCount = Number(hp.recentDefaultCount) === 2 ? 2 : 4;
+        const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
         const plLimit = Math.max(1, Math.min(10, Math.round(Number(hp.playlistsLimit) || 3)));
         const looseLimit = Math.max(1, Math.min(20, Math.round(Number(hp.looseSongsLimit) || 3)));
         const sortMode = hp.sortMode === 'alpha' ? 'alpha' : 'freq';
 
         if (chkRecent) chkRecent.checked = showRecent;
+        if (showRecentSub) showRecentSub.textContent = `Exibe ${recentDefaultCount} cards em 2 colunas na tela inicial`;
+        if (recentCountRow) recentCountRow.classList.toggle('is-disabled', !showRecent);
+        if (btnRecentCount2) {
+          btnRecentCount2.classList.toggle('active', recentDefaultCount === 2);
+          btnRecentCount2.disabled = !showRecent;
+        }
+        if (btnRecentCount4) {
+          btnRecentCount4.classList.toggle('active', recentDefaultCount === 4);
+          btnRecentCount4.disabled = !showRecent;
+        }
         if (recentLimitRow) recentLimitRow.classList.toggle('is-disabled', !showRecent);
+        if (recentLimitSub) recentLimitSub.textContent = `Total exibido ao clicar em "Ver mais" (${recentDefaultCount} por padrão)`;
         if (recentLimitVal) recentLimitVal.textContent = String(recentExpandedLimit);
-        if (btnRecentDec) btnRecentDec.disabled = !showRecent || recentExpandedLimit <= 4;
+        if (btnRecentDec) btnRecentDec.disabled = !showRecent || recentExpandedLimit <= recentDefaultCount;
         if (btnRecentInc) btnRecentInc.disabled = !showRecent || recentExpandedLimit >= 20;
         if (chkTabs) chkTabs.checked = hp.showStyleTabs !== false;
         if (chkStage) chkStage.checked = hp.showStageBtn !== false;
@@ -953,10 +971,24 @@ function initSettingsListeners() {
           applyHomePrefChange({ showRecent: on }, on ? '"Últimas tocadas" visível na tela inicial.' : '"Últimas tocadas" oculto na tela inicial.');
         });
       }
+      const setRecentDefaultCount = (count) => {
+        const nextCount = count === 2 ? 2 : 4;
+        const curExpanded = Math.round(Number((state.homePrefs && state.homePrefs.recentExpandedLimit) || 10));
+        const nextExpanded = Math.max(nextCount, Math.min(20, curExpanded));
+        if (nextExpanded <= nextCount) state.recentSongsExpanded = false;
+        applyHomePrefChange({ recentDefaultCount: nextCount, recentExpandedLimit: nextExpanded });
+      };
+      if ($('btn-cfg-recent-count-2')) {
+        $('btn-cfg-recent-count-2').addEventListener('click', () => setRecentDefaultCount(2));
+      }
+      if ($('btn-cfg-recent-count-4')) {
+        $('btn-cfg-recent-count-4').addEventListener('click', () => setRecentDefaultCount(4));
+      }
       const updateRecentExpandedLimit = (delta) => {
+        const minCount = Number(state.homePrefs && state.homePrefs.recentDefaultCount) === 2 ? 2 : 4;
         const cur = Math.round(Number((state.homePrefs && state.homePrefs.recentExpandedLimit) || 10));
-        const next = Math.max(4, Math.min(20, cur + delta));
-        if (next <= 4) state.recentSongsExpanded = false;
+        const next = Math.max(minCount, Math.min(20, cur + delta));
+        if (next <= minCount) state.recentSongsExpanded = false;
         applyHomePrefChange({ recentExpandedLimit: next });
       };
       if ($('btn-cfg-recent-limit-dec')) {
