@@ -1249,29 +1249,29 @@ body.stage-home-active {
   display: none;
 }
 
-/* Setlists maiores e alto contraste (Linha 1: Nome sozinho | Linha 2: Qtd/Tempo + Play | Linha 3 ao abrir: Sequência / Aleatório / X) */
+/* Setlists em alto contraste (2 linhas compactas: Linha 1 Nome inteiro | Linha 2 Qtd/Tempo + Play ou Sequência/Aleatório/X) */
 #home-view.is-stage-home .playlists-hub-card {
   background: #0a0a0e;
   border: 1.5px solid #3f3f50;
-  border-radius: 20px;
+  border-radius: 18px;
 }
 #home-view.is-stage-home .playlists-hub-main {
-  padding: 10px;
+  padding: 9px;
 }
 #home-view.is-stage-home .hub-pl-cards {
-  gap: 10px;
+  gap: 8px;
 }
 #home-view.is-stage-home .hub-pl-mini-card {
-  padding: 14px 14px 14px;
-  border-radius: 16px;
+  padding: 10px 12px;
+  border-radius: 14px;
   border: 1.5px solid #4c4c62;
   background: #14141c;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
   align-items: center;
-  column-gap: 10px;
-  row-gap: 10px;
+  column-gap: 8px;
+  row-gap: 8px;
   overflow: hidden;
   transition: border-color 0.16s ease, background 0.16s ease;
 }
@@ -1292,11 +1292,11 @@ body.stage-home-active {
   padding: 0;
 }
 #home-view.is-stage-home .hub-pl-mini-name {
-  font-size: 1.24rem;
+  font-size: 1.14rem;
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -0.015em;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 #home-view.is-stage-home .hub-pl-mini-actions,
 #home-view.is-stage-home .hub-pl-mini-card.has-play-open > .hub-pl-mini-actions {
@@ -1307,10 +1307,10 @@ body.stage-home-active {
   grid-row: 2;
   justify-self: start;
   align-self: center;
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 700;
   color: #e2e2ee;
-  padding: 6px 11px;
+  padding: 4px 9px;
   border-radius: 999px;
   background: #0b0b10;
   border: 1px solid #3c3c4f;
@@ -1321,22 +1321,22 @@ body.stage-home-active {
   grid-row: 2;
   justify-self: end;
   width: auto;
-  min-width: 118px;
-  height: 42px;
-  padding: 0 16px;
-  border-radius: 13px;
+  min-width: 104px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 11px;
   border: 1.5px solid #56566e;
   background: #0b0b10;
   color: #facc15;
-  gap: 7px;
+  gap: 6px;
 }
 #home-view.is-stage-home .hub-pl-pill-icon[data-mini-play-toggle] svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 #home-view.is-stage-home .hub-pl-pill-icon[data-mini-play-toggle] .hub-pl-pill-label {
   display: inline;
-  font-size: 0.9rem;
+  font-size: 0.84rem;
   font-weight: 800;
   letter-spacing: 0.01em;
   color: #ffffff;
@@ -1347,38 +1347,35 @@ body.stage-home-active {
   color: #facc15;
 }
 #home-view.is-stage-home .hub-pl-mini-card.has-play-open [data-mini-play-toggle] {
-  background: rgba(250, 204, 21, 0.16);
-  border-color: #facc15;
-  color: #facc15;
+  display: none;
 }
 #home-view.is-stage-home .hub-pl-play-popover {
-  grid-column: 1 / -1;
-  grid-row: 3;
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: stretch;
   width: 100%;
   min-width: 0;
-  padding-top: 10px;
-  border-top: 1px solid rgba(250, 204, 21, 0.28);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   box-sizing: border-box;
   animation: fadeIn 0.16s ease;
 }
 #home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-icon {
   min-width: 0;
-  height: 44px;
-  border-radius: 13px;
+  height: 36px;
+  border-radius: 11px;
   box-sizing: border-box;
 }
 #home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-icon svg {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
 }
 #home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-label {
   display: inline;
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -1389,8 +1386,8 @@ body.stage-home-active {
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl],
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] {
   width: 100%;
-  padding: 0 8px;
-  gap: 6px;
+  padding: 0 7px;
+  gap: 5px;
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl] {
   background: #facc15;
@@ -1415,7 +1412,7 @@ body.stage-home-active {
   color: #ffffff;
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-cancel-pl] {
-  width: 44px;
+  width: 36px;
   padding: 0;
   border: 1.5px solid #525268;
   background: #0d0d13;
@@ -1426,26 +1423,33 @@ body.stage-home-active {
   background: rgba(239, 68, 68, 0.16);
   color: #ef4444;
 }
-@media (max-width: 360px) {
+@media (max-width: 420px) {
+  #home-view.is-stage-home .hub-pl-mini-summary {
+    font-size: 0.72rem;
+    padding: 4px 7px;
+  }
   #home-view.is-stage-home .hub-pl-play-popover {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+    gap: 4px;
   }
   #home-view.is-stage-home .hub-pl-play-popover [data-mini-cancel-pl] {
-    width: 40px;
+    width: 34px;
+  }
+  #home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl] svg,
+  #home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] svg {
+    display: none;
   }
   #home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-label {
-    font-size: 0.78rem;
+    font-size: 0.75rem;
   }
   #home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl],
   #home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] {
-    padding: 0 6px;
-    gap: 4px;
+    padding: 0 5px;
   }
 }
 #home-view.is-stage-home .playlists-hub-more-btn {
-  padding: 13px 14px 14px;
-  font-size: 0.9rem;
+  padding: 10px 14px 11px;
+  font-size: 0.86rem;
   font-weight: 800;
   color: #facc15;
 }
@@ -1458,8 +1462,8 @@ body.stage-home-active {
   box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.16), 0 10px 26px rgba(0, 0, 0, 0.72);
 }
 #home-view.is-stage-home .resume-card-body {
-  padding: 16px 16px;
-  gap: 14px;
+  padding: 12px 14px;
+  gap: 12px;
 }
 #home-view.is-stage-home .resume-card-title {
   font-size: 1.16rem;
@@ -1501,11 +1505,11 @@ body.stage-home-active {
   gap: 10px;
 }
 #home-view.is-stage-home .recent-card {
-  padding: 14px 14px;
-  border-radius: 15px;
+  padding: 11px 12px;
+  border-radius: 14px;
   border: 1.5px solid #48485c;
   background: #14141c;
-  gap: 8px;
+  gap: 6px;
 }
 #home-view.is-stage-home .recent-card:hover {
   border-color: #facc15;
