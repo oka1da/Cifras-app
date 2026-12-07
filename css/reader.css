@@ -2583,10 +2583,7 @@
 }
 
 /* CONTROLES VISÍVEIS PERSONALIZADOS NO MODO PALCO */
-#reader-view.stage-hide-topbar #floating-top-dock {
-  display: none !important;
-}
-#reader-view.stage-hide-key #floating-top-key-badge {
+#reader-view.stage-hide-playpause #btn-mini-pause-scroll {
   display: none !important;
 }
 #reader-view.stage-hide-speed #floating-controls-dock .mini-speed-group {
@@ -2602,11 +2599,13 @@
 #reader-view.stage-hide-plnav #scroll-deck-nav-row {
   display: none !important;
 }
-#reader-view.stage-hide-progress #reader-progress-bar {
-  display: none !important;
+.mini-key-val {
+  color: var(--chord-color);
+  min-width: 28px;
 }
-#reader-view.stage-hide-scrolltop #btn-reader-scroll-top {
-  display: none !important;
+.mini-capo-val {
+  color: var(--text);
+  min-width: 30px;
 }
 
 /* BLOQUEIO DE TOQUE ACIDENTAL NOS ACORDES (MODO PALCO) */
