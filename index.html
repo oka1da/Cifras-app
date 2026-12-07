@@ -1701,7 +1701,7 @@
           <div class="cfg-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:10px;">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Posição dos cards</div>
-              <div class="cfg-row-sub">Abre a tela inicial para você arrastar e trocar a ordem de Últimas tocadas, Continuar tocando, Setlists e No repertório sem setlist</div>
+              <div class="cfg-row-sub">Abre a tela inicial para você arrastar e trocar a ordem de Últimas tocadas, Setlists e No repertório sem setlist</div>
             </div>
             <div style="display:flex;gap:8px;">
               <button type="button" class="btn-primary btn-sm" id="btn-cfg-home-reorder" style="flex:1;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;">
@@ -2125,72 +2125,6 @@
               <span class="cfg-switch-slider" aria-hidden="true"></span>
             </span>
           </label>
-        </div>
-
-        <div class="cfg-group" id="cfg-player-resume-group">
-          <label class="cfg-row" for="cfg-player-show-resume">
-            <div class="cfg-row-text">
-              <div class="cfg-row-title">Card "Continuar tocando"</div>
-              <div class="cfg-row-sub">Mostra a última cifra aberta com tom, capo e rolagem na tela inicial</div>
-            </div>
-            <span class="cfg-switch">
-              <input type="checkbox" id="cfg-player-show-resume" />
-              <span class="cfg-switch-slider" aria-hidden="true"></span>
-            </span>
-          </label>
-          <div class="cfg-subrow" id="cfg-player-resume-size-row" style="flex-direction:column;align-items:stretch;gap:8px;">
-            <div class="cfg-row-text">
-              <div class="cfg-row-title" style="font-size:0.83rem;">Tamanho do card</div>
-              <div class="cfg-row-sub">Ajusta o tamanho do card na tela inicial</div>
-            </div>
-            <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Tamanho do card Continuar tocando">
-              <button type="button" class="cfg-seg-btn" style="flex:1;" data-resume-size="compact">Compacto</button>
-              <button type="button" class="cfg-seg-btn" style="flex:1;" data-resume-size="normal">Normal</button>
-              <button type="button" class="cfg-seg-btn" style="flex:1;" data-resume-size="large">Grande</button>
-            </div>
-          </div>
-          <div class="cfg-subrow" id="cfg-player-resume-dur-row">
-            <div class="cfg-row-text">
-              <div class="cfg-row-title" style="font-size:0.83rem;">Tempo que mostrará na tela inicial</div>
-              <div class="cfg-row-sub">Por quanto tempo o card fica visível sem tocar</div>
-            </div>
-            <div class="cfg-stepper">
-              <button type="button" class="cfg-step-btn" id="btn-cfg-resume-dur-dec" aria-label="Diminuir tempo na tela inicial">−</button>
-              <span class="cfg-step-val" id="cfg-resume-dur-val" style="min-width:46px;">30m</span>
-              <button type="button" class="cfg-step-btn" id="btn-cfg-resume-dur-inc" aria-label="Aumentar tempo na tela inicial">+</button>
-            </div>
-          </div>
-          <label class="cfg-subrow" id="cfg-player-resume-scroll-row" for="cfg-player-resume-scroll" style="cursor:pointer;">
-            <div class="cfg-row-text">
-              <div class="cfg-row-title" style="font-size:0.83rem;">Voltar onde parou na cifra</div>
-              <div class="cfg-row-sub">Abre a música exatamente no trecho em que você saiu</div>
-            </div>
-            <span class="cfg-switch">
-              <input type="checkbox" id="cfg-player-resume-scroll" />
-              <span class="cfg-switch-slider" aria-hidden="true"></span>
-            </span>
-          </label>
-          <label class="cfg-subrow" id="cfg-player-resume-autoscroll-row" for="cfg-player-resume-autoscroll" style="cursor:pointer;">
-            <div class="cfg-row-text">
-              <div class="cfg-row-title" style="font-size:0.83rem;">Retomar rolagem automática</div>
-              <div class="cfg-row-sub">Volta a rolar automaticamente ao abrir pelo card</div>
-            </div>
-            <span class="cfg-switch">
-              <input type="checkbox" id="cfg-player-resume-autoscroll" />
-              <span class="cfg-switch-slider" aria-hidden="true"></span>
-            </span>
-          </label>
-          <div class="cfg-subrow" id="cfg-player-resume-delay-row">
-            <div class="cfg-row-text">
-              <div class="cfg-row-title" style="font-size:0.83rem;">Atraso para voltar a rolar</div>
-              <div class="cfg-row-sub">Espera antes de retomar a rolagem (0s = imediato)</div>
-            </div>
-            <div class="cfg-stepper">
-              <button type="button" class="cfg-step-btn" id="btn-cfg-resume-delay-dec" aria-label="Diminuir atraso da rolagem">−</button>
-              <span class="cfg-step-val" id="cfg-resume-delay-val" style="min-width:38px;">3s</span>
-              <button type="button" class="cfg-step-btn" id="btn-cfg-resume-delay-inc" aria-label="Aumentar atraso da rolagem">+</button>
-            </div>
-          </div>
         </div>
 
         <div class="cfg-reset-row">

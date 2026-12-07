@@ -246,10 +246,9 @@ Eu já escuto os teus sinais`
     ];
 
     const HOME_PREFS_KEY = 'ciframaster_home_prefs';
-    const HOME_SECTION_KEYS = ['recent', 'resume', 'playlists', 'styles'];
+    const HOME_SECTION_KEYS = ['recent', 'playlists', 'styles'];
     const HOME_SECTION_LABELS = {
       recent: 'Últimas tocadas',
-      resume: 'Continuar tocando',
       playlists: 'Setlists',
       styles: 'No repertório sem setlist'
     };
@@ -425,13 +424,7 @@ Eu já escuto os teus sinais`
         showFocusBand: true,
         showProgressBar: true,
         keepAwakeAlways: true,
-        twoColumns: false,
-        showResumeCard: true,
-        resumeCardSize: 'normal',
-        resumeDurationMin: 30,
-        resumeRestoreScroll: true,
-        resumeAutoScroll: true,
-        resumeScrollDelaySec: 3
+        twoColumns: false
       };
       try {
         const raw = localStorage.getItem(PLAYER_PREFS_KEY);
@@ -440,13 +433,6 @@ Eu já escuto os teus sinais`
         if (!p || typeof p !== 'object') return defaults;
         const bg = typeof p.bgColor === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(p.bgColor.trim()) ? p.bgColor.trim() : '';
         const btnSize = ['compact', 'normal', 'large'].includes(p.btnSize) ? p.btnSize : 'normal';
-        const resumeCardSize = ['compact', 'normal', 'large'].includes(p.resumeCardSize) ? p.resumeCardSize : 'normal';
-        const resumeDurationMin = Number.isFinite(Number(p.resumeDurationMin))
-          ? Math.max(5, Math.min(120, Math.round(Number(p.resumeDurationMin) / 5) * 5))
-          : 30;
-        const resumeScrollDelaySec = Number.isFinite(Number(p.resumeScrollDelaySec))
-          ? Math.max(0, Math.min(15, Math.round(Number(p.resumeScrollDelaySec))))
-          : 3;
         return {
           bgColor: bg,
           btnSize,
@@ -455,13 +441,7 @@ Eu já escuto os teus sinais`
           showFocusBand: p.showFocusBand !== false,
           showProgressBar: p.showProgressBar !== false,
           keepAwakeAlways: p.keepAwakeAlways !== false,
-          twoColumns: !!p.twoColumns,
-          showResumeCard: p.showResumeCard !== false,
-          resumeCardSize,
-          resumeDurationMin,
-          resumeRestoreScroll: p.resumeRestoreScroll !== false,
-          resumeAutoScroll: p.resumeAutoScroll !== false,
-          resumeScrollDelaySec
+          twoColumns: !!p.twoColumns
         };
       } catch (e) {
         return defaults;

@@ -1568,16 +1568,34 @@ body.stage-home-active {
   transform: scale(0.95);
 }
 
-/* Grupo Continuar + Cancelar no lugar do Play (modo normal) */
+/* Grupo Continuar + Cancelar no lugar do Play (modo normal — 2 linhas para não espremer nomes longos) */
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-active-session {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 11px 10px 12px;
+  border-color: var(--accent);
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-active-session .hub-pl-mini-open {
+  width: 100%;
+  padding: 2px 0;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-active-session .hub-pl-mini-actions {
+  width: 100%;
+  justify-content: space-between;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
 .hub-pl-resume-group {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
 }
 .hub-pl-resume-btn {
   width: auto !important;
-  padding: 0 10px !important;
+  height: 32px;
+  padding: 0 12px !important;
   gap: 5px;
   background: var(--accent) !important;
   border-color: var(--accent) !important;

@@ -97,7 +97,7 @@
       });
 
       const contentEl = $('home-content');
-      const blocks = { recent: '', resume: '', playlists: '', styles: '' };
+      const blocks = { recent: '', playlists: '', styles: '' };
       let html = '';
       const reorderMode = !isStageHome && !!state.homeReorderMode;
       if (reorderMode) {
@@ -106,12 +106,6 @@
       }
 
       // 1. ÚLTIMAS TOCADAS — Cards limpos lado a lado (até 10 músicas)
-      const pp = state.playerPrefs || loadPlayerPrefs();
-      const activeResume = (pp.showResumeCard !== false && state.activeTab === 'Todas' && !q)
-        ? getActiveResumeSession()
-        : null;
-      if (activeResume) scheduleResumeExpiryTimer();
-
       if ((isStageHome || hp.showRecent) && state.activeTab === 'Todas' && !q) {
         const recentDefaultCount = Number(hp.recentDefaultCount) === 2 ? 2 : 4;
         const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
@@ -119,14 +113,12 @@
           ? (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [])
           : state.recentSongIds;
         let recentSongs = recentSourceIds
-          .filter(id => !activeResume || id !== activeResume.songId)
           .map(id => state.songs.find(s => s.id === id))
           .filter(Boolean)
           .slice(0, recentExpandedLimit);
         const hasStoredRecent = (() => { try { return localStorage.getItem(RECENT_SONGS_KEY) !== null; } catch (e) { return false; } })();
         if (!isStageHome && !hasStoredRecent && recentSongs.length === 0 && state.songs.length > 0) {
           recentSongs = state.songs
-            .filter(s => !activeResume || s.id !== activeResume.songId)
             .slice(0, recentExpandedLimit);
         }
         if (recentSongs.length > 0) {
@@ -182,63 +174,7 @@
         }
       }
 
-      // 1.5. CONTINUAR TOCANDO — Card abaixo de Últimas tocadas
       blocks.recent = html;
-      html = '';
-      if (activeResume) {
-        const sizeCls = `resume-size-${pp.resumeCardSize || 'normal'}`;
-        const resumeSong = state.songs.find(x => x.id === activeResume.songId) || null;
-        const resolvedStyle = (typeof resolveSongStyle === 'function')
-          ? resolveSongStyle(activeResume.style || (resumeSong && resumeSong.style) || '', activeResume.artist || (resumeSong && resumeSong.artist) || '', activeResume.title || '')
-          : (activeResume.style || '');
-        const resumePl = (activeResume.playlistId && state.playlists.find(p => p.id === activeResume.playlistId))
-          || state.playlists.find(p => (p.songIds || []).includes(activeResume.songId))
-          || null;
-        const pills = [];
-        if (activeResume.liveKey) pills.push(`<span class="resume-pill resume-pill-key">${escapeHtml(activeResume.liveKey)}</span>`);
-        if (Number(activeResume.liveCapo) > 0) pills.push(`<span class="resume-pill">Capo ${Number(activeResume.liveCapo)}ª</span>`);
-        if (resolvedStyle && resolvedStyle.toLowerCase() !== 'online') pills.push(`<span class="resume-pill">${escapeHtml(resolvedStyle)}</span>`);
-        if (resumePl) pills.push(`<span class="resume-pill resume-pill-playlist" title="Setlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>${escapeHtml(resumePl.name)}</span>`);
-        html += `
-          <section class="resume-section ${sizeCls}" id="resume-playing-section" aria-label="Continuar tocando">
-            <div class="resume-header">
-              <h2>Continuar tocando</h2>
-              <div class="resume-card-head-btns">
-                <button type="button" class="resume-head-btn" id="btn-resume-settings" title="Configurar Continuar tocando" aria-label="Configurar Continuar tocando">
-                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                </button>
-                <button type="button" class="resume-head-btn" id="btn-resume-dismiss" title="Dispensar" aria-label="Dispensar Continuar tocando">
-                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                </button>
-              </div>
-            </div>
-            <div class="resume-card" id="resume-playing-card">
-              <button type="button" class="resume-card-body" id="btn-resume-play" aria-label="Continuar tocando ${escapeHtml(activeResume.title)}">
-                <div class="resume-card-info">
-                  <div class="resume-card-title">${escapeHtml(activeResume.title)}</div>
-                  ${activeResume.artist ? `<div class="resume-card-artist">${escapeHtml(activeResume.artist)}</div>` : ''}
-                  <div class="resume-card-pills">${pills.join('')}</div>
-                </div>
-                <span class="resume-arrow-cue" aria-hidden="true">
-                  <svg class="ico-svg" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                </span>
-              </button>
-            </div>
-          </section>
-        `;
-      } else if (reorderMode) {
-        html += `
-          <section class="resume-section resume-placeholder" aria-label="Continuar tocando (exemplo)">
-            <div class="resume-header">
-              <h2>Continuar tocando</h2>
-            </div>
-            <div class="resume-card resume-card-placeholder">
-              <div class="resume-placeholder-body">Aparece aqui quando houver uma música em andamento</div>
-            </div>
-          </section>
-        `;
-      }
-      blocks.resume = html;
       html = '';
 
       // 2. SEÇÃO E CARD DE PLAYLISTS
@@ -1096,50 +1032,6 @@
             recentCollapse.classList.toggle('is-open', expanded);
             recentCollapse.setAttribute('aria-hidden', expanded ? 'false' : 'true');
           }
-        });
-      }
-
-      const btnResumePlay = $('btn-resume-play');
-      if (btnResumePlay) {
-        btnResumePlay.addEventListener('click', () => {
-          resumeLastSession();
-        });
-      }
-      const btnResumeSettings = $('btn-resume-settings');
-      if (btnResumeSettings) {
-        btnResumeSettings.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof openSettingsModal === 'function') openSettingsModal('player', { focusGroupId: 'cfg-player-resume-group' });
-        });
-      }
-      const btnResumeDismiss = $('btn-resume-dismiss');
-      if (btnResumeDismiss) {
-        btnResumeDismiss.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const section = $('resume-playing-section');
-          const cur = getActiveResumeSession();
-          const finishDismiss = () => {
-            clearResumeSession();
-            if (cur && cur.songId) recordRecentSong(cur.songId);
-            renderHome({ skipEntryAnim: true });
-          };
-          if (!section || section.dataset.dismissing === '1') {
-            if (!section) finishDismiss();
-            return;
-          }
-          section.dataset.dismissing = '1';
-          const rect = section.getBoundingClientRect();
-          const cs = window.getComputedStyle(section);
-          section.style.height = rect.height + 'px';
-          section.style.marginBottom = cs.marginBottom || '28px';
-          section.style.overflow = 'hidden';
-          void section.offsetHeight;
-          section.classList.add('is-dismissing');
-          requestAnimationFrame(() => {
-            section.style.height = '0px';
-            section.style.marginBottom = '0px';
-          });
-          setTimeout(finishDismiss, 300);
         });
       }
 

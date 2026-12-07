@@ -508,21 +508,6 @@
           });
         }
       }
-      if (activeSong && state.readerDidScroll && readerVisibleNow) {
-        saveResumeSession({
-          songId: activeSong.id,
-          title: activeSong.title || 'Sem título',
-          artist: activeSong.artist || '',
-          style: activeSong.style || '',
-          liveKey: state.liveKey || activeSong.key || 'C',
-          liveCapo: Number(state.liveCapo) || 0,
-          scrollSpeed: Number(state.scrollSpeed) || 3,
-          scrollTop: curScrollTop,
-          playlistId: state.currentPlaylistId || null,
-          playlistIdx: Number(state.currentPlaylistIndex) || 0,
-          savedAt: Date.now()
-        });
-      }
       state.readerDidScroll = false;
       setReaderZenMode(false);
       if (typeof closeMetronomeView === 'function') {
