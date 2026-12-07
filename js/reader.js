@@ -1234,7 +1234,15 @@
       if (!wasOpen) return;
       if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
       else modal.classList.add('view-hidden');
-      if (skipHistory !== true) popNav('stage-mode-modal');
+      if (skipHistory !== true) {
+        if (state.stageMode && typeof navStack !== 'undefined' && navStack[navStack.length - 1] === 'stage-mode-modal' && !navStack.includes('stage-home')) {
+          navStack[navStack.length - 1] = 'stage-home';
+          try { history.replaceState({ cmNav: 'stage-home' }, ''); } catch (e) {}
+          if (typeof stageHomeNavArmed !== 'undefined') stageHomeNavArmed = true;
+        } else {
+          popNav('stage-mode-modal');
+        }
+      }
     }
 
     function setStageDelaySec(sec) {

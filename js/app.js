@@ -28,7 +28,7 @@
               (typeof metronomeState !== 'undefined' && metronomeState.open) ||
               !!document.querySelector('.modal-overlay:not(.view-hidden)');
             if (homeVis && !homeSearching && !anyOverlay && sx <= 26) {
-              activeKind = 'open-drawer';
+              activeKind = state.stageMode ? 'exit-stage-mode' : 'open-drawer';
             } else {
               activeKind = '';
             }
@@ -43,7 +43,9 @@
           const kind = activeKind;
           activeKind = '';
           if (Math.abs(dx) < 54 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
-          if (kind === 'open-drawer' && dx > 54) {
+          if (kind === 'exit-stage-mode' && dx > 54) {
+            if (typeof confirmExitStageMode === 'function') confirmExitStageMode(false);
+          } else if (kind === 'open-drawer' && dx > 54) {
             openSideDrawer();
             if (typeof cmHaptic === 'function') cmHaptic(8);
           } else if (kind === 'close-drawer' && dx < -54) {
@@ -174,6 +176,12 @@
           if (tunerState.open) closeTunerView();
           if (state.zenMode && typeof setReaderZenMode === 'function') {
             setReaderZenMode(false);
+            return;
+          }
+          const homeVisEsc = $('home-view') && !$('home-view').classList.contains('view-hidden');
+          const anyModalEsc = !!document.querySelector('.modal-overlay:not(.view-hidden)');
+          if (homeVisEsc && !anyModalEsc && state.stageMode && typeof confirmExitStageMode === 'function') {
+            confirmExitStageMode(false);
             return;
           }
         }
@@ -1304,18 +1312,33 @@
         });
       }
       syncStageModeUI();
+      const ensureStageNavOnGesture = () => {
+        if (!state.stageMode) return;
+        if (typeof stageHomeNavArmed !== 'undefined' && stageHomeNavArmed && typeof navStack !== 'undefined' && navStack.includes('stage-home')) return;
+        const homeVisNow = $('home-view') && !$('home-view').classList.contains('view-hidden');
+        const anyModNow = !!document.querySelector('.modal-overlay:not(.view-hidden)');
+        if (homeVisNow && !anyModNow && typeof armStageHomeNav === 'function') {
+          armStageHomeNav();
+        }
+      };
+      document.addEventListener('pointerdown', ensureStageNavOnGesture, { capture: true, passive: true });
+      document.addEventListener('keydown', ensureStageNavOnGesture, { capture: true });
       if ($('btn-header-stage-mode')) {
         $('btn-header-stage-mode').addEventListener('click', (e) => {
           e.stopPropagation();
-          state.stageMode = !state.stageMode;
-          try { localStorage.setItem('ciframaster_stage_mode', state.stageMode ? '1' : '0'); } catch (err) {}
+          if (state.stageMode) {
+            if (typeof confirmExitStageMode === 'function') confirmExitStageMode(false);
+            return;
+          }
+          state.stageMode = true;
+          try { localStorage.setItem('ciframaster_stage_mode', '1'); } catch (err) {}
           if (typeof resetStageRecentSongs === 'function') resetStageRecentSongs();
-          if (!state.stageMode && typeof stopStageNextCountdown === 'function') stopStageNextCountdown();
           if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
           syncStageModeUI();
           if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+          if (typeof armStageHomeNav === 'function') armStageHomeNav();
           if (typeof cmHaptic === 'function') cmHaptic(10);
-          showToast(state.stageMode ? 'Modo Palco ativado.' : 'Modo Palco desativado.', state.stageMode ? 'success' : 'info');
+          showToast('Modo Palco ativado. Use o gesto de voltar para sair.', 'success');
         });
       }
       if ($('btn-header-stage-settings')) {

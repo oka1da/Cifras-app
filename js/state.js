@@ -865,12 +865,28 @@ Eu já escuto os teus sinais`
       }
     }
 
+    let stageHomeNavArmed = false;
+    function armStageHomeNav() {
+      if (!state.stageMode) return;
+      if (!navStack.includes('stage-home')) {
+        pushNav('stage-home');
+      }
+      stageHomeNavArmed = true;
+    }
+
     window.addEventListener('popstate', () => {
       if (ignoreNextPop > 0) {
         ignoreNextPop--;
         return;
       }
-      if (navStack.length === 0) return;
+      if (navStack.length === 0) {
+        const homeVisPop = $('home-view') && !$('home-view').classList.contains('view-hidden');
+        if (state.stageMode && homeVisPop) {
+          stageHomeNavArmed = false;
+          confirmExitStageMode(true);
+        }
+        return;
+      }
       if (
         navStack[navStack.length - 1] === 'tuner' &&
         typeof tunerState !== 'undefined' &&
@@ -916,10 +932,48 @@ Eu já escuto os teus sinais`
           try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
         }
         else if (top === 'reader') closeReader(true);
+        else if (top === 'stage-home') confirmExitStageMode(true);
       } finally {
         isHandlingPopState = false;
       }
     });
+
+    let _stageExitConfirmOpen = false;
+    async function confirmExitStageMode(fromPopState) {
+      if (!state.stageMode || _stageExitConfirmOpen) return;
+      _stageExitConfirmOpen = true;
+      try {
+        const ok = await cmConfirm('Deseja realmente sair do Modo Palco?', {
+          title: 'Sair do Modo Palco',
+          confirmLabel: 'Sair',
+          cancelLabel: 'Continuar',
+          replaceNavOnCancel: 'stage-home'
+        });
+        if (ok) {
+          state.stageMode = false;
+          stageHomeNavArmed = false;
+          try { localStorage.setItem('ciframaster_stage_mode', '0'); } catch (err) {}
+          if (typeof resetStageRecentSongs === 'function') resetStageRecentSongs();
+          if (typeof stopStageNextCountdown === 'function') stopStageNextCountdown();
+          if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
+          if (typeof syncStageModeUI === 'function') syncStageModeUI();
+          if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+          if (typeof cmHaptic === 'function') cmHaptic(10);
+          showToast('Modo Palco desativado.', 'info');
+          if (!fromPopState && navStack.includes('stage-home')) {
+            popNav('stage-home');
+          }
+        } else if (state.stageMode) {
+          if (!navStack.includes('stage-home')) {
+            stageHomeNavArmed = false;
+          } else {
+            stageHomeNavArmed = true;
+          }
+        }
+      } finally {
+        _stageExitConfirmOpen = false;
+      }
+    }
 
     // MICRO-VIBRAÇÃO TÁTIL OPCIONAL (ANDROID)
     function cmHaptic(pattern) {
@@ -941,21 +995,33 @@ Eu já escuto os teus sinais`
     // DIÁLOGOS PRÓPRIOS (SUBSTITUEM CONFIRM / PROMPT NATIVOS DO NAVEGADOR)
     let _cmDialogResolver = null;
     let _cmDialogDefaultVal = null;
+    let _cmDialogReplaceOnCancel = null;
 
     function closeCmDialog(skipHistory, resultVal) {
       const modal = $('cm-dialog-modal');
       const resolve = _cmDialogResolver;
       const fallback = _cmDialogDefaultVal;
+      const replaceTag = _cmDialogReplaceOnCancel;
       _cmDialogResolver = null;
       _cmDialogDefaultVal = null;
+      _cmDialogReplaceOnCancel = null;
+      const finalVal = arguments.length >= 2 ? resultVal : fallback;
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       if (wasOpen) {
         if (typeof hideWithAnim === 'function') hideWithAnim(modal, 150);
         else modal.classList.add('view-hidden');
-        if (skipHistory !== true && typeof popNav === 'function') popNav('cm-dialog');
+        if (skipHistory !== true) {
+          if (replaceTag && finalVal === fallback && navStack[navStack.length - 1] === 'cm-dialog') {
+            navStack[navStack.length - 1] = replaceTag;
+            try { history.replaceState({ cmNav: replaceTag }, ''); } catch (e) {}
+            if (replaceTag === 'stage-home') stageHomeNavArmed = true;
+          } else if (typeof popNav === 'function') {
+            popNav('cm-dialog');
+          }
+        }
       }
       if (typeof resolve === 'function') {
-        resolve(arguments.length >= 2 ? resultVal : fallback);
+        resolve(finalVal);
       }
     }
 
@@ -978,6 +1044,7 @@ Eu já escuto os teus sinais`
         }
         _cmDialogResolver = resolve;
         _cmDialogDefaultVal = cfg && 'cancelValue' in cfg ? cfg.cancelValue : false;
+        _cmDialogReplaceOnCancel = (cfg && cfg.replaceNavOnCancel) || null;
 
         titleEl.textContent = (cfg && cfg.title) || 'Confirmar';
         const msg = (cfg && cfg.message) || '';
@@ -1043,6 +1110,7 @@ Eu já escuto os teus sinais`
         title: o.title || 'Confirmar',
         message: message || '',
         cancelValue: false,
+        replaceNavOnCancel: o.replaceNavOnCancel || null,
         buttons: [
           { label: o.cancelLabel || 'Cancelar', value: false, cls: '' },
           { label: o.confirmLabel || 'Confirmar', value: true, cls: o.danger ? 'cm-dialog-btn-danger' : 'btn-primary' }
