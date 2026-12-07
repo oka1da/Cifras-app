@@ -41,9 +41,7 @@
 
       const areaRect = areaEl.getBoundingClientRect();
       const topDock = $('floating-top-dock');
-      const stageHideTop = !!(state.stageMode && state.stageVisibleControls && state.stageVisibleControls.topbar === false);
       const topbarHidden = readerView.classList.contains('player-hide-topbar')
-        || stageHideTop
         || !!(state.stageMode && state.stageCleanScreen && state.zenMode);
       let dockBottomRel = 0;
       if (topDock && !topbarHidden) {
@@ -125,13 +123,14 @@
 
     function scheduleStageAutoHideControls() {
       clearStageAutoHideTimer();
-      if (!(state.stageMode && state.stageCleanScreen && state.stageAutoHideControls)) return;
+      if (!(state.stageMode && state.stageAutoHideControls)) return;
       if (state.directEditMode || state.zenMode) return;
       const rv = $('reader-view');
       if (!rv || rv.classList.contains('view-hidden')) return;
+      const delayMs = Math.max(3, Math.min(30, parseInt(state.stageAutoHideSec, 10) || 5)) * 1000;
       stageAutoHideTimer = setTimeout(() => {
         stageAutoHideTimer = null;
-        if (!(state.stageMode && state.stageCleanScreen && state.stageAutoHideControls)) return;
+        if (!(state.stageMode && state.stageAutoHideControls)) return;
         if (state.directEditMode || state.zenMode) return;
         const rvNow = $('reader-view');
         if (!rvNow || rvNow.classList.contains('view-hidden')) return;
@@ -139,7 +138,7 @@
         const scrollOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
         if (anyPopOpen || scrollOpen) return;
         setReaderZenMode(true);
-      }, 5000);
+      }, delayMs);
     }
 
     function setReaderZenMode(enabled) {
@@ -295,7 +294,7 @@
       const stageMode = !!state.stageMode;
       const sMode = stageMode ? (state.stageScrollMode || 'padrao') : 'padrao';
       const cleanStage = !!(stageMode && state.stageCleanScreen);
-      const startMin = cleanStage || !!(stageMode && state.stageStartMinimized);
+      const startMin = stageMode;
       const skipCd = !!(stageMode && !state.stageWaitBeforeScroll);
       const autoStart = stageMode
         ? (sMode === 'padrao' && !!state.autoScrollOnOpen)
@@ -304,15 +303,16 @@
       openSongReader(songId, playlistId, playlistIdx, {
         autoscroll: autoStart,
         keepScrollMenuOpen: autoStart ? !startMin : false,
-        keepMinimized: cleanStage ? true : (startMin || (autoStart && startMin)),
+        keepMinimized: startMin,
         skipCountdown: skipCd
       });
       if (startSmart) {
         setScrollModeUI(true);
         setTimeout(() => {
           if ($('reader-view').classList.contains('view-hidden')) return;
-          toggleMicAutoScroll(startMin);
+          toggleMicAutoScroll(true);
           if (cleanStage) setReaderZenMode(true);
+          else scheduleStageAutoHideControls();
         }, 80);
       }
     }
@@ -326,7 +326,7 @@
         : (plp.autoScroll !== false);
       const startSmart = stageMode && sMode === 'inteligente';
       const cleanStage = !!(stageMode && state.stageCleanScreen);
-      const startMin = cleanStage || !!(stageMode && state.stageStartMinimized);
+      const startMin = stageMode;
       const useDelay = stageMode
         ? !!state.stageWaitBeforeScroll
         : (plp.startDelayEnabled !== false);
@@ -337,15 +337,16 @@
       openSongReader(songId, playlistId, playlistIdx, {
         autoscroll: shouldScroll,
         keepScrollMenuOpen: shouldScroll ? !startMin : false,
-        keepMinimized: cleanStage ? true : (startMin || (shouldScroll && startMin)),
+        keepMinimized: startMin,
         skipCountdown: !useDelay || delaySec <= 0,
         customDelaySec: useDelay ? delaySec : 0
       });
       if (startSmart) {
         setTimeout(() => {
           if ($('reader-view').classList.contains('view-hidden')) return;
-          toggleMicAutoScroll(startMin);
+          toggleMicAutoScroll(true);
           if (cleanStage) setReaderZenMode(true);
+          else scheduleStageAutoHideControls();
         }, 80);
       }
     }
@@ -436,6 +437,8 @@
       }
       if (state.stageMode && state.stageCleanScreen) {
         setReaderZenMode(true);
+      } else if (state.stageMode && state.stageAutoHideControls) {
+        scheduleStageAutoHideControls();
       }
       if (state.stageMode && state.stageAutoFullscreen && !document.fullscreenElement) {
         const rvFs = $('reader-view');
@@ -530,6 +533,8 @@
 
       $('reader-key-val').textContent = state.liveKey || 'C';
       $('reader-capo-val').textContent = state.liveCapo > 0 ? `${state.liveCapo}ª` : '0';
+      if ($('mini-key-val')) $('mini-key-val').textContent = state.liveKey || 'C';
+      if ($('mini-capo-val')) $('mini-capo-val').textContent = state.liveCapo > 0 ? `C${state.liveCapo}` : 'C0';
       $('reader-capo-val').classList.toggle('view-hidden', !(state.liveCapo > 0));
       syncCtrlPops(song, baseKey);
 
@@ -1130,15 +1135,10 @@
         autoHideBtn.classList.toggle('is-on', !!state.stageAutoHideControls);
         autoHideBtn.setAttribute('aria-checked', state.stageAutoHideControls ? 'true' : 'false');
       }
-      const autoHideRow = $('stage-auto-hide-row');
-      if (autoHideRow) autoHideRow.classList.toggle('is-disabled', !state.stageCleanScreen);
-      const startMinRow = $('stage-start-min-row');
-      if (startMinRow) startMinRow.classList.toggle('is-disabled', !!state.stageCleanScreen);
-      const minBtn = $('btn-stage-start-min');
-      if (minBtn) {
-        minBtn.classList.toggle('is-on', !!state.stageStartMinimized);
-        minBtn.setAttribute('aria-checked', state.stageStartMinimized ? 'true' : 'false');
-      }
+      const autoHideSecRow = $('stage-auto-hide-sec-row');
+      if (autoHideSecRow) autoHideSecRow.classList.toggle('is-disabled', !state.stageAutoHideControls);
+      const autoHideSecVal = $('stage-autohide-sec-val');
+      if (autoHideSecVal) autoHideSecVal.textContent = `${Math.max(3, Math.min(30, parseInt(state.stageAutoHideSec, 10) || 5))}s`;
       const fsBtn = $('btn-stage-auto-fullscreen');
       if (fsBtn) {
         fsBtn.classList.toggle('is-on', !!state.stageAutoFullscreen);
@@ -1174,9 +1174,10 @@
         lockBtn.setAttribute('aria-checked', state.stageLockChords ? 'true' : 'false');
       }
       const vc = state.stageVisibleControls || {};
+      const optInKeys = new Set(['key', 'zoom', 'capo']);
       document.querySelectorAll('[data-stage-ctrl]').forEach(btn => {
         const k = btn.dataset.stageCtrl;
-        const active = k === 'zoom' ? !!vc[k] : vc[k] !== false;
+        const active = optInKeys.has(k) ? !!vc[k] : vc[k] !== false;
         btn.classList.toggle('is-on', active);
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
@@ -1184,13 +1185,10 @@
       if (rv) {
         rv.classList.toggle('is-stage-locked', !!(on && state.stageLockChords));
         rv.classList.toggle('is-stage-clean', !!(on && state.stageCleanScreen));
-        rv.classList.toggle('stage-hide-topbar', !!(on && vc.topbar === false));
-        rv.classList.toggle('stage-hide-key', !!(on && vc.key === false));
+        rv.classList.toggle('stage-hide-playpause', !!(on && vc.playPause === false));
         rv.classList.toggle('stage-hide-speed', !!(on && (vc.speed === false || state.stageScrollMode === 'pedal')));
         rv.classList.toggle('stage-hide-metronome', !!(on && vc.metronome === false));
         rv.classList.toggle('stage-hide-plnav', !!(on && vc.playlistNav === false));
-        rv.classList.toggle('stage-hide-progress', !!(on && vc.progress === false));
-        rv.classList.toggle('stage-hide-scrolltop', !!(on && vc.scrollTop === false));
       }
       if (typeof syncFloatingScrollControls === 'function') syncFloatingScrollControls();
       const showStageDiag = state.stageShowChordDiagrams !== false;
@@ -2256,10 +2254,22 @@ function beginScrollLoop() {
 
 
     function syncFloatingScrollControls() {
+      const vc = state.stageVisibleControls || {};
+      const miniKeyGroup = $('mini-key-group');
+      if (miniKeyGroup) {
+        miniKeyGroup.classList.toggle('view-hidden', !(state.stageMode && vc.key === true));
+        const kVal = $('mini-key-val');
+        if (kVal) kVal.textContent = state.liveKey || 'C';
+      }
+      const miniCapoGroup = $('mini-capo-group');
+      if (miniCapoGroup) {
+        miniCapoGroup.classList.toggle('view-hidden', !(state.stageMode && vc.capo === true));
+        const cVal = $('mini-capo-val');
+        if (cVal) cVal.textContent = state.liveCapo > 0 ? `C${state.liveCapo}` : 'C0';
+      }
       const miniZoomGroup = $('mini-zoom-group');
       if (miniZoomGroup) {
-        const showMiniZoom = !!(state.stageMode && state.stageVisibleControls && state.stageVisibleControls.zoom === true);
-        miniZoomGroup.classList.toggle('view-hidden', !showMiniZoom);
+        miniZoomGroup.classList.toggle('view-hidden', !(state.stageMode && vc.zoom === true));
         const zVal = $('mini-zoom-val');
         if (zVal) zVal.textContent = String(Math.round(getActiveReaderFontSize()));
       }
@@ -2928,7 +2938,7 @@ function beginScrollLoop() {
         }
         const anyPopOpen = !!($('ctrl-pop-backdrop') && !$('ctrl-pop-backdrop').classList.contains('view-hidden'));
         if (anyPopOpen) return;
-        if (state.stageMode && state.stageCleanScreen) {
+        if (state.stageMode) {
           if (state.zenMode) {
             closeCtrlPops(true, true);
             $('reader-controls').classList.add('collapsed');
@@ -2958,7 +2968,7 @@ function beginScrollLoop() {
       const miniDockEl = $('floating-controls-dock');
       if (miniDockEl) {
         miniDockEl.addEventListener('pointerdown', () => {
-          if (state.stageMode && state.stageCleanScreen && state.stageAutoHideControls && !state.zenMode) {
+          if (state.stageMode && state.stageAutoHideControls && !state.zenMode) {
             scheduleStageAutoHideControls();
           }
         }, { passive: true });

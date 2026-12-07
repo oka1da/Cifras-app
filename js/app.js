@@ -1350,9 +1350,10 @@
           const key = btn.dataset.stageCtrl;
           if (!key) return;
           if (!state.stageVisibleControls || typeof state.stageVisibleControls !== 'object') {
-            state.stageVisibleControls = { topbar: true, key: true, zoom: false, speed: true, metronome: true, playlistNav: true, progress: true, scrollTop: true };
+            state.stageVisibleControls = { key: false, zoom: false, capo: false, playPause: true, playlistNav: true, speed: true, metronome: true };
           }
-          const cur = key === 'zoom' ? !!state.stageVisibleControls[key] : state.stageVisibleControls[key] !== false;
+          const optIn = (key === 'key' || key === 'zoom' || key === 'capo');
+          const cur = optIn ? !!state.stageVisibleControls[key] : state.stageVisibleControls[key] !== false;
           state.stageVisibleControls[key] = !cur;
           try { localStorage.setItem('ciframaster_stage_visible_controls', JSON.stringify(state.stageVisibleControls)); } catch (err) {}
           syncStageModeUI();
@@ -1361,6 +1362,22 @@
           }
         });
       });
+      if ($('btn-stage-autohide-sec-down')) {
+        $('btn-stage-autohide-sec-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.stageAutoHideSec = Math.max(3, (parseInt(state.stageAutoHideSec, 10) || 5) - 1);
+          try { localStorage.setItem('ciframaster_stage_auto_hide_sec', String(state.stageAutoHideSec)); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-autohide-sec-up')) {
+        $('btn-stage-autohide-sec-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.stageAutoHideSec = Math.min(30, (parseInt(state.stageAutoHideSec, 10) || 5) + 1);
+          try { localStorage.setItem('ciframaster_stage_auto_hide_sec', String(state.stageAutoHideSec)); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
       if ($('btn-stage-wait-scroll')) {
         $('btn-stage-wait-scroll').addEventListener('click', () => {
           state.stageWaitBeforeScroll = !state.stageWaitBeforeScroll;
@@ -1478,6 +1495,46 @@
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 0.5));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 0.5));
+      if ($('btn-mini-key-down')) {
+        $('btn-mini-key-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.liveKey = transposeKeyName(state.liveKey, -1);
+          state.liveModified = true;
+          renderReader();
+          showReaderZoomBadge(`Tom ${state.liveKey}`);
+        });
+      }
+      if ($('btn-mini-key-up')) {
+        $('btn-mini-key-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.liveKey = transposeKeyName(state.liveKey, 1);
+          state.liveModified = true;
+          renderReader();
+          showReaderZoomBadge(`Tom ${state.liveKey}`);
+        });
+      }
+      if ($('btn-mini-capo-down')) {
+        $('btn-mini-capo-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.liveCapo > 0) {
+            state.liveCapo--;
+            state.liveModified = true;
+            renderReader();
+            showReaderZoomBadge(state.liveCapo > 0 ? `Capo ${state.liveCapo}ª` : 'Sem capo');
+          }
+        });
+      }
+      if ($('btn-mini-capo-up')) {
+        $('btn-mini-capo-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.liveCapo < 12) {
+            state.liveCapo++;
+            state.liveModified = true;
+            renderReader();
+            showReaderZoomBadge(`Capo ${state.liveCapo}ª`);
+          }
+        });
+      }
       if ($('btn-mini-zoom-down')) {
         $('btn-mini-zoom-down').addEventListener('click', (e) => {
           e.stopPropagation();

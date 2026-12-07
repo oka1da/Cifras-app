@@ -645,14 +645,13 @@ Eu já escuto os teus sinais`
       })(),
       stageVisibleControls: (() => {
         const defs = {
-          topbar: true,
-          key: true,
+          key: false,
           zoom: false,
-          speed: true,
-          metronome: true,
+          capo: false,
+          playPause: true,
           playlistNav: true,
-          progress: true,
-          scrollTop: true
+          speed: true,
+          metronome: true
         };
         try {
           const raw = localStorage.getItem('ciframaster_stage_visible_controls');
@@ -673,6 +672,7 @@ Eu já escuto os teus sinais`
       stageStartMinimized: localStorage.getItem('ciframaster_stage_start_min') === '1',
       stageCleanScreen: localStorage.getItem('ciframaster_stage_clean_screen') === '1',
       stageAutoHideControls: localStorage.getItem('ciframaster_stage_auto_hide') !== '0',
+      stageAutoHideSec: Math.max(3, Math.min(30, parseInt(localStorage.getItem('ciframaster_stage_auto_hide_sec'), 10) || 5)),
       stageAutoFullscreen: localStorage.getItem('ciframaster_stage_fullscreen') === '1',
       stageFontBoost: (() => {
         const v = parseInt(localStorage.getItem('ciframaster_stage_font_boost'), 10);
