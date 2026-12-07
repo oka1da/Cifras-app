@@ -2536,6 +2536,17 @@
 #reader-view.is-zen-mode #reader-focus-band {
   opacity: 0.55;
 }
+#reader-view.is-stage-clean.is-zen-mode .reader-scroll-top-btn,
+#reader-view.is-stage-clean.is-zen-mode #scroll-pop {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(18px);
+}
+#reader-view.is-stage-clean.is-zen-mode #floating-top-dock {
+  opacity: 0 !important;
+  transform: translateY(-28px);
+  pointer-events: none !important;
+}
 
 /* BLOQUEIO DE TOQUE ACIDENTAL NOS ACORDES (MODO PALCO) */
 #reader-view.is-stage-locked .chord-clickable {
