@@ -20,23 +20,24 @@
       gap: 6px;
     }
     .recent-toggle-btn {
-      height: auto;
-      padding: 2px 4px;
-      border-radius: 0;
-      font-size: 0.75rem;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
       font-weight: 600;
       background: transparent;
       border: 0;
       color: var(--text-muted);
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      transition: color 0.16s ease, transform 0.12s ease;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.14s ease, color 0.16s ease, transform 0.12s ease;
     }
     .recent-toggle-btn:hover,
     .recent-toggle-btn.is-expanded {
       border: 0;
-      background: transparent;
+      background: var(--accent-soft);
       color: var(--accent);
     }
     .recent-toggle-btn:active {
@@ -125,11 +126,11 @@
       flex-shrink: 0;
     }
     .recent-clear-btn {
-      width: 24px;
-      height: 24px;
+      width: 34px;
+      height: 34px;
       padding: 0;
       border: 0;
-      border-radius: 999px;
+      border-radius: 10px;
       background: transparent;
       color: var(--text-muted);
       display: inline-flex;
@@ -137,6 +138,10 @@
       justify-content: center;
       flex-shrink: 0;
       transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+    }
+    .recent-clear-btn .ico-svg {
+      width: 17px;
+      height: 17px;
     }
     .recent-clear-btn:hover {
       background: var(--accent-soft);
@@ -267,11 +272,11 @@
       background: var(--accent-soft);
     }
     .hub-icon-btn {
-      width: 26px;
-      height: 26px;
+      width: 34px;
+      height: 34px;
       padding: 0;
       border: 0;
-      border-radius: 999px;
+      border-radius: 10px;
       background: transparent;
       color: var(--text-muted);
       display: inline-flex;
@@ -279,6 +284,10 @@
       justify-content: center;
       flex-shrink: 0;
       transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+    }
+    .hub-icon-btn .ico-svg {
+      width: 17px;
+      height: 17px;
     }
     .hub-icon-btn:hover {
       background: var(--accent-soft);

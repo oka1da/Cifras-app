@@ -413,6 +413,7 @@ Eu já escuto os teus sinais`
     const PLAYER_PREFS_KEY = 'ciframaster_player_prefs';
     const RESUME_SESSION_KEY = 'ciframaster_resume_session';
     const ACTIVE_PLAYLIST_SESSION_KEY = 'ciframaster_active_pl_session';
+    const STAGE_ACTIVE_PLAYLIST_SESSION_KEY = 'ciframaster_stage_active_pl_session';
     let _resumeExpiryTimer = null;
 
     function loadPlayerPrefs() {
@@ -487,22 +488,37 @@ Eu já escuto os teus sinais`
         return null;
       }
     }
-    function saveActivePlaylistSession(session) {
+    function saveActivePlaylistSession(session, forStage) {
       if (!session || !session.playlistId || !session.songId) return;
-      state.activePlaylistSession = { ...session };
-      try {
-        localStorage.setItem(ACTIVE_PLAYLIST_SESSION_KEY, JSON.stringify(state.activePlaylistSession));
-      } catch (e) {}
+      const isStage = typeof forStage === 'boolean' ? forStage : !!(typeof state !== 'undefined' && state.stageMode);
+      const copy = { ...session, stageMode: isStage };
+      if (isStage) {
+        state.stageActivePlaylistSession = copy;
+        try { localStorage.setItem(STAGE_ACTIVE_PLAYLIST_SESSION_KEY, JSON.stringify(copy)); } catch (e) {}
+      } else {
+        state.activePlaylistSession = copy;
+        try { localStorage.setItem(ACTIVE_PLAYLIST_SESSION_KEY, JSON.stringify(copy)); } catch (e) {}
+      }
     }
-    function clearActivePlaylistSession() {
-      state.activePlaylistSession = null;
-      try { localStorage.removeItem(ACTIVE_PLAYLIST_SESSION_KEY); } catch (e) {}
+    function clearActivePlaylistSession(forStage) {
+      const isStage = typeof forStage === 'boolean' ? forStage : !!(typeof state !== 'undefined' && state.stageMode);
+      if (isStage) {
+        state.stageActivePlaylistSession = null;
+        try { localStorage.removeItem(STAGE_ACTIVE_PLAYLIST_SESSION_KEY); } catch (e) {}
+      } else {
+        state.activePlaylistSession = null;
+        try { localStorage.removeItem(ACTIVE_PLAYLIST_SESSION_KEY); } catch (e) {}
+      }
     }
-    function getActivePlaylistSession() {
-      let s = (typeof state !== 'undefined' && state.activePlaylistSession) ? state.activePlaylistSession : null;
+    function getActivePlaylistSession(forStage) {
+      const isStage = typeof forStage === 'boolean' ? forStage : !!(typeof state !== 'undefined' && state.stageMode);
+      const storageKey = isStage ? STAGE_ACTIVE_PLAYLIST_SESSION_KEY : ACTIVE_PLAYLIST_SESSION_KEY;
+      let s = (typeof state !== 'undefined')
+        ? (isStage ? state.stageActivePlaylistSession : state.activePlaylistSession)
+        : null;
       if (!s) {
         try {
-          const raw = localStorage.getItem(ACTIVE_PLAYLIST_SESSION_KEY);
+          const raw = localStorage.getItem(storageKey);
           if (raw) s = JSON.parse(raw);
         } catch (e) { s = null; }
       }
@@ -511,10 +527,11 @@ Eu já escuto os teus sinais`
         const pl = Array.isArray(state.playlists) ? state.playlists.find(p => p.id === s.playlistId) : null;
         const songOk = Array.isArray(state.songs) && state.songs.some(x => x.id === s.songId);
         if (!pl || !songOk) {
-          clearActivePlaylistSession();
+          clearActivePlaylistSession(isStage);
           return null;
         }
-        state.activePlaylistSession = s;
+        if (isStage) state.stageActivePlaylistSession = s;
+        else state.activePlaylistSession = s;
       }
       return s;
     }
@@ -613,6 +630,7 @@ Eu já escuto os teus sinais`
       recentSongIds: [],
       stageRecentSongIds: [],
       activePlaylistSession: null,
+      stageActivePlaylistSession: null,
       recentPlaylistIds: [],
       styleUsage: {},
       playlistUsage: {},
@@ -967,7 +985,7 @@ Eu já escuto os teus sinais`
           stageHomeNavArmed = false;
           try { localStorage.setItem('ciframaster_stage_mode', '0'); } catch (err) {}
           if (typeof resetStageRecentSongs === 'function') resetStageRecentSongs();
-          if (typeof clearActivePlaylistSession === 'function') clearActivePlaylistSession();
+          if (typeof clearActivePlaylistSession === 'function') clearActivePlaylistSession(true);
           if (typeof stopStageNextCountdown === 'function') stopStageNextCountdown();
           if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
           if (typeof syncStageModeUI === 'function') syncStageModeUI();
