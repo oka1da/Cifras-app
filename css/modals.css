@@ -1104,13 +1104,29 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.pl-edit-row.is-dragging {
-  z-index: 30;
+.pl-edit-row.is-holding {
   border-color: var(--accent);
   background: var(--bg-card);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
-  opacity: 0.96;
+  transform: scale(0.99);
+}
+.pl-edit-row.is-dragging {
+  box-sizing: border-box;
+  z-index: 100050;
+  border-color: var(--accent);
+  background: var(--bg-card);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  opacity: 0.97;
+  overflow: hidden;
   transition: none;
+  will-change: transform;
+}
+.pl-edit-row-placeholder {
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1.5px dashed var(--accent);
+  background: var(--accent-soft);
+  opacity: 0.55;
+  pointer-events: none;
 }
 .pl-act-btn.pl-drag-btn {
   width: 34px;
@@ -1119,7 +1135,7 @@
   border-color: var(--border);
   background: var(--bg-card);
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y;
 }
 .pl-act-btn.pl-drag-btn:hover {
   border-color: var(--accent);
