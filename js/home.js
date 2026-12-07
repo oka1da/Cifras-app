@@ -521,6 +521,7 @@
       blocks.styles = html;
       html = '';
       const order = sanitizeHomeSectionOrder(hp.sectionOrder);
+      const firstIdxWithContent = order.findIndex(k => !!blocks[k]);
       const lastIdxWithContent = order.reduce((acc, k, i) => (blocks[k] ? i : acc), -1);
       if (reorderMode) {
         html += `
@@ -544,7 +545,7 @@
               <span class="home-block-grip" aria-hidden="true">⠿</span>
               <span class="home-block-label">${escapeHtml(HOME_SECTION_LABELS[key] || key)}</span>
               <span class="home-block-arrows">
-                <button type="button" class="home-block-arrow" data-reorder-move="up" data-reorder-key="${key}" aria-label="Mover para cima" ${i === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="home-block-arrow" data-reorder-move="up" data-reorder-key="${key}" aria-label="Mover para cima" ${i === firstIdxWithContent ? 'disabled' : ''}>▲</button>
                 <button type="button" class="home-block-arrow" data-reorder-move="down" data-reorder-key="${key}" aria-label="Mover para baixo" ${i === lastIdxWithContent ? 'disabled' : ''}>▼</button>
               </span>
             </div>
@@ -611,56 +612,121 @@
       contentEl.querySelectorAll('[data-reorder-handle]').forEach(handle => {
         handle.addEventListener('pointerdown', (e) => {
           if (e.target.closest('[data-reorder-move]')) return;
+          if (e.button !== undefined && e.button !== 0) return;
           e.preventDefault();
-          const block = handle.closest('.home-block');
+
+          const block = handle.closest('.home-block.is-reorderable');
           if (!block) return;
+
+          const rect = block.getBoundingClientRect();
           const startY = e.clientY;
+          let lastClientY = e.clientY;
+          let active = true;
+          let scrollRafId = null;
+
+          // Cria espaço reservado com a altura exata do card para o layout não colapsar
+          const placeholder = document.createElement('div');
+          placeholder.className = 'home-block-placeholder';
+          placeholder.style.height = rect.height + 'px';
+          block.parentNode.insertBefore(placeholder, block);
+
+          // Destaca o card em position: fixed para não quebrar o fluxo nem perder o gesto
           block.classList.add('is-dragging');
-          try { handle.setPointerCapture(e.pointerId); } catch (err) {}
-          const onMove = (ev) => {
-            const dy = ev.clientY - startY;
-            block.style.transform = `translateY(${dy}px)`;
-            const blocksEls = Array.from(contentEl.querySelectorAll('.home-block.is-reorderable')).filter(b => b !== block);
-            const myRect = block.getBoundingClientRect();
-            const myMid = myRect.top + myRect.height / 2;
-            for (const other of blocksEls) {
+          block.style.position = 'fixed';
+          block.style.left = rect.left + 'px';
+          block.style.top = rect.top + 'px';
+          block.style.width = rect.width + 'px';
+          block.style.height = rect.height + 'px';
+          block.style.margin = '0';
+          block.style.zIndex = '1000';
+          block.style.pointerEvents = 'none';
+          block.style.transform = 'translate3d(0, 0, 0)';
+
+          if (typeof cmHaptic === 'function') cmHaptic(10);
+
+          const updatePlaceholderPosition = (clientY) => {
+            const others = Array.from(contentEl.querySelectorAll('.home-block.is-reorderable')).filter(b => b !== block);
+            for (const other of others) {
               const r = other.getBoundingClientRect();
               const mid = r.top + r.height / 2;
-              const before = other.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING;
-              if (before && myMid < mid) {
-                const prevTop = block.getBoundingClientRect().top;
-                contentEl.insertBefore(block, other);
-                const newTop = block.getBoundingClientRect().top;
-                block.dataset.dragOffset = String((Number(block.dataset.dragOffset) || 0) + (prevTop - newTop));
-                block.style.transform = `translateY(${dy + (Number(block.dataset.dragOffset) || 0)}px)`;
+              const otherIsBefore = !!(other.compareDocumentPosition(placeholder) & Node.DOCUMENT_POSITION_FOLLOWING);
+              if (otherIsBefore && clientY < mid) {
+                contentEl.insertBefore(placeholder, other);
+                if (typeof cmHaptic === 'function') cmHaptic(6);
                 break;
-              } else if (!before && myMid > mid) {
-                const prevTop = block.getBoundingClientRect().top;
-                contentEl.insertBefore(block, other.nextSibling);
-                const newTop = block.getBoundingClientRect().top;
-                block.dataset.dragOffset = String((Number(block.dataset.dragOffset) || 0) + (prevTop - newTop));
-                block.style.transform = `translateY(${dy + (Number(block.dataset.dragOffset) || 0)}px)`;
+              } else if (!otherIsBefore && clientY > mid) {
+                contentEl.insertBefore(placeholder, other.nextSibling);
+                if (typeof cmHaptic === 'function') cmHaptic(6);
                 break;
               }
             }
           };
-          const onUp = () => {
-            handle.removeEventListener('pointermove', onMove);
-            handle.removeEventListener('pointerup', onUp);
-            handle.removeEventListener('pointercancel', onUp);
+
+          const autoScrollStep = () => {
+            if (!active) { scrollRafId = null; return; }
+            const edge = 84;
+            const vh = window.innerHeight || 600;
+            let delta = 0;
+            if (lastClientY < edge) {
+              delta = -Math.ceil(((edge - lastClientY) / edge) * 14);
+            } else if (lastClientY > vh - edge) {
+              delta = Math.ceil(((lastClientY - (vh - edge)) / edge) * 14);
+            }
+            if (delta !== 0) {
+              window.scrollBy(0, delta);
+              updatePlaceholderPosition(lastClientY);
+            }
+            scrollRafId = requestAnimationFrame(autoScrollStep);
+          };
+
+          const onMove = (ev) => {
+            if (!active) return;
+            ev.preventDefault();
+            lastClientY = ev.clientY;
+            const dy = ev.clientY - startY;
+            block.style.transform = `translate3d(0, ${dy}px, 0)`;
+            updatePlaceholderPosition(ev.clientY);
+          };
+
+          const finish = () => {
+            if (!active) return;
+            active = false;
+            if (scrollRafId) {
+              cancelAnimationFrame(scrollRafId);
+              scrollRafId = null;
+            }
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', finish);
+            window.removeEventListener('pointercancel', finish);
+
+            if (placeholder.parentNode) {
+              placeholder.parentNode.insertBefore(block, placeholder);
+              placeholder.remove();
+            }
+
             block.classList.remove('is-dragging');
+            block.style.position = '';
+            block.style.left = '';
+            block.style.top = '';
+            block.style.width = '';
+            block.style.height = '';
+            block.style.margin = '';
+            block.style.zIndex = '';
+            block.style.pointerEvents = '';
             block.style.transform = '';
-            delete block.dataset.dragOffset;
+
             const newVisible = Array.from(contentEl.querySelectorAll('.home-block.is-reorderable')).map(b => b.dataset.homeBlock);
             const hp = state.homePrefs || loadHomePrefs();
             const hidden = sanitizeHomeSectionOrder(hp.sectionOrder).filter(k => !newVisible.includes(k));
             state.homePrefs = Object.assign({}, hp, { sectionOrder: sanitizeHomeSectionOrder([...newVisible, ...hidden]) });
             saveHomePrefs();
-            renderHome();
+            renderHome({ force: true });
           };
-          handle.addEventListener('pointermove', onMove);
-          handle.addEventListener('pointerup', onUp);
-          handle.addEventListener('pointercancel', onUp);
+
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', finish);
+          window.addEventListener('pointercancel', finish);
+          scrollRafId = requestAnimationFrame(autoScrollStep);
         });
       });
     }
