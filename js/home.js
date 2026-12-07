@@ -233,7 +233,8 @@
           const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
           const cnt = plSongs.length;
           const durTxt = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
-          const summaryTxt = cnt > 0 ? (durTxt ? `${cnt}/${durTxt}` : `${cnt}`) : '0';
+          const songsWord = cnt === 1 ? 'música' : 'músicas';
+          const summaryTxt = cnt > 0 ? (durTxt ? `${cnt} ${songsWord} · ${durTxt}` : `${cnt} ${songsWord}`) : '0 músicas';
           const isActivePl = !!(activePlSession && activePlSession.playlistId === pl.id);
           const isPinnedPl = pinnedSet.has(pl.id);
           return `
@@ -244,7 +245,7 @@
               </button>
               ${!isStageHome ? `
                 <button type="button" class="hub-pl-more-btn" data-mini-pl-menu="${escapeHtml(pl.id)}" title="Mais opções" aria-label="Mais opções do setlist" aria-expanded="false">
-                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
+                  <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
                 </button>
                 <div class="hub-pl-more-menu view-hidden" data-mini-pl-dropdown="${escapeHtml(pl.id)}" role="menu" aria-label="Opções do setlist">
                   <button type="button" class="hub-pl-more-item ${isPinnedPl ? 'is-active' : ''}" data-pl-menu-pin="${escapeHtml(pl.id)}" role="menuitem">

@@ -683,11 +683,16 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      transition: background 0.15s, color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      outline: none;
+      transition: color 0.15s;
     }
-    .playlists-hub-more-btn:hover {
-      background: var(--bg-elev);
+    .playlists-hub-more-btn:hover,
+    .playlists-hub-more-btn:active,
+    .playlists-hub-more-btn:focus {
+      background: transparent !important;
       color: var(--accent);
+      outline: none;
     }
 
     .playlists-hub-chevron {
