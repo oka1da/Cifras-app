@@ -413,6 +413,7 @@ Eu já escuto os teus sinais`
 
     const PLAYER_PREFS_KEY = 'ciframaster_player_prefs';
     const RESUME_SESSION_KEY = 'ciframaster_resume_session';
+    const ACTIVE_PLAYLIST_SESSION_KEY = 'ciframaster_active_pl_session';
     let _resumeExpiryTimer = null;
 
     function loadPlayerPrefs() {
@@ -505,6 +506,37 @@ Eu já escuto os teus sinais`
       } catch (e) {
         return null;
       }
+    }
+    function saveActivePlaylistSession(session) {
+      if (!session || !session.playlistId || !session.songId) return;
+      state.activePlaylistSession = { ...session };
+      try {
+        localStorage.setItem(ACTIVE_PLAYLIST_SESSION_KEY, JSON.stringify(state.activePlaylistSession));
+      } catch (e) {}
+    }
+    function clearActivePlaylistSession() {
+      state.activePlaylistSession = null;
+      try { localStorage.removeItem(ACTIVE_PLAYLIST_SESSION_KEY); } catch (e) {}
+    }
+    function getActivePlaylistSession() {
+      let s = (typeof state !== 'undefined' && state.activePlaylistSession) ? state.activePlaylistSession : null;
+      if (!s) {
+        try {
+          const raw = localStorage.getItem(ACTIVE_PLAYLIST_SESSION_KEY);
+          if (raw) s = JSON.parse(raw);
+        } catch (e) { s = null; }
+      }
+      if (!s || !s.playlistId || !s.songId) return null;
+      if (typeof state !== 'undefined') {
+        const pl = Array.isArray(state.playlists) ? state.playlists.find(p => p.id === s.playlistId) : null;
+        const songOk = Array.isArray(state.songs) && state.songs.some(x => x.id === s.songId);
+        if (!pl || !songOk) {
+          clearActivePlaylistSession();
+          return null;
+        }
+        state.activePlaylistSession = s;
+      }
+      return s;
     }
     function scheduleResumeExpiryTimer() {
       if (_resumeExpiryTimer) {
@@ -600,6 +632,7 @@ Eu já escuto os teus sinais`
       looseSongsExpanded: false,
       recentSongIds: [],
       stageRecentSongIds: [],
+      activePlaylistSession: null,
       recentPlaylistIds: [],
       styleUsage: {},
       playlistUsage: {},
@@ -954,6 +987,7 @@ Eu já escuto os teus sinais`
           stageHomeNavArmed = false;
           try { localStorage.setItem('ciframaster_stage_mode', '0'); } catch (err) {}
           if (typeof resetStageRecentSongs === 'function') resetStageRecentSongs();
+          if (typeof clearActivePlaylistSession === 'function') clearActivePlaylistSession();
           if (typeof stopStageNextCountdown === 'function') stopStageNextCountdown();
           if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
           if (typeof syncStageModeUI === 'function') syncStageModeUI();

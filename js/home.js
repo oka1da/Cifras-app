@@ -123,7 +123,8 @@
           .map(id => state.songs.find(s => s.id === id))
           .filter(Boolean)
           .slice(0, recentExpandedLimit);
-        if (!isStageHome && recentSongs.length === 0 && state.songs.length > 0) {
+        const hasStoredRecent = (() => { try { return localStorage.getItem(RECENT_SONGS_KEY) !== null; } catch (e) { return false; } })();
+        if (!isStageHome && !hasStoredRecent && recentSongs.length === 0 && state.songs.length > 0) {
           recentSongs = state.songs
             .filter(s => !activeResume || s.id !== activeResume.songId)
             .slice(0, recentExpandedLimit);
@@ -136,7 +137,12 @@
           const extraRecent = recentSongs.slice(recentDefaultCount);
           const renderRecentCard = (s, isExtra, staggerIdx) => `
             <article class="recent-card ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent="${escapeHtml(s.id)}">
-              <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
+              <div class="recent-card-top-row">
+                <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
+                <button type="button" class="recent-card-remove" data-remove-recent="${escapeHtml(s.id)}" title="Remover de Últimas tocadas" aria-label="Remover ${escapeHtml(s.title)}">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
               <div class="recent-card-bottom">
                 <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
                 <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
@@ -147,12 +153,17 @@
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
                 <h2>Últimas tocadas</h2>
-                ${hasMoreRecent ? `
-                  <button type="button" class="recent-toggle-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
-                    <span>${isRecentExpanded ? 'Ver menos' : 'Ver mais'}</span>
-                    <svg class="ico-svg ico-svg-sm recent-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                <div class="recent-header-actions">
+                  ${hasMoreRecent ? `
+                    <button type="button" class="recent-toggle-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
+                      <span>${isRecentExpanded ? 'Ver menos' : 'Ver mais'}</span>
+                      <svg class="ico-svg ico-svg-sm recent-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                  ` : ''}
+                  <button type="button" class="recent-clear-btn" id="btn-clear-recent-all" title="Limpar Últimas tocadas" aria-label="Limpar Últimas tocadas">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                   </button>
-                ` : ''}
+                </div>
               </div>
               <div class="recent-strip" id="recent-songs-strip">
                 ${primaryRecent.map(s => renderRecentCard(s, false, 0)).join('')}
@@ -264,22 +275,36 @@
         const isPanelOpen = remainingPls.length > 0 && !!state.playlistsPanelOpen;
         const visiblePls = isPanelOpen ? sortedRecentPls : topThreePls;
 
+        const activePlSession = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
         const renderHubMiniCard = (pl, extraIdx) => {
           const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
           const cnt = plSongs.length;
           const durTxt = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
           const summaryTxt = cnt > 0 ? (durTxt ? `${cnt}/${durTxt}` : `${cnt}`) : '0';
+          const isActivePl = !!(activePlSession && activePlSession.playlistId === pl.id);
           return `
-            <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
-              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar setlist${durTxt ? ' · ' + durTxt : ''}">
+            <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''} ${isActivePl ? 'has-active-session' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
+              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="${isStageHome ? 'Tocar setlist' : 'Editar setlist'}${durTxt ? ' · ' + durTxt : ''}">
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
               <div class="hub-pl-mini-actions">
                 <span class="hub-pl-mini-summary" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">${escapeHtml(summaryTxt)}</span>
-                <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
-                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                  <span class="hub-pl-pill-label">Tocar</span>
-                </button>
+                ${isActivePl ? `
+                  <div class="hub-pl-resume-group" role="group" aria-label="Continuar ou cancelar setlist">
+                    <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" data-mini-resume-pl="${escapeHtml(pl.id)}" title="Continuar setlist" aria-label="Continuar setlist">
+                      <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      <span class="hub-pl-resume-label">Continuar</span>
+                    </button>
+                    <button type="button" class="hub-pl-pill-icon danger hub-pl-stop-btn" data-mini-stop-pl="${escapeHtml(pl.id)}" title="Cancelar setlist" aria-label="Cancelar setlist">
+                      <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                  </div>
+                ` : `
+                  <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
+                    <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <span class="hub-pl-pill-label">Tocar</span>
+                  </button>
+                `}
               </div>
               <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" data-mini-pop="play" role="group" aria-label="Modo de reprodução">
                 <button type="button" class="hub-pl-pill-icon" data-mini-seq-pl="${escapeHtml(pl.id)}" title="Tocar em sequência com rolagem" aria-label="Tocar em sequência">
@@ -303,8 +328,16 @@
             <div class="hub-section-header">
               <h2>Setlists <span class="count-badge">${filteredPls.length}</span></h2>
               <div class="hub-header-actions">
-                <button type="button" class="hub-icon-btn" id="btn-hub-playlist-settings" title="Configurações dos setlists" aria-label="Configurações dos setlists"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-                <button type="button" class="hub-icon-btn" id="btn-hub-new-playlist" title="Novo setlist" aria-label="Novo setlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+                ${isStageHome ? `
+                  <button type="button" class="stage-home-pill-btn" id="btn-stage-home-settings" title="Configurações do Modo Palco" aria-label="Configurações do Modo Palco">
+                    <span class="stage-status-dot" aria-hidden="true"></span>
+                    <span>Modo Palco</span>
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  </button>
+                ` : `
+                  <button type="button" class="hub-icon-btn" id="btn-hub-playlist-settings" title="Configurações dos setlists" aria-label="Configurações dos setlists"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+                  <button type="button" class="hub-icon-btn" id="btn-hub-new-playlist" title="Novo setlist" aria-label="Novo setlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+                `}
               </div>
             </div>
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}" id="playlists-hub-card">
@@ -861,6 +894,14 @@
         });
       }
 
+      const stageHomeSettingsBtn = $('btn-stage-home-settings');
+      if (stageHomeSettingsBtn) {
+        stageHomeSettingsBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof openStageModeModal === 'function') openStageModeModal();
+        });
+      }
+
       const hubPlSettingsBtn = $('btn-hub-playlist-settings');
       if (hubPlSettingsBtn) {
         hubPlSettingsBtn.addEventListener('click', (e) => {
@@ -887,10 +928,35 @@
 
       contentEl.querySelectorAll('[data-mini-pl-card]').forEach(card => {
         card.addEventListener('click', (e) => {
-          if (e.target.closest('[data-mini-play-toggle], [data-mini-play-pop]')) return;
+          if (e.target.closest('[data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl]')) return;
           e.stopPropagation();
           const pid = card.dataset.miniPlCard;
-          if (pid) openPlaylistModal(pid);
+          if (!pid) return;
+          if (state.stageMode) {
+            const resumeBtn = card.querySelector('[data-mini-resume-pl]');
+            if (resumeBtn) { resumeBtn.click(); return; }
+            const playBtn = card.querySelector('[data-mini-play-toggle]');
+            if (playBtn) { playBtn.click(); return; }
+            return;
+          }
+          openPlaylistModal(pid);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-mini-resume-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pid = btn.dataset.miniResumePl;
+          if (typeof resumeActivePlaylistSession === 'function') resumeActivePlaylistSession(pid);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-mini-stop-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof clearActivePlaylistSession === 'function') clearActivePlaylistSession();
+          if (typeof cmHaptic === 'function') cmHaptic(8);
+          renderHome({ skipEntryAnim: true });
         });
       });
 
@@ -983,6 +1049,39 @@
         });
       });
 
+      const btnClearRecentAll = $('btn-clear-recent-all');
+      if (btnClearRecentAll) {
+        btnClearRecentAll.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.stageMode) {
+            if (typeof resetStageRecentSongs === 'function') resetStageRecentSongs();
+          } else {
+            state.recentSongIds = [];
+            try { localStorage.setItem(RECENT_SONGS_KEY, '[]'); } catch (err) {}
+          }
+          state.recentSongsExpanded = false;
+          if (typeof cmHaptic === 'function') cmHaptic(8);
+          renderHome({ skipEntryAnim: true });
+        });
+      }
+
+      contentEl.querySelectorAll('[data-remove-recent]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sid = btn.dataset.removeRecent;
+          if (!sid) return;
+          if (state.stageMode) {
+            state.stageRecentSongIds = (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : []).filter(id => id !== sid);
+            try { localStorage.setItem(STAGE_RECENT_SONGS_KEY, JSON.stringify(state.stageRecentSongIds)); } catch (err) {}
+          } else {
+            state.recentSongIds = state.recentSongIds.filter(id => id !== sid);
+            try { localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds)); } catch (err) {}
+          }
+          if (typeof cmHaptic === 'function') cmHaptic(6);
+          renderHome({ skipEntryAnim: true });
+        });
+      });
+
       const recentCollapse = $('recent-extra-collapse');
       const btnToggleRecentAll = $('btn-toggle-recent-all');
       if (btnToggleRecentAll) {
@@ -1045,7 +1144,8 @@
       }
 
       contentEl.querySelectorAll('[data-open-recent]').forEach(el => {
-        el.addEventListener('click', () => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('[data-remove-recent]')) return;
           const sid = el.dataset.openRecent;
           const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
           if (pl) {

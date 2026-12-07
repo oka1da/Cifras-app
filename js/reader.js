@@ -290,6 +290,42 @@
 
     }
 
+    function resumeActivePlaylistSession(plId) {
+      const ses = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
+      if (!ses || (plId && ses.playlistId !== plId)) {
+        if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+        return;
+      }
+      const pl = state.playlists.find(p => p.id === ses.playlistId);
+      if (!pl) {
+        if (typeof clearActivePlaylistSession === 'function') clearActivePlaylistSession();
+        if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+        return;
+      }
+      const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+      const idx = Math.max(0, validIds.indexOf(ses.songId));
+      const targetSongId = validIds[idx] || ses.songId;
+      state.sequenceEnabled = !!ses.sequenceEnabled;
+      state.shuffleEnabled = !!ses.shuffleEnabled;
+      openPlaylistAsPlayer(targetSongId, pl.id, idx);
+      if (ses.shuffleEnabled && Array.isArray(ses.shuffleOrder) && ses.shuffleOrder.length === validIds.length) {
+        state.shuffleOrder = [...ses.shuffleOrder];
+        state.shufflePos = Math.max(0, Math.min(validIds.length - 1, Number(ses.shufflePos) || 0));
+      }
+      if (ses.liveKey) state.liveKey = ses.liveKey;
+      state.liveCapo = Number.isFinite(Number(ses.liveCapo)) ? Number(ses.liveCapo) : 0;
+      if (Number.isFinite(Number(ses.scrollSpeed))) {
+        setScrollSpeed(Number(ses.scrollSpeed), true);
+      }
+      renderReader();
+      if (Number.isFinite(Number(ses.scrollTop)) && Number(ses.scrollTop) > 0) {
+        requestAnimationFrame(() => {
+          const areaEl = $('reader-scroll-area');
+          if (areaEl) areaEl.scrollTop = Number(ses.scrollTop);
+        });
+      }
+    }
+
     function openSongAsPlayer(songId, playlistId, playlistIdx) {
       const stageMode = !!state.stageMode;
       const sMode = stageMode ? (state.stageScrollMode || 'padrao') : 'padrao';
@@ -451,8 +487,28 @@
     function closeReader(skipHistory) {
       // Só salva em "Continuar tocando" se a cifra realmente rolou (Padrão ou Automático/Inteligente)
       const activeSong = state.songs.find(s => s.id === state.currentSongId);
-      if (activeSong && state.readerDidScroll && $('reader-view') && !$('reader-view').classList.contains('view-hidden')) {
-        const scrollArea = $('reader-scroll-area');
+      const readerVisibleNow = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+      const scrollArea = $('reader-scroll-area');
+      const curScrollTop = scrollArea ? Math.round(scrollArea.scrollTop) : 0;
+      if (activeSong && readerVisibleNow && state.currentPlaylistId && (state.sequenceEnabled || state.shuffleEnabled || state.stageMode)) {
+        if (typeof saveActivePlaylistSession === 'function') {
+          saveActivePlaylistSession({
+            playlistId: state.currentPlaylistId,
+            songId: activeSong.id,
+            playlistIdx: Number(state.currentPlaylistIndex) || 0,
+            sequenceEnabled: !!state.sequenceEnabled,
+            shuffleEnabled: !!state.shuffleEnabled,
+            shuffleOrder: Array.isArray(state.shuffleOrder) ? [...state.shuffleOrder] : [],
+            shufflePos: Number(state.shufflePos) || 0,
+            liveKey: state.liveKey || activeSong.key || 'C',
+            liveCapo: Number(state.liveCapo) || 0,
+            scrollSpeed: Number(state.scrollSpeed) || 3,
+            scrollTop: curScrollTop,
+            savedAt: Date.now()
+          });
+        }
+      }
+      if (activeSong && state.readerDidScroll && readerVisibleNow) {
         saveResumeSession({
           songId: activeSong.id,
           title: activeSong.title || 'Sem título',
@@ -461,7 +517,7 @@
           liveKey: state.liveKey || activeSong.key || 'C',
           liveCapo: Number(state.liveCapo) || 0,
           scrollSpeed: Number(state.scrollSpeed) || 3,
-          scrollTop: scrollArea ? Math.round(scrollArea.scrollTop) : 0,
+          scrollTop: curScrollTop,
           playlistId: state.currentPlaylistId || null,
           playlistIdx: Number(state.currentPlaylistIndex) || 0,
           savedAt: Date.now()
