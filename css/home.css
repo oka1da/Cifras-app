@@ -1200,3 +1200,191 @@
   z-index: 60;
 }
 
+
+/* === MODO PALCO NA TELA INICIAL (ALTO CONTRASTE, CARDS MAIORES, SEM DOCK) === */
+body.stage-home-active {
+  background: #000000;
+}
+#home-view.is-stage-home {
+  --bg: #000000;
+  --bg-card: #0c0c10;
+  --bg-elev: #15151d;
+  --border: #3d3d4d;
+  --text: #ffffff;
+  --text-muted: #c8c8d6;
+  --accent: #facc15;
+  --accent-hover: #eab308;
+  --accent-fg: #000000;
+  --accent-soft: rgba(250, 204, 21, 0.16);
+  --chord-color: #facc15;
+  --hover-tint: rgba(250, 204, 21, 0.10);
+  background: radial-gradient(ellipse 130% 240px at 50% 0%, rgba(250, 204, 21, 0.15) 0%, #000000 72%), #000000;
+  color: #ffffff;
+}
+#home-view.is-stage-home .home-header {
+  background: rgba(0, 0, 0, 0.92);
+  border-bottom: 1.5px solid rgba(250, 204, 21, 0.48);
+}
+#home-view.is-stage-home .brand {
+  color: #ffffff;
+}
+#home-view.is-stage-home .tabs-bar,
+#home-view.is-stage-home #home-dock-wrap {
+  display: none !important;
+}
+#home-view.is-stage-home .home-main {
+  padding: 20px 14px calc(32px + env(safe-area-inset-bottom));
+}
+#home-view.is-stage-home .hub-section-header h2,
+#home-view.is-stage-home .resume-header h2,
+#home-view.is-stage-home .recent-header h2 {
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #facc15;
+}
+#home-view.is-stage-home .count-badge {
+  background: rgba(250, 204, 21, 0.16);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #facc15;
+  font-size: 0.78rem;
+  padding: 2px 9px;
+}
+
+/* Setlists maiores e alto contraste */
+#home-view.is-stage-home .playlists-hub-card {
+  background: #0a0a0e;
+  border: 1.5px solid #3f3f50;
+  border-radius: 18px;
+}
+#home-view.is-stage-home .playlists-hub-main {
+  padding: 10px;
+}
+#home-view.is-stage-home .hub-pl-cards {
+  gap: 9px;
+}
+#home-view.is-stage-home .hub-pl-mini-card {
+  padding: 14px 12px 14px 16px;
+  border-radius: 15px;
+  border: 1.5px solid #48485c;
+  background: #14141c;
+  gap: 10px;
+}
+#home-view.is-stage-home .hub-pl-mini-card:hover {
+  border-color: #facc15;
+  background: #1b1b26;
+}
+#home-view.is-stage-home .hub-pl-mini-name {
+  font-size: 1.14rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+#home-view.is-stage-home .hub-pl-mini-summary {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #d4d4e0;
+}
+#home-view.is-stage-home .hub-pl-pill-icon {
+  width: 42px;
+  height: 40px;
+  border: 1.5px solid #525268;
+  background: #0b0b10;
+  color: #facc15;
+}
+#home-view.is-stage-home .hub-pl-pill-icon svg {
+  width: 20px;
+  height: 20px;
+}
+#home-view.is-stage-home .hub-pl-pill-icon:hover {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.2);
+  color: #facc15;
+}
+#home-view.is-stage-home .playlists-hub-more-btn {
+  padding: 11px 14px 12px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #facc15;
+}
+
+/* Continuar tocando maior e alto contraste */
+#home-view.is-stage-home .resume-card {
+  border: 1.5px solid #facc15;
+  border-radius: 18px;
+  background: #111118;
+  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.16), 0 10px 26px rgba(0, 0, 0, 0.72);
+}
+#home-view.is-stage-home .resume-card-body {
+  padding: 16px 16px;
+  gap: 14px;
+}
+#home-view.is-stage-home .resume-card-title {
+  font-size: 1.16rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+#home-view.is-stage-home .resume-card-artist {
+  font-size: 0.88rem;
+  color: #d4d4e0;
+  margin-top: 3px;
+}
+#home-view.is-stage-home .resume-card-pills {
+  margin-top: 10px;
+  gap: 7px;
+}
+#home-view.is-stage-home .resume-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  background: #1b1b26;
+  border: 1px solid #48485c;
+  color: #ffffff;
+}
+#home-view.is-stage-home .resume-pill-key {
+  color: #facc15;
+  border-color: rgba(250, 204, 21, 0.55);
+  font-weight: 800;
+}
+#home-view.is-stage-home .resume-arrow-cue {
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid #facc15;
+  background: rgba(250, 204, 21, 0.16);
+  color: #facc15;
+}
+
+/* Últimas tocadas (da sessão de palco) maiores e alto contraste */
+#home-view.is-stage-home .recent-strip {
+  gap: 10px;
+}
+#home-view.is-stage-home .recent-card {
+  padding: 14px 14px;
+  border-radius: 15px;
+  border: 1.5px solid #48485c;
+  background: #14141c;
+  gap: 8px;
+}
+#home-view.is-stage-home .recent-card:hover {
+  border-color: #facc15;
+  background: #1b1b26;
+}
+#home-view.is-stage-home .recent-card-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+#home-view.is-stage-home .recent-card-artist {
+  font-size: 0.82rem;
+  color: #d4d4e0;
+}
+#home-view.is-stage-home .recent-card-key {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #facc15;
+}
+#home-view.is-stage-home .recent-toggle-btn {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #facc15;
+}
