@@ -242,6 +242,29 @@
                 ${isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
+              ${!isStageHome ? `
+                <button type="button" class="hub-pl-more-btn" data-mini-pl-menu="${escapeHtml(pl.id)}" title="Mais opções" aria-label="Mais opções do setlist" aria-expanded="false">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
+                </button>
+                <div class="hub-pl-more-menu view-hidden" data-mini-pl-dropdown="${escapeHtml(pl.id)}" role="menu" aria-label="Opções do setlist">
+                  <button type="button" class="hub-pl-more-item ${isPinnedPl ? 'is-active' : ''}" data-pl-menu-pin="${escapeHtml(pl.id)}" role="menuitem">
+                    ${pinSvgIcon}
+                    <span>${isPinnedPl ? 'Desafixar' : 'Fixar'}</span>
+                  </button>
+                  <button type="button" class="hub-pl-more-item" data-pl-menu-share="${escapeHtml(pl.id)}" role="menuitem">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                    <span>Exportar / Compartilhar</span>
+                  </button>
+                  <button type="button" class="hub-pl-more-item" data-pl-menu-edit="${escapeHtml(pl.id)}" role="menuitem">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    <span>Editar setlist</span>
+                  </button>
+                  <button type="button" class="hub-pl-more-item is-danger" data-pl-menu-delete="${escapeHtml(pl.id)}" role="menuitem">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    <span>Deletar</span>
+                  </button>
+                </div>
+              ` : ''}
               <div class="hub-pl-mini-actions">
                 <span class="hub-pl-mini-summary" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">${escapeHtml(summaryTxt)}</span>
                 ${isActivePl ? `
@@ -279,7 +302,7 @@
         };
 
         const stageFilterOpen = isStageHome && !!state.stagePlFilterOpen;
-        const pinPanelOpen = !!state.plPinPanelOpen;
+        const pinPanelOpen = isStageHome && !!state.plPinPanelOpen;
         html += `
           <section class="home-hub-section" aria-label="Setlists">
             <div class="hub-section-header">
@@ -308,7 +331,6 @@
                     </button>
                   </div>
                 ` : `
-                  <button type="button" class="hub-icon-btn hub-pin-pls-btn ${pinnedCount > 0 ? 'is-pinned-active' : ''} ${pinPanelOpen ? 'is-open' : ''}" id="btn-hub-pin-playlists" title="Fixar setlists no topo" aria-label="Fixar setlists no topo" aria-expanded="${pinPanelOpen ? 'true' : 'false'}">${pinSvgIcon}</button>
                   <button type="button" class="hub-icon-btn" id="btn-hub-playlist-settings" title="Configurações dos setlists" aria-label="Configurações dos setlists"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
                   <button type="button" class="hub-icon-btn" id="btn-hub-new-playlist" title="Novo setlist" aria-label="Novo setlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
                 `}
@@ -974,9 +996,131 @@
       if ($('btn-stage-pin-playlists')) {
         $('btn-stage-pin-playlists').addEventListener('click', togglePinPanel);
       }
-      if ($('btn-hub-pin-playlists')) {
-        $('btn-hub-pin-playlists').addEventListener('click', togglePinPanel);
+
+      // Menu de 3 pontinhos dos cards de setlist na Tela Inicial (fora do Modo Palco)
+      const closeAllPlMenus = () => {
+        contentEl.querySelectorAll('.hub-pl-more-menu').forEach(m => m.classList.add('view-hidden'));
+        contentEl.querySelectorAll('.hub-pl-mini-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
+        contentEl.querySelectorAll('[data-mini-pl-menu]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+      };
+      contentEl.querySelectorAll('[data-mini-pl-menu]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const plId = btn.dataset.miniPlMenu;
+          const card = btn.closest('.hub-pl-mini-card');
+          const menu = card ? card.querySelector(`[data-mini-pl-dropdown="${CSS.escape(plId)}"]`) : null;
+          if (!menu) return;
+          const wasOpen = !menu.classList.contains('view-hidden');
+          closeAllPlMenus();
+          if (!wasOpen) {
+            menu.classList.remove('view-hidden');
+            if (card) card.classList.add('has-menu-open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        });
+      });
+      if (!window._cmPlMoreMenuOutsideBound) {
+        window._cmPlMoreMenuOutsideBound = true;
+        document.addEventListener('click', (e) => {
+          if (e.target && e.target.closest && e.target.closest('.hub-pl-more-menu, [data-mini-pl-menu]')) return;
+          document.querySelectorAll('.hub-pl-more-menu').forEach(m => m.classList.add('view-hidden'));
+          document.querySelectorAll('.hub-pl-mini-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
+          document.querySelectorAll('[data-mini-pl-menu]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+        });
       }
+      contentEl.querySelectorAll('[data-pl-menu-pin]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const plId = btn.dataset.plMenuPin;
+          if (!plId) return;
+          const list = Array.isArray(state.pinnedPlaylistIds) ? [...state.pinnedPlaylistIds] : [];
+          const idx = list.indexOf(plId);
+          const pinning = idx === -1;
+          if (pinning) list.push(plId);
+          else list.splice(idx, 1);
+          state.pinnedPlaylistIds = list;
+          if (typeof savePinnedPlaylistIds === 'function') savePinnedPlaylistIds();
+          renderHome({ skipEntryAnim: true });
+          showToast(pinning ? 'Setlist fixado no topo!' : 'Setlist desafixado.', 'success');
+        });
+      });
+      contentEl.querySelectorAll('[data-pl-menu-share]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          closeAllPlMenus();
+          const plId = btn.dataset.plMenuShare;
+          const pl = state.playlists.find(p => p.id === plId);
+          if (!pl) return;
+          const validIds = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id));
+          const songs = validIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+          if (!songs.length) {
+            showToast('Adicione pelo menos uma música antes de exportar.', 'error');
+            return;
+          }
+          const name = pl.name || 'setlist';
+          const slug = name
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-zA-Z0-9_-]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .toLowerCase() || 'setlist';
+          const uniqueSongs = [];
+          const seen = new Set();
+          songs.forEach(s => { if (!seen.has(s.id)) { seen.add(s.id); uniqueSongs.push(s); } });
+          const exportObj = { songs: uniqueSongs, playlists: [{ id: pl.id, name, songIds: validIds }] };
+          const jsonStr = JSON.stringify(exportObj, null, 2);
+          try {
+            if (navigator.share) {
+              const file = new File([jsonStr], `${slug}.json`, { type: 'application/json' });
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ title: `Setlist: ${name}`, files: [file] });
+                return;
+              }
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${slug}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast(`Setlist "${name}" exportado em JSON!`, 'success');
+        });
+      });
+      contentEl.querySelectorAll('[data-pl-menu-edit]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllPlMenus();
+          const plId = btn.dataset.plMenuEdit;
+          if (plId) openPlaylistModal(plId);
+        });
+      });
+      contentEl.querySelectorAll('[data-pl-menu-delete]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          closeAllPlMenus();
+          const plId = btn.dataset.plMenuDelete;
+          const pl = state.playlists.find(p => p.id === plId);
+          if (!pl) return;
+          const ok = await cmConfirm(`Deseja excluir o setlist "${pl.name}"?`, { title: 'Excluir setlist', confirmLabel: 'Excluir', danger: true });
+          if (!ok) return;
+          if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(pl.id);
+          state.playlists = state.playlists.filter(p => p.id !== pl.id);
+          state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== pl.id);
+          state.pinnedPlaylistIds = (state.pinnedPlaylistIds || []).filter(pid => pid !== pl.id);
+          try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
+          if (typeof savePinnedPlaylistIds === 'function') savePinnedPlaylistIds();
+          if (state.activePlaylistSession && state.activePlaylistSession.playlistId === pl.id && typeof clearActivePlaylistSession === 'function') {
+            clearActivePlaylistSession();
+          }
+          saveData();
+          renderHome({ skipEntryAnim: true });
+          showToast(`Setlist "${pl.name}" excluído.`, 'success');
+        });
+      });
       if ($('btn-pl-pin-done')) {
         $('btn-pl-pin-done').addEventListener('click', (e) => {
           e.stopPropagation();

@@ -1706,12 +1706,6 @@ body.stage-home-active {
 .stage-pl-filter-row.is-hidden-pl {
   opacity: 0.56;
 }
-.hub-pin-pls-btn.is-pinned-active,
-.hub-pin-pls-btn.is-open {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-soft);
-}
 .hub-pl-pin-ico {
   display: inline-flex;
   align-items: center;
@@ -1727,31 +1721,208 @@ body.stage-home-active {
 #home-view.is-stage-home .hub-pl-pin-ico {
   color: #facc15;
 }
-#home-view:not(.is-stage-home) .pl-pin-panel {
-  background: var(--bg-card);
-  border-color: var(--border);
-}
-#home-view:not(.is-stage-home) .pl-pin-panel .stage-pl-filter-title {
-  color: var(--text);
-}
-#home-view:not(.is-stage-home) .pl-pin-panel .stage-pl-filter-action {
-  border-color: var(--border);
-  background: var(--bg-elev);
-  color: var(--text-muted);
-}
-#home-view:not(.is-stage-home) .pl-pin-panel .stage-pl-filter-done {
-  background: var(--accent);
-  color: #ffffff;
-}
-#home-view:not(.is-stage-home) .pl-pin-panel .stage-pl-filter-row {
-  background: var(--bg-elev);
-  border-color: var(--border);
-}
-#home-view:not(.is-stage-home) .pl-pin-panel .stage-pl-filter-row.is-pinned-row {
-  border-color: var(--accent);
-}
 #home-view.is-stage-home .pl-pin-panel .stage-pl-filter-row.is-pinned-row {
   border-color: rgba(250, 204, 21, 0.55);
+}
+
+/* ==========================================================================
+   NOVO LAYOUT COMPACTO DOS CARDS DE SETLIST NA TELA INICIAL (FORA DO MODO PALCO)
+   Inspirado no layout 2 linhas do Modo Palco, porém menor + menu de 3 pontinhos.
+   ========================================================================== */
+#home-view:not(.is-stage-home) .playlists-hub-card {
+  overflow: visible;
+}
+#home-view:not(.is-stage-home) .hub-pl-cards {
+  gap: 7px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card {
+  position: relative;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 6px;
+  overflow: visible;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:hover,
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-play-open,
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-menu-open {
+  border-color: var(--accent);
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-menu-open {
+  z-index: 30;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-open {
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-btn {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-btn:hover,
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-menu-open .hub-pl-more-btn {
+  background: var(--hover-tint);
+  border-color: var(--border);
+  color: var(--text);
+}
+#home-view:not(.is-stage-home) .hub-pl-more-menu {
+  position: absolute;
+  top: 38px;
+  right: 8px;
+  min-width: 196px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 60;
+  animation: fadeIn 0.14s ease;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-menu.view-hidden {
+  display: none !important;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item:hover {
+  background: var(--hover-tint);
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item.is-active {
+  color: var(--accent);
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item.is-danger {
+  color: #ef4444;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item.is-danger:hover {
+  background: rgba(239, 68, 68, 0.12);
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-actions,
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-play-open > .hub-pl-mini-actions {
+  display: contents;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-summary {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+  align-self: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+#home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle] {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  width: auto;
+  min-width: 82px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9px;
+  gap: 5px;
+}
+#home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle] svg {
+  width: 13px;
+  height: 13px;
+}
+#home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle] .hub-pl-pill-label {
+  display: inline;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-play-open [data-mini-play-toggle] {
+  display: none;
+}
+#home-view:not(.is-stage-home) .hub-pl-play-popover {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: stretch;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  animation: fadeIn 0.14s ease;
+}
+#home-view:not(.is-stage-home) .hub-pl-play-popover .hub-pl-pill-icon {
+  height: 30px;
+  border-radius: 9px;
+  width: 100%;
+  padding: 0 8px;
+  gap: 5px;
+}
+#home-view:not(.is-stage-home) .hub-pl-play-popover .hub-pl-pill-label {
+  display: inline;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-play-open .hub-pl-mini-summary {
+  display: none;
+}
+#home-view:not(.is-stage-home) .hub-pl-resume-group {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+}
+#home-view:not(.is-stage-home) .hub-pl-resume-btn {
+  height: 30px;
+  padding: 0 11px !important;
+  border-radius: 9px;
+}
+#home-view:not(.is-stage-home) .hub-pl-stop-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
 }
 .stage-pl-filter-info {
   display: flex;
@@ -1784,23 +1955,9 @@ body.stage-home-active {
   padding: 16px 10px !important;
 }
 
-/* Grupo Continuar + Cancelar no lugar do Play (modo normal — 2 linhas para não espremer nomes longos) */
+/* Destaque do card com sessão ativa (Continuar) na Tela Inicial */
 #home-view:not(.is-stage-home) .hub-pl-mini-card.has-active-session {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  padding: 10px 11px 10px 12px;
   border-color: var(--accent);
-}
-#home-view:not(.is-stage-home) .hub-pl-mini-card.has-active-session .hub-pl-mini-open {
-  width: 100%;
-  padding: 2px 0;
-}
-#home-view:not(.is-stage-home) .hub-pl-mini-card.has-active-session .hub-pl-mini-actions {
-  width: 100%;
-  justify-content: space-between;
-  padding-top: 7px;
-  border-top: 1px solid var(--border);
 }
 .hub-pl-resume-group {
   display: inline-flex;
