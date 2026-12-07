@@ -479,6 +479,38 @@
       gap: 28px;
       animation: marquee-loop var(--marquee-dur, 6s) linear infinite;
     }
+    
+    .reader-stage-pill {
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      color: var(--accent-fg);
+      border-radius: 999px;
+      height: 34px;
+      padding: 0 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      pointer-events: auto;
+    }
+    .reader-stage-pill .stage-pill-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-fg);
+      border: 0;
+    }
+    .reader-stage-pill:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--accent-fg);
+    }
+
     #floating-top-key-badge {
       background: var(--bg-elev);
       border: 1px solid var(--border);
