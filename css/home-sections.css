@@ -1105,6 +1105,7 @@
   position: relative;
 }
 .home-block.is-reorderable {
+  box-sizing: border-box;
   margin-bottom: 14px;
   padding: 8px;
   border: 1.5px dashed var(--border);
@@ -1117,13 +1118,24 @@
   border-color: var(--accent);
 }
 .home-block.is-dragging {
-  z-index: 30;
+  z-index: 1000;
   border-style: solid;
   border-color: var(--accent);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
   opacity: 0.96;
+  overflow: hidden;
   animation: none;
   transition: none;
+  will-change: transform;
+}
+.home-block-placeholder {
+  box-sizing: border-box;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+  opacity: 0.55;
+  pointer-events: none;
 }
 .home-block-handle {
   display: flex;
