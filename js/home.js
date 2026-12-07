@@ -289,16 +289,27 @@
             <div class="hub-section-header">
               <h2>Setlists <span class="count-badge">${filteredPls.length}</span></h2>
               <div class="hub-header-actions">
-                ${hp.showStageBtn ? `
-                  <button type="button" class="hub-new-btn hub-stage-btn ${state.stageMode ? 'is-on' : ''}" id="btn-hub-stage-mode" aria-pressed="${state.stageMode ? 'true' : 'false'}" title="Configurar Modo Palco">
-                    <span class="stage-status-dot" aria-hidden="true"></span>
-                    <span>Modo Palco</span>
-                  </button>
-                ` : ''}
                 <button type="button" class="hub-icon-btn" id="btn-hub-playlist-settings" title="Configurações dos setlists" aria-label="Configurações dos setlists"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
                 <button type="button" class="hub-icon-btn" id="btn-hub-new-playlist" title="Novo setlist" aria-label="Novo setlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
               </div>
             </div>
+            ${hp.showStageBtn ? `
+              <div class="hub-stage-card ${state.stageMode ? 'is-on' : ''}" id="hub-stage-card">
+                <button type="button" class="hub-stage-card-toggle ${state.stageMode ? 'is-on' : ''}" id="btn-hub-stage-mode" aria-pressed="${state.stageMode ? 'true' : 'false'}" title="${state.stageMode ? 'Desativar Modo Palco' : 'Ativar Modo Palco'}">
+                  <span class="hub-stage-card-left">
+                    <span class="stage-status-dot" aria-hidden="true"></span>
+                    <span class="hub-stage-card-text">
+                      <span class="hub-stage-card-title">Modo Palco</span>
+                      <span class="hub-stage-card-sub" id="hub-stage-mode-sub">${state.stageMode ? 'Ativado · toque para desativar' : 'Desativado · toque para ativar'}</span>
+                    </span>
+                  </span>
+                  <span class="hub-stage-card-switch ${state.stageMode ? 'is-on' : ''}" id="hub-stage-mode-switch" aria-hidden="true"></span>
+                </button>
+                <button type="button" class="hub-stage-card-cfg" id="btn-hub-stage-settings" title="Configurações do Modo Palco" aria-label="Configurações do Modo Palco">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+              </div>
+            ` : ''}
             <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}" id="playlists-hub-card">
               <div class="playlists-hub-main">
                 <div class="playlists-hub-right">
@@ -856,6 +867,20 @@
       const hubStageBtn = $('btn-hub-stage-mode');
       if (hubStageBtn) {
         hubStageBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.stageMode = !state.stageMode;
+          try { localStorage.setItem('ciframaster_stage_mode', state.stageMode ? '1' : '0'); } catch (err) {}
+          if (!state.stageMode && typeof stopStageNextCountdown === 'function') stopStageNextCountdown();
+          if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
+          if (typeof syncStageModeUI === 'function') syncStageModeUI();
+          if (typeof cmHaptic === 'function') cmHaptic(10);
+          showToast(state.stageMode ? 'Modo Palco ativado.' : 'Modo Palco desativado.', state.stageMode ? 'success' : 'info');
+        });
+      }
+
+      const hubStageCfgBtn = $('btn-hub-stage-settings');
+      if (hubStageCfgBtn) {
+        hubStageCfgBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           openStageModeModal();
         });
