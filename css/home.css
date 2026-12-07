@@ -1255,30 +1255,30 @@ body.stage-home-active {
   display: none;
 }
 
-/* Setlists maiores e alto contraste */
+/* Setlists maiores e alto contraste (Linha 1: Nome + contagem/tempo no canto | Linha 2: Play -> Sequência / Aleatório / X) */
 #home-view.is-stage-home .playlists-hub-card {
   background: #0a0a0e;
   border: 1.5px solid #3f3f50;
   border-radius: 20px;
 }
 #home-view.is-stage-home .playlists-hub-main {
-  padding: 12px;
+  padding: 10px;
 }
 #home-view.is-stage-home .hub-pl-cards {
-  gap: 11px;
+  gap: 10px;
 }
 #home-view.is-stage-home .hub-pl-mini-card {
-  min-height: 76px;
-  padding: 15px 14px 15px 18px;
+  padding: 13px 14px 14px;
   border-radius: 16px;
   border: 1.5px solid #4c4c62;
   background: #14141c;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
   align-items: center;
-  justify-content: space-between;
-  column-gap: 12px;
-  row-gap: 0;
+  column-gap: 10px;
+  row-gap: 11px;
+  overflow: hidden;
   transition: border-color 0.16s ease, background 0.16s ease;
 }
 #home-view.is-stage-home .hub-pl-mini-card:hover {
@@ -1291,80 +1291,106 @@ body.stage-home-active {
   background: #181822;
 }
 #home-view.is-stage-home .hub-pl-mini-open {
-  flex: 1 1 0%;
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
   min-width: 0;
-  padding: 4px 0;
+  padding: 2px 0;
 }
 #home-view.is-stage-home .hub-pl-mini-name {
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   font-weight: 800;
   color: #ffffff;
   letter-spacing: -0.015em;
   line-height: 1.25;
 }
-#home-view.is-stage-home .hub-pl-mini-actions {
-  gap: 10px;
-  flex-shrink: 0;
-}
+#home-view.is-stage-home .hub-pl-mini-actions,
 #home-view.is-stage-home .hub-pl-mini-card.has-play-open > .hub-pl-mini-actions {
-  display: inline-flex;
+  display: contents;
 }
 #home-view.is-stage-home .hub-pl-mini-summary {
-  font-size: 0.84rem;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  font-size: 0.78rem;
   font-weight: 700;
   color: #e2e2ee;
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: 999px;
   background: #0b0b10;
   border: 1px solid #3c3c4f;
+  white-space: nowrap;
 }
-#home-view.is-stage-home .hub-pl-pill-icon {
-  width: 48px;
-  height: 46px;
+#home-view.is-stage-home .hub-pl-pill-icon[data-mini-play-toggle] {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 13px;
   border: 1.5px solid #56566e;
   background: #0b0b10;
   color: #facc15;
+  gap: 8px;
 }
-#home-view.is-stage-home .hub-pl-pill-icon svg {
-  width: 21px;
-  height: 21px;
+#home-view.is-stage-home .hub-pl-pill-icon[data-mini-play-toggle] svg {
+  width: 19px;
+  height: 19px;
 }
-#home-view.is-stage-home .hub-pl-pill-icon:hover {
+#home-view.is-stage-home .hub-pl-pill-icon[data-mini-play-toggle] .hub-pl-pill-label {
+  display: inline;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+#home-view.is-stage-home .hub-pl-pill-icon[data-mini-play-toggle]:hover {
   border-color: #facc15;
-  background: rgba(250, 204, 21, 0.2);
+  background: rgba(250, 204, 21, 0.16);
   color: #facc15;
 }
-#home-view.is-stage-home .hub-pl-pill-icon[data-mini-play-toggle].active {
-  background: #facc15;
-  border-color: #facc15;
-  color: #000000;
+#home-view.is-stage-home .hub-pl-mini-card.has-play-open [data-mini-play-toggle] {
+  display: none;
 }
 #home-view.is-stage-home .hub-pl-play-popover {
-  flex: 1 0 100%;
+  grid-column: 1 / -1;
+  grid-row: 2;
   width: 100%;
-  margin-top: 13px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(250, 204, 21, 0.28);
-  display: flex;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  box-sizing: border-box;
   animation: fadeIn 0.16s ease;
+}
+#home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-icon {
+  min-width: 0;
+  height: 44px;
+  border-radius: 13px;
+  box-sizing: border-box;
+}
+#home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-icon svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
 }
 #home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-label {
   display: inline;
-  font-size: 0.9rem;
+  font-size: 0.84rem;
   font-weight: 800;
   letter-spacing: -0.01em;
   line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl],
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] {
-  flex: 1;
-  width: auto;
-  height: 46px;
-  padding: 0 12px;
-  border-radius: 13px;
-  gap: 7px;
+  width: 100%;
+  padding: 0 8px;
+  gap: 6px;
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl] {
   background: #facc15;
@@ -1378,7 +1404,7 @@ body.stage-home-active {
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] {
   background: #1d1d29;
-  border-color: #facc15;
+  border: 1.5px solid #facc15;
   color: #ffffff;
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] svg {
@@ -1389,18 +1415,33 @@ body.stage-home-active {
   color: #ffffff;
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-cancel-pl] {
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
-  border-color: #525268;
+  width: 44px;
+  padding: 0;
+  border: 1.5px solid #525268;
   background: #0d0d13;
   color: #c8c8d6;
-  flex-shrink: 0;
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-cancel-pl]:hover {
   border-color: #ef4444;
   background: rgba(239, 68, 68, 0.16);
   color: #ef4444;
+}
+@media (max-width: 360px) {
+  #home-view.is-stage-home .hub-pl-play-popover {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+    gap: 6px;
+  }
+  #home-view.is-stage-home .hub-pl-play-popover [data-mini-cancel-pl] {
+    width: 40px;
+  }
+  #home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-label {
+    font-size: 0.78rem;
+  }
+  #home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl],
+  #home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] {
+    padding: 0 6px;
+    gap: 4px;
+  }
 }
 #home-view.is-stage-home .playlists-hub-more-btn {
   padding: 13px 14px 14px;
