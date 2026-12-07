@@ -1336,10 +1336,62 @@
 
           <div class="stage-opt-row">
             <div class="stage-opt-info">
+              <span class="stage-opt-title">Tela 100% limpa (somente cifra)</span>
+              <span class="stage-opt-sub">Oculta todos os botões e a barra do topo; ao tocar na tela, exibe os controles compactos</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-clean-screen" role="switch" aria-checked="false" aria-label="Tela 100% limpa (somente cifra)"></button>
+          </div>
+
+          <div class="stage-opt-row" id="stage-auto-hide-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Ocultar controles após 5s sem toque</span>
+              <span class="stage-opt-sub">Esconde os compactos automaticamente depois que você terminar de ajustá-los</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-auto-hide" role="switch" aria-checked="true" aria-label="Ocultar controles após 5s sem toque"></button>
+          </div>
+
+          <div class="stage-opt-row" id="stage-start-min-row">
+            <div class="stage-opt-info">
               <span class="stage-opt-title">Iniciar com menus compactos</span>
               <span class="stage-opt-sub">Abre a música direto nos menus compactos para mais espaço de leitura</span>
             </div>
             <button type="button" class="stage-switch-btn" id="btn-stage-start-min" role="switch" aria-checked="false" aria-label="Iniciar com menus compactos"></button>
+          </div>
+
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Tela cheia automática</span>
+              <span class="stage-opt-sub">Entra em tela cheia ao abrir a cifra para esconder barras do navegador</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-auto-fullscreen" role="switch" aria-checked="false" aria-label="Tela cheia automática"></button>
+          </div>
+
+          <div class="stage-opt-row stage-opt-row-col">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Zoom da fonte no palco</span>
+              <span class="stage-opt-sub">Aumenta a cifra apenas no Modo Palco para facilitar leitura no pedestal</span>
+            </div>
+            <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Zoom da fonte no Modo Palco">
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-font-boost="0">Padrão</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-font-boost="2">+2px</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-font-boost="4">+4px</button>
+            </div>
+          </div>
+
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Silenciar avisos na tela</span>
+              <span class="stage-opt-sub">Oculta notificações flutuantes durante a apresentação para não cobrir acordes</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-silent-toasts" role="switch" aria-checked="false" aria-label="Silenciar avisos na tela"></button>
+          </div>
+
+          <div class="stage-opt-row">
+            <div class="stage-opt-info">
+              <span class="stage-opt-title">Vibrar ao trocar Capo ou Afinação</span>
+              <span class="stage-opt-sub">Dá um alerta tátil duplo quando a próxima música exigir mudança de capo ou afinação</span>
+            </div>
+            <button type="button" class="stage-switch-btn" id="btn-stage-vibrate-prep" role="switch" aria-checked="true" aria-label="Vibrar ao trocar Capo ou Afinação"></button>
           </div>
 
           <div class="stage-opt-row">
