@@ -270,7 +270,8 @@ Eu já escuto os teus sinais`
         playlistsLimit: 3,
         looseSongsLimit: 3,
         sortMode: 'freq',
-        sectionOrder: HOME_SECTION_KEYS.slice()
+        sectionOrder: HOME_SECTION_KEYS.slice(),
+        updatedAt: 0
       };
       try {
         const raw = localStorage.getItem(HOME_PREFS_KEY);
@@ -287,16 +288,32 @@ Eu já escuto os teus sinais`
           playlistsLimit: Number.isFinite(Number(p.playlistsLimit)) ? Math.max(1, Math.min(10, Math.round(Number(p.playlistsLimit)))) : 3,
           looseSongsLimit: Number.isFinite(Number(p.looseSongsLimit)) ? Math.max(1, Math.min(20, Math.round(Number(p.looseSongsLimit)))) : 3,
           sortMode: p.sortMode === 'alpha' ? 'alpha' : 'freq',
-          sectionOrder: sanitizeHomeSectionOrder(p.sectionOrder)
+          sectionOrder: sanitizeHomeSectionOrder(p.sectionOrder),
+          updatedAt: Number.isFinite(Number(p.updatedAt)) ? Number(p.updatedAt) : 0
         };
       } catch (e) {
         return defaults;
       }
     }
-    function saveHomePrefs() {
+    function saveHomePrefs(skipDrivePush) {
+      if (!state.homePrefs || typeof state.homePrefs !== 'object') {
+        state.homePrefs = loadHomePrefs();
+      }
+      state.homePrefs.sectionOrder = sanitizeHomeSectionOrder(state.homePrefs.sectionOrder);
+      if (!skipDrivePush) {
+        state.homePrefs.updatedAt = Date.now();
+      } else if (!Number.isFinite(Number(state.homePrefs.updatedAt))) {
+        state.homePrefs.updatedAt = 0;
+      }
       try {
         localStorage.setItem(HOME_PREFS_KEY, JSON.stringify(state.homePrefs));
       } catch (e) {}
+      if (typeof CifraMasterIDB !== 'undefined' && typeof CifraMasterIDB.set === 'function') {
+        CifraMasterIDB.set(HOME_PREFS_KEY, state.homePrefs).catch(() => {});
+      }
+      if (!skipDrivePush && typeof scheduleGoogleDriveSave === 'function') {
+        scheduleGoogleDriveSave();
+      }
     }
 
     const SYNC_PREFS_KEY = 'ciframaster_sync_prefs';

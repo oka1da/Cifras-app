@@ -584,6 +584,16 @@
 
     function exitHomeReorderMode() {
       state.homeReorderMode = false;
+      saveHomePrefs();
+      if (typeof gdriveState !== 'undefined' && gdriveState.syncTimer) {
+        clearTimeout(gdriveState.syncTimer);
+        gdriveState.syncTimer = null;
+      }
+      if (typeof pushToGoogleDriveNow === 'function' && (!state.syncPrefs || state.syncPrefs.autoSyncOnEdit !== false)) {
+        if ((typeof hasValidGoogleToken === 'function' && hasValidGoogleToken()) || (typeof gdriveState !== 'undefined' && gdriveState.userEmail)) {
+          pushToGoogleDriveNow(false);
+        }
+      }
       renderHome();
     }
 

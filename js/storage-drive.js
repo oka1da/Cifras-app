@@ -640,7 +640,9 @@
         };
         if (!state.syncPrefs || state.syncPrefs.includePrefsInBackup !== false) {
           payloadObj.prefs = {
-            homePrefs: state.homePrefs,
+            homePrefs: Object.assign({}, state.homePrefs || loadHomePrefs(), {
+              sectionOrder: sanitizeHomeSectionOrder(state.homePrefs && state.homePrefs.sectionOrder)
+            }),
             playerPrefs: state.playerPrefs,
             autoScrollOnOpen: !!state.autoScrollOnOpen,
             autoScrollDelaySec: state.autoScrollDelaySec,
@@ -882,6 +884,7 @@
           const curThemeVar = document.documentElement.getAttribute('data-theme-variant') || getThemeVariant(curThemeMode);
 
           const mergeRes = mergeRepertoireWithRemote(data);
+          let prefsNeedsPushBack = false;
           state.songs = mergeRes.songs.map(ensureSongOriginals);
           state.playlists = mergeRes.playlists;
           if (data.prefs && typeof data.prefs === 'object' && (!state.syncPrefs || state.syncPrefs.includePrefsInBackup !== false)) {
@@ -894,11 +897,23 @@
               }
             }
             if (data.prefs.homePrefs && typeof data.prefs.homePrefs === 'object') {
-              const prevHp = JSON.stringify(state.homePrefs || {});
-              state.homePrefs = Object.assign({}, state.homePrefs || loadHomePrefs(), data.prefs.homePrefs);
-              if (JSON.stringify(state.homePrefs) !== prevHp) {
-                saveHomePrefs();
+              const localHp = state.homePrefs || loadHomePrefs();
+              const localHpTs = Number(localHp.updatedAt || 0);
+              const remoteHpTs = Number(data.prefs.homePrefs.updatedAt || 0);
+              if (localHpTs > remoteHpTs) {
+                prefsNeedsPushBack = true;
+              } else {
+                const prevHp = JSON.stringify(localHp);
+                const mergedHp = Object.assign({}, localHp, data.prefs.homePrefs);
+                mergedHp.sectionOrder = sanitizeHomeSectionOrder(mergedHp.sectionOrder);
+                mergedHp.updatedAt = Math.max(localHpTs, remoteHpTs);
+                state.homePrefs = mergedHp;
+                if (JSON.stringify(state.homePrefs) !== prevHp) {
+                  saveHomePrefs(true);
+                }
               }
+            } else if (state.homePrefs && Number(state.homePrefs.updatedAt || 0) > 0) {
+              prefsNeedsPushBack = true;
             }
             if (typeof data.prefs.autoScrollOnOpen === 'boolean') {
               state.autoScrollOnOpen = data.prefs.autoScrollOnOpen;
@@ -972,7 +987,7 @@
             setGoogleDriveError(false, '');
           }
           recordGoogleDriveSync();
-          if (mergeRes.needsPushBack) {
+          if (mergeRes.needsPushBack || prefsNeedsPushBack) {
             scheduleGoogleDriveSave();
           }
           return true;
@@ -1040,6 +1055,22 @@
 
     async function loadData() {
       loadGoogleDriveSession();
+      try {
+        const idbHomePrefs = await CifraMasterIDB.get(HOME_PREFS_KEY);
+        if (idbHomePrefs && typeof idbHomePrefs === 'object') {
+          const curHp = state.homePrefs || loadHomePrefs();
+          const curTs = Number(curHp.updatedAt || 0);
+          const idbTs = Number(idbHomePrefs.updatedAt || 0);
+          const hasLocal = !!localStorage.getItem(HOME_PREFS_KEY);
+          if (!hasLocal || idbTs > curTs) {
+            state.homePrefs = Object.assign({}, curHp, idbHomePrefs, {
+              sectionOrder: sanitizeHomeSectionOrder(idbHomePrefs.sectionOrder),
+              updatedAt: idbTs
+            });
+            saveHomePrefs(true);
+          }
+        }
+      } catch (e) {}
       try {
         let parsed = null;
         const idbData = await CifraMasterIDB.get(STORAGE_KEY);
