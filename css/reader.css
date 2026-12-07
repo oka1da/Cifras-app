@@ -2969,6 +2969,11 @@
 }
 .reader-metro-fab.is-low {
   bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 100000;
+}
+.reader-metro-fab.is-above-compact {
+  bottom: calc(62px + env(safe-area-inset-bottom));
+  z-index: 100000;
 }
 .reader-metro-fab.is-above-scroll {
   bottom: calc(136px + env(safe-area-inset-bottom));
