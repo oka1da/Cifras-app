@@ -453,7 +453,27 @@
     <div id="floating-top-dock">
       <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <span id="floating-top-song-title"></span>
+      <button type="button" id="btn-stage-setlist-pos" class="stage-setlist-pos-btn view-hidden" aria-expanded="false" aria-controls="stage-setlist-drawer" title="Abrir repertório da setlist">1/1 ▾</button>
       <span id="floating-top-key-badge" title="Tom da música"><span style="color:var(--text-muted);">Tom:</span> <span style="color:var(--chord-color);">C</span></span>
+      <button type="button" id="btn-stage-lock-controls" class="stage-top-lock-btn view-hidden" aria-pressed="false" title="Travar ajustes (Tom, Capo e Fonte)" aria-label="Travar ajustes de palco">
+        <svg class="ico-svg ico-svg-sm stage-lock-ico-unlocked" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+        <svg class="ico-svg ico-svg-sm stage-lock-ico-locked view-hidden" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </button>
+    </div>
+
+    <div id="stage-bpm-flash-edges" class="stage-bpm-flash-edges" aria-hidden="true"></div>
+
+    <div id="stage-setlist-drawer" class="stage-setlist-drawer view-hidden" role="dialog" aria-label="Repertório da setlist">
+      <div class="stage-setlist-drawer-hdr">
+        <div class="stage-setlist-drawer-title-wrap">
+          <span class="stage-setlist-drawer-kicker">REPERTÓRIO ATUAL</span>
+          <strong id="stage-setlist-drawer-name">Setlist</strong>
+        </div>
+        <button type="button" id="btn-close-stage-setlist-drawer" class="stage-setlist-drawer-close" aria-label="Fechar repertório">
+          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="stage-setlist-drawer-list" class="stage-setlist-drawer-list" role="list"></div>
     </div>
 
 
@@ -493,8 +513,17 @@
       <button type="button" class="stage-cd-cancel" id="btn-cancel-stage-countdown" title="Cancelar troca automática" aria-label="Cancelar troca automática"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
 
+    <div id="stage-early-next-banner" class="stage-early-next-banner view-hidden" role="status" aria-live="polite">
+      <div class="stage-early-next-text" id="stage-early-next-text"></div>
+      <button type="button" class="stage-early-next-skip" id="btn-stage-early-next-skip">Pular agora</button>
+    </div>
+
     <div id="floating-controls-dock">
       <div class="floating-dock-extras-row" id="floating-dock-extras-row">
+        <button type="button" class="stage-filter-pill view-hidden" id="btn-stage-view-filter" title="Alternar exibição (Tudo / Só Letra / Só Acordes)" aria-label="Filtrar exibição da cifra">
+          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span id="stage-view-filter-label">Tudo</span>
+        </button>
         <div class="mini-zoom-group view-hidden" id="mini-key-group" title="Ajuste rápido de tom">
           <button type="button" class="mini-speed-btn" id="btn-mini-key-down" aria-label="Diminuir meio tom">−</button>
           <span class="mini-speed-val mini-key-val" id="mini-key-val">C</span>
@@ -1411,6 +1440,8 @@
                   <button type="button" class="stage-ctrl-chip" data-stage-ctrl="playlistNav" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Próx. / Anterior</span></button>
                   <button type="button" class="stage-ctrl-chip" data-stage-ctrl="speed" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Velocidade</span></button>
                   <button type="button" class="stage-ctrl-chip" data-stage-ctrl="metronome" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Metrônomo</span></button>
+                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="lock" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Cadeado (Travar ajustes)</span></button>
+                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="filter" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Filtro (Só Letra / Só Acordes)</span></button>
                 </div>
               </div>
 
@@ -1466,6 +1497,14 @@
                   <span class="stage-opt-sub">Impede abrir o diagrama do acorde ao esbarrar na tela durante o Modo Palco</span>
                 </div>
                 <button type="button" class="stage-switch-btn is-on" id="btn-stage-lock-chords" role="switch" aria-checked="true" aria-label="Bloquear toque acidental nos acordes"></button>
+              </div>
+
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Destacar notas e instruções de palco</span>
+                  <span class="stage-opt-sub">Realça marcações como [Intro: Só violão], [Refrão 2x] e notas entre colchetes em dourado</span>
+                </div>
+                <button type="button" class="stage-switch-btn is-on" id="btn-stage-highlight-notes" role="switch" aria-checked="true" aria-label="Destacar notas e instruções de palco"></button>
               </div>
 
               <div class="stage-opt-row">
@@ -1526,6 +1565,22 @@
                   <span class="stage-opt-sub">Dá um alerta tátil duplo quando a próxima música exigir mudança de capo ou afinação</span>
                 </div>
                 <button type="button" class="stage-switch-btn" id="btn-stage-vibrate-prep" role="switch" aria-checked="true" aria-label="Vibrar ao trocar Capo ou Afinação"></button>
+              </div>
+
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Metrônomo visual (Flash na borda)</span>
+                  <span class="stage-opt-sub">Pisca uma borda dourada discreta nas laterais no BPM salvo da música durante a rolagem</span>
+                </div>
+                <button type="button" class="stage-switch-btn" id="btn-stage-visual-bpm-flash" role="switch" aria-checked="false" aria-label="Metrônomo visual (Flash na borda)"></button>
+              </div>
+
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Aviso antecipado da próxima música</span>
+                  <span class="stage-opt-sub">Mostra banner discreto acima do HUD nos últimos 15% da cifra com Tom, Capo e atalho Pular agora</span>
+                </div>
+                <button type="button" class="stage-switch-btn is-on" id="btn-stage-early-next-banner" role="switch" aria-checked="true" aria-label="Aviso antecipado da próxima música"></button>
               </div>
             </div>
           </div>
