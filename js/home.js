@@ -247,7 +247,7 @@
                 <button type="button" class="hub-pl-more-btn" data-mini-pl-menu="${escapeHtml(pl.id)}" title="Mais opções" aria-label="Mais opções do setlist" aria-expanded="false">
                   <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
                 </button>
-                <div class="hub-pl-more-menu view-hidden" data-mini-pl-dropdown="${escapeHtml(pl.id)}" role="menu" aria-label="Opções do setlist">
+                <div class="hub-pl-more-menu" data-mini-pl-dropdown="${escapeHtml(pl.id)}" role="menu" aria-label="Opções do setlist" aria-hidden="true">
                   <button type="button" class="hub-pl-more-item ${isPinnedPl ? 'is-active' : ''}" data-pl-menu-pin="${escapeHtml(pl.id)}" role="menuitem">
                     ${pinSvgIcon}
                     <span>${isPinnedPl ? 'Desafixar' : 'Fixar'}</span>
@@ -998,24 +998,35 @@
         $('btn-stage-pin-playlists').addEventListener('click', togglePinPanel);
       }
 
-      // Menu de 3 pontinhos dos cards de setlist na Tela Inicial (mesmo comportamento do repertório sem setlists)
+      // Menu de 3 pontinhos dos cards de setlist na Tela Inicial (GPU 60fps sem reflow síncrono)
       const closeAllPlMenus = (exceptId) => {
-        contentEl.querySelectorAll('.hub-pl-more-menu').forEach(m => {
-          if (!exceptId || m.dataset.miniPlDropdown !== exceptId) {
-            m.classList.add('view-hidden');
+        contentEl.querySelectorAll('.hub-pl-more-menu.is-open').forEach(m => {
+          const mid = m.dataset.miniPlDropdown;
+          if (exceptId && mid === exceptId) return;
+          m.classList.remove('is-open');
+          m.setAttribute('aria-hidden', 'true');
+          const card = m.closest('.hub-pl-mini-card');
+          const secEl = card ? card.closest('.home-hub-section') : null;
+          const blkEl = card ? card.closest('.home-block') : null;
+          const hubEl = card ? card.closest('.playlists-hub-card') : null;
+          const btn = card ? card.querySelector('[data-mini-pl-menu]') : null;
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+          if (m._cmCloseTimer) clearTimeout(m._cmCloseTimer);
+          m._cmCloseTimer = setTimeout(() => {
+            m._cmCloseTimer = null;
+            if (m.classList.contains('is-open')) return;
             m.classList.remove('open-up');
-          }
-        });
-        contentEl.querySelectorAll('.hub-pl-mini-card.has-menu-open').forEach(c => {
-          if (!exceptId || c.dataset.miniPlCard !== exceptId) c.classList.remove('has-menu-open');
-        });
-        contentEl.querySelectorAll('.home-hub-section.has-pl-menu-open, .home-block.has-pl-menu-open, .playlists-hub-card.has-pl-menu-open').forEach(el => {
-          if (!exceptId || !el.querySelector(`.hub-pl-mini-card[data-mini-pl-card="${CSS.escape(exceptId)}"]`)) {
-            el.classList.remove('has-pl-menu-open');
-          }
-        });
-        contentEl.querySelectorAll('[data-mini-pl-menu]').forEach(b => {
-          if (!exceptId || b.dataset.miniPlMenu !== exceptId) b.setAttribute('aria-expanded', 'false');
+            if (card) card.classList.remove('has-menu-open');
+            if (hubEl && !hubEl.querySelector('.hub-pl-more-menu.is-open')) {
+              hubEl.classList.remove('has-pl-menu-open');
+            }
+            if (secEl && !secEl.querySelector('.hub-pl-more-menu.is-open')) {
+              secEl.classList.remove('has-pl-menu-open');
+            }
+            if (blkEl && !blkEl.querySelector('.hub-pl-more-menu.is-open')) {
+              blkEl.classList.remove('has-pl-menu-open');
+            }
+          }, 170);
         });
       };
       contentEl.querySelectorAll('[data-mini-pl-menu]').forEach(btn => {
@@ -1025,56 +1036,71 @@
           const card = btn.closest('.hub-pl-mini-card');
           const menu = card ? card.querySelector(`[data-mini-pl-dropdown="${CSS.escape(plId)}"]`) : null;
           if (!card || !menu) return;
-          const willOpen = menu.classList.contains('view-hidden');
-          closeAllPlMenus(willOpen ? plId : null);
+          const willOpen = !menu.classList.contains('is-open');
+          if (!willOpen) {
+            closeAllPlMenus(null);
+            return;
+          }
+
+          // Leituras geométricas ANTES de qualquer escrita de classe (zero forced synchronous layout)
+          const cardRect = card.getBoundingClientRect();
+          const dockEl = $('home-dock-wrap');
+          const dockTop = (dockEl && dockEl.offsetParent !== null)
+            ? dockEl.getBoundingClientRect().top
+            : window.innerHeight;
+          const headerEl = document.querySelector('.home-header');
+          const safeTop = (headerEl ? headerEl.getBoundingClientRect().bottom : 0) + 8;
+          const safeBottom = Math.min(window.innerHeight, dockTop) - 10;
+          const spaceBelow = safeBottom - cardRect.bottom;
+          const spaceAbove = cardRect.top - safeTop;
+          const openUp = spaceBelow < 186 && spaceAbove > spaceBelow;
+
+          closeAllPlMenus(plId);
+          if (menu._cmCloseTimer) {
+            clearTimeout(menu._cmCloseTimer);
+            menu._cmCloseTimer = null;
+          }
+
           const secEl = card.closest('.home-hub-section');
           const blkEl = card.closest('.home-block');
           const hubEl = card.closest('.playlists-hub-card');
-          if (!willOpen) {
-            menu.classList.add('view-hidden');
-            menu.classList.remove('open-up');
-            card.classList.remove('has-menu-open');
-            if (secEl) secEl.classList.remove('has-pl-menu-open');
-            if (blkEl) blkEl.classList.remove('has-pl-menu-open');
-            if (hubEl) hubEl.classList.remove('has-pl-menu-open');
-            btn.setAttribute('aria-expanded', 'false');
-            return;
-          }
-          menu.classList.remove('open-up');
-          menu.classList.remove('view-hidden');
+          menu.classList.toggle('open-up', openUp);
           card.classList.add('has-menu-open');
           if (secEl) secEl.classList.add('has-pl-menu-open');
           if (blkEl) blkEl.classList.add('has-pl-menu-open');
           if (hubEl) hubEl.classList.add('has-pl-menu-open');
           btn.setAttribute('aria-expanded', 'true');
+          menu.setAttribute('aria-hidden', 'false');
 
-          const cardRect = card.getBoundingClientRect();
-          const menuH = menu.offsetHeight || 175;
-          const dockEl = $('home-dock-wrap');
-          const dockTop = (dockEl && dockEl.offsetParent !== null)
-            ? dockEl.getBoundingClientRect().top
-            : window.innerHeight;
-          const safeBottom = Math.min(window.innerHeight, dockTop) - 10;
-          const spaceBelow = safeBottom - cardRect.bottom;
-          const headerEl = document.querySelector('.home-header');
-          const safeTop = (headerEl ? headerEl.getBoundingClientRect().bottom : 0) + 8;
-          const spaceAbove = cardRect.top - safeTop;
-          if (spaceBelow < menuH + 6 && spaceAbove > spaceBelow) {
-            menu.classList.add('open-up');
-          }
+          requestAnimationFrame(() => {
+            menu.classList.add('is-open');
+          });
         });
       });
       if (!window._cmPlMoreMenuOutsideBound) {
         window._cmPlMoreMenuOutsideBound = true;
         document.addEventListener('click', (e) => {
           if (e.target && e.target.closest && e.target.closest('.hub-pl-more-menu, [data-mini-pl-menu]')) return;
-          document.querySelectorAll('.hub-pl-more-menu').forEach(m => {
-            m.classList.add('view-hidden');
-            m.classList.remove('open-up');
+          document.querySelectorAll('.hub-pl-more-menu.is-open').forEach(m => {
+            m.classList.remove('is-open');
+            m.setAttribute('aria-hidden', 'true');
+            const card = m.closest('.hub-pl-mini-card');
+            const secEl = card ? card.closest('.home-hub-section') : null;
+            const blkEl = card ? card.closest('.home-block') : null;
+            const hubEl = card ? card.closest('.playlists-hub-card') : null;
+            const btn = card ? card.querySelector('[data-mini-pl-menu]') : null;
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            if (m._cmCloseTimer) clearTimeout(m._cmCloseTimer);
+            m._cmCloseTimer = setTimeout(() => {
+              m._cmCloseTimer = null;
+              if (m.classList.contains('is-open')) return;
+              m.classList.remove('open-up');
+              if (card) card.classList.remove('has-menu-open');
+              if (hubEl && !hubEl.querySelector('.hub-pl-more-menu.is-open')) hubEl.classList.remove('has-pl-menu-open');
+              if (secEl && !secEl.querySelector('.hub-pl-more-menu.is-open')) secEl.classList.remove('has-pl-menu-open');
+              if (blkEl && !blkEl.querySelector('.hub-pl-more-menu.is-open')) blkEl.classList.remove('has-pl-menu-open');
+            }, 170);
           });
-          document.querySelectorAll('.hub-pl-mini-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
-          document.querySelectorAll('.home-hub-section.has-pl-menu-open, .home-block.has-pl-menu-open, .playlists-hub-card.has-pl-menu-open').forEach(el => el.classList.remove('has-pl-menu-open'));
-          document.querySelectorAll('[data-mini-pl-menu]').forEach(b => b.setAttribute('aria-expanded', 'false'));
         });
       }
       contentEl.querySelectorAll('[data-pl-menu-pin]').forEach(btn => {
@@ -1082,6 +1108,7 @@
           e.stopPropagation();
           const plId = btn.dataset.plMenuPin;
           if (!plId) return;
+          closeAllPlMenus(null);
           const list = Array.isArray(state.pinnedPlaylistIds) ? [...state.pinnedPlaylistIds] : [];
           const idx = list.indexOf(plId);
           const pinning = idx === -1;
@@ -1089,8 +1116,10 @@
           else list.splice(idx, 1);
           state.pinnedPlaylistIds = list;
           if (typeof savePinnedPlaylistIds === 'function') savePinnedPlaylistIds();
-          renderHome({ skipEntryAnim: true });
-          showToast(pinning ? 'Setlist fixado no topo!' : 'Setlist desafixado.', 'success');
+          setTimeout(() => {
+            renderHome({ skipEntryAnim: true });
+            showToast(pinning ? 'Setlist fixado no topo!' : 'Setlist desafixado.', 'success');
+          }, 160);
         });
       });
       contentEl.querySelectorAll('[data-pl-menu-share]').forEach(btn => {

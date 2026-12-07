@@ -1357,6 +1357,94 @@
     0ms,
     0ms;
 }
+
+/* MENU DE 3 PONTINHOS DOS CARDS DE SETLIST (GPU 60FPS + OVERFLOW CONTROLADO) */
+.playlists-hub-card.has-pl-menu-open,
+.playlists-hub-card.has-pl-menu-open .hub-pl-extra-collapse.is-open,
+.playlists-hub-card.has-pl-menu-open .hub-pl-extra-collapse.is-open .hub-pl-extra-inner {
+  overflow: visible;
+}
+.home-hub-section.has-pl-menu-open,
+.home-block.has-pl-menu-open,
+.playlists-hub-card.has-pl-menu-open {
+  position: relative;
+  z-index: 60;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-menu-open {
+  z-index: 65;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 8px;
+  min-width: 196px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 70;
+  transform-origin: top right;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.95) translateY(-4px);
+  will-change: transform, opacity;
+  transition:
+    opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.16s;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-menu.open-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  transform-origin: bottom right;
+  transform: scale(0.95) translateY(4px);
+}
+#home-view:not(.is-stage-home) .hub-pl-more-menu.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item.is-active {
+  color: var(--accent);
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item.is-danger {
+  color: var(--danger);
+}
+#home-view:not(.is-stage-home) .hub-pl-more-item.is-danger:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--danger);
+}
 .playlists-hub-chevron {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
