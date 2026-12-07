@@ -3086,487 +3086,152 @@
 }
 
 /* ==========================================================================
-   MODO PALCO — REFATORAÇÃO EXCLUSIVA DO LEITOR (#reader-view.is-stage-reader)
+   MODO PALCO — BASE MINIMALISTA E MODULAR (#reader-view.is-stage-reader)
    Isolado 100% do leitor padrão, edição e salvamento no Google Drive.
    ========================================================================== */
 
-/* Garantia absoluta de invisibilidade fora do Modo Palco */
-#reader-view:not(.is-stage-reader) #btn-stage-setlist-pos,
-#reader-view:not(.is-stage-reader) #btn-stage-lock-controls,
-#reader-view:not(.is-stage-reader) #stage-setlist-drawer,
-#reader-view:not(.is-stage-reader) #stage-early-next-banner,
-#reader-view:not(.is-stage-reader) #btn-stage-view-filter,
-#reader-view:not(.is-stage-reader) #stage-bpm-flash-edges {
+/* Garantia absoluta: elementos do Modo Palco invisíveis fora do Modo Palco */
+#reader-view:not(.is-stage-reader) #btn-stage-top-settings,
+#reader-view:not(.is-stage-reader) #stage-hud-bar {
   display: none !important;
 }
 
-/* 1. Barra de Progresso Dourada no Topo Extremo */
-#reader-view.is-stage-reader #reader-progress-bar {
+/* 1. Remoção de todas as pílulas e controles antigos sobre a cifra no Modo Palco */
+#reader-view.is-stage-reader #floating-top-key-badge,
+#reader-view.is-stage-reader #floating-controls-dock,
+#reader-view.is-stage-reader #reader-controls,
+#reader-view.is-stage-reader #scroll-pop,
+#reader-view.is-stage-reader #btn-reader-metro-fab,
+#reader-view.is-stage-reader #btn-reader-scroll-top,
+#reader-view.is-stage-reader #stage-next-banner,
+#reader-view.is-stage-reader #reader-focus-band {
+  display: none !important;
+}
+
+/* 2. Topo Minimalista Fixo: [Voltar <] + [Título] + [Configurações ⚙] */
+#reader-view.is-stage-reader #floating-top-dock {
   position: fixed;
-  top: 0 !important;
+  top: 0;
   left: 0;
   right: 0;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  z-index: 100010;
-  pointer-events: none;
+  height: calc(54px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 12px 0;
+  background: rgba(18, 18, 22, 0.95);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 100005;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
 }
-#reader-view.is-stage-reader #reader-progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #eab308 0%, #facc15 100%);
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.65);
-  transition: width 0.1s linear;
+#reader-view.is-stage-reader #floating-top-song-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text);
 }
-
-/* 2. Cabeçalho Limpo + Posição da Setlist + Cadeado */
-#reader-view.is-stage-reader #floating-top-dock {
-  top: calc(6px + env(safe-area-inset-top));
-  gap: 8px;
-  background: rgba(15, 15, 18, 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 14px;
-  padding: 5px 8px;
-}
-#reader-view.is-stage-reader #floating-top-key-badge {
-  display: none !important;
-}
-#reader-view.is-stage-reader .stage-setlist-pos-btn {
+#reader-view.is-stage-reader .stage-top-settings-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(250, 204, 21, 0.38);
-  background: rgba(250, 204, 21, 0.14);
-  color: #fde047;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
+  justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
-#reader-view.is-stage-reader .stage-setlist-pos-btn:hover {
-  background: rgba(250, 204, 21, 0.24);
-  border-color: rgba(250, 204, 21, 0.65);
-}
-#reader-view.is-stage-reader .stage-setlist-pos-btn:active {
-  transform: scale(0.95);
-}
-#reader-view.is-stage-reader .stage-setlist-pos-btn.view-hidden {
-  display: none !important;
-}
-
-#reader-view.is-stage-reader .stage-top-lock-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
-}
-#reader-view.is-stage-reader .stage-top-lock-btn:hover {
-  color: var(--text);
-  border-color: rgba(255, 255, 255, 0.25);
-}
-#reader-view.is-stage-reader .stage-top-lock-btn.is-locked {
-  background: rgba(250, 204, 21, 0.18);
-  border-color: rgba(250, 204, 21, 0.65);
-  color: #facc15;
-}
-#reader-view.is-stage-reader .stage-top-lock-btn.view-hidden,
-#reader-view.is-stage-reader.stage-hide-lock #btn-stage-lock-controls {
-  display: none !important;
-}
-
-/* Bloqueio visual dos botões de ajuste quando o Cadeado está travado */
-#reader-view.is-stage-reader.is-stage-controls-locked #mini-key-group,
-#reader-view.is-stage-reader.is-stage-controls-locked #mini-capo-group,
-#reader-view.is-stage-reader.is-stage-controls-locked #mini-zoom-group {
-  opacity: 0.42;
-  filter: saturate(0.4);
-  border-style: dashed;
-}
-
-/* Gaveta flutuante de repertório (Setlist Drawer) */
-#reader-view.is-stage-reader .stage-setlist-drawer {
-  position: fixed;
-  top: calc(58px + env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(92vw, 420px);
-  max-height: min(62vh, 460px);
-  z-index: 100020;
-  background: rgba(16, 16, 20, 0.96);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(250, 204, 21, 0.28);
-  border-radius: 16px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.68);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  animation: fadeIn 0.16s ease;
-}
-#reader-view.is-stage-reader .stage-setlist-drawer.view-hidden,
-#reader-view.is-stage-reader.is-stage-clean.is-zen-mode #stage-setlist-drawer {
-  display: none !important;
-}
-#reader-view.is-stage-reader .stage-setlist-drawer-hdr {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-#reader-view.is-stage-reader .stage-setlist-drawer-title-wrap {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-#reader-view.is-stage-reader .stage-setlist-drawer-kicker {
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  color: #facc15;
-}
-#reader-view.is-stage-reader #stage-setlist-drawer-name {
-  font-size: 0.92rem;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#reader-view.is-stage-reader .stage-setlist-drawer-close {
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-#reader-view.is-stage-reader .stage-setlist-drawer-list {
-  overflow-y: auto;
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-#reader-view.is-stage-reader .stage-setlist-item {
-  width: 100%;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 10px;
-  border-radius: 11px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-#reader-view.is-stage-reader .stage-setlist-item:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-#reader-view.is-stage-reader .stage-setlist-item.is-current {
+#reader-view.is-stage-reader .stage-top-settings-btn:hover {
   background: rgba(250, 204, 21, 0.14);
-  border-color: rgba(250, 204, 21, 0.42);
-}
-#reader-view.is-stage-reader .stage-setlist-item-num {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-#reader-view.is-stage-reader .stage-setlist-item.is-current .stage-setlist-item-num {
-  background: #facc15;
-  color: #111114;
-}
-#reader-view.is-stage-reader .stage-setlist-item-info {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-#reader-view.is-stage-reader .stage-setlist-item-title {
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#reader-view.is-stage-reader .stage-setlist-item-sub {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#reader-view.is-stage-reader .stage-setlist-item-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-#reader-view.is-stage-reader .stage-setlist-item-tag {
-  font-size: 0.68rem;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--chord-color);
-}
-
-/* 3. HUD Inferior com Blur + Sem Sobreposição da Letra */
-#reader-view.is-stage-reader #reader-scroll-area {
-  padding-bottom: calc(176px + env(safe-area-inset-bottom)) !important;
-}
-#reader-view.is-stage-reader #floating-controls-dock {
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  width: min(calc(100vw - 20px), 640px);
-  bottom: calc(10px + env(safe-area-inset-bottom));
-  padding: 8px 10px;
-  border-radius: 18px;
-  background: rgba(15, 15, 18, 0.88);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
-  align-items: center;
-  gap: 8px;
-  pointer-events: auto;
-}
-#reader-view.is-stage-reader.is-zen-mode #floating-controls-dock {
-  transform: translate(-50%, 24px);
-}
-#reader-view.is-stage-reader .floating-dock-extras-row {
-  justify-content: center;
-  gap: 6px;
-}
-#reader-view.is-stage-reader .floating-dock-extras-row:empty {
-  display: none;
-}
-#reader-view.is-stage-reader .floating-dock-main-row {
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
-  pointer-events: auto;
-}
-#reader-view.is-stage-reader .dock-right-stack,
-#reader-view.is-stage-reader #mini-pl-nav-group {
-  display: contents;
-}
-#reader-view.is-stage-reader .mini-speed-group {
-  order: 1;
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: none;
-}
-#reader-view.is-stage-reader #btn-mini-pl-prev {
-  order: 2;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-#reader-view.is-stage-reader #btn-mini-pause-scroll {
-  order: 3;
-  width: 44px;
-  height: 40px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, #eab308, #facc15);
-  color: #111114;
-  border: none;
-  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.35);
-}
-#reader-view.is-stage-reader #btn-mini-pl-next {
-  order: 4;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-#reader-view.is-stage-reader #mini-pl-nav-group.view-hidden #btn-mini-pl-prev,
-#reader-view.is-stage-reader #mini-pl-nav-group.view-hidden #btn-mini-pl-next,
-#reader-view.is-stage-reader.stage-hide-plnav #btn-mini-pl-prev,
-#reader-view.is-stage-reader.stage-hide-plnav #btn-mini-pl-next {
-  display: none !important;
-}
-#reader-view.is-stage-reader #btn-mini-expand-scroll-menu {
-  order: 5;
-}
-#reader-view.is-stage-reader #btn-expand-controls {
-  order: 6;
-  height: 38px;
-  padding: 0 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: none;
-}
-
-/* Filtro (Tudo / Só Letra / Só Acordes) */
-#reader-view.is-stage-reader .stage-filter-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--text);
-  font-size: 0.73rem;
-  font-weight: 700;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-#reader-view.is-stage-reader .stage-filter-pill.is-filtered {
-  background: rgba(250, 204, 21, 0.18);
-  border-color: rgba(250, 204, 21, 0.6);
-  color: #fde047;
-}
-#reader-view.is-stage-reader .stage-filter-pill.view-hidden,
-#reader-view.is-stage-reader.stage-hide-filter #btn-stage-view-filter {
-  display: none !important;
-}
-#reader-view.is-stage-reader.stage-filter-lyrics .cifra-row-block[data-line-kind="chord"],
-#reader-view.is-stage-reader.stage-filter-lyrics #reader-chord-diagrams-fixed,
-#reader-view.is-stage-reader.stage-filter-lyrics #reader-chord-diagrams-inline {
-  display: none !important;
-}
-#reader-view.is-stage-reader.stage-filter-chords .cifra-row-block[data-line-kind="lyric"] {
-  display: none !important;
-}
-
-/* 4. Banner de Transição Antecipado (Últimos 15% ou Countdown) */
-#reader-view.is-stage-reader .stage-early-next-banner {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(114px + env(safe-area-inset-bottom));
-  width: min(calc(100vw - 24px), 620px);
-  z-index: 100001;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
-  border-radius: 14px;
-  background: rgba(20, 19, 14, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
-  animation: fadeIn 0.2s ease;
-}
-#reader-view.is-stage-reader.is-zen-mode .stage-early-next-banner {
-  bottom: calc(16px + env(safe-area-inset-bottom));
-}
-#reader-view.is-stage-reader .stage-early-next-banner.view-hidden,
-#reader-view.is-stage-reader.is-direct-edit-mode .stage-early-next-banner {
-  display: none !important;
-}
-#reader-view.is-stage-reader .stage-early-next-text {
-  min-width: 0;
-  flex: 1;
-  font-size: 0.79rem;
-  font-weight: 600;
-  color: #fef9c3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#reader-view.is-stage-reader .stage-early-next-text strong {
+  border-color: rgba(250, 204, 21, 0.45);
   color: #facc15;
-  font-weight: 800;
 }
-#reader-view.is-stage-reader .stage-early-next-skip {
-  height: 30px;
-  padding: 0 12px;
+#reader-view.is-stage-reader .stage-top-settings-btn:active {
+  transform: scale(0.94);
+}
+
+/* 3. Área da Cifra: espaçamento seguro para nunca encostar nas barras fixas */
+#reader-view.is-stage-reader #reader-scroll-area {
+  padding-top: max(calc(68px + env(safe-area-inset-top)), var(--reader-scroll-top-pad, 68px)) !important;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important;
+}
+
+/* 4. Nova Doca Inferior Única (HUD) — height: 64px, apenas 3 botões essenciais */
+#reader-view.is-stage-reader .stage-hud-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding: 0 20px env(safe-area-inset-bottom);
+  background: rgba(18, 18, 22, 0.95);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  z-index: 100005;
+}
+#reader-view.is-stage-reader.is-direct-edit-mode .stage-hud-bar {
+  display: none !important;
+}
+#reader-view.is-stage-reader .stage-hud-nav-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+}
+#reader-view.is-stage-reader .stage-hud-nav-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+#reader-view.is-stage-reader .stage-hud-nav-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+#reader-view.is-stage-reader .stage-hud-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+#reader-view.is-stage-reader .stage-hud-play-btn {
+  width: 50px;
+  height: 50px;
   border-radius: 999px;
   border: none;
-  background: #facc15;
+  background: linear-gradient(135deg, #eab308 0%, #facc15 100%);
   color: #111114;
-  font-size: 0.74rem;
-  font-weight: 800;
-  white-space: nowrap;
-  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(250, 204, 21, 0.35);
   cursor: pointer;
-  transition: transform 0.12s ease, opacity 0.15s ease;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
-#reader-view.is-stage-reader .stage-early-next-skip:active {
-  transform: scale(0.95);
+#reader-view.is-stage-reader .stage-hud-play-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 6px 20px rgba(250, 204, 21, 0.48);
 }
-
-/* 5. Destaque de Notas e Instruções de Palco */
-#reader-view.is-stage-reader.stage-highlight-notes .stage-note-highlight {
-  display: inline-block;
-  background: rgba(250, 204, 21, 0.16);
-  border: 1px solid rgba(250, 204, 21, 0.38);
-  color: #fde047 !important;
-  border-radius: 7px;
-  padding: 2px 8px;
-  margin: 2px 0;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+#reader-view.is-stage-reader .stage-hud-play-btn:active {
+  transform: scale(0.93);
 }
-
-/* 6. Metrônomo Visual (Flash Dourado nas Bordas Laterais) */
-#reader-view.is-stage-reader .stage-bpm-flash-edges {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 100008;
-  opacity: 0;
-  box-shadow: inset 6px 0 18px rgba(250, 204, 21, 0.58), inset -6px 0 18px rgba(250, 204, 21, 0.58);
-  transition: opacity 0.14s ease-out;
-}
-#reader-view.is-stage-reader .stage-bpm-flash-edges.is-pulsing {
-  opacity: 1;
-  transition: opacity 0.03s ease-in;
-}
-
-

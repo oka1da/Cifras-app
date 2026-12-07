@@ -168,7 +168,6 @@
       const pct = maxScroll > 2 ? Math.max(0, Math.min(100, (areaEl.scrollTop / maxScroll) * 100)) : 0;
       fill.style.width = pct.toFixed(1) + '%';
       syncReaderScrollTopButton();
-      if (typeof syncStageEarlyNextBanner === 'function') syncStageEarlyNextBanner(pct);
     }
 
     function syncChordDiagramsTwoRows(barEl) {
@@ -401,8 +400,6 @@
       const cardOpen = keepMinimized ? false : !(opts && opts.keepScrollMenuOpen === false);
 
       stopStageNextCountdown();
-      if (typeof closeStageSetlistDrawer === 'function') closeStageSetlistDrawer();
-      if (typeof stopStageVisualBpmFlash === 'function') stopStageVisualBpmFlash();
       stopAutoScroll();
       recordRecentSong(song.id);
       if (playlistId) recordRecentPlaylist(playlistId);
@@ -462,22 +459,24 @@
       if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(song);
       syncStageWakeLock();
       syncScrollPopPlaylistNav();
-      if (wantScroll) {
-        startAutoScroll(skipCountdown, cardOpen, keepMinimized, customDelaySec);
-      } else if (cardOpen) {
-        showScrollCardLayout();
-      } else if (keepMinimized) {
-        collapseControlsBar(false);
-        $('reader-controls').classList.add('collapsed');
-        $('floating-controls-dock').classList.add('visible');
-        syncFloatingScrollControls();
-        syncMiniExpandScrollButton();
-        syncCountdownBadgePosition();
-      }
-      if (state.stageMode && state.stageCleanScreen) {
-        setReaderZenMode(true);
-      } else if (state.stageMode && state.stageAutoHideControls) {
-        scheduleStageAutoHideControls();
+      if (state.stageMode) {
+        if (wantScroll) {
+          startAutoScroll(skipCountdown, false, false, customDelaySec);
+        }
+        if (typeof syncStageHudBar === 'function') syncStageHudBar();
+      } else {
+        if (wantScroll) {
+          startAutoScroll(skipCountdown, cardOpen, keepMinimized, customDelaySec);
+        } else if (cardOpen) {
+          showScrollCardLayout();
+        } else if (keepMinimized) {
+          collapseControlsBar(false);
+          $('reader-controls').classList.add('collapsed');
+          $('floating-controls-dock').classList.add('visible');
+          syncFloatingScrollControls();
+          syncMiniExpandScrollButton();
+          syncCountdownBadgePosition();
+        }
       }
       if (state.stageMode && state.stageAutoFullscreen && !document.fullscreenElement) {
         const rvFs = $('reader-view');
@@ -519,8 +518,6 @@
         stopMetronome();
       }
       stopStageNextCountdown();
-      if (typeof closeStageSetlistDrawer === 'function') closeStageSetlistDrawer();
-      if (typeof stopStageVisualBpmFlash === 'function') stopStageVisualBpmFlash();
       releaseStageWakeLock();
       state.directEditMode = null;
       closeCtrlPops(true);
@@ -613,7 +610,7 @@
         if (mTag) {
           const segRes = renderClickableChordSegment(mTag[2], lineIdx, startOcc);
           return {
-            html: `<div class="chord-line"><span class="section-line stage-note-highlight">${escapeHtml(mTag[1])}</span>${segRes.html}</div>`,
+            html: `<div class="chord-line"><span class="section-line">${escapeHtml(mTag[1])}</span>${segRes.html}</div>`,
             nextOcc: segRes.nextOcc
           };
         }
@@ -624,32 +621,10 @@
         };
       }
 
-      function formatStageLyricHtml(lineText) {
-        if (!lineText) return '&nbsp;';
-        if (!(state.stageMode && state.stageHighlightNotes !== false && !state.directEditMode)) {
-          return escapeHtml(lineText);
-        }
-        const trimmed = lineText.trim();
-        if (/^\([^()]{2,90}\)$/.test(trimmed)) {
-          return `<span class="stage-note-highlight">${escapeHtml(lineText)}</span>`;
-        }
-        if (lineText.includes('[')) {
-          const parts = lineText.split(/(\[[^\]]+\])/g);
-          return parts.map(part => {
-            if (/^\[[^\]]+\]$/.test(part)) {
-              return `<span class="stage-note-highlight">${escapeHtml(part)}</span>`;
-            }
-            return escapeHtml(part);
-          }).join('');
-        }
-        return escapeHtml(lineText);
-      }
-
       const readerViewEl = $('reader-view');
       if (readerViewEl) {
         readerViewEl.classList.toggle('is-direct-edit-mode', !!state.directEditMode);
         readerViewEl.classList.toggle('is-stage-reader', !!state.stageMode);
-        readerViewEl.classList.toggle('stage-highlight-notes', !!(state.stageMode && state.stageHighlightNotes !== false));
       }
       const scrollAreaEl = $('reader-scroll-area');
       if (scrollAreaEl) scrollAreaEl.classList.toggle('is-direct-editing', !!state.directEditMode);
@@ -697,7 +672,7 @@
           prevWasEmpty = false;
         }
         if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
-          pushBlock(idxLine, 'section', `<div class="section-line stage-note-highlight">${escapeHtml(cleanLine)}</div>`);
+          pushBlock(idxLine, 'section', `<div class="section-line">${escapeHtml(cleanLine)}</div>`);
           idxLine++;
           continue;
         }
@@ -720,7 +695,7 @@
               } else if (inDirectEdit) {
                 pushBlock(idxLine, 'chord', `<div class="chord-line">&nbsp;</div>`, p.start, p.end);
               }
-              pushBlock(idxLine + 1, 'lyric', `<div>${p.lyric === '' ? '&nbsp;' : formatStageLyricHtml(p.lyric)}</div>`, p.start, p.end);
+              pushBlock(idxLine + 1, 'lyric', `<div>${p.lyric === '' ? '&nbsp;' : escapeHtml(p.lyric)}</div>`, p.start, p.end);
             }
             idxLine += 2;
             continue;
@@ -758,13 +733,13 @@
             if (inDirectEdit && kind === 'lyric' && (wIdx > 0 || !prevIsChord)) {
               pushBlock(idxLine, 'chord-slot', `<div class="chord-line">&nbsp;</div>`, wl.start, wl.end, `data-for-lyric-line="${idxLine}"`);
             }
-            pushBlock(idxLine, kind, `<div>${wl.lyric === '' ? '&nbsp;' : formatStageLyricHtml(wl.lyric)}</div>`, wl.start, wl.end);
+            pushBlock(idxLine, kind, `<div>${wl.lyric === '' ? '&nbsp;' : escapeHtml(wl.lyric)}</div>`, wl.start, wl.end);
           });
         } else {
           if (inDirectEdit && kind === 'lyric' && !prevIsChord) {
             pushBlock(idxLine, 'chord-slot', `<div class="chord-line">&nbsp;</div>`, undefined, undefined, `data-for-lyric-line="${idxLine}"`);
           }
-          pushBlock(idxLine, kind, `<div>${cleanLine === '' ? '&nbsp;' : formatStageLyricHtml(cleanLine)}</div>`);
+          pushBlock(idxLine, kind, `<div>${cleanLine === '' ? '&nbsp;' : escapeHtml(cleanLine)}</div>`);
         }
         idxLine++;
       }
@@ -838,9 +813,7 @@
       }
       // card de rolagem: próxima/anterior só existem quando a origem é uma playlist
       renderStageNextBanner();
-      if (typeof syncStageHeaderExtras === 'function') syncStageHeaderExtras();
-      if (typeof syncStageViewFilterUI === 'function') syncStageViewFilterUI();
-      if (typeof syncStageEarlyNextBanner === 'function') syncStageEarlyNextBanner();
+      if (typeof syncStageHudBar === 'function') syncStageHudBar();
       syncScrollPopPlaylistNav();
       syncReaderTopLayout();
       requestAnimationFrame(() => syncReaderTopLayout());
@@ -1065,13 +1038,11 @@
         $('floating-controls-dock').classList.add('visible');
       }
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
-      if (typeof syncStageViewFilterUI === 'function') syncStageViewFilterUI();
     }
     function expandControlsBar() {
       $('reader-controls').classList.remove('collapsed');
       $('floating-controls-dock').classList.remove('visible');
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
-      if (typeof syncStageViewFilterUI === 'function') syncStageViewFilterUI();
     }
 
     // Layout único do "reprodutor": só o card de rolagem na tela.
@@ -1102,7 +1073,6 @@
       syncFloatingScrollControls();
       syncMiniExpandScrollButton();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
-      if (typeof syncStageViewFilterUI === 'function') syncStageViewFilterUI();
     }
 
     // AUTO SCROLL (SUB-PIXEL + 5s COUNTDOWN) & MODO PALCO
@@ -1179,150 +1149,31 @@
       const optList = $('stage-opt-list');
       if (optList) optList.classList.toggle('is-disabled', !on);
 
-      const valEl = $('stage-delay-val');
-      if (valEl) valEl.textContent = `${state.stageDelaySec}s`;
-
-      const sMode = (state.stageScrollMode === 'inteligente' || state.stageScrollMode === 'pedal') ? state.stageScrollMode : 'padrao';
-      document.querySelectorAll('[data-stage-scroll-mode]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.stageScrollMode === sMode);
-      });
-      const modeSub = $('stage-scroll-mode-sub');
-      if (modeSub) {
-        if (sMode === 'inteligente') modeSub.textContent = 'Acompanha os acordes tocados no violão pelo microfone';
-        else if (sMode === 'pedal') modeSub.textContent = 'Sem rolagem automática — avance com pedal Bluetooth ou setas';
-        else modeSub.textContent = 'Rolagem contínua automática na velocidade salva em cada cifra';
-      }
-      const waitRow = $('stage-wait-scroll-row');
-      if (waitRow) waitRow.classList.toggle('is-disabled', sMode !== 'padrao');
-      const waitBtn = $('btn-stage-wait-scroll');
-      if (waitBtn) {
-        waitBtn.classList.toggle('is-on', !!state.stageWaitBeforeScroll);
-        waitBtn.setAttribute('aria-checked', state.stageWaitBeforeScroll ? 'true' : 'false');
-      }
-      const cleanBtn = $('btn-stage-clean-screen');
-      if (cleanBtn) {
-        cleanBtn.classList.toggle('is-on', !!state.stageCleanScreen);
-        cleanBtn.setAttribute('aria-checked', state.stageCleanScreen ? 'true' : 'false');
-      }
-      const autoHideBtn = $('btn-stage-auto-hide');
-      if (autoHideBtn) {
-        autoHideBtn.classList.toggle('is-on', !!state.stageAutoHideControls);
-        autoHideBtn.setAttribute('aria-checked', state.stageAutoHideControls ? 'true' : 'false');
-      }
-      const autoHideSecRow = $('stage-auto-hide-sec-row');
-      if (autoHideSecRow) autoHideSecRow.classList.toggle('is-disabled', !state.stageAutoHideControls);
-      const autoHideSecVal = $('stage-autohide-sec-val');
-      if (autoHideSecVal) autoHideSecVal.textContent = `${Math.max(3, Math.min(30, parseInt(state.stageAutoHideSec, 10) || 5))}s`;
-      const fsBtn = $('btn-stage-auto-fullscreen');
-      if (fsBtn) {
-        fsBtn.classList.toggle('is-on', !!state.stageAutoFullscreen);
-        fsBtn.setAttribute('aria-checked', state.stageAutoFullscreen ? 'true' : 'false');
-      }
-      const boostVal = Number(state.stageFontBoost) || 0;
-      document.querySelectorAll('[data-stage-font-boost]').forEach(btn => {
-        btn.classList.toggle('active', Number(btn.dataset.stageFontBoost) === boostVal);
-      });
-      const silentBtn = $('btn-stage-silent-toasts');
-      if (silentBtn) {
-        silentBtn.classList.toggle('is-on', !!state.stageSilentToasts);
-        silentBtn.setAttribute('aria-checked', state.stageSilentToasts ? 'true' : 'false');
-      }
-      const vibBtn = $('btn-stage-vibrate-prep');
-      if (vibBtn) {
-        vibBtn.classList.toggle('is-on', !!state.stageVibratePrep);
-        vibBtn.setAttribute('aria-checked', state.stageVibratePrep ? 'true' : 'false');
-      }
       const awakeBtn = $('btn-stage-keep-awake');
       if (awakeBtn) {
         awakeBtn.classList.toggle('is-on', !!state.stageKeepAwake);
         awakeBtn.setAttribute('aria-checked', state.stageKeepAwake ? 'true' : 'false');
       }
-      const loopBtn = $('btn-stage-loop-pl');
-      if (loopBtn) {
-        loopBtn.classList.toggle('is-on', !!state.stageLoopPlaylist);
-        loopBtn.setAttribute('aria-checked', state.stageLoopPlaylist ? 'true' : 'false');
+      const speedValEl = $('stage-speed-val');
+      if (speedValEl) {
+        speedValEl.textContent = (typeof formatScrollSpeedLabel === 'function')
+          ? formatScrollSpeedLabel(state.scrollSpeed || 3)
+          : String(Number(state.scrollSpeed || 3).toFixed(1));
       }
-      const lockBtn = $('btn-stage-lock-chords');
-      if (lockBtn) {
-        lockBtn.classList.toggle('is-on', !!state.stageLockChords);
-        lockBtn.setAttribute('aria-checked', state.stageLockChords ? 'true' : 'false');
-      }
-      const highlightNotesBtn = $('btn-stage-highlight-notes');
-      if (highlightNotesBtn) {
-        const hlOn = state.stageHighlightNotes !== false;
-        highlightNotesBtn.classList.toggle('is-on', hlOn);
-        highlightNotesBtn.setAttribute('aria-checked', hlOn ? 'true' : 'false');
-      }
-      const bpmFlashBtn = $('btn-stage-visual-bpm-flash');
-      if (bpmFlashBtn) {
-        bpmFlashBtn.classList.toggle('is-on', !!state.stageVisualBpmFlash);
-        bpmFlashBtn.setAttribute('aria-checked', state.stageVisualBpmFlash ? 'true' : 'false');
-      }
-      const earlyBannerBtn = $('btn-stage-early-next-banner');
-      if (earlyBannerBtn) {
-        const earlyOn = state.stageEarlyNextBanner !== false;
-        earlyBannerBtn.classList.toggle('is-on', earlyOn);
-        earlyBannerBtn.setAttribute('aria-checked', earlyOn ? 'true' : 'false');
-      }
-      const vc = state.stageVisibleControls || {};
-      const optInKeys = new Set(['key', 'zoom', 'capo']);
-      document.querySelectorAll('[data-stage-ctrl]').forEach(btn => {
-        const k = btn.dataset.stageCtrl;
-        const active = optInKeys.has(k) ? !!vc[k] : vc[k] !== false;
-        btn.classList.toggle('is-on', active);
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-      });
-      if (!on) {
-        state.stageControlsLocked = false;
-        state.stageViewFilter = 'all';
-      }
+
       const rv = $('reader-view');
       if (rv) {
         rv.classList.toggle('is-stage-reader', on);
-        rv.classList.toggle('is-stage-locked', !!(on && state.stageLockChords));
-        rv.classList.toggle('is-stage-clean', !!(on && state.stageCleanScreen));
-        rv.classList.toggle('stage-highlight-notes', !!(on && state.stageHighlightNotes !== false));
-        rv.classList.toggle('stage-hide-playpause', !!(on && vc.playPause === false));
-        rv.classList.toggle('stage-hide-speed', !!(on && (vc.speed === false || state.stageScrollMode === 'pedal')));
-        rv.classList.toggle('stage-hide-metronome', !!(on && vc.metronome === false));
-        rv.classList.toggle('stage-hide-plnav', !!(on && vc.playlistNav === false));
-        rv.classList.toggle('stage-hide-lock', !!(on && vc.lock === false));
-        rv.classList.toggle('stage-hide-filter', !!(on && vc.filter === false));
-        rv.classList.toggle('is-stage-controls-locked', !!(on && state.stageControlsLocked));
-        rv.classList.toggle('stage-filter-lyrics', !!(on && state.stageViewFilter === 'lyrics'));
-        rv.classList.toggle('stage-filter-chords', !!(on && state.stageViewFilter === 'chords'));
+        // Remove classes antigas para manter estado limpo dentro e fora do Modo Palco
+        rv.classList.remove(
+          'is-stage-locked', 'is-stage-clean', 'stage-highlight-notes',
+          'stage-hide-playpause', 'stage-hide-speed', 'stage-hide-metronome',
+          'stage-hide-plnav', 'stage-hide-lock', 'stage-hide-filter',
+          'is-stage-controls-locked', 'stage-filter-lyrics', 'stage-filter-chords'
+        );
       }
+      if (typeof syncStageHudBar === 'function') syncStageHudBar();
       if (typeof syncFloatingScrollControls === 'function') syncFloatingScrollControls();
-      if (typeof syncStageHeaderExtras === 'function') syncStageHeaderExtras();
-      if (typeof syncStageViewFilterUI === 'function') syncStageViewFilterUI();
-      if (typeof syncStageEarlyNextBanner === 'function') syncStageEarlyNextBanner();
-      if (typeof syncStageVisualBpmFlash === 'function') syncStageVisualBpmFlash();
-      const showStageDiag = state.stageShowChordDiagrams !== false;
-      const stageDiagPos = state.stageChordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll';
-      const stageDiagLayout = state.stageChordDiagramsLayout === 'grid' ? 'grid' : 'strip';
-      const stageDiagBtn = $('btn-stage-show-diagrams');
-      const stagePosRow = $('stage-diagrams-pos-row');
-      const stageLayoutRow = $('stage-diagrams-layout-row');
-      const stageLayoutSub = $('stage-diagrams-layout-sub');
-      if (stageDiagBtn) {
-        stageDiagBtn.classList.toggle('is-on', showStageDiag);
-        stageDiagBtn.setAttribute('aria-checked', showStageDiag ? 'true' : 'false');
-      }
-      if (stagePosRow) stagePosRow.classList.toggle('is-disabled', !showStageDiag);
-      if (stageLayoutRow) stageLayoutRow.classList.toggle('is-disabled', !showStageDiag || stageDiagPos === 'fixed');
-      if (stageLayoutSub) {
-        stageLayoutSub.textContent = stageDiagPos === 'fixed'
-          ? 'No modo fixo no topo, as formas usam faixa compacta para liberar a letra'
-          : 'Faixa horizontal rolável ou grade completa acima da cifra';
-      }
-      document.querySelectorAll('[data-stage-diagrams-pos]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.stageDiagramsPos === stageDiagPos);
-        btn.disabled = !showStageDiag;
-      });
-      document.querySelectorAll('[data-stage-diagrams-layout]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.stageDiagramsLayout === stageDiagLayout);
-        btn.disabled = !showStageDiag || stageDiagPos === 'fixed';
-      });
       if (typeof syncReaderZoomButtonsUI === 'function') syncReaderZoomButtonsUI();
     }
 
@@ -1471,253 +1322,44 @@
       }
       const badge = $('stage-countdown-badge');
       if (badge) badge.classList.remove('visible');
-      if (typeof syncStageEarlyNextBanner === 'function') syncStageEarlyNextBanner();
     }
 
-    // === MODO PALCO: CABEÇALHO, GAVETA DE REPERTÓRIO, CADEADO, FILTRO, BANNER ANTECIPADO E BPM VISUAL ===
-    let stageVisualBpmTimer = null;
-    let stageVisualBpmPulseTimeout = null;
-
-    function syncStageHeaderExtras() {
-      const posBtn = $('btn-stage-setlist-pos');
-      const lockBtn = $('btn-stage-lock-controls');
-      const on = !!state.stageMode && !state.directEditMode;
-      const vc = state.stageVisibleControls || {};
-
-      if (posBtn) {
-        const pl = (on && state.currentPlaylistId)
-          ? state.playlists.find(p => p.id === state.currentPlaylistId)
-          : null;
-        const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
-        if (pl && validSongs.length > 0) {
-          const curIdx = Math.max(0, Math.min(validSongs.length - 1, Number(state.currentPlaylistIndex) || 0));
-          posBtn.textContent = `${curIdx + 1}/${validSongs.length} ▾`;
-          posBtn.classList.remove('view-hidden');
+    // === MODO PALCO: SINCRONIZAÇÃO DA NOVA DOCA INFERIOR ÚNICA (3 CONTROLES) ===
+    function syncStageHudBar() {
+      const playBtn = $('btn-stage-hud-playpause');
+      const prevBtn = $('btn-stage-hud-prev');
+      const nextBtn = $('btn-stage-hud-next');
+      const speedValEl = $('stage-speed-val');
+      if (speedValEl) {
+        speedValEl.textContent = (typeof formatScrollSpeedLabel === 'function')
+          ? formatScrollSpeedLabel(state.scrollSpeed || 3)
+          : String(Number(state.scrollSpeed || 3).toFixed(1));
+      }
+      if (playBtn) {
+        const active = !!(state.isScrolling || state.micScrollEnabled);
+        if (active) {
+          playBtn.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+          playBtn.setAttribute('aria-label', 'Pausar rolagem');
+          playBtn.title = 'Pausar rolagem';
         } else {
-          posBtn.classList.add('view-hidden');
-          closeStageSetlistDrawer();
+          playBtn.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" style="margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>';
+          playBtn.setAttribute('aria-label', 'Iniciar rolagem');
+          playBtn.title = 'Iniciar rolagem';
         }
       }
-
-      if (lockBtn) {
-        const showLock = on && vc.lock !== false;
-        lockBtn.classList.toggle('view-hidden', !showLock);
-        const locked = !!(on && state.stageControlsLocked);
-        lockBtn.classList.toggle('is-locked', locked);
-        lockBtn.setAttribute('aria-pressed', locked ? 'true' : 'false');
-        lockBtn.title = locked ? 'Destravar ajustes (Tom, Capo e Fonte)' : 'Travar ajustes (Tom, Capo e Fonte)';
-        const icoUnlocked = lockBtn.querySelector('.stage-lock-ico-unlocked');
-        const icoLocked = lockBtn.querySelector('.stage-lock-ico-locked');
-        if (icoUnlocked) icoUnlocked.classList.toggle('view-hidden', locked);
-        if (icoLocked) icoLocked.classList.toggle('view-hidden', !locked);
-      }
-
-      const rv = $('reader-view');
-      if (rv) {
-        rv.classList.toggle('is-stage-controls-locked', !!(on && state.stageControlsLocked));
-      }
-    }
-
-    function renderStageSetlistDrawer() {
-      const drawer = $('stage-setlist-drawer');
-      const listEl = $('stage-setlist-drawer-list');
-      const nameEl = $('stage-setlist-drawer-name');
-      if (!drawer || !listEl) return;
-      const pl = state.currentPlaylistId ? state.playlists.find(p => p.id === state.currentPlaylistId) : null;
-      if (!pl) {
-        listEl.innerHTML = '';
-        return;
-      }
-      if (nameEl) nameEl.textContent = pl.name || 'Setlist';
-      const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
-      const curIdx = Number(state.currentPlaylistIndex) || 0;
-      listEl.innerHTML = validSongs.map((s, idx) => {
-        const isCurrent = idx === curIdx && s.id === state.currentSongId;
-        const keyTxt = s.key || 'C';
-        const capoTxt = Number(s.capo || 0) > 0 ? `C${s.capo}` : '';
-        return `
-          <button type="button" class="stage-setlist-item${isCurrent ? ' is-current' : ''}" data-stage-jump-idx="${idx}" role="listitem">
-            <span class="stage-setlist-item-num">${idx + 1}</span>
-            <span class="stage-setlist-item-info">
-              <span class="stage-setlist-item-title">${escapeHtml(s.title)}</span>
-              ${s.artist ? `<span class="stage-setlist-item-sub">${escapeHtml(s.artist)}</span>` : ''}
-            </span>
-            <span class="stage-setlist-item-meta">
-              <span class="stage-setlist-item-tag">${escapeHtml(keyTxt)}</span>
-              ${capoTxt ? `<span class="stage-setlist-item-tag">${escapeHtml(capoTxt)}</span>` : ''}
-            </span>
-          </button>
-        `;
-      }).join('');
-      listEl.querySelectorAll('[data-stage-jump-idx]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const idx = parseInt(btn.dataset.stageJumpIdx, 10);
-          closeStageSetlistDrawer();
-          if (Number.isFinite(idx) && typeof goToPlaylistTrack === 'function') {
-            goToPlaylistTrack(idx, false);
+      if (prevBtn && nextBtn) {
+        let canPrev = false;
+        let canNext = false;
+        if (state.currentPlaylistId) {
+          const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
+          if (pl) {
+            const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+            canPrev = state.currentPlaylistIndex > 0 || (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0);
+            canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
           }
-        });
-      });
-    }
-
-    function closeStageSetlistDrawer() {
-      const drawer = $('stage-setlist-drawer');
-      const posBtn = $('btn-stage-setlist-pos');
-      if (drawer) drawer.classList.add('view-hidden');
-      if (posBtn) posBtn.setAttribute('aria-expanded', 'false');
-    }
-
-    function toggleStageSetlistDrawer(forceOpen) {
-      const drawer = $('stage-setlist-drawer');
-      const posBtn = $('btn-stage-setlist-pos');
-      if (!drawer || !state.stageMode) return;
-      const isOpen = !drawer.classList.contains('view-hidden');
-      const next = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
-      if (next) {
-        renderStageSetlistDrawer();
-        drawer.classList.remove('view-hidden');
-        if (posBtn) posBtn.setAttribute('aria-expanded', 'true');
-        const activeItem = drawer.querySelector('.stage-setlist-item.is-current');
-        if (activeItem && typeof activeItem.scrollIntoView === 'function') {
-          activeItem.scrollIntoView({ block: 'center', behavior: 'instant' });
         }
-      } else {
-        closeStageSetlistDrawer();
-      }
-    }
-
-    function isStageControlsLocked() {
-      return !!(state.stageMode && state.stageControlsLocked);
-    }
-
-    function toggleStageControlsLock() {
-      if (!state.stageMode) return;
-      state.stageControlsLocked = !state.stageControlsLocked;
-      syncStageHeaderExtras();
-      if (typeof showReaderZoomBadge === 'function') {
-        showReaderZoomBadge(state.stageControlsLocked ? 'Ajustes travados' : 'Ajustes destravados');
-      }
-      if (typeof cmHaptic === 'function') cmHaptic(10);
-    }
-
-    function syncStageViewFilterUI() {
-      const btn = $('btn-stage-view-filter');
-      const lbl = $('stage-view-filter-label');
-      const rv = $('reader-view');
-      const on = !!state.stageMode && !state.directEditMode;
-      const vc = state.stageVisibleControls || {};
-      const mode = (state.stageViewFilter === 'lyrics' || state.stageViewFilter === 'chords') ? state.stageViewFilter : 'all';
-      if (rv) {
-        rv.classList.toggle('stage-filter-lyrics', on && mode === 'lyrics');
-        rv.classList.toggle('stage-filter-chords', on && mode === 'chords');
-      }
-      if (btn) {
-        btn.classList.toggle('view-hidden', !(on && vc.filter !== false));
-        btn.classList.toggle('is-filtered', mode !== 'all');
-      }
-      if (lbl) {
-        lbl.textContent = mode === 'lyrics' ? 'Só Letra' : (mode === 'chords' ? 'Só Acordes' : 'Tudo');
-      }
-    }
-
-    function cycleStageViewFilter() {
-      if (!state.stageMode) return;
-      const order = ['all', 'lyrics', 'chords'];
-      const curIdx = order.indexOf(state.stageViewFilter);
-      state.stageViewFilter = order[(curIdx + 1) % order.length];
-      syncStageViewFilterUI();
-      if (typeof syncReaderTopLayout === 'function') syncReaderTopLayout();
-      if (typeof showReaderZoomBadge === 'function') {
-        const label = state.stageViewFilter === 'lyrics' ? 'Só Letra' : (state.stageViewFilter === 'chords' ? 'Só Acordes' : 'Letra + Acordes');
-        showReaderZoomBadge(label);
-      }
-    }
-
-    function syncStageEarlyNextBanner(scrollPct) {
-      const banner = $('stage-early-next-banner');
-      const textEl = $('stage-early-next-text');
-      if (!banner || !textEl) return;
-      const rv = $('reader-view');
-      const readerOpen = !!(rv && !rv.classList.contains('view-hidden'));
-      if (!readerOpen || !state.stageMode || state.directEditMode || state.stageEarlyNextBanner === false || !state.currentPlaylistId) {
-        banner.classList.add('view-hidden');
-        return;
-      }
-      const peek = peekNextStageSong();
-      if (!peek || !peek.song) {
-        banner.classList.add('view-hidden');
-        return;
-      }
-      let pct = typeof scrollPct === 'number' ? scrollPct : null;
-      if (pct === null) {
-        const areaEl = $('reader-scroll-area');
-        if (areaEl) {
-          const maxScroll = Math.max(0, areaEl.scrollHeight - areaEl.clientHeight);
-          pct = maxScroll > 2 ? (areaEl.scrollTop / maxScroll) * 100 : 0;
-        } else {
-          pct = 0;
-        }
-      }
-      const shouldShow = pct >= 85 || !!stageNextTimer;
-      if (!shouldShow) {
-        banner.classList.add('view-hidden');
-        return;
-      }
-      const nextSong = peek.song;
-      const nextKey = nextSong.key || 'C';
-      const nextCapoNum = Number(nextSong.capo || 0);
-      const nextCapoTxt = nextCapoNum > 0 ? `Capo: ${nextCapoNum}ª` : 'Sem capo';
-      textEl.innerHTML = `<strong>A seguir:</strong> ${escapeHtml(nextSong.title)} • Tom: <strong>${escapeHtml(nextKey)}</strong> • ${escapeHtml(nextCapoTxt)}`;
-      banner.classList.remove('view-hidden');
-    }
-
-    function stopStageVisualBpmFlash() {
-      if (stageVisualBpmTimer) {
-        clearInterval(stageVisualBpmTimer);
-        stageVisualBpmTimer = null;
-      }
-      if (stageVisualBpmPulseTimeout) {
-        clearTimeout(stageVisualBpmPulseTimeout);
-        stageVisualBpmPulseTimeout = null;
-      }
-      const edges = $('stage-bpm-flash-edges');
-      if (edges) edges.classList.remove('is-pulsing');
-    }
-
-    function startStageVisualBpmFlash() {
-      stopStageVisualBpmFlash();
-      const rv = $('reader-view');
-      if (!rv || rv.classList.contains('view-hidden')) return;
-      if (!(state.stageMode && state.stageVisualBpmFlash && state.isScrolling)) return;
-      const edges = $('stage-bpm-flash-edges');
-      if (!edges) return;
-      const song = state.songs.find(s => s.id === state.currentSongId);
-      const rawBpm = Number((song && song.bpm) || (typeof metronomeState !== 'undefined' && metronomeState.bpm) || 100);
-      const bpm = Number.isFinite(rawBpm) ? Math.max(40, Math.min(240, rawBpm)) : 100;
-      const intervalMs = Math.round(60000 / bpm);
-      const triggerPulse = () => {
-        if (!(state.stageMode && state.stageVisualBpmFlash && state.isScrolling)) {
-          stopStageVisualBpmFlash();
-          return;
-        }
-        edges.classList.add('is-pulsing');
-        if (stageVisualBpmPulseTimeout) clearTimeout(stageVisualBpmPulseTimeout);
-        stageVisualBpmPulseTimeout = setTimeout(() => {
-          edges.classList.remove('is-pulsing');
-        }, Math.min(130, Math.round(intervalMs * 0.25)));
-      };
-      triggerPulse();
-      stageVisualBpmTimer = setInterval(triggerPulse, intervalMs);
-    }
-
-    function syncStageVisualBpmFlash() {
-      const rv = $('reader-view');
-      const readerOpen = !!(rv && !rv.classList.contains('view-hidden'));
-      if (readerOpen && state.stageMode && state.stageVisualBpmFlash && state.isScrolling) {
-        startStageVisualBpmFlash();
-      } else {
-        stopStageVisualBpmFlash();
+        prevBtn.disabled = !canPrev;
+        nextBtn.disabled = !canNext;
       }
     }
 
@@ -1856,7 +1498,6 @@
       numEl.textContent = `${remaining}s`;
       badge.classList.add('visible');
       syncCountdownBadgePosition();
-      if (typeof syncStageEarlyNextBanner === 'function') syncStageEarlyNextBanner();
 
       stageNextTimer = setInterval(() => {
         const curPlp = state.playlistPrefs || loadPlaylistPrefs();
@@ -1904,6 +1545,7 @@
       if ($('scroll-speed')) $('scroll-speed').value = String(clamped);
       if ($('scroll-speed-val')) $('scroll-speed-val').textContent = label;
       if ($('mini-speed-val')) $('mini-speed-val').textContent = label;
+      if ($('stage-speed-val')) $('stage-speed-val').textContent = label;
       if (!skipSongPersist && state.currentSongId) {
         const curSong = state.songs.find(s => s.id === state.currentSongId);
         if (curSong && curSong.scrollSpeed !== clamped) {
@@ -2293,7 +1935,6 @@
       if (isAuto) syncAutoScrollOptsUI();
       syncFloatingScrollControls();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
-      if (typeof syncStageViewFilterUI === 'function') syncStageViewFilterUI();
     }
 
     function updateSeqBadge(heard) {
@@ -2550,7 +2191,6 @@
         state.readerDidScroll = true;
         $('scroll-pulse-dot').classList.add('active');
         syncStageWakeLock();
-        if (typeof syncStageVisualBpmFlash === 'function') syncStageVisualBpmFlash();
         collapseTopBar();
         const cardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
         if (cardWasOpen) {
@@ -2663,7 +2303,6 @@ function beginScrollLoop() {
         pauseBtn.title = 'Retomar rolagem';
       }
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
-      if (typeof syncStageViewFilterUI === 'function') syncStageViewFilterUI();
     }
 
     function setPlayButtonIcon(isPlaying) {
@@ -2680,6 +2319,7 @@ function beginScrollLoop() {
         }
       }
       syncFloatingScrollControls();
+      if (typeof syncStageHudBar === 'function') syncStageHudBar();
     }
 
     function syncCountdownBadgePosition() {
@@ -2716,7 +2356,6 @@ function beginScrollLoop() {
       if (prevBtn) prevBtn.disabled = !canPrev;
       if (nextBtn) nextBtn.disabled = !canNext;
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
-      if (typeof syncStageViewFilterUI === 'function') syncStageViewFilterUI();
     }
 
     function syncMiniExpandScrollButton() {
@@ -2741,7 +2380,6 @@ function beginScrollLoop() {
         state.isScrolling = true;
         $('scroll-pulse-dot').classList.add('active');
         syncStageWakeLock();
-        if (typeof syncStageVisualBpmFlash === 'function') syncStageVisualBpmFlash();
         collapseTopBar();
         // keepDockOpen: retomar pelo menu compacto NÃO pode esconder o menu
         collapseControlsBar(!keepScrollMenuOpen && !keepDockOpen, !!keepScrollMenuOpen);
@@ -2813,7 +2451,6 @@ function beginScrollLoop() {
       setPlayButtonIcon(false);
       syncScrollPopPlaylistNav();
       $('scroll-pulse-dot').classList.remove('active');
-      if (typeof stopStageVisualBpmFlash === 'function') stopStageVisualBpmFlash();
       syncStageWakeLock();
     }
 
@@ -3299,12 +2936,8 @@ function beginScrollLoop() {
         if (zenTapMoved || state.directEditMode) return;
         const sel = window.getSelection ? String(window.getSelection() || '').trim() : '';
         if (sel) return;
-        if (e.target.closest('button, a, input, select, .chord-diagrams-bar, #stage-next-banner, #stage-early-next-banner, #stage-setlist-drawer, .reader-song-meta-bar')) return;
-        const stageDrawer = $('stage-setlist-drawer');
-        if (stageDrawer && !stageDrawer.classList.contains('view-hidden')) {
-          closeStageSetlistDrawer();
-          return;
-        }
+        if (state.stageMode) return;
+        if (e.target.closest('button, a, input, select, .chord-diagrams-bar, #stage-next-banner, .reader-song-meta-bar')) return;
         const chordHit = e.target.closest('.chord-clickable');
         if (chordHit) {
           const lockedStage = !!(state.stageMode && state.stageLockChords && !state.micScrollEnabled);

@@ -703,9 +703,7 @@ Eu já escuto os teus sinais`
           playPause: true,
           playlistNav: true,
           speed: true,
-          metronome: true,
-          lock: true,
-          filter: true
+          metronome: true
         };
         try {
           const raw = localStorage.getItem('ciframaster_stage_visible_controls');
@@ -721,11 +719,6 @@ Eu já escuto os teus sinais`
           return defs;
         }
       })(),
-      stageHighlightNotes: localStorage.getItem('ciframaster_stage_highlight_notes') !== '0',
-      stageVisualBpmFlash: localStorage.getItem('ciframaster_stage_visual_bpm_flash') === '1',
-      stageEarlyNextBanner: localStorage.getItem('ciframaster_stage_early_next_banner') !== '0',
-      stageControlsLocked: false,
-      stageViewFilter: 'all',
       stageDelaySec: Math.max(3, Math.min(60, parseInt(localStorage.getItem('ciframaster_stage_delay'), 10) || 10)),
       stageWaitBeforeScroll: localStorage.getItem('ciframaster_stage_wait_scroll') !== '0',
       stageStartMinimized: localStorage.getItem('ciframaster_stage_start_min') === '1',

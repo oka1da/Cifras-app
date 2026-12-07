@@ -453,27 +453,10 @@
     <div id="floating-top-dock">
       <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <span id="floating-top-song-title"></span>
-      <button type="button" id="btn-stage-setlist-pos" class="stage-setlist-pos-btn view-hidden" aria-expanded="false" aria-controls="stage-setlist-drawer" title="Abrir repertório da setlist">1/1 ▾</button>
       <span id="floating-top-key-badge" title="Tom da música"><span style="color:var(--text-muted);">Tom:</span> <span style="color:var(--chord-color);">C</span></span>
-      <button type="button" id="btn-stage-lock-controls" class="stage-top-lock-btn view-hidden" aria-pressed="false" title="Travar ajustes (Tom, Capo e Fonte)" aria-label="Travar ajustes de palco">
-        <svg class="ico-svg ico-svg-sm stage-lock-ico-unlocked" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-        <svg class="ico-svg ico-svg-sm stage-lock-ico-locked view-hidden" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <button type="button" id="btn-stage-top-settings" class="stage-top-settings-btn" title="Configurações do Modo Palco" aria-label="Configurações do Modo Palco">
+        <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
       </button>
-    </div>
-
-    <div id="stage-bpm-flash-edges" class="stage-bpm-flash-edges" aria-hidden="true"></div>
-
-    <div id="stage-setlist-drawer" class="stage-setlist-drawer view-hidden" role="dialog" aria-label="Repertório da setlist">
-      <div class="stage-setlist-drawer-hdr">
-        <div class="stage-setlist-drawer-title-wrap">
-          <span class="stage-setlist-drawer-kicker">REPERTÓRIO ATUAL</span>
-          <strong id="stage-setlist-drawer-name">Setlist</strong>
-        </div>
-        <button type="button" id="btn-close-stage-setlist-drawer" class="stage-setlist-drawer-close" aria-label="Fechar repertório">
-          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-      </div>
-      <div id="stage-setlist-drawer-list" class="stage-setlist-drawer-list" role="list"></div>
     </div>
 
 
@@ -513,17 +496,21 @@
       <button type="button" class="stage-cd-cancel" id="btn-cancel-stage-countdown" title="Cancelar troca automática" aria-label="Cancelar troca automática"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
 
-    <div id="stage-early-next-banner" class="stage-early-next-banner view-hidden" role="status" aria-live="polite">
-      <div class="stage-early-next-text" id="stage-early-next-text"></div>
-      <button type="button" class="stage-early-next-skip" id="btn-stage-early-next-skip">Pular agora</button>
+    <!-- NOVA DOCA INFERIOR ÚNICA DO MODO PALCO -->
+    <div id="stage-hud-bar" class="stage-hud-bar" role="toolbar" aria-label="Controles do Modo Palco">
+      <button type="button" id="btn-stage-hud-prev" class="stage-hud-nav-btn" aria-label="Música anterior" title="Música anterior">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+      </button>
+      <button type="button" id="btn-stage-hud-playpause" class="stage-hud-play-btn" aria-label="Iniciar rolagem" title="Iniciar rolagem">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button type="button" id="btn-stage-hud-next" class="stage-hud-nav-btn" aria-label="Próxima música" title="Próxima música">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
     </div>
 
     <div id="floating-controls-dock">
       <div class="floating-dock-extras-row" id="floating-dock-extras-row">
-        <button type="button" class="stage-filter-pill view-hidden" id="btn-stage-view-filter" title="Alternar exibição (Tudo / Só Letra / Só Acordes)" aria-label="Filtrar exibição da cifra">
-          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-          <span id="stage-view-filter-label">Tudo</span>
-        </button>
         <div class="mini-zoom-group view-hidden" id="mini-key-group" title="Ajuste rápido de tom">
           <button type="button" class="mini-speed-btn" id="btn-mini-key-down" aria-label="Diminuir meio tom">−</button>
           <span class="mini-speed-val mini-key-val" id="mini-key-val">C</span>
@@ -1349,9 +1336,9 @@
     </div>
   </div>
 
-  <!-- STAGE MODE MODAL -->
+  <!-- STAGE MODE MODAL (BASE MINIMALISTA) -->
   <div id="stage-mode-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="stage-mode-modal-title">
-    <div class="modal-box" style="max-width:460px;">
+    <div class="modal-box" style="max-width:440px;">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;">
           <h3 id="stage-mode-modal-title">Modo Palco</h3>
@@ -1359,233 +1346,41 @@
         </div>
         <button type="button" class="btn-icon btn-ghost" id="btn-close-stage-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
-      <div class="modal-body" style="gap:12px;">
+      <div class="modal-body" style="gap:14px;">
         <div class="stage-hero-card">
           <div class="stage-hero-top">
-            <span class="stage-hero-title">Ativar Modo Palco</span>
+            <span class="stage-hero-title">Ativar / Desativar Modo Palco</span>
             <button type="button" class="stage-switch-btn" id="btn-stage-mode-toggle" role="switch" aria-checked="false" aria-label="Ativar ou desativar Modo Palco"></button>
           </div>
-          <p class="stage-hero-desc">Ideal para tocar ao vivo sem precisar encostar na tela. Ao terminar de rolar a música (no modo Padrão ou Inteligente), abre uma contagem discreta e passa automaticamente para a próxima faixa do setlist.</p>
+          <p class="stage-hero-desc">Interface limpa e focada na cifra para tocar ao vivo, sem controles sobrepondo a letra.</p>
         </div>
 
         <div class="stage-groups-wrap" id="stage-opt-list">
-          <!-- GRUPO 1: ROLAGEM E NAVEGAÇÃO -->
           <div class="stage-group">
-            <div class="stage-group-label">Rolagem e navegação</div>
-            <div class="stage-opt-list">
-              <div class="stage-opt-row stage-opt-row-col">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Modo de rolagem no palco</span>
-                  <span class="stage-opt-sub" id="stage-scroll-mode-sub">Padrão contínua, Inteligente (microfone) ou Pedal/Manual</span>
-                </div>
-                <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Modo de rolagem no Modo Palco">
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-scroll-mode="padrao">Padrão</button>
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-scroll-mode="inteligente">Inteligente</button>
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-scroll-mode="pedal">Pedal</button>
-                </div>
-              </div>
-
-              <div class="stage-opt-row" id="stage-wait-scroll-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Espera para início da rolagem</span>
-                  <span class="stage-opt-sub">Contagem de 5s antes de começar a rolar ao trocar de música</span>
-                </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-wait-scroll" role="switch" aria-checked="true" aria-label="Espera para início da rolagem"></button>
-              </div>
-
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Tempo para troca automática da música</span>
-                  <span class="stage-opt-sub">Contagem regressiva ao finalizar a cifra</span>
-                </div>
-                <div class="stage-delay-stepper" title="Tempo de contagem para a próxima música">
-                  <button type="button" class="stage-delay-btn" id="btn-stage-delay-down" aria-label="Diminuir tempo">−</button>
-                  <span class="stage-delay-val" id="stage-delay-val">10s</span>
-                  <button type="button" class="stage-delay-btn" id="btn-stage-delay-up" aria-label="Aumentar tempo">+</button>
-                </div>
-              </div>
-
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Repetir setlist ao finalizar</span>
-                  <span class="stage-opt-sub">Volta para a primeira música após terminar a última faixa</span>
-                </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-loop-pl" role="switch" aria-checked="false" aria-label="Repetir setlist ao finalizar"></button>
-              </div>
-            </div>
-          </div>
-
-          <!-- GRUPO 2: TELA E CONTROLES -->
-          <div class="stage-group">
-            <div class="stage-group-label">Tela e controles</div>
+            <div class="stage-group-label">Controles essenciais</div>
             <div class="stage-opt-list">
               <div class="stage-opt-row">
                 <div class="stage-opt-info">
-                  <span class="stage-opt-title">Tela 100% limpa (somente cifra)</span>
-                  <span class="stage-opt-sub">Abre apenas a cifra na tela; toque na cifra para exibir os controles escolhidos abaixo</span>
+                  <span class="stage-opt-title">Velocidade da Rolagem</span>
+                  <span class="stage-opt-sub">Ajusta a velocidade da rolagem automática em tempo real</span>
                 </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-clean-screen" role="switch" aria-checked="false" aria-label="Tela 100% limpa (somente cifra)"></button>
-              </div>
-
-              <div class="stage-opt-row stage-opt-row-col">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Escolher o que exibir</span>
-                  <span class="stage-opt-sub">Selecione os controles rápidos que ficam disponíveis na tela no Modo Palco</span>
-                </div>
-                <div class="stage-controls-grid" id="stage-controls-grid" role="group" aria-label="Controles exibidos na tela">
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="key" aria-pressed="false"><span class="stage-ctrl-dot"></span><span>Tom (−/+)</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="zoom" aria-pressed="false"><span class="stage-ctrl-dot"></span><span>Zoom (A−/A+)</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="capo" aria-pressed="false"><span class="stage-ctrl-dot"></span><span>Capo (−/+)</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="playPause" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Play / Pause</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="playlistNav" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Próx. / Anterior</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="speed" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Velocidade</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="metronome" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Metrônomo</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="lock" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Cadeado (Travar ajustes)</span></button>
-                  <button type="button" class="stage-ctrl-chip" data-stage-ctrl="filter" aria-pressed="true"><span class="stage-ctrl-dot"></span><span>Filtro (Só Letra / Só Acordes)</span></button>
-                </div>
-              </div>
-
-              <div class="stage-opt-row" id="stage-auto-hide-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Ocultar controles automaticamente</span>
-                  <span class="stage-opt-sub">Esconde os controles da tela após alguns segundos sem toque</span>
-                </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-auto-hide" role="switch" aria-checked="true" aria-label="Ocultar controles automaticamente"></button>
-              </div>
-
-              <div class="stage-opt-row" id="stage-auto-hide-sec-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Tempo para ocultar</span>
-                  <span class="stage-opt-sub">Segundos sem toque antes de esconder os controles</span>
-                </div>
-                <div class="stage-delay-stepper" title="Tempo para ocultar os controles">
-                  <button type="button" class="stage-delay-btn" id="btn-stage-autohide-sec-down" aria-label="Diminuir tempo para ocultar">−</button>
-                  <span class="stage-delay-val" id="stage-autohide-sec-val">5s</span>
-                  <button type="button" class="stage-delay-btn" id="btn-stage-autohide-sec-up" aria-label="Aumentar tempo para ocultar">+</button>
+                <div class="stage-delay-stepper" title="Velocidade da rolagem automática">
+                  <button type="button" class="stage-delay-btn" id="btn-stage-speed-down" aria-label="Diminuir velocidade da rolagem">−</button>
+                  <span class="stage-delay-val" id="stage-speed-val">3.0</span>
+                  <button type="button" class="stage-delay-btn" id="btn-stage-speed-up" aria-label="Aumentar velocidade da rolagem">+</button>
                 </div>
               </div>
 
               <div class="stage-opt-row">
                 <div class="stage-opt-info">
-                  <span class="stage-opt-title">Tela cheia automática</span>
-                  <span class="stage-opt-sub">Entra em tela cheia ao abrir a cifra para esconder barras do navegador</span>
-                </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-auto-fullscreen" role="switch" aria-checked="false" aria-label="Tela cheia automática"></button>
-              </div>
-
-              <div class="stage-opt-row stage-opt-row-col">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Zoom da fonte no palco</span>
-                  <span class="stage-opt-sub">Aumenta a cifra apenas no Modo Palco para facilitar leitura no pedestal</span>
-                </div>
-                <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Zoom da fonte no Modo Palco">
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-font-boost="0">Padrão</button>
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-font-boost="2">+2px</button>
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-font-boost="4">+4px</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- GRUPO 4: ACORDES E DIAGRAMAS -->
-          <div class="stage-group">
-            <div class="stage-group-label">Acordes e diagramas</div>
-            <div class="stage-opt-list">
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Bloquear toque acidental nos acordes</span>
-                  <span class="stage-opt-sub">Impede abrir o diagrama do acorde ao esbarrar na tela durante o Modo Palco</span>
-                </div>
-                <button type="button" class="stage-switch-btn is-on" id="btn-stage-lock-chords" role="switch" aria-checked="true" aria-label="Bloquear toque acidental nos acordes"></button>
-              </div>
-
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Destacar notas e instruções de palco</span>
-                  <span class="stage-opt-sub">Realça marcações como [Intro: Só violão], [Refrão 2x] e notas entre colchetes em dourado</span>
-                </div>
-                <button type="button" class="stage-switch-btn is-on" id="btn-stage-highlight-notes" role="switch" aria-checked="true" aria-label="Destacar notas e instruções de palco"></button>
-              </div>
-
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Formas de acordes</span>
-                  <span class="stage-opt-sub">Exibe os diagramas dos acordes no topo durante o Modo Palco</span>
-                </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-show-diagrams" role="switch" aria-checked="true" aria-label="Exibir formas de acordes no Modo Palco"></button>
-              </div>
-
-              <div class="stage-opt-row stage-opt-row-col" id="stage-diagrams-pos-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Comportamento ao rolar</span>
-                  <span class="stage-opt-sub">Escolha se as formas rolam com a cifra ou ficam fixas no topo</span>
-                </div>
-                <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Posição das formas no Modo Palco">
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-stage-diagrams-pos-scroll" data-stage-diagrams-pos="scroll">Rolar junto</button>
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-stage-diagrams-pos-fixed" data-stage-diagrams-pos="fixed">Fixo no topo</button>
-                </div>
-              </div>
-
-              <div class="stage-opt-row stage-opt-row-col" id="stage-diagrams-layout-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Formato de exibição</span>
-                  <span class="stage-opt-sub" id="stage-diagrams-layout-sub">Faixa horizontal rolável ou grade completa acima da cifra</span>
-                </div>
-                <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Formato das formas no Modo Palco">
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-stage-diagrams-layout-strip" data-stage-diagrams-layout="strip">Faixa</button>
-                  <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-stage-diagrams-layout-grid" data-stage-diagrams-layout="grid">Grade</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- GRUPO 5: DISPOSITIVO E ALERTAS -->
-          <div class="stage-group">
-            <div class="stage-group-label">Dispositivo e alertas</div>
-            <div class="stage-opt-list">
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Manter tela sempre acesa</span>
-                  <span class="stage-opt-sub">Impede que o celular bloqueie enquanto você toca</span>
+                  <span class="stage-opt-title">Manter Tela Sempre Acesa (Wake Lock)</span>
+                  <span class="stage-opt-sub">Impede o bloqueio automático da tela enquanto o Modo Palco estiver ativo</span>
                 </div>
                 <button type="button" class="stage-switch-btn" id="btn-stage-keep-awake" role="switch" aria-checked="true" aria-label="Manter tela sempre acesa"></button>
-              </div>
-
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Silenciar avisos na tela</span>
-                  <span class="stage-opt-sub">Oculta notificações flutuantes durante a apresentação para não cobrir acordes</span>
-                </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-silent-toasts" role="switch" aria-checked="false" aria-label="Silenciar avisos na tela"></button>
-              </div>
-
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Vibrar ao trocar Capo ou Afinação</span>
-                  <span class="stage-opt-sub">Dá um alerta tátil duplo quando a próxima música exigir mudança de capo ou afinação</span>
-                </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-vibrate-prep" role="switch" aria-checked="true" aria-label="Vibrar ao trocar Capo ou Afinação"></button>
-              </div>
-
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Metrônomo visual (Flash na borda)</span>
-                  <span class="stage-opt-sub">Pisca uma borda dourada discreta nas laterais no BPM salvo da música durante a rolagem</span>
-                </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-visual-bpm-flash" role="switch" aria-checked="false" aria-label="Metrônomo visual (Flash na borda)"></button>
-              </div>
-
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Aviso antecipado da próxima música</span>
-                  <span class="stage-opt-sub">Mostra banner discreto acima do HUD nos últimos 15% da cifra com Tom, Capo e atalho Pular agora</span>
-                </div>
-                <button type="button" class="stage-switch-btn is-on" id="btn-stage-early-next-banner" role="switch" aria-checked="true" aria-label="Aviso antecipado da próxima música"></button>
               </div>
             </div>
           </div>
         </div>
-        <div class="stage-pedal-hint">Pedal Bluetooth / Teclado no leitor: <strong>Espaço</strong> (Play/Pause) · <strong>↑ ↓ / PgUp-PgDn</strong> (Rolar) · <strong>← →</strong> (Trocar música) · <strong>Z</strong> (Modo Zen)</div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn-primary" id="btn-close-stage-modal-footer" style="border-radius:999px;">Concluir</button>

@@ -1363,122 +1363,39 @@
           state.stageMode = !state.stageMode;
           try { localStorage.setItem('ciframaster_stage_mode', state.stageMode ? '1' : '0'); } catch (err) {}
           if (typeof resetStageRecentSongs === 'function') resetStageRecentSongs();
-          if (!state.stageMode) stopStageNextCountdown();
+          if (!state.stageMode) {
+            stopStageNextCountdown();
+            setReaderZenMode(false);
+          }
           syncStageWakeLock();
           syncStageModeUI();
           if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
-          if (!$('reader-view').classList.contains('view-hidden')) renderReader();
-        });
-      }
-      if ($('btn-stage-delay-down')) {
-        $('btn-stage-delay-down').addEventListener('click', (e) => {
-          e.stopPropagation();
-          setStageDelaySec(state.stageDelaySec - 1);
-        });
-      }
-      if ($('btn-stage-delay-up')) {
-        $('btn-stage-delay-up').addEventListener('click', (e) => {
-          e.stopPropagation();
-          setStageDelaySec(state.stageDelaySec + 1);
-        });
-      }
-      document.querySelectorAll('[data-stage-scroll-mode]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const val = btn.dataset.stageScrollMode;
-          state.stageScrollMode = (val === 'inteligente' || val === 'pedal') ? val : 'padrao';
-          try { localStorage.setItem('ciframaster_stage_scroll_mode', state.stageScrollMode); } catch (err) {}
-          syncStageModeUI();
-        });
-      });
-      document.querySelectorAll('[data-stage-ctrl]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const key = btn.dataset.stageCtrl;
-          if (!key) return;
-          if (!state.stageVisibleControls || typeof state.stageVisibleControls !== 'object') {
-            state.stageVisibleControls = { key: false, zoom: false, capo: false, playPause: true, playlistNav: true, speed: true, metronome: true, lock: true, filter: true };
-          }
-          const optIn = (key === 'key' || key === 'zoom' || key === 'capo');
-          const cur = optIn ? !!state.stageVisibleControls[key] : state.stageVisibleControls[key] !== false;
-          state.stageVisibleControls[key] = !cur;
-          try { localStorage.setItem('ciframaster_stage_visible_controls', JSON.stringify(state.stageVisibleControls)); } catch (err) {}
-          syncStageModeUI();
-          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) {
-            syncReaderTopLayout();
+          if (!$('reader-view').classList.contains('view-hidden')) {
+            renderReader();
+            if (!state.stageMode) {
+              if (state.isScrolling) {
+                $('reader-controls').classList.add('collapsed');
+                $('floating-controls-dock').classList.add('visible');
+                syncFloatingScrollControls();
+              } else {
+                expandControlsBar();
+              }
+            }
           }
         });
-      });
-      if ($('btn-stage-autohide-sec-down')) {
-        $('btn-stage-autohide-sec-down').addEventListener('click', (e) => {
+      }
+      if ($('btn-stage-speed-down')) {
+        $('btn-stage-speed-down').addEventListener('click', (e) => {
           e.stopPropagation();
-          state.stageAutoHideSec = Math.max(3, (parseInt(state.stageAutoHideSec, 10) || 5) - 1);
-          try { localStorage.setItem('ciframaster_stage_auto_hide_sec', String(state.stageAutoHideSec)); } catch (err) {}
-          syncStageModeUI();
+          setScrollSpeed((Number(state.scrollSpeed) || 3) - 0.5);
+          if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
-      if ($('btn-stage-autohide-sec-up')) {
-        $('btn-stage-autohide-sec-up').addEventListener('click', (e) => {
+      if ($('btn-stage-speed-up')) {
+        $('btn-stage-speed-up').addEventListener('click', (e) => {
           e.stopPropagation();
-          state.stageAutoHideSec = Math.min(30, (parseInt(state.stageAutoHideSec, 10) || 5) + 1);
-          try { localStorage.setItem('ciframaster_stage_auto_hide_sec', String(state.stageAutoHideSec)); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-wait-scroll')) {
-        $('btn-stage-wait-scroll').addEventListener('click', () => {
-          state.stageWaitBeforeScroll = !state.stageWaitBeforeScroll;
-          try { localStorage.setItem('ciframaster_stage_wait_scroll', state.stageWaitBeforeScroll ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-clean-screen')) {
-        $('btn-stage-clean-screen').addEventListener('click', () => {
-          state.stageCleanScreen = !state.stageCleanScreen;
-          try { localStorage.setItem('ciframaster_stage_clean_screen', state.stageCleanScreen ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-auto-hide')) {
-        $('btn-stage-auto-hide').addEventListener('click', () => {
-          state.stageAutoHideControls = !state.stageAutoHideControls;
-          try { localStorage.setItem('ciframaster_stage_auto_hide', state.stageAutoHideControls ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-start-min')) {
-        $('btn-stage-start-min').addEventListener('click', () => {
-          state.stageStartMinimized = !state.stageStartMinimized;
-          try { localStorage.setItem('ciframaster_stage_start_min', state.stageStartMinimized ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-auto-fullscreen')) {
-        $('btn-stage-auto-fullscreen').addEventListener('click', () => {
-          state.stageAutoFullscreen = !state.stageAutoFullscreen;
-          try { localStorage.setItem('ciframaster_stage_fullscreen', state.stageAutoFullscreen ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      document.querySelectorAll('[data-stage-font-boost]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const val = parseInt(btn.dataset.stageFontBoost, 10);
-          state.stageFontBoost = (val === 2 || val === 4) ? val : 0;
-          try { localStorage.setItem('ciframaster_stage_font_boost', String(state.stageFontBoost)); } catch (err) {}
-          syncStageModeUI();
-          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) renderReader();
-        });
-      });
-      if ($('btn-stage-silent-toasts')) {
-        $('btn-stage-silent-toasts').addEventListener('click', () => {
-          state.stageSilentToasts = !state.stageSilentToasts;
-          try { localStorage.setItem('ciframaster_stage_silent_toasts', state.stageSilentToasts ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-vibrate-prep')) {
-        $('btn-stage-vibrate-prep').addEventListener('click', () => {
-          state.stageVibratePrep = !state.stageVibratePrep;
-          try { localStorage.setItem('ciframaster_stage_vibrate_prep', state.stageVibratePrep ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
+          setScrollSpeed((Number(state.scrollSpeed) || 3) + 0.5);
+          if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
       if ($('btn-stage-keep-awake')) {
@@ -1489,96 +1406,36 @@
           syncStageModeUI();
         });
       }
-      if ($('btn-stage-loop-pl')) {
-        $('btn-stage-loop-pl').addEventListener('click', () => {
-          state.stageLoopPlaylist = !state.stageLoopPlaylist;
-          try { localStorage.setItem('ciframaster_stage_loop', state.stageLoopPlaylist ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-lock-chords')) {
-        $('btn-stage-lock-chords').addEventListener('click', () => {
-          state.stageLockChords = !state.stageLockChords;
-          try { localStorage.setItem('ciframaster_stage_lock_chords', state.stageLockChords ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-highlight-notes')) {
-        $('btn-stage-highlight-notes').addEventListener('click', () => {
-          state.stageHighlightNotes = state.stageHighlightNotes === false ? true : false;
-          try { localStorage.setItem('ciframaster_stage_highlight_notes', state.stageHighlightNotes ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) renderReader();
-        });
-      }
-      if ($('btn-stage-visual-bpm-flash')) {
-        $('btn-stage-visual-bpm-flash').addEventListener('click', () => {
-          state.stageVisualBpmFlash = !state.stageVisualBpmFlash;
-          try { localStorage.setItem('ciframaster_stage_visual_bpm_flash', state.stageVisualBpmFlash ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-early-next-banner')) {
-        $('btn-stage-early-next-banner').addEventListener('click', () => {
-          state.stageEarlyNextBanner = state.stageEarlyNextBanner === false ? true : false;
-          try { localStorage.setItem('ciframaster_stage_early_next_banner', state.stageEarlyNextBanner ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-        });
-      }
-      if ($('btn-stage-setlist-pos')) {
-        $('btn-stage-setlist-pos').addEventListener('click', (e) => {
+      if ($('btn-stage-top-settings')) {
+        $('btn-stage-top-settings').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (typeof toggleStageSetlistDrawer === 'function') toggleStageSetlistDrawer();
+          openStageModeModal();
         });
       }
-      if ($('btn-close-stage-setlist-drawer')) {
-        $('btn-close-stage-setlist-drawer').addEventListener('click', (e) => {
+      if ($('btn-stage-hud-prev')) {
+        $('btn-stage-hud-prev').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (typeof closeStageSetlistDrawer === 'function') closeStageSetlistDrawer();
+          triggerPlaylistPrev();
         });
       }
-      if ($('btn-stage-lock-controls')) {
-        $('btn-stage-lock-controls').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof toggleStageControlsLock === 'function') toggleStageControlsLock();
-        });
-      }
-      if ($('btn-stage-view-filter')) {
-        $('btn-stage-view-filter').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof cycleStageViewFilter === 'function') cycleStageViewFilter();
-        });
-      }
-      if ($('btn-stage-early-next-skip')) {
-        $('btn-stage-early-next-skip').addEventListener('click', (e) => {
+      if ($('btn-stage-hud-next')) {
+        $('btn-stage-hud-next').addEventListener('click', (e) => {
           e.stopPropagation();
           triggerPlaylistNext();
         });
       }
-      if ($('btn-stage-show-diagrams')) {
-        $('btn-stage-show-diagrams').addEventListener('click', () => {
-          state.stageShowChordDiagrams = state.stageShowChordDiagrams === false ? true : false;
-          try { localStorage.setItem('ciframaster_stage_show_diagrams', state.stageShowChordDiagrams ? '1' : '0'); } catch (err) {}
-          syncStageModeUI();
-          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) renderReader();
+      if ($('btn-stage-hud-playpause')) {
+        $('btn-stage-hud-playpause').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.isScrolling || state.micScrollEnabled) {
+            if (state.micScrollEnabled) stopMicAutoScroll(true);
+            stopAutoScroll();
+          } else {
+            startAutoScroll(true, false, false, 0);
+          }
+          if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
-      document.querySelectorAll('[data-stage-diagrams-pos]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.stageChordDiagramsPosition = btn.dataset.stageDiagramsPos === 'fixed' ? 'fixed' : 'scroll';
-          try { localStorage.setItem('ciframaster_stage_diagrams_pos', state.stageChordDiagramsPosition); } catch (err) {}
-          syncStageModeUI();
-          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) renderReader();
-        });
-      });
-      document.querySelectorAll('[data-stage-diagrams-layout]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.stageChordDiagramsLayout = btn.dataset.stageDiagramsLayout === 'grid' ? 'grid' : 'strip';
-          try { localStorage.setItem('ciframaster_stage_diagrams_layout', state.stageChordDiagramsLayout); } catch (err) {}
-          syncStageModeUI();
-          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) renderReader();
-        });
-      });
       if ($('btn-cancel-stage-countdown')) {
         $('btn-cancel-stage-countdown').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1595,7 +1452,6 @@
       if ($('btn-mini-key-down')) {
         $('btn-mini-key-down').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (typeof isStageControlsLocked === 'function' && isStageControlsLocked()) { showReaderZoomBadge('Ajustes travados'); return; }
           state.liveKey = transposeKeyName(state.liveKey, -1);
           state.liveModified = true;
           renderReader();
@@ -1605,7 +1461,6 @@
       if ($('btn-mini-key-up')) {
         $('btn-mini-key-up').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (typeof isStageControlsLocked === 'function' && isStageControlsLocked()) { showReaderZoomBadge('Ajustes travados'); return; }
           state.liveKey = transposeKeyName(state.liveKey, 1);
           state.liveModified = true;
           renderReader();
@@ -1615,7 +1470,6 @@
       if ($('btn-mini-capo-down')) {
         $('btn-mini-capo-down').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (typeof isStageControlsLocked === 'function' && isStageControlsLocked()) { showReaderZoomBadge('Ajustes travados'); return; }
           if (state.liveCapo > 0) {
             state.liveCapo--;
             state.liveModified = true;
@@ -1627,7 +1481,6 @@
       if ($('btn-mini-capo-up')) {
         $('btn-mini-capo-up').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (typeof isStageControlsLocked === 'function' && isStageControlsLocked()) { showReaderZoomBadge('Ajustes travados'); return; }
           if (state.liveCapo < 12) {
             state.liveCapo++;
             state.liveModified = true;
@@ -1639,7 +1492,6 @@
       if ($('btn-mini-zoom-down')) {
         $('btn-mini-zoom-down').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (typeof isStageControlsLocked === 'function' && isStageControlsLocked()) { showReaderZoomBadge('Ajustes travados'); return; }
           applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) - 1, true);
           showReaderZoomBadge(formatPxLabel(getActiveReaderFontSize()));
         });
@@ -1647,7 +1499,6 @@
       if ($('btn-mini-zoom-up')) {
         $('btn-mini-zoom-up').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (typeof isStageControlsLocked === 'function' && isStageControlsLocked()) { showReaderZoomBadge('Ajustes travados'); return; }
           applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) + 1, true);
           showReaderZoomBadge(formatPxLabel(getActiveReaderFontSize()));
         });
