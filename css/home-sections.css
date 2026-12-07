@@ -477,8 +477,76 @@
       background: var(--accent-fg);
       transform: translateX(19px);
     }
-    .stage-opt-list.is-disabled {
-      opacity: 0.55;
+    .stage-opt-list.is-disabled,
+    .stage-groups-wrap.is-disabled {
+      opacity: 0.52;
+      pointer-events: none;
+    }
+    .stage-groups-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .stage-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stage-group-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+    .stage-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      width: 100%;
+    }
+    .stage-ctrl-chip {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .stage-ctrl-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .stage-ctrl-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid var(--text-muted);
+      background: transparent;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .stage-ctrl-chip.is-on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+      font-weight: 700;
+    }
+    .stage-ctrl-chip.is-on .stage-ctrl-dot {
+      background: var(--accent);
+      border-color: var(--accent);
     }
     .playlists-hub-card {
       width: 100%;

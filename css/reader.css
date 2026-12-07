@@ -1471,14 +1471,48 @@
     }
     #floating-controls-dock.visible { display: flex; }
     #floating-controls-dock > * { pointer-events: none; }
+    .floating-dock-extras-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 7px;
+      width: 100%;
+      pointer-events: none;
+    }
+    .floating-dock-extras-row > * {
+      pointer-events: auto;
+    }
     .floating-dock-metro-row {
       display: flex;
       justify-content: flex-end;
-      width: 100%;
+      width: auto;
       pointer-events: none;
     }
     .floating-dock-metro-row > * {
       pointer-events: auto;
+    }
+    .mini-zoom-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 32px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0 5px;
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+    }
+    .mini-zoom-group .mini-speed-btn {
+      width: 26px;
+      height: 24px;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .mini-zoom-group .mini-speed-val {
+      font-size: 0.74rem;
+      min-width: 24px;
     }
     .floating-dock-main-row {
       display: flex;
@@ -2546,6 +2580,33 @@
   opacity: 0 !important;
   transform: translateY(-28px);
   pointer-events: none !important;
+}
+
+/* CONTROLES VISÍVEIS PERSONALIZADOS NO MODO PALCO */
+#reader-view.stage-hide-topbar #floating-top-dock {
+  display: none !important;
+}
+#reader-view.stage-hide-key #floating-top-key-badge {
+  display: none !important;
+}
+#reader-view.stage-hide-speed #floating-controls-dock .mini-speed-group {
+  display: none !important;
+}
+#reader-view.stage-hide-metronome #btn-reader-metro-fab,
+#reader-view.stage-hide-metronome #reader-metro-mini-row,
+#reader-view.stage-hide-metronome #reader-metro-open-row,
+#reader-view.stage-hide-metronome #scroll-pop-metro-row {
+  display: none !important;
+}
+#reader-view.stage-hide-plnav #mini-pl-nav-group,
+#reader-view.stage-hide-plnav #scroll-deck-nav-row {
+  display: none !important;
+}
+#reader-view.stage-hide-progress #reader-progress-bar {
+  display: none !important;
+}
+#reader-view.stage-hide-scrolltop #btn-reader-scroll-top {
+  display: none !important;
 }
 
 /* BLOQUEIO DE TOQUE ACIDENTAL NOS ACORDES (MODO PALCO) */
