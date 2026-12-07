@@ -5,6 +5,7 @@
     const FONT_PREFS_KEY = 'ciframaster_font_prefs';
     const LAST_ONLINE_PLAYLIST_KEY = 'ciframaster_last_online_playlist';
     const RECENT_SONGS_KEY = 'ciframaster_recent_songs';
+    const STAGE_RECENT_SONGS_KEY = 'ciframaster_stage_recent_songs';
     const RECENT_PLAYLISTS_KEY = 'ciframaster_recent_playlists';
     const STYLE_USAGE_KEY = 'ciframaster_style_usage';
     const PLAYLIST_USAGE_KEY = 'ciframaster_playlist_usage';
@@ -598,6 +599,7 @@ Eu já escuto os teus sinais`
       recentSongsExpanded: false,
       looseSongsExpanded: false,
       recentSongIds: [],
+      stageRecentSongIds: [],
       recentPlaylistIds: [],
       styleUsage: {},
       playlistUsage: {},

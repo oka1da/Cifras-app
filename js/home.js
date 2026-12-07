@@ -40,9 +40,13 @@
       });
       const homeSongs = state.songs.filter(s => !songPlaylistMap.has(s.id));
       const hp = state.homePrefs || { showRecent: true, recentDefaultCount: 4, recentExpandedLimit: 10, showStyleTabs: true, showStageBtn: true, playlistsLimit: 3, looseSongsLimit: 3, sortMode: 'freq' };
+      const isStageHome = !!state.stageMode;
+      const homeViewEl = $('home-view');
+      if (homeViewEl) homeViewEl.classList.toggle('is-stage-home', isStageHome);
+      if (document.body) document.body.classList.toggle('stage-home-active', isStageHome);
       const headerStagePill = $('header-stage-pill');
       if (headerStagePill) {
-        headerStagePill.classList.toggle('view-hidden', hp.showStageBtn === false);
+        headerStagePill.classList.toggle('view-hidden', !isStageHome && hp.showStageBtn === false);
       }
       const allStyles = Array.from(new Set(state.songs.map(s => (s.style || 'Outros').trim()).filter(Boolean)))
         .sort((a, b) => {
@@ -55,10 +59,10 @@
         });
 
       const tabsEl = $('style-tabs');
-      if (tabsEl) tabsEl.classList.toggle('view-hidden', !hp.showStyleTabs);
+      if (tabsEl) tabsEl.classList.toggle('view-hidden', isStageHome || !hp.showStyleTabs);
       const CATEGORY_TABS = ['Estilo', 'Afinação', 'Tom', 'Artista'];
       const allTabs = ['Todas', 'Setlists', ...CATEGORY_TABS];
-      if (!hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
+      if (isStageHome || !hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
       const tabsHtml = allTabs.map(tab => `
         <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
       `).join('');
@@ -95,7 +99,7 @@
       const contentEl = $('home-content');
       const blocks = { recent: '', resume: '', playlists: '', styles: '' };
       let html = '';
-      const reorderMode = !!state.homeReorderMode;
+      const reorderMode = !isStageHome && !!state.homeReorderMode;
       if (reorderMode) {
         state.activeTab = 'Todas';
         state.searchQuery = '';
@@ -108,15 +112,18 @@
         : null;
       if (activeResume) scheduleResumeExpiryTimer();
 
-      if (hp.showRecent && state.activeTab === 'Todas' && !q) {
+      if ((isStageHome || hp.showRecent) && state.activeTab === 'Todas' && !q) {
         const recentDefaultCount = Number(hp.recentDefaultCount) === 2 ? 2 : 4;
         const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
-        let recentSongs = state.recentSongIds
+        const recentSourceIds = isStageHome
+          ? (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [])
+          : state.recentSongIds;
+        let recentSongs = recentSourceIds
           .filter(id => !activeResume || id !== activeResume.songId)
           .map(id => state.songs.find(s => s.id === id))
           .filter(Boolean)
           .slice(0, recentExpandedLimit);
-        if (recentSongs.length === 0 && state.songs.length > 0) {
+        if (!isStageHome && recentSongs.length === 0 && state.songs.length > 0) {
           recentSongs = state.songs
             .filter(s => !activeResume || s.id !== activeResume.songId)
             .slice(0, recentExpandedLimit);
@@ -322,7 +329,7 @@
       // 3. CIFRAS (TODAS = SEM PLAYLIST POR ESTILO; ABAS ESTILO/AFINAÇÃO/TOM/ARTISTA = CARDS + ADICIONAR À PLAYLIST)
       blocks.playlists = html;
       html = '';
-      if (state.activeTab !== 'Setlists') {
+      if (!isStageHome && state.activeTab !== 'Setlists') {
         const renderSongCardItem = (s, extraIdx) => {
           const tunMeta = s.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(s.tuning) : null;
           const extraCls = typeof extraIdx === 'number' ? ' loose-song-extra' : '';
@@ -526,7 +533,7 @@
 
       blocks.styles = html;
       html = '';
-      const order = sanitizeHomeSectionOrder(hp.sectionOrder);
+      const order = isStageHome ? ['playlists', 'resume', 'recent'] : sanitizeHomeSectionOrder(hp.sectionOrder);
       const firstIdxWithContent = order.findIndex(k => !!blocks[k]);
       const lastIdxWithContent = order.reduce((acc, k, i) => (blocks[k] ? i : acc), -1);
       if (reorderMode) {
@@ -560,7 +567,7 @@
       });
 
       const forceRedraw = !!(opts && opts.force);
-      const htmlKey = (reorderMode ? 'R:' : 'N:') + html;
+      const htmlKey = (isStageHome ? 'S:' : '') + (reorderMode ? 'R:' : 'N:') + html;
       if (!forceRedraw && contentEl.dataset.lastHomeHtml === htmlKey) {
         return;
       }

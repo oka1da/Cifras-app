@@ -1251,6 +1251,15 @@
         }
       } catch (e) {}
       try {
+        const rawStage = localStorage.getItem(STAGE_RECENT_SONGS_KEY);
+        if (rawStage && state.stageMode) {
+          const arrStage = JSON.parse(rawStage);
+          if (Array.isArray(arrStage)) state.stageRecentSongIds = arrStage.slice(0, MAX_RECENT_SONGS);
+        } else {
+          state.stageRecentSongIds = [];
+        }
+      } catch (e) { state.stageRecentSongIds = []; }
+      try {
         const rawPl = localStorage.getItem(RECENT_PLAYLISTS_KEY);
         if (rawPl) {
           const arrPl = JSON.parse(rawPl);
@@ -1283,12 +1292,26 @@
       } catch (e) {}
     }
 
+    function resetStageRecentSongs() {
+      state.stageRecentSongIds = [];
+      try {
+        localStorage.removeItem(STAGE_RECENT_SONGS_KEY);
+      } catch (e) {}
+    }
+
     function recordRecentSong(songId) {
       if (!songId) return;
       state.recentSongIds = [songId, ...state.recentSongIds.filter(id => id !== songId)].slice(0, MAX_RECENT_SONGS);
       try {
         localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds));
       } catch (e) {}
+      if (state.stageMode) {
+        const prevStage = Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [];
+        state.stageRecentSongIds = [songId, ...prevStage.filter(id => id !== songId)].slice(0, MAX_RECENT_SONGS);
+        try {
+          localStorage.setItem(STAGE_RECENT_SONGS_KEY, JSON.stringify(state.stageRecentSongIds));
+        } catch (e) {}
+      }
       const song = state.songs.find(s => s.id === songId);
       if (song) recordStyleUsage(song.style || 'Outros');
     }

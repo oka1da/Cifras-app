@@ -1309,9 +1309,11 @@
           e.stopPropagation();
           state.stageMode = !state.stageMode;
           try { localStorage.setItem('ciframaster_stage_mode', state.stageMode ? '1' : '0'); } catch (err) {}
+          if (typeof resetStageRecentSongs === 'function') resetStageRecentSongs();
           if (!state.stageMode && typeof stopStageNextCountdown === 'function') stopStageNextCountdown();
           if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
           syncStageModeUI();
+          if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
           if (typeof cmHaptic === 'function') cmHaptic(10);
           showToast(state.stageMode ? 'Modo Palco ativado.' : 'Modo Palco desativado.', state.stageMode ? 'success' : 'info');
         });
@@ -1337,9 +1339,11 @@
         $('btn-stage-mode-toggle').addEventListener('click', () => {
           state.stageMode = !state.stageMode;
           try { localStorage.setItem('ciframaster_stage_mode', state.stageMode ? '1' : '0'); } catch (err) {}
+          if (typeof resetStageRecentSongs === 'function') resetStageRecentSongs();
           if (!state.stageMode) stopStageNextCountdown();
           syncStageWakeLock();
           syncStageModeUI();
+          if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
           if (!$('reader-view').classList.contains('view-hidden')) renderReader();
         });
       }

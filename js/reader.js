@@ -1074,10 +1074,13 @@
 
     function syncStageModeUI() {
       const on = !!state.stageMode;
+      const homeViewEl = $('home-view');
+      if (homeViewEl) homeViewEl.classList.toggle('is-stage-home', on);
+      if (document.body) document.body.classList.toggle('stage-home-active', on);
       const headerPill = $('header-stage-pill');
       if (headerPill) {
         headerPill.classList.toggle('is-on', on);
-        const showStage = !state.homePrefs || state.homePrefs.showStageBtn !== false;
+        const showStage = on || !state.homePrefs || state.homePrefs.showStageBtn !== false;
         headerPill.classList.toggle('view-hidden', !showStage);
       }
       const headerBtn = $('btn-header-stage-mode');
