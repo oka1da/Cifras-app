@@ -2972,6 +2972,7 @@
 }
 .reader-metro-fab.is-above-scroll {
   bottom: calc(136px + env(safe-area-inset-bottom));
+  z-index: 100002;
 }
 #reader-view.has-metro-fab .reader-scroll-top-btn {
   bottom: calc(134px + env(safe-area-inset-bottom));
