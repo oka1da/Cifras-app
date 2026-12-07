@@ -67,6 +67,108 @@
       fill: none;
       display: block;
     }
+    /* PÍLULA COMPACTA DO MODO PALCO NO TOPO */
+    .header-stage-pill {
+      height: 38px;
+      display: inline-flex;
+      align-items: stretch;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .header-stage-pill.is-on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .header-stage-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 10px 0 12px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .header-stage-pill.is-on .header-stage-toggle {
+      color: var(--accent);
+    }
+    .header-stage-toggle:hover {
+      background: var(--hover-tint);
+      border-color: transparent;
+    }
+    .header-stage-toggle:active {
+      transform: none;
+      background: var(--accent-soft);
+    }
+    .header-stage-pill .stage-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1.6px solid var(--text-muted);
+      background: transparent;
+      flex-shrink: 0;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .header-stage-pill.is-on .stage-status-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+    .header-stage-cfg {
+      width: 34px;
+      padding: 0;
+      border: 0;
+      border-left: 1px solid var(--border);
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .header-stage-cfg svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+    }
+    .header-stage-pill.is-on .header-stage-cfg {
+      border-left-color: var(--accent);
+      color: var(--accent);
+    }
+    .header-stage-cfg:hover {
+      background: var(--hover-tint);
+      color: var(--accent);
+      border-color: transparent;
+      border-left-color: var(--border);
+    }
+    .header-stage-pill.is-on .header-stage-cfg:hover {
+      border-left-color: var(--accent);
+    }
+    .header-stage-cfg:active {
+      transform: scale(0.94);
+    }
+    @media (max-width: 360px) {
+      .header-stage-toggle {
+        padding: 0 8px 0 10px;
+        gap: 5px;
+        font-size: 0.73rem;
+      }
+      .header-stage-cfg {
+        width: 30px;
+      }
+    }
     .search-ico-svg {
       position: absolute;
       left: 12px;
