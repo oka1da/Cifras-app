@@ -481,12 +481,13 @@
       const numFrets = 5;
       let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
 
+      const chordColorVar = 'var(--user-chord-color, var(--chord-color))';
       if (baseFret === 1) {
         svg += `<rect x="${x0 - 0.5}" y="${y0 - 2}" width="${(sGap * 5 + 1).toFixed(1)}" height="2.4" rx="1" fill="var(--text)"/>`;
       } else if (leftHanded) {
-        svg += `<text x="${(x0 + sGap * 5 + 3).toFixed(1)}" y="${(y0 + fGap * 0.72).toFixed(1)}" text-anchor="start" font-size="6.8" font-weight="800" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
+        svg += `<text x="${(x0 + sGap * 5 + 3).toFixed(1)}" y="${(y0 + fGap * 0.72).toFixed(1)}" text-anchor="start" font-size="6.8" font-weight="800" fill="${chordColorVar}" font-family="var(--mono)">${baseFret}ª</text>`;
       } else {
-        svg += `<text x="${x0 - 3}" y="${(y0 + fGap * 0.72).toFixed(1)}" text-anchor="end" font-size="6.8" font-weight="800" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
+        svg += `<text x="${x0 - 3}" y="${(y0 + fGap * 0.72).toFixed(1)}" text-anchor="end" font-size="6.8" font-weight="800" fill="${chordColorVar}" font-family="var(--mono)">${baseFret}ª</text>`;
       }
 
       for (let f = 0; f <= numFrets; f++) {
@@ -510,7 +511,7 @@
           const by = (y0 + (minFret - baseFret + 0.5) * fGap).toFixed(1);
           const bx1 = (x0 + firstS * sGap).toFixed(1);
           const bx2 = (x0 + lastS * sGap).toFixed(1);
-          svg += `<line x1="${bx1}" y1="${by}" x2="${bx2}" y2="${by}" stroke="var(--accent)" stroke-width="5.2" stroke-linecap="round" opacity="0.9"/>`;
+          svg += `<line x1="${bx1}" y1="${by}" x2="${bx2}" y2="${by}" stroke="${chordColorVar}" stroke-width="5.2" stroke-linecap="round" opacity="0.9"/>`;
         }
       }
 
@@ -525,7 +526,7 @@
           const rel = f - baseFret + 1;
           if (rel >= 1 && rel <= numFrets) {
             const cy = (y0 + (rel - 0.5) * fGap).toFixed(1);
-            svg += `<circle cx="${x}" cy="${cy}" r="3.1" fill="var(--accent)"/>`;
+            svg += `<circle cx="${x}" cy="${cy}" r="3.1" fill="${chordColorVar}"/>`;
           }
         }
       }
