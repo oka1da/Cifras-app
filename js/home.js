@@ -1000,9 +1000,11 @@
 
       // Menu de 3 pontinhos dos cards de setlist na Tela Inicial (GPU 60fps sem reflow síncrono)
       const closeAllPlMenus = (exceptId) => {
-        contentEl.querySelectorAll('.hub-pl-more-menu.is-open').forEach(m => {
+        contentEl.querySelectorAll('.hub-pl-more-menu').forEach(m => {
           const mid = m.dataset.miniPlDropdown;
           if (exceptId && mid === exceptId) return;
+          m._cmOpenSeq = (m._cmOpenSeq || 0) + 1;
+          if (!m.classList.contains('is-open')) return;
           m.classList.remove('is-open');
           m.setAttribute('aria-hidden', 'true');
           const card = m.closest('.hub-pl-mini-card');
@@ -1072,8 +1074,14 @@
           btn.setAttribute('aria-expanded', 'true');
           menu.setAttribute('aria-hidden', 'false');
 
+          const openSeq = (menu._cmOpenSeq || 0) + 1;
+          menu._cmOpenSeq = openSeq;
           requestAnimationFrame(() => {
-            menu.classList.add('is-open');
+            if (menu._cmOpenSeq !== openSeq) return;
+            requestAnimationFrame(() => {
+              if (menu._cmOpenSeq !== openSeq) return;
+              menu.classList.add('is-open');
+            });
           });
         });
       });

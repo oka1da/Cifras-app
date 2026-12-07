@@ -1359,6 +1359,9 @@
 }
 
 /* MENU DE 3 PONTINHOS DOS CARDS DE SETLIST (GPU 60FPS + OVERFLOW CONTROLADO) */
+#home-view:not(.is-stage-home) .playlists-hub-card {
+  overflow: visible;
+}
 .playlists-hub-card.has-pl-menu-open,
 .playlists-hub-card.has-pl-menu-open .hub-pl-extra-collapse.is-open,
 .playlists-hub-card.has-pl-menu-open .hub-pl-extra-collapse.is-open .hub-pl-extra-inner {
@@ -1391,27 +1394,27 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: scale(0.95) translateY(-4px);
+  transform: translate3d(0, -6px, 0) scale(0.94);
   will-change: transform, opacity;
   transition:
-    opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0.16s;
+    opacity 0.15s cubic-bezier(0.4, 0, 1, 1),
+    transform 0.15s cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 0.15s;
 }
 #home-view:not(.is-stage-home) .hub-pl-more-menu.open-up {
   top: auto;
   bottom: calc(100% + 4px);
   transform-origin: bottom right;
-  transform: scale(0.95) translateY(4px);
+  transform: translate3d(0, 6px, 0) scale(0.94);
 }
 #home-view:not(.is-stage-home) .hub-pl-more-menu.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: scale(1) translateY(0);
+  transform: translate3d(0, 0, 0) scale(1);
   transition:
-    opacity 0.16s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0s;
 }
 #home-view:not(.is-stage-home) .hub-pl-more-item {
