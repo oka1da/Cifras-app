@@ -962,6 +962,7 @@
           hideWithAnim(el, 160, () => {
             syncCountdownBadgePosition();
             updateFloatingActionRowVisibility();
+            if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
           });
         }
       });

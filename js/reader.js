@@ -1775,6 +1775,7 @@
       if (autoOpts) autoOpts.classList.toggle('view-hidden', !isAuto);
       if (isAuto) syncAutoScrollOptsUI();
       syncFloatingScrollControls();
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
 
     function updateSeqBadge(heard) {
@@ -2142,7 +2143,7 @@ function beginScrollLoop() {
 
     function syncCountdownBadgePosition() {
       const pop = $('scroll-pop');
-      const popOpen = !!(pop && !pop.classList.contains('view-hidden'));
+      const popOpen = !!(pop && !pop.classList.contains('view-hidden') && !pop.classList.contains('is-closing'));
       const bottomPx = popOpen ? Math.max(116, Math.round(window.innerHeight - pop.getBoundingClientRect().top + 8)) : null;
       ['scroll-countdown-badge', 'stage-countdown-badge'].forEach((id) => {
         const badge = $(id);
@@ -2173,6 +2174,7 @@ function beginScrollLoop() {
       const canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
       if (prevBtn) prevBtn.disabled = !canPrev;
       if (nextBtn) nextBtn.disabled = !canNext;
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
 
     function syncMiniExpandScrollButton() {

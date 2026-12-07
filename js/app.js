@@ -1435,6 +1435,7 @@
           $('floating-controls-dock').classList.add('visible');
           syncFloatingScrollControls();
           syncMiniExpandScrollButton();
+          if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
         });
       }
       $('btn-collapse-controls').addEventListener('click', () => {

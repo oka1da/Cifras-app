@@ -1471,14 +1471,20 @@ function initTunerListeners() {
           fab.classList.toggle('view-hidden', !showFab);
           const dockCollapsed = !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
           const scrollPop = $('scroll-pop');
-          const scrollPopOpen = !!(scrollPop && !scrollPop.classList.contains('view-hidden'));
+          const scrollPopOpen = !!(scrollPop && !scrollPop.classList.contains('view-hidden') && !scrollPop.classList.contains('is-closing'));
           fab.classList.toggle('is-low', dockCollapsed && !scrollPopOpen);
           fab.classList.toggle('is-above-scroll', scrollPopOpen);
           if (showFab && scrollPopOpen && scrollPop) {
-            const top = scrollPop.getBoundingClientRect().top;
-            if (top > 0) {
-              fab.style.bottom = Math.max(120, Math.round(window.innerHeight - top + 10)) + 'px';
-            }
+            const updateAboveScrollPos = () => {
+              const sp = $('scroll-pop');
+              const f = $('btn-reader-metro-fab');
+              if (!sp || !f || sp.classList.contains('view-hidden') || sp.classList.contains('is-closing')) return;
+              const popBottom = parseFloat(sp.style.bottom) || parseFloat(window.getComputedStyle(sp).bottom) || 18;
+              const popH = sp.offsetHeight || Math.round(sp.getBoundingClientRect().height) || 110;
+              f.style.bottom = Math.max(96, Math.round(popBottom + popH + 10)) + 'px';
+            };
+            updateAboveScrollPos();
+            requestAnimationFrame(updateAboveScrollPos);
           } else {
             fab.style.bottom = '';
           }
