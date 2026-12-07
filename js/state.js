@@ -843,6 +843,17 @@ Eu já escuto os teus sinais`
         else if (top === 'online-modal') closeOnlineModal(true);
         else if (top === 'playlist-settings-modal') closePlaylistSettingsModal(true);
         else if (top === 'stage-mode-modal') closeStageModeModal(true);
+        else if (top === 'home-group') {
+          state.homeGroupFilter = null;
+          if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+        }
+        else if (top === 'home-tab') {
+          state.activeTab = 'Todas';
+          state.homeGroupFilter = null;
+          state.selectedHomeStyle = null;
+          if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+          try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+        }
         else if (top === 'reader') closeReader(true);
       } finally {
         isHandlingPopState = false;

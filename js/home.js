@@ -64,9 +64,17 @@
         tabsEl.querySelectorAll('.tab-pill').forEach(btn => {
           btn.addEventListener('click', () => {
             const nextTab = btn.dataset.tab;
+            const prevTab = state.activeTab;
+            const hadGroup = !!state.homeGroupFilter;
             state.activeTab = nextTab;
             state.selectedHomeStyle = null;
             state.homeGroupFilter = null;
+            if (nextTab === 'Todas') {
+              if (typeof popNavTo === 'function') popNavTo('home-tab');
+            } else {
+              if (hadGroup && typeof popNav === 'function') popNav('home-group');
+              if (prevTab === 'Todas' && typeof pushNav === 'function') pushNav('home-tab');
+            }
             renderHome({ skipEntryAnim: true });
           });
         });
@@ -750,7 +758,9 @@
         const openGrp = () => {
           const val = card.dataset.homeGroupPick;
           if (!val) return;
+          const wasEmpty = !state.homeGroupFilter;
           state.homeGroupFilter = val;
+          if (wasEmpty && typeof pushNav === 'function') pushNav('home-group');
           renderHome({ skipEntryAnim: true });
         };
         card.addEventListener('click', (e) => {
@@ -769,6 +779,7 @@
       if (catBackBtn) {
         catBackBtn.addEventListener('click', () => {
           state.homeGroupFilter = null;
+          if (typeof popNav === 'function') popNav('home-group');
           renderHome({ skipEntryAnim: true });
         });
       }

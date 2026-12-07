@@ -750,129 +750,220 @@
     function bindPlaylistTrackDrag(selEl) {
       if (!selEl) return;
       const scrollBody = $('pl-editor-body');
+      const HOLD_MS = 280;
+      const MOVE_CANCEL_PX = 8;
 
-      const startDrag = (row, handleEl, startEvent, fromButton) => {
+      const startDrag = (row, startClientY) => {
         if (!row) return;
         let active = true;
-        const startY = startEvent.clientY;
-        const startTime = Date.now();
-        let maxDelta = 0;
-        let offsetAccum = 0;
+        let lastClientY = startClientY;
+        let scrollRafId = null;
+
+        const rect = row.getBoundingClientRect();
+        const placeholder = document.createElement('div');
+        placeholder.className = 'pl-edit-row-placeholder';
+        placeholder.style.height = rect.height + 'px';
+        row.parentNode.insertBefore(placeholder, row);
+
+        row.classList.remove('is-holding');
         row.classList.add('is-dragging');
-        if (navigator.vibrate) {
-          try { navigator.vibrate(12); } catch (err) {}
-        }
-        try { (handleEl || row).setPointerCapture(startEvent.pointerId); } catch (err) {}
+        row.style.position = 'fixed';
+        row.style.left = rect.left + 'px';
+        row.style.top = rect.top + 'px';
+        row.style.width = rect.width + 'px';
+        row.style.height = rect.height + 'px';
+        row.style.margin = '0';
+        row.style.zIndex = '100050';
+        row.style.pointerEvents = 'none';
+        row.style.transform = 'translate3d(0, 0, 0)';
+
+        if (typeof cmHaptic === 'function') cmHaptic(14);
+        else if (navigator.vibrate) { try { navigator.vibrate(14); } catch (err) {} }
+
+        const prevTouchAction = scrollBody ? scrollBody.style.touchAction : '';
+        if (scrollBody) scrollBody.style.touchAction = 'none';
 
         const updateVisualNumbers = () => {
-          Array.from(selEl.querySelectorAll('.pl-edit-row')).forEach((r, idx) => {
-            const numEl = r.querySelector('.track-num');
-            if (numEl) numEl.textContent = String(idx + 1);
+          let num = 1;
+          Array.from(selEl.children).forEach((child) => {
+            if (child === row) return;
+            if (child === placeholder) {
+              const numEl = row.querySelector('.track-num');
+              if (numEl) numEl.textContent = String(num);
+              num++;
+            } else if (child.classList.contains('pl-edit-row')) {
+              const numEl = child.querySelector('.track-num');
+              if (numEl) numEl.textContent = String(num);
+              num++;
+            }
           });
         };
 
-        const onMove = (ev) => {
-          if (!active) return;
-          const dy = ev.clientY - startY;
-          maxDelta = Math.max(maxDelta, Math.abs(dy));
-          row.style.transform = `translateY(${dy + offsetAccum}px)`;
-
-          if (scrollBody) {
-            const sr = scrollBody.getBoundingClientRect();
-            if (ev.clientY < sr.top + 56) scrollBody.scrollTop -= 8;
-            else if (ev.clientY > sr.bottom - 56) scrollBody.scrollTop += 8;
-          }
-
+        const updatePlaceholderPosition = (clientY) => {
           const rows = Array.from(selEl.querySelectorAll('.pl-edit-row')).filter(r => r !== row);
-          const myRect = row.getBoundingClientRect();
-          const myMid = myRect.top + myRect.height / 2;
-
           for (const other of rows) {
             const r = other.getBoundingClientRect();
             const mid = r.top + r.height / 2;
-            const otherIsAfter = !!(row.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
-            if (!otherIsAfter && myMid < mid) {
-              const prevTop = row.getBoundingClientRect().top;
-              selEl.insertBefore(row, other);
-              const newTop = row.getBoundingClientRect().top;
-              offsetAccum += (prevTop - newTop);
-              row.style.transform = `translateY(${dy + offsetAccum}px)`;
+            const otherIsBefore = !!(other.compareDocumentPosition(placeholder) & Node.DOCUMENT_POSITION_FOLLOWING);
+            if (otherIsBefore && clientY < mid) {
+              selEl.insertBefore(placeholder, other);
               updateVisualNumbers();
+              if (typeof cmHaptic === 'function') cmHaptic(6);
               break;
-            } else if (otherIsAfter && myMid > mid) {
-              const prevTop = row.getBoundingClientRect().top;
-              selEl.insertBefore(row, other.nextSibling);
-              const newTop = row.getBoundingClientRect().top;
-              offsetAccum += (prevTop - newTop);
-              row.style.transform = `translateY(${dy + offsetAccum}px)`;
+            } else if (!otherIsBefore && clientY > mid) {
+              selEl.insertBefore(placeholder, other.nextSibling);
               updateVisualNumbers();
+              if (typeof cmHaptic === 'function') cmHaptic(6);
               break;
             }
           }
         };
 
+        const autoScrollStep = () => {
+          if (!active) { scrollRafId = null; return; }
+          if (scrollBody) {
+            const sr = scrollBody.getBoundingClientRect();
+            const edge = 64;
+            let delta = 0;
+            if (lastClientY < sr.top + edge) {
+              delta = -Math.ceil(((sr.top + edge - lastClientY) / edge) * 11);
+            } else if (lastClientY > sr.bottom - edge) {
+              delta = Math.ceil(((lastClientY - (sr.bottom - edge)) / edge) * 11);
+            }
+            if (delta !== 0) {
+              scrollBody.scrollTop += delta;
+              updatePlaceholderPosition(lastClientY);
+            }
+          }
+          scrollRafId = requestAnimationFrame(autoScrollStep);
+        };
+
+        const onMove = (ev) => {
+          if (!active) return;
+          if (ev.cancelable) ev.preventDefault();
+          const clientY = ev.touches && ev.touches[0] ? ev.touches[0].clientY : ev.clientY;
+          if (typeof clientY !== 'number') return;
+          lastClientY = clientY;
+          const dy = clientY - startClientY;
+          row.style.transform = `translate3d(0, ${dy}px, 0)`;
+          updatePlaceholderPosition(clientY);
+        };
+
         const finish = () => {
           if (!active) return;
           active = false;
+          if (scrollRafId) {
+            cancelAnimationFrame(scrollRafId);
+            scrollRafId = null;
+          }
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', finish);
           window.removeEventListener('pointercancel', finish);
+          window.removeEventListener('touchmove', onMove);
+          window.removeEventListener('touchend', finish);
+          window.removeEventListener('touchcancel', finish);
+          if (scrollBody) scrollBody.style.touchAction = prevTouchAction;
+
+          if (placeholder.parentNode) {
+            placeholder.parentNode.insertBefore(row, placeholder);
+            placeholder.remove();
+          }
+
           row.classList.remove('is-dragging');
+          row.style.position = '';
+          row.style.left = '';
+          row.style.top = '';
+          row.style.width = '';
+          row.style.height = '';
+          row.style.margin = '';
+          row.style.zIndex = '';
+          row.style.pointerEvents = '';
           row.style.transform = '';
+
           const newOrder = Array.from(selEl.querySelectorAll('.pl-edit-row'))
             .map(r => r.dataset.pldSongId)
             .filter(Boolean);
-          const changed = newOrder.length === state.plDraftSongIds.length &&
-            newOrder.some((id, idx) => id !== state.plDraftSongIds[idx]);
           if (newOrder.length === state.plDraftSongIds.length) {
             state.plDraftSongIds = newOrder;
-          }
-          if (fromButton && !changed && maxDelta < 5 && (Date.now() - startTime) < 220) {
-            showToast('Segure e arraste para mover a música.', 'info');
           }
           renderPlaylistModalLists();
         };
 
-        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointermove', onMove, { passive: false });
         window.addEventListener('pointerup', finish);
         window.addEventListener('pointercancel', finish);
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('touchend', finish);
+        window.addEventListener('touchcancel', finish);
+        scrollRafId = requestAnimationFrame(autoScrollStep);
       };
 
-      selEl.querySelectorAll('[data-pld-drag]').forEach(handle => {
-        handle.addEventListener('pointerdown', (e) => {
-          if (handle.disabled) return;
-          e.preventDefault();
-          e.stopPropagation();
-          const row = handle.closest('.pl-edit-row');
-          startDrag(row, handle, e, true);
-        });
-      });
-
-      // Também permite segurar (~220ms) em qualquer parte da faixa (fora dos botões) e arrastar
-      selEl.querySelectorAll('.pl-edit-row').forEach(row => {
+      const attachHoldToDrag = (triggerEl, row, isDragButton) => {
         let holdTimer = null;
         let startX = 0, startY = 0;
+        let movedTooMuch = false;
+        let didStartDrag = false;
+
         const clearHold = () => {
           if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+          row.classList.remove('is-holding');
           window.removeEventListener('pointermove', checkCancel);
-          window.removeEventListener('pointerup', clearHold);
+          window.removeEventListener('pointerup', onReleaseEarly);
           window.removeEventListener('pointercancel', clearHold);
+          window.removeEventListener('scroll', clearHold, true);
         };
+
         const checkCancel = (ev) => {
-          if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) clearHold();
+          if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > MOVE_CANCEL_PX) {
+            movedTooMuch = true;
+            clearHold();
+          }
         };
-        row.addEventListener('pointerdown', (e) => {
-          if (e.target.closest('button, [data-pld-drag]')) return;
+
+        const onReleaseEarly = () => {
+          const wasQuickTap = isDragButton && !movedTooMuch && !didStartDrag;
+          clearHold();
+          if (wasQuickTap) {
+            showToast('Segure o botão para arrastar a música.', 'info');
+          }
+        };
+
+        triggerEl.addEventListener('contextmenu', (e) => {
+          if (holdTimer || row.classList.contains('is-dragging')) e.preventDefault();
+        });
+
+        triggerEl.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          if (isDragButton) {
+            if (triggerEl.disabled) return;
+            e.stopPropagation();
+          } else {
+            if (e.target.closest('button, [data-pld-drag]')) return;
+          }
+          clearHold();
           startX = e.clientX;
           startY = e.clientY;
-          window.addEventListener('pointermove', checkCancel);
-          window.addEventListener('pointerup', clearHold);
+          movedTooMuch = false;
+          didStartDrag = false;
+          row.classList.add('is-holding');
+
+          window.addEventListener('pointermove', checkCancel, { passive: true });
+          window.addEventListener('pointerup', onReleaseEarly);
           window.addEventListener('pointercancel', clearHold);
+          window.addEventListener('scroll', clearHold, true);
+
           holdTimer = setTimeout(() => {
+            didStartDrag = true;
             clearHold();
-            startDrag(row, row, e, false);
-          }, 220);
+            startDrag(row, startY);
+          }, HOLD_MS);
         });
+      };
+
+      selEl.querySelectorAll('.pl-edit-row').forEach(row => {
+        const handle = row.querySelector('[data-pld-drag]');
+        if (handle) attachHoldToDrag(handle, row, true);
+        attachHoldToDrag(row, row, false);
       });
     }
 
