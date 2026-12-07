@@ -255,7 +255,7 @@
         });
 
         const showAllPlaylistsTab = state.activeTab === 'Setlists';
-        const plLimit = Math.max(1, Math.min(10, Number(hp.playlistsLimit) || 3));
+        const plLimit = isStageHome ? 5 : Math.max(1, Math.min(10, Number(hp.playlistsLimit) || 3));
         const topThreePls = showAllPlaylistsTab ? sortedRecentPls : sortedRecentPls.slice(0, plLimit);
         const remainingPls = showAllPlaylistsTab ? [] : sortedRecentPls.slice(plLimit);
         if (remainingPls.length === 0 && state.playlistsPanelOpen) {
@@ -283,9 +283,11 @@
               <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" data-mini-pop="play" role="group" aria-label="Modo de reprodução">
                 <button type="button" class="hub-pl-pill-icon" data-mini-seq-pl="${escapeHtml(pl.id)}" title="Tocar em sequência com rolagem" aria-label="Tocar em sequência">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h11"/><path d="m18 15 3 3-3 3"/></svg>
+                  <span class="hub-pl-pill-label">Sequência</span>
                 </button>
                 <button type="button" class="hub-pl-pill-icon" data-mini-shuf-pl="${escapeHtml(pl.id)}" title="Tocar aleatório com rolagem" aria-label="Tocar aleatório">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+                  <span class="hub-pl-pill-label">Aleatório</span>
                 </button>
                 <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${escapeHtml(pl.id)}" title="Cancelar" aria-label="Cancelar">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
