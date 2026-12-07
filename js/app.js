@@ -1304,6 +1304,24 @@
         });
       }
       syncStageModeUI();
+      if ($('btn-header-stage-mode')) {
+        $('btn-header-stage-mode').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.stageMode = !state.stageMode;
+          try { localStorage.setItem('ciframaster_stage_mode', state.stageMode ? '1' : '0'); } catch (err) {}
+          if (!state.stageMode && typeof stopStageNextCountdown === 'function') stopStageNextCountdown();
+          if (typeof syncStageWakeLock === 'function') syncStageWakeLock();
+          syncStageModeUI();
+          if (typeof cmHaptic === 'function') cmHaptic(10);
+          showToast(state.stageMode ? 'Modo Palco ativado.' : 'Modo Palco desativado.', state.stageMode ? 'success' : 'info');
+        });
+      }
+      if ($('btn-header-stage-settings')) {
+        $('btn-header-stage-settings').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openStageModeModal();
+        });
+      }
       if ($('btn-close-stage-modal')) {
         $('btn-close-stage-modal').addEventListener('click', () => closeStageModeModal());
       }

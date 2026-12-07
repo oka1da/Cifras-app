@@ -1074,23 +1074,17 @@
 
     function syncStageModeUI() {
       const on = !!state.stageMode;
-      const homeCard = $('hub-stage-card');
-      if (homeCard) {
-        homeCard.classList.toggle('is-on', on);
+      const headerPill = $('header-stage-pill');
+      if (headerPill) {
+        headerPill.classList.toggle('is-on', on);
+        const showStage = !state.homePrefs || state.homePrefs.showStageBtn !== false;
+        headerPill.classList.toggle('view-hidden', !showStage);
       }
-      const homeBtn = $('btn-hub-stage-mode');
-      if (homeBtn) {
-        homeBtn.classList.toggle('is-on', on);
-        homeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        homeBtn.title = on ? 'Desativar Modo Palco' : 'Ativar Modo Palco';
-      }
-      const homeSub = $('hub-stage-mode-sub');
-      if (homeSub) {
-        homeSub.textContent = on ? 'Ativado · toque para desativar' : 'Desativado · toque para ativar';
-      }
-      const homeSwitch = $('hub-stage-mode-switch');
-      if (homeSwitch) {
-        homeSwitch.classList.toggle('is-on', on);
+      const headerBtn = $('btn-header-stage-mode');
+      if (headerBtn) {
+        headerBtn.classList.toggle('is-on', on);
+        headerBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        headerBtn.title = on ? 'Desativar Modo Palco' : 'Ativar Modo Palco';
       }
       const badge = $('stage-modal-status-badge');
       if (badge) {
