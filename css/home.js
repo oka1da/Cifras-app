@@ -1,0 +1,1293 @@
+    // DRAWER
+    function openSideDrawer() {
+      const dr = $('side-drawer');
+      if (dr && dr.classList.contains('open')) return;
+      dr.classList.add('open');
+      $('drawer-backdrop').classList.add('open');
+      pushNav('drawer');
+    }
+    function closeSideDrawer(skipHistory) {
+      const dr = $('side-drawer');
+      const wasOpen = !!(dr && dr.classList.contains('open'));
+      if (dr) dr.classList.remove('open');
+      if ($('drawer-backdrop')) $('drawer-backdrop').classList.remove('open');
+      if (!wasOpen) return;
+      if (skipHistory === 'replace') {
+        if (typeof markNavReplace === 'function') markNavReplace('drawer');
+        return;
+      }
+      if (skipHistory !== true) popNav('drawer');
+    }
+
+    // HOME RENDERING
+    function getStylesList() {
+      const set = new Set(state.songs.map(s => (s.style || 'Outros').trim()));
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    }
+
+    function updateStyleDatalist() {
+      const dl = $('styles-datalist');
+      dl.innerHTML = getStylesList().map(st => `<option value="${escapeHtml(st)}"></option>`).join('');
+    }
+
+    function renderHome(opts) {
+      updateStyleDatalist();
+      const songPlaylistMap = new Map();
+      state.playlists.forEach(pl => {
+        (pl.songIds || []).forEach(id => {
+          if (!songPlaylistMap.has(id)) songPlaylistMap.set(id, pl.name);
+        });
+      });
+      const homeSongs = state.songs.filter(s => !songPlaylistMap.has(s.id));
+      const hp = state.homePrefs || { showRecent: true, recentDefaultCount: 4, recentExpandedLimit: 10, showStyleTabs: true, showStageBtn: true, playlistsLimit: 3, looseSongsLimit: 3, sortMode: 'freq' };
+      const isStageHome = !!state.stageMode;
+      const homeViewEl = $('home-view');
+      if (homeViewEl) homeViewEl.classList.toggle('is-stage-home', isStageHome);
+      if (document.body) document.body.classList.toggle('stage-home-active', isStageHome);
+      const headerStagePill = $('header-stage-pill');
+      if (headerStagePill) {
+        headerStagePill.classList.toggle('view-hidden', !isStageHome && hp.showStageBtn === false);
+      }
+      const allStyles = Array.from(new Set(state.songs.map(s => (s.style || 'Outros').trim()).filter(Boolean)))
+        .sort((a, b) => {
+          if (hp.sortMode === 'alpha') return a.localeCompare(b, 'pt-BR');
+          const ua = state.styleUsage[a] || { count: 0, lastUsed: 0 };
+          const ub = state.styleUsage[b] || { count: 0, lastUsed: 0 };
+          if ((ub.count || 0) !== (ua.count || 0)) return (ub.count || 0) - (ua.count || 0);
+          if ((ub.lastUsed || 0) !== (ua.lastUsed || 0)) return (ub.lastUsed || 0) - (ua.lastUsed || 0);
+          return a.localeCompare(b, 'pt-BR');
+        });
+
+      const tabsEl = $('style-tabs');
+      if (tabsEl) tabsEl.classList.toggle('view-hidden', isStageHome || !hp.showStyleTabs);
+      const CATEGORY_TABS = ['Estilo', 'Afinação', 'Tom', 'Artista'];
+      const allTabs = ['Todas', 'Setlists', ...CATEGORY_TABS];
+      if (isStageHome || !hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
+      const tabsHtml = allTabs.map(tab => `
+        <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
+      `).join('');
+      if (tabsEl && tabsEl.dataset.lastHtml !== tabsHtml) {
+        tabsEl.dataset.lastHtml = tabsHtml;
+        tabsEl.innerHTML = tabsHtml;
+        tabsEl.querySelectorAll('.tab-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const nextTab = btn.dataset.tab;
+            const prevTab = state.activeTab;
+            const hadGroup = !!state.homeGroupFilter;
+            state.activeTab = nextTab;
+            state.selectedHomeStyle = null;
+            state.homeGroupFilter = null;
+            if (nextTab === 'Todas') {
+              if (typeof popNavTo === 'function') popNavTo('home-tab');
+            } else {
+              if (hadGroup && typeof popNav === 'function') popNav('home-group');
+              if (prevTab === 'Todas' && typeof pushNav === 'function') pushNav('home-tab');
+            }
+            renderHome({ skipEntryAnim: true });
+          });
+        });
+      }
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filteredSongs = homeSongs.filter(s => {
+        if (!q) return true;
+        return (s.title || '').toLowerCase().includes(q) ||
+               (s.artist || '').toLowerCase().includes(q) ||
+               (s.style || '').toLowerCase().includes(q);
+      });
+
+      const contentEl = $('home-content');
+      const blocks = { recent: '', resume: '', playlists: '', styles: '' };
+      let html = '';
+      const reorderMode = !isStageHome && !!state.homeReorderMode;
+      if (reorderMode) {
+        state.activeTab = 'Todas';
+        state.searchQuery = '';
+      }
+
+      // 1. ÚLTIMAS TOCADAS — Cards limpos lado a lado (até 10 músicas)
+      const pp = state.playerPrefs || loadPlayerPrefs();
+      const activeResume = (pp.showResumeCard !== false && state.activeTab === 'Todas' && !q)
+        ? getActiveResumeSession()
+        : null;
+      if (activeResume) scheduleResumeExpiryTimer();
+
+      if ((isStageHome || hp.showRecent) && state.activeTab === 'Todas' && !q) {
+        const recentDefaultCount = Number(hp.recentDefaultCount) === 2 ? 2 : 4;
+        const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
+        const recentSourceIds = isStageHome
+          ? (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [])
+          : state.recentSongIds;
+        let recentSongs = recentSourceIds
+          .filter(id => !activeResume || id !== activeResume.songId)
+          .map(id => state.songs.find(s => s.id === id))
+          .filter(Boolean)
+          .slice(0, recentExpandedLimit);
+        if (!isStageHome && recentSongs.length === 0 && state.songs.length > 0) {
+          recentSongs = state.songs
+            .filter(s => !activeResume || s.id !== activeResume.songId)
+            .slice(0, recentExpandedLimit);
+        }
+        if (recentSongs.length > 0) {
+          const hasMoreRecent = recentSongs.length > recentDefaultCount;
+          if (!hasMoreRecent && state.recentSongsExpanded) state.recentSongsExpanded = false;
+          const isRecentExpanded = hasMoreRecent && !!state.recentSongsExpanded;
+          const primaryRecent = recentSongs.slice(0, recentDefaultCount);
+          const extraRecent = recentSongs.slice(recentDefaultCount);
+          const renderRecentCard = (s, isExtra, staggerIdx) => `
+            <article class="recent-card ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent="${escapeHtml(s.id)}">
+              <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
+              <div class="recent-card-bottom">
+                <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
+                <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
+              </div>
+            </article>
+          `;
+          html += `
+            <section class="recent-section" aria-label="Últimas tocadas">
+              <div class="recent-header">
+                <h2>Últimas tocadas</h2>
+                ${hasMoreRecent ? `
+                  <button type="button" class="recent-toggle-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
+                    <span>${isRecentExpanded ? 'Ver menos' : 'Ver mais'}</span>
+                    <svg class="ico-svg ico-svg-sm recent-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                ` : ''}
+              </div>
+              <div class="recent-strip" id="recent-songs-strip">
+                ${primaryRecent.map(s => renderRecentCard(s, false, 0)).join('')}
+              </div>
+              ${extraRecent.length > 0 ? `
+                <div class="recent-extra-collapse ${isRecentExpanded ? 'is-open' : ''}" id="recent-extra-collapse" aria-hidden="${isRecentExpanded ? 'false' : 'true'}">
+                  <div class="recent-extra-inner">
+                    <div class="recent-strip recent-strip-extra">
+                      ${extraRecent.map((s, i) => renderRecentCard(s, true, i)).join('')}
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </section>
+          `;
+        }
+      }
+
+      // 1.5. CONTINUAR TOCANDO — Card abaixo de Últimas tocadas
+      blocks.recent = html;
+      html = '';
+      if (activeResume) {
+        const sizeCls = `resume-size-${pp.resumeCardSize || 'normal'}`;
+        const resumeSong = state.songs.find(x => x.id === activeResume.songId) || null;
+        const resolvedStyle = (typeof resolveSongStyle === 'function')
+          ? resolveSongStyle(activeResume.style || (resumeSong && resumeSong.style) || '', activeResume.artist || (resumeSong && resumeSong.artist) || '', activeResume.title || '')
+          : (activeResume.style || '');
+        const resumePl = (activeResume.playlistId && state.playlists.find(p => p.id === activeResume.playlistId))
+          || state.playlists.find(p => (p.songIds || []).includes(activeResume.songId))
+          || null;
+        const pills = [];
+        if (activeResume.liveKey) pills.push(`<span class="resume-pill resume-pill-key">${escapeHtml(activeResume.liveKey)}</span>`);
+        if (Number(activeResume.liveCapo) > 0) pills.push(`<span class="resume-pill">Capo ${Number(activeResume.liveCapo)}ª</span>`);
+        if (resolvedStyle && resolvedStyle.toLowerCase() !== 'online') pills.push(`<span class="resume-pill">${escapeHtml(resolvedStyle)}</span>`);
+        if (resumePl) pills.push(`<span class="resume-pill resume-pill-playlist" title="Setlist"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>${escapeHtml(resumePl.name)}</span>`);
+        html += `
+          <section class="resume-section ${sizeCls}" id="resume-playing-section" aria-label="Continuar tocando">
+            <div class="resume-header">
+              <h2>Continuar tocando</h2>
+              <div class="resume-card-head-btns">
+                <button type="button" class="resume-head-btn" id="btn-resume-settings" title="Configurar Continuar tocando" aria-label="Configurar Continuar tocando">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+                <button type="button" class="resume-head-btn" id="btn-resume-dismiss" title="Dispensar" aria-label="Dispensar Continuar tocando">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="resume-card" id="resume-playing-card">
+              <button type="button" class="resume-card-body" id="btn-resume-play" aria-label="Continuar tocando ${escapeHtml(activeResume.title)}">
+                <div class="resume-card-info">
+                  <div class="resume-card-title">${escapeHtml(activeResume.title)}</div>
+                  ${activeResume.artist ? `<div class="resume-card-artist">${escapeHtml(activeResume.artist)}</div>` : ''}
+                  <div class="resume-card-pills">${pills.join('')}</div>
+                </div>
+                <span class="resume-arrow-cue" aria-hidden="true">
+                  <svg class="ico-svg" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </span>
+              </button>
+            </div>
+          </section>
+        `;
+      } else if (reorderMode) {
+        html += `
+          <section class="resume-section resume-placeholder" aria-label="Continuar tocando (exemplo)">
+            <div class="resume-header">
+              <h2>Continuar tocando</h2>
+            </div>
+            <div class="resume-card resume-card-placeholder">
+              <div class="resume-placeholder-body">Aparece aqui quando houver uma música em andamento</div>
+            </div>
+          </section>
+        `;
+      }
+      blocks.resume = html;
+      html = '';
+
+      // 2. SEÇÃO E CARD DE PLAYLISTS
+      if (state.activeTab === 'Todas' || state.activeTab === 'Setlists') {
+        const filteredPls = state.playlists.filter(pl => {
+          if (!q) return true;
+          if ((pl.name || '').toLowerCase().includes(q)) return true;
+          return pl.songIds.some(id => {
+            const s = state.songs.find(x => x.id === id);
+            return s && ((s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q));
+          });
+        });
+
+        const recentOrderMap = new Map(state.recentPlaylistIds.map((id, i) => [id, i]));
+        const sortedRecentPls = [...filteredPls].sort((a, b) => {
+          if (hp.sortMode === 'alpha') return (a.name || '').localeCompare(b.name || '', 'pt-BR');
+          const ua = state.playlistUsage[a.id] || { count: 0, lastUsed: 0 };
+          const ub = state.playlistUsage[b.id] || { count: 0, lastUsed: 0 };
+          if ((ub.count || 0) !== (ua.count || 0)) return (ub.count || 0) - (ua.count || 0);
+          if ((ub.lastUsed || 0) !== (ua.lastUsed || 0)) return (ub.lastUsed || 0) - (ua.lastUsed || 0);
+          const ra = recentOrderMap.has(a.id) ? recentOrderMap.get(a.id) : 9999;
+          const rb = recentOrderMap.has(b.id) ? recentOrderMap.get(b.id) : 9999;
+          if (ra !== rb) return ra - rb;
+          return 0;
+        });
+
+        const showAllPlaylistsTab = state.activeTab === 'Setlists';
+        const plLimit = isStageHome ? 5 : Math.max(1, Math.min(10, Number(hp.playlistsLimit) || 3));
+        const topThreePls = showAllPlaylistsTab ? sortedRecentPls : sortedRecentPls.slice(0, plLimit);
+        const remainingPls = showAllPlaylistsTab ? [] : sortedRecentPls.slice(plLimit);
+        if (remainingPls.length === 0 && state.playlistsPanelOpen) {
+          state.playlistsPanelOpen = false;
+        }
+        const isPanelOpen = remainingPls.length > 0 && !!state.playlistsPanelOpen;
+        const visiblePls = isPanelOpen ? sortedRecentPls : topThreePls;
+
+        const renderHubMiniCard = (pl, extraIdx) => {
+          const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+          const cnt = plSongs.length;
+          const durTxt = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
+          const summaryTxt = cnt > 0 ? (durTxt ? `${cnt}/${durTxt}` : `${cnt}`) : '0';
+          return `
+            <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
+              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar setlist${durTxt ? ' · ' + durTxt : ''}">
+                <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
+              </button>
+              <div class="hub-pl-mini-actions">
+                <span class="hub-pl-mini-summary" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">${escapeHtml(summaryTxt)}</span>
+                <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  <span class="hub-pl-pill-label">Tocar</span>
+                </button>
+              </div>
+              <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" data-mini-pop="play" role="group" aria-label="Modo de reprodução">
+                <button type="button" class="hub-pl-pill-icon" data-mini-seq-pl="${escapeHtml(pl.id)}" title="Tocar em sequência com rolagem" aria-label="Tocar em sequência">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h11"/><path d="m18 15 3 3-3 3"/></svg>
+                  <span class="hub-pl-pill-label">Sequência</span>
+                </button>
+                <button type="button" class="hub-pl-pill-icon" data-mini-shuf-pl="${escapeHtml(pl.id)}" title="Tocar aleatório com rolagem" aria-label="Tocar aleatório">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+                  <span class="hub-pl-pill-label">Aleatório</span>
+                </button>
+                <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${escapeHtml(pl.id)}" title="Cancelar" aria-label="Cancelar">
+                  <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        };
+
+        html += `
+          <section class="home-hub-section" aria-label="Setlists">
+            <div class="hub-section-header">
+              <h2>Setlists <span class="count-badge">${filteredPls.length}</span></h2>
+              <div class="hub-header-actions">
+                <button type="button" class="hub-icon-btn" id="btn-hub-playlist-settings" title="Configurações dos setlists" aria-label="Configurações dos setlists"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+                <button type="button" class="hub-icon-btn" id="btn-hub-new-playlist" title="Novo setlist" aria-label="Novo setlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+              </div>
+            </div>
+            <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}" id="playlists-hub-card">
+              <div class="playlists-hub-main">
+                <div class="playlists-hub-right">
+                  ${topThreePls.length === 0
+                    ? `<div class="hub-pl-empty">Nenhum setlist ainda</div>`
+                    : `<div class="hub-pl-cards">${topThreePls.map(pl => renderHubMiniCard(pl)).join('')}</div>${remainingPls.length > 0 ? `<div class="hub-pl-extra-collapse ${isPanelOpen ? 'is-open' : ''}" id="hub-pl-extra-collapse" aria-hidden="${isPanelOpen ? 'false' : 'true'}"><div class="hub-pl-extra-inner"><div class="hub-pl-cards hub-pl-extra-cards" id="hub-pl-extra-cards">${remainingPls.map((pl, idx) => renderHubMiniCard(pl, idx)).join('')}</div></div></div>` : ''}`
+                  }
+                </div>
+              </div>
+              ${remainingPls.length > 0 ? `
+                <div class="playlists-hub-footer">
+                  <button type="button" class="playlists-hub-more-btn" id="btn-toggle-playlists-pill" data-remaining-count="${remainingPls.length}" aria-expanded="${isPanelOpen ? 'true' : 'false'}">
+                    <span>${isPanelOpen ? 'Ver menos' : `Ver mais (${remainingPls.length})`}</span>
+                    <svg class="ico-svg ico-svg-sm playlists-hub-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </section>
+        `;
+      }
+
+      // 3. CIFRAS (TODAS = SEM PLAYLIST POR ESTILO; ABAS ESTILO/AFINAÇÃO/TOM/ARTISTA = CARDS + ADICIONAR À PLAYLIST)
+      blocks.playlists = html;
+      html = '';
+      if (!isStageHome && state.activeTab !== 'Setlists') {
+        const renderSongCardItem = (s, extraIdx) => {
+          const tunMeta = s.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(s.tuning) : null;
+          const extraCls = typeof extraIdx === 'number' ? ' loose-song-extra' : '';
+          const extraStyle = typeof extraIdx === 'number' ? ` style="--stagger-i:${extraIdx}"` : '';
+          return `
+            <article class="song-card${extraCls}"${extraStyle} data-open-song="${escapeHtml(s.id)}">
+              <div class="song-card-top">
+                <div class="song-card-info">
+                  <div class="song-title">${escapeHtml(s.title)}</div>
+                  <div class="song-card-subline">
+                    <span class="song-artist">${escapeHtml(s.artist)}</span>
+                    ${tunMeta && s.tuning ? `<span class="song-card-tuning-dot">· ${escapeHtml(tunMeta.shortLabel)}</span>` : ''}
+                  </div>
+                </div>
+                <div class="song-badges-right">
+                  ${s.capo ? `<span class="capo-pill">Capo ${s.capo}ª</span>` : ''}
+                  <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                  <button type="button" class="song-menu-btn" data-song-menu-toggle="${escapeHtml(s.id)}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(s.title)}" aria-haspopup="menu" aria-expanded="false">
+                    <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="song-card-menu view-hidden" data-song-menu="${escapeHtml(s.id)}" role="menu">
+                <button type="button" class="song-card-menu-item" data-edit-song="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span>Editar cifra</span>
+                </button>
+                <button type="button" class="song-card-menu-item" data-move-song-pl="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
+                  <span>Mover para setlist</span>
+                </button>
+                <button type="button" class="song-card-menu-item" data-dup-song="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span>Duplicar cifra</span>
+                </button>
+                <button type="button" class="song-card-menu-item" data-export-song="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                  <span>Exportar / Compartilhar</span>
+                </button>
+                <button type="button" class="song-card-menu-item danger" data-del-song="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                  <span>Excluir cifra</span>
+                </button>
+              </div>
+            </article>`;
+        };
+
+        if (CATEGORY_TABS.includes(state.activeTab)) {
+          const allMatchedSongs = state.songs.filter(s => {
+            if (!q) return true;
+            return (s.title || '').toLowerCase().includes(q) ||
+                   (s.artist || '').toLowerCase().includes(q) ||
+                   (s.style || '').toLowerCase().includes(q);
+          });
+
+          const buildSuggestedPlName = (tabName, grpKey) => {
+            if (tabName === 'Afinação') return `Afinação ${grpKey}`;
+            if (tabName === 'Tom') return `Cifras no Tom ${grpKey}`;
+            if (tabName === 'Estilo') return `Estilo ${grpKey}`;
+            if (tabName === 'Artista') return `Cifras de ${grpKey}`;
+            return grpKey;
+          };
+
+          const grouped = {};
+          for (const s of allMatchedSongs) {
+            let grpKey = (s.style || 'Outros').trim() || 'Outros';
+            if (state.activeTab === 'Afinação') {
+              const tMeta = (typeof getSongTuningMeta === 'function')
+                ? getSongTuningMeta(s.tuning || '')
+                : { label: 'Padrão (E A D G B E)' };
+              grpKey = tMeta.label || 'Padrão (E A D G B E)';
+            } else if (state.activeTab === 'Tom') {
+              grpKey = s.key || 'C';
+            } else if (state.activeTab === 'Artista') {
+              grpKey = (s.artist || 'Sem artista').trim() || 'Sem artista';
+            }
+            if (!grouped[grpKey]) grouped[grpKey] = [];
+            grouped[grpKey].push(s);
+          }
+
+          const groupNames = Object.keys(grouped).sort((a, b) => {
+            if (state.activeTab === 'Afinação') {
+              if (a.startsWith('Padrão')) return -1;
+              if (b.startsWith('Padrão')) return 1;
+            }
+            if (hp.sortMode !== 'alpha') {
+              const diff = grouped[b].length - grouped[a].length;
+              if (diff !== 0) return diff;
+            }
+            return a.localeCompare(b, 'pt-BR');
+          });
+
+          if (state.homeGroupFilter && !grouped[state.homeGroupFilter]) {
+            state.homeGroupFilter = null;
+          }
+
+          if (groupNames.length === 0) {
+            html += `<div class="empty-state">Nenhuma cifra encontrada.</div>`;
+          } else if (state.homeGroupFilter && grouped[state.homeGroupFilter]) {
+            const selKey = state.homeGroupFilter;
+            const selSongs = [...grouped[selKey]].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+            const selTitle = state.activeTab === 'Tom' ? `Tom ${selKey}` : selKey;
+            const selSuggest = buildSuggestedPlName(state.activeTab, selKey);
+            const selIdsCsv = selSongs.map(x => x.id).join(',');
+            html += `
+              <section class="section-block">
+                <div class="home-cat-detail-head">
+                  <button type="button" class="home-cat-back-btn" id="btn-home-cat-back" aria-label="Voltar">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    <span>${escapeHtml(state.activeTab)}</span>
+                  </button>
+                  <button type="button" class="home-cat-addpl-btn" data-bulk-add-pl-ids="${escapeHtml(selIdsCsv)}" data-bulk-add-pl-label="${escapeHtml(selTitle)}" data-bulk-add-pl-suggest="${escapeHtml(selSuggest)}" title="Adicionar estas cifras a um setlist ou criar novo">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    <span>Setlist</span>
+                  </button>
+                </div>
+                <div class="section-title" style="margin-top:4px;">
+                  <h2>${escapeHtml(selTitle)} <span class="count-badge">${selSongs.length}</span></h2>
+                </div>
+                <div class="songs-grid">${selSongs.map(s => renderSongCardItem(s)).join('')}</div>
+              </section>`;
+          } else {
+            const isTuningTab = state.activeTab === 'Afinação';
+            html += `
+              <section class="section-block">
+                <div class="section-title">
+                  <h2>${escapeHtml(state.activeTab)} <span class="count-badge">${groupNames.length}</span></h2>
+                </div>
+                <div class="home-cat-grid ${isTuningTab ? 'is-tuning-grid' : ''}">
+                  ${groupNames.map(grp => {
+                    const list = grouped[grp];
+                    const label = state.activeTab === 'Tom' ? `Tom ${grp}` : grp;
+                    const suggestName = buildSuggestedPlName(state.activeTab, grp);
+                    const durTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(list) : '';
+                    const idsCsv = list.map(x => x.id).join(',');
+                    let titleHtml = `<span class="home-cat-card-name">${escapeHtml(label)}</span>`;
+                    if (isTuningTab) {
+                      const m = grp.match(/^(.+?)\s*(\([^)]+\))$/);
+                      if (m) {
+                        titleHtml = `<span class="home-cat-card-name is-tuning-name">${escapeHtml(m[1])} <span class="home-cat-tuning-notes">${escapeHtml(m[2])}</span></span>`;
+                      }
+                    }
+                    return `
+                      <div class="home-cat-card ${isTuningTab ? 'is-tuning-card' : ''}" data-home-group-pick="${escapeHtml(grp)}" role="button" tabindex="0">
+                        <div class="home-cat-card-main">
+                          ${titleHtml}
+                          <span class="home-cat-card-sub">${list.length} ${list.length === 1 ? 'cifra' : 'cifras'}${durTxt ? ' · ' + escapeHtml(durTxt) : ''}</span>
+                        </div>
+                        <button type="button" class="home-cat-card-pl-btn" data-bulk-add-pl-ids="${escapeHtml(idsCsv)}" data-bulk-add-pl-label="${escapeHtml(label)}" data-bulk-add-pl-suggest="${escapeHtml(suggestName)}" title="Adicionar ao setlist ou criar" aria-label="Adicionar ${escapeHtml(label)} ao setlist">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        </button>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </section>`;
+          }
+        } else {
+          // Aba "Todas": bloco unificado no padrão de Playlists e Últimas tocadas
+          const looseSorted = [...filteredSongs].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+          if (looseSorted.length === 0) {
+            if (state.playlists.length === 0 || state.songs.length === 0) {
+              html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu para adicionar novas cifras.</div>`;
+            }
+          } else {
+            const looseLimit = Math.max(1, Math.min(20, Math.round(Number(hp.looseSongsLimit) || 3)));
+            const primaryLoose = looseSorted.slice(0, looseLimit);
+            const extraLoose = looseSorted.slice(looseLimit);
+            if (extraLoose.length === 0 && state.looseSongsExpanded) {
+              state.looseSongsExpanded = false;
+            }
+            const isLooseOpen = extraLoose.length > 0 && !!state.looseSongsExpanded;
+            html += `
+              <section class="home-hub-section" aria-label="No repertório sem setlist">
+                <div class="hub-section-header">
+                  <h2>No repertório sem setlist <span class="count-badge">${looseSorted.length}</span></h2>
+                </div>
+                <div class="loose-hub-card ${isLooseOpen ? 'open' : ''}" id="loose-hub-card">
+                  <div class="loose-hub-body">
+                    <div class="songs-grid">${primaryLoose.map(s => renderSongCardItem(s)).join('')}</div>
+                    ${extraLoose.length > 0 ? `
+                      <div class="loose-extra-collapse ${isLooseOpen ? 'is-open' : ''}" id="loose-extra-collapse" aria-hidden="${isLooseOpen ? 'false' : 'true'}">
+                        <div class="loose-extra-inner">
+                          <div class="songs-grid loose-extra-grid">${extraLoose.map((s, idx) => renderSongCardItem(s, idx)).join('')}</div>
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                  ${extraLoose.length > 0 ? `
+                    <div class="playlists-hub-footer">
+                      <button type="button" class="playlists-hub-more-btn" id="btn-toggle-loose-songs" data-remaining-count="${extraLoose.length}" aria-expanded="${isLooseOpen ? 'true' : 'false'}">
+                        <span>${isLooseOpen ? 'Ver menos' : `Ver mais (${extraLoose.length})`}</span>
+                        <svg class="ico-svg ico-svg-sm playlists-hub-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              </section>`;
+          }
+        }
+      }
+
+      blocks.styles = html;
+      html = '';
+      const order = isStageHome ? ['playlists', 'resume', 'recent'] : sanitizeHomeSectionOrder(hp.sectionOrder);
+      const firstIdxWithContent = order.findIndex(k => !!blocks[k]);
+      const lastIdxWithContent = order.reduce((acc, k, i) => (blocks[k] ? i : acc), -1);
+      if (reorderMode) {
+        html += `
+          <div class="home-reorder-banner" role="status">
+            <div class="home-reorder-banner-text">
+              <strong>Modo de reorganização</strong>
+              <span>Arraste pelo ícone <b>⠿</b> ou use ▲ ▼ para trocar os cards de lugar</span>
+            </div>
+            <button type="button" class="btn-primary btn-sm" id="btn-home-reorder-done">Concluir</button>
+          </div>`;
+      }
+      order.forEach((key, i) => {
+        if (!blocks[key]) return;
+        if (!reorderMode) {
+          html += `<div class="home-block" data-home-block="${key}">${blocks[key]}</div>`;
+          return;
+        }
+        html += `
+          <div class="home-block is-reorderable" data-home-block="${key}">
+            <div class="home-block-handle" data-reorder-handle="${key}">
+              <span class="home-block-grip" aria-hidden="true">⠿</span>
+              <span class="home-block-label">${escapeHtml(HOME_SECTION_LABELS[key] || key)}</span>
+              <span class="home-block-arrows">
+                <button type="button" class="home-block-arrow" data-reorder-move="up" data-reorder-key="${key}" aria-label="Mover para cima" ${i === firstIdxWithContent ? 'disabled' : ''}>▲</button>
+                <button type="button" class="home-block-arrow" data-reorder-move="down" data-reorder-key="${key}" aria-label="Mover para baixo" ${i === lastIdxWithContent ? 'disabled' : ''}>▼</button>
+              </span>
+            </div>
+            <div class="home-block-body">${blocks[key]}</div>
+          </div>`;
+      });
+
+      const forceRedraw = !!(opts && opts.force);
+      const htmlKey = (isStageHome ? 'S:' : '') + (reorderMode ? 'R:' : 'N:') + html;
+      if (!forceRedraw && contentEl.dataset.lastHomeHtml === htmlKey) {
+        return;
+      }
+      contentEl.dataset.lastHomeHtml = htmlKey;
+      contentEl.classList.toggle('is-reordering', reorderMode);
+      contentEl.classList.add('no-entry-anim');
+      contentEl.innerHTML = html;
+      bindHomeEvents();
+      if (reorderMode) bindHomeReorderEvents();
+    }
+
+    function enterHomeReorderMode() {
+      state.homeReorderMode = true;
+      if (typeof closeSettingsModal === 'function') closeSettingsModal();
+      renderHome();
+      const el = $('home-content');
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+
+    function exitHomeReorderMode() {
+      state.homeReorderMode = false;
+      saveHomePrefs();
+      if (typeof gdriveState !== 'undefined' && gdriveState.syncTimer) {
+        clearTimeout(gdriveState.syncTimer);
+        gdriveState.syncTimer = null;
+      }
+      if (typeof pushToGoogleDriveNow === 'function' && (!state.syncPrefs || state.syncPrefs.autoSyncOnEdit !== false)) {
+        if ((typeof hasValidGoogleToken === 'function' && hasValidGoogleToken()) || (typeof gdriveState !== 'undefined' && gdriveState.userEmail)) {
+          pushToGoogleDriveNow(false);
+        }
+      }
+      renderHome();
+    }
+
+    function moveHomeSection(key, delta) {
+      const hp = state.homePrefs || loadHomePrefs();
+      const order = sanitizeHomeSectionOrder(hp.sectionOrder);
+      const visible = order.filter(k => document.querySelector(`[data-home-block="${k}"]`));
+      const vi = visible.indexOf(key);
+      const target = visible[vi + delta];
+      if (vi < 0 || !target) return;
+      const a = order.indexOf(key);
+      const b = order.indexOf(target);
+      order.splice(a, 1);
+      order.splice(order.indexOf(target) + (delta > 0 ? 1 : 0), 0, key);
+      state.homePrefs = Object.assign({}, hp, { sectionOrder: order });
+      saveHomePrefs();
+      if (typeof cmHaptic === 'function') cmHaptic(8);
+      renderHome();
+    }
+
+    function bindHomeReorderEvents() {
+      const contentEl = $('home-content');
+      const done = $('btn-home-reorder-done');
+      if (done) done.addEventListener('click', exitHomeReorderMode);
+
+      contentEl.querySelectorAll('[data-reorder-move]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          moveHomeSection(btn.dataset.reorderKey, btn.dataset.reorderMove === 'up' ? -1 : 1);
+        });
+        btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      });
+
+      contentEl.querySelectorAll('[data-reorder-handle]').forEach(handle => {
+        handle.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('[data-reorder-move]')) return;
+          if (e.button !== undefined && e.button !== 0) return;
+          e.preventDefault();
+
+          const block = handle.closest('.home-block.is-reorderable');
+          if (!block) return;
+
+          const rect = block.getBoundingClientRect();
+          const startY = e.clientY;
+          let lastClientY = e.clientY;
+          let active = true;
+          let scrollRafId = null;
+
+          // Cria espaço reservado com a altura exata do card para o layout não colapsar
+          const placeholder = document.createElement('div');
+          placeholder.className = 'home-block-placeholder';
+          placeholder.style.height = rect.height + 'px';
+          block.parentNode.insertBefore(placeholder, block);
+
+          // Destaca o card em position: fixed para não quebrar o fluxo nem perder o gesto
+          block.classList.add('is-dragging');
+          block.style.position = 'fixed';
+          block.style.left = rect.left + 'px';
+          block.style.top = rect.top + 'px';
+          block.style.width = rect.width + 'px';
+          block.style.height = rect.height + 'px';
+          block.style.margin = '0';
+          block.style.zIndex = '1000';
+          block.style.pointerEvents = 'none';
+          block.style.transform = 'translate3d(0, 0, 0)';
+
+          if (typeof cmHaptic === 'function') cmHaptic(10);
+
+          const updatePlaceholderPosition = (clientY) => {
+            const others = Array.from(contentEl.querySelectorAll('.home-block.is-reorderable')).filter(b => b !== block);
+            for (const other of others) {
+              const r = other.getBoundingClientRect();
+              const mid = r.top + r.height / 2;
+              const otherIsBefore = !!(other.compareDocumentPosition(placeholder) & Node.DOCUMENT_POSITION_FOLLOWING);
+              if (otherIsBefore && clientY < mid) {
+                contentEl.insertBefore(placeholder, other);
+                if (typeof cmHaptic === 'function') cmHaptic(6);
+                break;
+              } else if (!otherIsBefore && clientY > mid) {
+                contentEl.insertBefore(placeholder, other.nextSibling);
+                if (typeof cmHaptic === 'function') cmHaptic(6);
+                break;
+              }
+            }
+          };
+
+          const autoScrollStep = () => {
+            if (!active) { scrollRafId = null; return; }
+            const edge = 84;
+            const vh = window.innerHeight || 600;
+            let delta = 0;
+            if (lastClientY < edge) {
+              delta = -Math.ceil(((edge - lastClientY) / edge) * 14);
+            } else if (lastClientY > vh - edge) {
+              delta = Math.ceil(((lastClientY - (vh - edge)) / edge) * 14);
+            }
+            if (delta !== 0) {
+              window.scrollBy(0, delta);
+              updatePlaceholderPosition(lastClientY);
+            }
+            scrollRafId = requestAnimationFrame(autoScrollStep);
+          };
+
+          const onMove = (ev) => {
+            if (!active) return;
+            ev.preventDefault();
+            lastClientY = ev.clientY;
+            const dy = ev.clientY - startY;
+            block.style.transform = `translate3d(0, ${dy}px, 0)`;
+            updatePlaceholderPosition(ev.clientY);
+          };
+
+          const finish = () => {
+            if (!active) return;
+            active = false;
+            if (scrollRafId) {
+              cancelAnimationFrame(scrollRafId);
+              scrollRafId = null;
+            }
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', finish);
+            window.removeEventListener('pointercancel', finish);
+
+            if (placeholder.parentNode) {
+              placeholder.parentNode.insertBefore(block, placeholder);
+              placeholder.remove();
+            }
+
+            block.classList.remove('is-dragging');
+            block.style.position = '';
+            block.style.left = '';
+            block.style.top = '';
+            block.style.width = '';
+            block.style.height = '';
+            block.style.margin = '';
+            block.style.zIndex = '';
+            block.style.pointerEvents = '';
+            block.style.transform = '';
+
+            const newVisible = Array.from(contentEl.querySelectorAll('.home-block.is-reorderable')).map(b => b.dataset.homeBlock);
+            const hp = state.homePrefs || loadHomePrefs();
+            const hidden = sanitizeHomeSectionOrder(hp.sectionOrder).filter(k => !newVisible.includes(k));
+            state.homePrefs = Object.assign({}, hp, { sectionOrder: sanitizeHomeSectionOrder([...newVisible, ...hidden]) });
+            saveHomePrefs();
+            renderHome({ force: true });
+          };
+
+          window.addEventListener('pointermove', onMove, { passive: false });
+          window.addEventListener('pointerup', finish);
+          window.addEventListener('pointercancel', finish);
+          scrollRafId = requestAnimationFrame(autoScrollStep);
+        });
+      });
+    }
+
+    function bindHomeEvents() {
+      const contentEl = $('home-content');
+
+      contentEl.querySelectorAll('[data-bulk-add-pl-ids]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const ids = (btn.dataset.bulkAddPlIds || '').split(',').filter(Boolean);
+          const lbl = btn.dataset.bulkAddPlLabel || 'Grupo';
+          const sug = btn.dataset.bulkAddPlSuggest || lbl;
+          if (typeof openBulkAddToPlaylistModal === 'function') {
+            openBulkAddToPlaylistModal(ids, lbl, sug);
+          }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-home-group-pick]').forEach(card => {
+        const openGrp = () => {
+          const val = card.dataset.homeGroupPick;
+          if (!val) return;
+          const wasEmpty = !state.homeGroupFilter;
+          state.homeGroupFilter = val;
+          if (wasEmpty && typeof pushNav === 'function') pushNav('home-group');
+          renderHome({ skipEntryAnim: true });
+        };
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-bulk-add-pl-ids]')) return;
+          openGrp();
+        });
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openGrp();
+          }
+        });
+      });
+
+      const catBackBtn = $('btn-home-cat-back');
+      if (catBackBtn) {
+        catBackBtn.addEventListener('click', () => {
+          state.homeGroupFilter = null;
+          if (typeof popNav === 'function') popNav('home-group');
+          renderHome({ skipEntryAnim: true });
+        });
+      }
+
+      const toggleLooseBtn = $('btn-toggle-loose-songs');
+      if (toggleLooseBtn) {
+        toggleLooseBtn.addEventListener('click', () => {
+          state.looseSongsExpanded = !state.looseSongsExpanded;
+          const isOpen = !!state.looseSongsExpanded;
+          const card = $('loose-hub-card');
+          const extra = $('loose-extra-collapse');
+          const rem = toggleLooseBtn.dataset.remainingCount || '';
+          if (card) card.classList.toggle('open', isOpen);
+          if (extra) {
+            extra.classList.toggle('is-open', isOpen);
+            extra.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+          }
+          toggleLooseBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          const lbl = toggleLooseBtn.querySelector('span');
+          if (lbl) lbl.textContent = isOpen ? 'Ver menos' : `Ver mais (${rem})`;
+        });
+      }
+
+      contentEl.querySelectorAll('[data-home-style-card]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const st = btn.dataset.homeStyleCard;
+          if (!st) return;
+          state.selectedHomeStyle = st;
+          renderHome();
+        });
+      });
+
+      const homeStyleBackBtn = $('btn-home-style-back');
+      if (homeStyleBackBtn) {
+        homeStyleBackBtn.addEventListener('click', () => {
+          state.selectedHomeStyle = null;
+          renderHome();
+        });
+      }
+
+      const togglePlPill = $('btn-toggle-playlists-pill');
+      if (togglePlPill) {
+        togglePlPill.addEventListener('click', () => {
+          state.playlistsPanelOpen = !state.playlistsPanelOpen;
+          const isOpen = !!state.playlistsPanelOpen;
+          const hubCard = $('playlists-hub-card');
+          const extraCollapse = $('hub-pl-extra-collapse');
+          const extraWrap = $('hub-pl-extra-cards');
+          const remCount = togglePlPill.dataset.remainingCount || '';
+          if (hubCard) hubCard.classList.toggle('open', isOpen);
+          if (extraCollapse) {
+            extraCollapse.classList.toggle('is-open', isOpen);
+            extraCollapse.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+          }
+          togglePlPill.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          const lbl = togglePlPill.querySelector('span');
+          if (lbl) lbl.textContent = isOpen ? 'Ver menos' : `Ver mais (${remCount})`;
+          if (isOpen && extraWrap) {
+            requestAnimationFrame(() => syncPlaylistNameMarquees(extraWrap));
+          }
+        });
+      }
+
+      const hubPlSettingsBtn = $('btn-hub-playlist-settings');
+      if (hubPlSettingsBtn) {
+        hubPlSettingsBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof openPlaylistSettingsModal === 'function') openPlaylistSettingsModal();
+        });
+      }
+
+      const hubNewPlBtn = $('btn-hub-new-playlist');
+      if (hubNewPlBtn) {
+        hubNewPlBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPlaylistModal(null);
+        });
+      }
+
+      const addPlPill = $('btn-pill-add-playlist');
+      if (addPlPill) {
+        addPlPill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPlaylistModal(null);
+        });
+      }
+
+      contentEl.querySelectorAll('[data-mini-pl-card]').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-mini-play-toggle], [data-mini-play-pop]')) return;
+          e.stopPropagation();
+          const pid = card.dataset.miniPlCard;
+          if (pid) openPlaylistModal(pid);
+        });
+      });
+
+      const MINI_TOGGLES = '[data-mini-play-toggle]';
+      const miniToggleId = (tBtn) => tBtn.dataset.miniPlayToggle;
+
+      const closeAllMiniPlayPops = (exceptId) => {
+        contentEl.querySelectorAll('[data-mini-play-pop]').forEach(pop => {
+          if (!exceptId || pop.dataset.miniPlayPop !== exceptId) {
+            pop.classList.add('view-hidden');
+          }
+        });
+        contentEl.querySelectorAll('[data-mini-pl-card]').forEach(card => {
+          if (!exceptId || card.dataset.miniPlCard !== exceptId) {
+            card.classList.remove('has-play-open');
+          }
+        });
+        contentEl.querySelectorAll(MINI_TOGGLES).forEach(tBtn => {
+          if (!exceptId || miniToggleId(tBtn) !== exceptId) {
+            tBtn.classList.remove('active');
+          }
+        });
+      };
+
+      if (!window._cmMiniPlayOutsideBound) {
+        window._cmMiniPlayOutsideBound = true;
+        document.addEventListener('click', (ev) => {
+          if (!ev.target.closest('[data-mini-pl-card]')) {
+            const hadOpen = !!document.querySelector('[data-mini-pl-card].has-play-open');
+            document.querySelectorAll('[data-mini-play-pop]').forEach(p => p.classList.add('view-hidden'));
+            document.querySelectorAll('[data-mini-pl-card]').forEach(c => c.classList.remove('has-play-open'));
+            document.querySelectorAll('[data-mini-play-toggle]').forEach(b => b.classList.remove('active'));
+            if (hadOpen) syncPlaylistNameMarquees();
+          }
+        });
+      }
+
+      contentEl.querySelectorAll('[data-mini-play-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pid = miniToggleId(btn);
+          const card = btn.closest('[data-mini-pl-card]');
+          const pop = card && card.querySelector('[data-mini-pop="play"]');
+          if (!card || !pop) return;
+          const willOpen = pop.classList.contains('view-hidden');
+          closeAllMiniPlayPops(willOpen ? pid : null);
+          pop.classList.toggle('view-hidden', !willOpen);
+          card.classList.toggle('has-play-open', willOpen);
+          btn.classList.toggle('active', willOpen);
+          syncPlaylistNameMarquees();
+        });
+      });
+
+      contentEl.querySelectorAll('[data-mini-cancel-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllMiniPlayPops(null);
+          syncPlaylistNameMarquees();
+        });
+      });
+
+      syncPlaylistNameMarquees();
+
+      const launchPlaylistWithScrollMenu = (pl, idx, seq, shuf) => {
+        const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+        if (!validIds.length) { showToast('Setlist vazio.'); return; }
+        closeAllMiniPlayPops(null);
+        state.sequenceEnabled = !!seq;
+        state.shuffleEnabled = !!shuf;
+        openPlaylistAsPlayer(validIds[idx], pl.id, idx);
+      };
+
+      contentEl.querySelectorAll('[data-mini-seq-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pl = state.playlists.find(p => p.id === btn.dataset.miniSeqPl);
+          if (pl) launchPlaylistWithScrollMenu(pl, 0, true, false);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-mini-shuf-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pl = state.playlists.find(p => p.id === btn.dataset.miniShufPl);
+          if (pl) {
+            const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+            const startIdx = validIds.length ? Math.floor(Math.random() * validIds.length) : 0;
+            launchPlaylistWithScrollMenu(pl, startIdx, false, true);
+          }
+        });
+      });
+
+      const recentCollapse = $('recent-extra-collapse');
+      const btnToggleRecentAll = $('btn-toggle-recent-all');
+      if (btnToggleRecentAll) {
+        btnToggleRecentAll.addEventListener('click', () => {
+          state.recentSongsExpanded = !state.recentSongsExpanded;
+          const expanded = !!state.recentSongsExpanded;
+          btnToggleRecentAll.classList.toggle('is-expanded', expanded);
+          btnToggleRecentAll.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          const lbl = btnToggleRecentAll.querySelector('span');
+          if (lbl) lbl.textContent = expanded ? 'Ver menos' : 'Ver mais';
+          if (recentCollapse) {
+            recentCollapse.classList.toggle('is-open', expanded);
+            recentCollapse.setAttribute('aria-hidden', expanded ? 'false' : 'true');
+          }
+        });
+      }
+
+      const btnResumePlay = $('btn-resume-play');
+      if (btnResumePlay) {
+        btnResumePlay.addEventListener('click', () => {
+          resumeLastSession();
+        });
+      }
+      const btnResumeSettings = $('btn-resume-settings');
+      if (btnResumeSettings) {
+        btnResumeSettings.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof openSettingsModal === 'function') openSettingsModal('player', { focusGroupId: 'cfg-player-resume-group' });
+        });
+      }
+      const btnResumeDismiss = $('btn-resume-dismiss');
+      if (btnResumeDismiss) {
+        btnResumeDismiss.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const section = $('resume-playing-section');
+          const cur = getActiveResumeSession();
+          const finishDismiss = () => {
+            clearResumeSession();
+            if (cur && cur.songId) recordRecentSong(cur.songId);
+            renderHome({ skipEntryAnim: true });
+          };
+          if (!section || section.dataset.dismissing === '1') {
+            if (!section) finishDismiss();
+            return;
+          }
+          section.dataset.dismissing = '1';
+          const rect = section.getBoundingClientRect();
+          const cs = window.getComputedStyle(section);
+          section.style.height = rect.height + 'px';
+          section.style.marginBottom = cs.marginBottom || '28px';
+          section.style.overflow = 'hidden';
+          void section.offsetHeight;
+          section.classList.add('is-dismissing');
+          requestAnimationFrame(() => {
+            section.style.height = '0px';
+            section.style.marginBottom = '0px';
+          });
+          setTimeout(finishDismiss, 300);
+        });
+      }
+
+      contentEl.querySelectorAll('[data-open-recent]').forEach(el => {
+        el.addEventListener('click', () => {
+          const sid = el.dataset.openRecent;
+          const pl = state.playlists.find(p => (p.songIds || []).includes(sid));
+          if (pl) {
+            const validIds = pl.songIds.filter(id => state.songs.some(x => x.id === id));
+            const idx = Math.max(0, validIds.indexOf(sid));
+            openSongAsPlayer(sid, pl.id, idx);
+          } else {
+            openSongAsPlayer(sid, null, 0);
+          }
+        });
+      });
+
+      const closeAllSongMenus = (exceptId) => {
+        contentEl.querySelectorAll('[data-song-menu]').forEach(m => {
+          if (!exceptId || m.dataset.songMenu !== exceptId) {
+            m.classList.add('view-hidden');
+            m.classList.remove('open-up');
+          }
+        });
+        contentEl.querySelectorAll('.song-card.has-menu-open').forEach(c => {
+          if (!exceptId || c.dataset.openSong !== exceptId) c.classList.remove('has-menu-open');
+        });
+        contentEl.querySelectorAll('.section-block.has-song-menu-open, .home-hub-section.has-song-menu-open, .home-block.has-song-menu-open').forEach(el => {
+          if (!exceptId || !el.querySelector(`.song-card[data-open-song="${exceptId}"]`)) {
+            el.classList.remove('has-song-menu-open');
+          }
+        });
+        contentEl.querySelectorAll('[data-song-menu-toggle]').forEach(b => {
+          if (!exceptId || b.dataset.songMenuToggle !== exceptId) b.setAttribute('aria-expanded', 'false');
+        });
+      };
+
+      if (!window._cmSongMenuOutsideBound) {
+        window._cmSongMenuOutsideBound = true;
+        document.addEventListener('click', (ev) => {
+          if (!ev.target.closest('[data-song-menu], [data-song-menu-toggle]')) {
+            document.querySelectorAll('[data-song-menu]').forEach(m => {
+              m.classList.add('view-hidden');
+              m.classList.remove('open-up');
+            });
+            document.querySelectorAll('.song-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
+            document.querySelectorAll('.section-block.has-song-menu-open, .home-hub-section.has-song-menu-open, .home-block.has-song-menu-open').forEach(el => el.classList.remove('has-song-menu-open'));
+            document.querySelectorAll('[data-song-menu-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+          }
+        });
+      }
+
+      contentEl.querySelectorAll('[data-song-menu-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sid = btn.dataset.songMenuToggle;
+          const card = btn.closest('.song-card');
+          const menu = card && card.querySelector('[data-song-menu]');
+          if (!card || !menu) return;
+          const willOpen = menu.classList.contains('view-hidden');
+          closeAllSongMenus(willOpen ? sid : null);
+          const secEl = card.closest('.section-block, .home-hub-section');
+          const blkEl = card.closest('.home-block');
+          if (!willOpen) {
+            menu.classList.add('view-hidden');
+            menu.classList.remove('open-up');
+            card.classList.remove('has-menu-open');
+            if (secEl) secEl.classList.remove('has-song-menu-open');
+            if (blkEl) blkEl.classList.remove('has-song-menu-open');
+            btn.setAttribute('aria-expanded', 'false');
+            return;
+          }
+          menu.classList.remove('open-up');
+          menu.classList.remove('view-hidden');
+          card.classList.add('has-menu-open');
+          if (secEl) secEl.classList.add('has-song-menu-open');
+          if (blkEl) blkEl.classList.add('has-song-menu-open');
+          btn.setAttribute('aria-expanded', 'true');
+
+          const cardRect = card.getBoundingClientRect();
+          const menuH = menu.offsetHeight || 205;
+          const dockEl = $('home-dock-wrap');
+          const dockTop = (dockEl && dockEl.offsetParent !== null)
+            ? dockEl.getBoundingClientRect().top
+            : window.innerHeight;
+          const safeBottom = Math.min(window.innerHeight, dockTop) - 10;
+          const spaceBelow = safeBottom - cardRect.bottom;
+          const headerEl = document.querySelector('.home-header');
+          const safeTop = (headerEl ? headerEl.getBoundingClientRect().bottom : 0) + 8;
+          const spaceAbove = cardRect.top - safeTop;
+          if (spaceBelow < menuH + 6 && spaceAbove > spaceBelow) {
+            menu.classList.add('open-up');
+          }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-open-song]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('button, [data-song-menu]')) return;
+          closeAllSongMenus(null);
+          openSongAsPlayer(el.dataset.openSong, null, 0);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-edit-song]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllSongMenus(null);
+          openSongModal(btn.dataset.editSong);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-move-song-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllSongMenus(null);
+          openMoveToPlaylistModal(btn.dataset.moveSongPl);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-dup-song]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllSongMenus(null);
+          if (typeof duplicateSongById === 'function') duplicateSongById(btn.dataset.dupSong, false);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-export-song]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllSongMenus(null);
+          if (typeof exportOrShareSongById === 'function') exportOrShareSongById(btn.dataset.exportSong, false);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-del-song]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          closeAllSongMenus(null);
+          const id = btn.dataset.delSong;
+          const song = state.songs.find(s => s.id === id);
+          if (!song) return;
+          const ok = await cmConfirm(`Deseja excluir a cifra "${song.title}"?`, { title: 'Excluir cifra', confirmLabel: 'Excluir', danger: true });
+          if (!ok) return;
+          if (typeof markSongDeleted === 'function') markSongDeleted(id);
+          state.songs = state.songs.filter(s => s.id !== id);
+          state.playlists.forEach(p => { p.songIds = p.songIds.filter(sid => sid !== id); });
+          state.recentSongIds = state.recentSongIds.filter(sid => sid !== id);
+          try { localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds)); } catch (err) {}
+          saveData();
+          renderHome();
+          showToast('Cifra excluída.');
+        });
+      });
+
+      contentEl.querySelectorAll('[data-toggle-pl]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          const id = el.dataset.togglePl;
+          state.expandedPlaylists[id] = !state.expandedPlaylists[id];
+          renderHome();
+        });
+      });
+
+      contentEl.querySelectorAll('[data-edit-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openPlaylistModal(btn.dataset.editPl);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-del-pl]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.delPl;
+          const pl = state.playlists.find(p => p.id === id);
+          if (pl && await cmConfirm(`Excluir o setlist "${pl.name}"?`, { title: 'Excluir setlist', confirmLabel: 'Excluir', danger: true })) {
+            if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(id);
+            state.playlists = state.playlists.filter(p => p.id !== id);
+            state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== id);
+            try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
+            saveData();
+            renderHome();
+            showToast('Setlist excluído.');
+          }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-play-pl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pl = state.playlists.find(p => p.id === btn.dataset.playPl);
+          if (!pl) return;
+          const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+          if (!validIds.length) return;
+          state.sequenceEnabled = true;
+          state.shuffleEnabled = false;
+          openPlaylistAsPlayer(validIds[0], pl.id, 0);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-shuffle-pl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pl = state.playlists.find(p => p.id === btn.dataset.shufflePl);
+          if (!pl) return;
+          const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+          if (!validIds.length) return;
+          state.sequenceEnabled = false;
+          state.shuffleEnabled = true;
+          const startIdx = Math.floor(Math.random() * validIds.length);
+          openPlaylistAsPlayer(validIds[startIdx], pl.id, startIdx);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-play-pl-idx]').forEach(el => {
+        el.addEventListener('click', () => {
+          const [plId, idxStr] = el.dataset.playPlIdx.split('::');
+          const pl = state.playlists.find(p => p.id === plId);
+          if (!pl) return;
+          const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+          const idx = parseInt(idxStr, 10) || 0;
+          if (validIds[idx]) {
+            state.sequenceEnabled = false;
+            state.shuffleEnabled = false;
+            openSongAsPlayer(validIds[idx], pl.id, idx);
+          }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-move-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const [plId, idxStr, dirStr] = btn.dataset.movePl.split('::');
+          const pl = state.playlists.find(p => p.id === plId);
+          if (!pl) return;
+          const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+          const idx = parseInt(idxStr, 10);
+          const dir = parseInt(dirStr, 10);
+          const target = idx + dir;
+          if (target < 0 || target >= validIds.length) return;
+          const tmp = validIds[idx];
+          validIds[idx] = validIds[target];
+          validIds[target] = tmp;
+          pl.songIds = validIds;
+          saveData();
+          renderHome();
+        });
+      });
+    }
+
