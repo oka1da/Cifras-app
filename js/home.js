@@ -193,8 +193,20 @@
           });
         });
 
+        const activePlSession = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
+        const pinnedIds = Array.isArray(state.pinnedPlaylistIds) ? state.pinnedPlaylistIds : [];
+        const pinnedSet = new Set(pinnedIds);
+        const pinnedOrderMap = new Map(pinnedIds.map((id, i) => [id, i]));
+        const pinnedCount = state.playlists.filter(pl => pinnedSet.has(pl.id)).length;
         const recentOrderMap = new Map(state.recentPlaylistIds.map((id, i) => [id, i]));
         const sortedRecentPls = [...filteredPls].sort((a, b) => {
+          const aPin = pinnedOrderMap.has(a.id);
+          const bPin = pinnedOrderMap.has(b.id);
+          if (aPin !== bPin) return aPin ? -1 : 1;
+          if (aPin && bPin) return pinnedOrderMap.get(a.id) - pinnedOrderMap.get(b.id);
+          const aActive = !!(activePlSession && activePlSession.playlistId === a.id);
+          const bActive = !!(activePlSession && activePlSession.playlistId === b.id);
+          if (aActive !== bActive) return aActive ? -1 : 1;
           if (hp.sortMode === 'alpha') return (a.name || '').localeCompare(b.name || '', 'pt-BR');
           const ua = state.playlistUsage[a.id] || { count: 0, lastUsed: 0 };
           const ub = state.playlistUsage[b.id] || { count: 0, lastUsed: 0 };
@@ -216,16 +228,18 @@
         const isPanelOpen = remainingPls.length > 0 && !!state.playlistsPanelOpen;
         const visiblePls = isPanelOpen ? sortedRecentPls : topThreePls;
 
-        const activePlSession = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
+        const pinSvgIcon = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
         const renderHubMiniCard = (pl, extraIdx) => {
           const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
           const cnt = plSongs.length;
           const durTxt = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
           const summaryTxt = cnt > 0 ? (durTxt ? `${cnt}/${durTxt}` : `${cnt}`) : '0';
           const isActivePl = !!(activePlSession && activePlSession.playlistId === pl.id);
+          const isPinnedPl = pinnedSet.has(pl.id);
           return `
-            <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''} ${isActivePl ? 'has-active-session' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
+            <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''} ${isActivePl ? 'has-active-session' : ''} ${isPinnedPl ? 'is-pinned-pl' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
               <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="${isStageHome ? 'Tocar setlist' : 'Editar setlist'}${durTxt ? ' · ' + durTxt : ''}">
+                ${isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
               <div class="hub-pl-mini-actions">
@@ -265,6 +279,7 @@
         };
 
         const stageFilterOpen = isStageHome && !!state.stagePlFilterOpen;
+        const pinPanelOpen = !!state.plPinPanelOpen;
         html += `
           <section class="home-hub-section" aria-label="Setlists">
             <div class="hub-section-header">
@@ -278,6 +293,10 @@
                     }
                     ${hiddenStageCount > 0 ? `<span class="stage-filter-badge">${filteredPls.length}/${state.playlists.length}</span>` : ''}
                   </button>
+                  <button type="button" class="stage-home-filter-btn stage-home-pin-btn ${pinnedCount > 0 ? 'is-filtered' : ''} ${pinPanelOpen ? 'is-open' : ''}" id="btn-stage-pin-playlists" title="Fixar setlists no topo" aria-label="Fixar setlists no topo" aria-expanded="${pinPanelOpen ? 'true' : 'false'}">
+                    ${pinSvgIcon}
+                    ${pinnedCount > 0 ? `<span class="stage-filter-badge">${pinnedCount}</span>` : ''}
+                  </button>
                   <div class="stage-home-pill-group" role="group" aria-label="Controles do Modo Palco">
                     <button type="button" class="stage-home-pill-btn" id="btn-stage-home-settings" title="Configurações do Modo Palco" aria-label="Configurações do Modo Palco">
                       <span class="stage-status-dot" aria-hidden="true"></span>
@@ -289,11 +308,44 @@
                     </button>
                   </div>
                 ` : `
+                  <button type="button" class="hub-icon-btn hub-pin-pls-btn ${pinnedCount > 0 ? 'is-pinned-active' : ''} ${pinPanelOpen ? 'is-open' : ''}" id="btn-hub-pin-playlists" title="Fixar setlists no topo" aria-label="Fixar setlists no topo" aria-expanded="${pinPanelOpen ? 'true' : 'false'}">${pinSvgIcon}</button>
                   <button type="button" class="hub-icon-btn" id="btn-hub-playlist-settings" title="Configurações dos setlists" aria-label="Configurações dos setlists"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
                   <button type="button" class="hub-icon-btn" id="btn-hub-new-playlist" title="Novo setlist" aria-label="Novo setlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
                 `}
               </div>
             </div>
+            ${pinPanelOpen ? `
+              <div class="stage-pl-filter-panel pl-pin-panel" id="pl-pin-panel" role="region" aria-label="Fixar setlists no topo">
+                <div class="stage-pl-filter-head">
+                  <span class="stage-pl-filter-title">Fixar setlists no topo</span>
+                  <div class="stage-pl-filter-head-actions">
+                    ${pinnedCount > 0 ? `<button type="button" class="stage-pl-filter-action" id="btn-pl-unpin-all">Desafixar todos</button>` : ''}
+                    <button type="button" class="stage-pl-filter-done" id="btn-pl-pin-done">OK</button>
+                  </div>
+                </div>
+                <div class="stage-pl-filter-list">
+                  ${state.playlists.length === 0
+                    ? `<div class="stage-pl-filter-empty">Nenhum setlist criado</div>`
+                    : state.playlists.map(pl => {
+                        const isPinned = pinnedSet.has(pl.id);
+                        const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+                        return `
+                          <label class="stage-pl-filter-row ${isPinned ? 'is-pinned-row' : ''}">
+                            <span class="stage-pl-filter-info">
+                              <span class="stage-pl-filter-name">${escapeHtml(pl.name)}</span>
+                              <span class="stage-pl-filter-meta">${cnt} ${cnt === 1 ? 'música' : 'músicas'}</span>
+                            </span>
+                            <span class="cfg-switch">
+                              <input type="checkbox" data-pl-pin-toggle="${escapeHtml(pl.id)}" ${isPinned ? 'checked' : ''} />
+                              <span class="cfg-switch-slider" aria-hidden="true"></span>
+                            </span>
+                          </label>
+                        `;
+                      }).join('')
+                  }
+                </div>
+              </div>
+            ` : ''}
             ${stageFilterOpen ? `
               <div class="stage-pl-filter-panel" id="stage-pl-filter-panel" role="region" aria-label="Setlists visíveis no Modo Palco">
                 <div class="stage-pl-filter-head">
@@ -909,9 +961,53 @@
         stageFilterBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           state.stagePlFilterOpen = !state.stagePlFilterOpen;
+          if (state.stagePlFilterOpen) state.plPinPanelOpen = false;
           renderHome({ skipEntryAnim: true });
         });
       }
+      const togglePinPanel = (e) => {
+        e.stopPropagation();
+        state.plPinPanelOpen = !state.plPinPanelOpen;
+        if (state.plPinPanelOpen) state.stagePlFilterOpen = false;
+        renderHome({ skipEntryAnim: true });
+      };
+      if ($('btn-stage-pin-playlists')) {
+        $('btn-stage-pin-playlists').addEventListener('click', togglePinPanel);
+      }
+      if ($('btn-hub-pin-playlists')) {
+        $('btn-hub-pin-playlists').addEventListener('click', togglePinPanel);
+      }
+      if ($('btn-pl-pin-done')) {
+        $('btn-pl-pin-done').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.plPinPanelOpen = false;
+          renderHome({ skipEntryAnim: true });
+        });
+      }
+      if ($('btn-pl-unpin-all')) {
+        $('btn-pl-unpin-all').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.pinnedPlaylistIds = [];
+          if (typeof savePinnedPlaylistIds === 'function') savePinnedPlaylistIds();
+          renderHome({ skipEntryAnim: true });
+        });
+      }
+      contentEl.querySelectorAll('[data-pl-pin-toggle]').forEach(chk => {
+        chk.addEventListener('change', (e) => {
+          const plId = chk.dataset.plPinToggle;
+          if (!plId) return;
+          const list = Array.isArray(state.pinnedPlaylistIds) ? [...state.pinnedPlaylistIds] : [];
+          const idx = list.indexOf(plId);
+          if (e.target.checked) {
+            if (idx === -1) list.push(plId);
+          } else {
+            if (idx !== -1) list.splice(idx, 1);
+          }
+          state.pinnedPlaylistIds = list;
+          if (typeof savePinnedPlaylistIds === 'function') savePinnedPlaylistIds();
+          renderHome({ skipEntryAnim: true });
+        });
+      });
       const stageFilterDoneBtn = $('btn-stage-filter-done');
       if (stageFilterDoneBtn) {
         stageFilterDoneBtn.addEventListener('click', (e) => {

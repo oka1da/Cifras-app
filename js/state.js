@@ -415,6 +415,7 @@ Eu já escuto os teus sinais`
     const ACTIVE_PLAYLIST_SESSION_KEY = 'ciframaster_active_pl_session';
     const STAGE_ACTIVE_PLAYLIST_SESSION_KEY = 'ciframaster_stage_active_pl_session';
     const STAGE_HIDDEN_PLAYLISTS_KEY = 'ciframaster_stage_hidden_pls';
+    const PINNED_PLAYLISTS_KEY = 'ciframaster_pinned_pls';
     let _resumeExpiryTimer = null;
 
     function loadStageHiddenPlaylistIds() {
@@ -430,6 +431,22 @@ Eu já escuto os teus sinais`
     function saveStageHiddenPlaylistIds() {
       try {
         localStorage.setItem(STAGE_HIDDEN_PLAYLISTS_KEY, JSON.stringify(state.stageHiddenPlaylistIds || []));
+      } catch (e) {}
+    }
+
+    function loadPinnedPlaylistIds() {
+      try {
+        const raw = localStorage.getItem(PINNED_PLAYLISTS_KEY);
+        if (!raw) return [];
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr.filter(id => typeof id === 'string' && id) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    function savePinnedPlaylistIds() {
+      try {
+        localStorage.setItem(PINNED_PLAYLISTS_KEY, JSON.stringify(state.pinnedPlaylistIds || []));
       } catch (e) {}
     }
 
@@ -650,6 +667,8 @@ Eu já escuto os teus sinais`
       stageActivePlaylistSession: null,
       stageHiddenPlaylistIds: loadStageHiddenPlaylistIds(),
       stagePlFilterOpen: false,
+      pinnedPlaylistIds: loadPinnedPlaylistIds(),
+      plPinPanelOpen: false,
       recentPlaylistIds: [],
       styleUsage: {},
       playlistUsage: {},
