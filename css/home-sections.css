@@ -240,36 +240,147 @@
       gap: 4px;
       flex-shrink: 0;
     }
-    .hub-header-actions .hub-stage-btn {
-      margin-right: 2px;
+    /* CARD HORIZONTAL DO MODO PALCO NA SEÇÃO SETLISTS */
+    .hub-stage-card {
+      width: 100%;
+      display: flex;
+      align-items: stretch;
+      margin-bottom: 8px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: border-color 0.16s ease, background 0.16s ease;
     }
-    .hub-stage-btn {
-      gap: 6px;
-      padding: 0 11px;
+    .hub-stage-card.is-on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
     }
-    .hub-stage-btn .stage-status-dot {
-      width: 7px;
-      height: 7px;
+    .hub-stage-card-toggle {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+      transition: background 0.15s ease;
+    }
+    .hub-stage-card-toggle:hover {
+      background: var(--hover-tint);
+      border-color: transparent;
+    }
+    .hub-stage-card-toggle:active {
+      transform: none;
+      background: var(--accent-soft);
+    }
+    .hub-stage-card-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .hub-stage-card .stage-status-dot {
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
-      border: 1.5px solid var(--text-muted);
+      border: 1.8px solid var(--text-muted);
       background: transparent;
       flex-shrink: 0;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.16s ease, border-color 0.16s ease;
     }
-    .hub-stage-btn.is-on {
+    .hub-stage-card.is-on .stage-status-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+    .hub-stage-card-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+    .hub-stage-card-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .hub-stage-card-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hub-stage-card.is-on .hub-stage-card-sub {
+      color: var(--text);
+      opacity: 0.85;
+    }
+    .hub-stage-card-switch {
+      width: 38px;
+      height: 22px;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .hub-stage-card-switch::after {
+      content: "";
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transform: translateX(0);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .hub-stage-card-switch.is-on {
       background: var(--accent);
       border-color: var(--accent);
-      color: var(--accent-fg);
-      font-weight: 700;
     }
-    .hub-stage-btn.is-on:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-      color: var(--accent-fg);
-    }
-    .hub-stage-btn.is-on .stage-status-dot {
-      border-color: var(--accent-fg);
+    .hub-stage-card-switch.is-on::after {
       background: var(--accent-fg);
+      transform: translateX(16px);
+    }
+    .hub-stage-card-cfg {
+      width: 44px;
+      padding: 0;
+      border: 0;
+      border-left: 1px solid var(--border);
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .hub-stage-card.is-on .hub-stage-card-cfg {
+      border-left-color: var(--accent);
+      color: var(--text);
+    }
+    .hub-stage-card-cfg:hover {
+      background: var(--hover-tint);
+      color: var(--accent);
+      border-color: var(--border);
+      border-left-color: var(--border);
+    }
+    .hub-stage-card.is-on .hub-stage-card-cfg:hover {
+      border-left-color: var(--accent);
+    }
+    .hub-stage-card-cfg:active {
+      transform: scale(0.95);
     }
 
     /* STAGE MODE MODAL */
