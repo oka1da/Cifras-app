@@ -1339,10 +1339,54 @@
           syncStageModeUI();
         });
       }
+      if ($('btn-stage-clean-screen')) {
+        $('btn-stage-clean-screen').addEventListener('click', () => {
+          state.stageCleanScreen = !state.stageCleanScreen;
+          try { localStorage.setItem('ciframaster_stage_clean_screen', state.stageCleanScreen ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-auto-hide')) {
+        $('btn-stage-auto-hide').addEventListener('click', () => {
+          state.stageAutoHideControls = !state.stageAutoHideControls;
+          try { localStorage.setItem('ciframaster_stage_auto_hide', state.stageAutoHideControls ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
       if ($('btn-stage-start-min')) {
         $('btn-stage-start-min').addEventListener('click', () => {
           state.stageStartMinimized = !state.stageStartMinimized;
           try { localStorage.setItem('ciframaster_stage_start_min', state.stageStartMinimized ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-auto-fullscreen')) {
+        $('btn-stage-auto-fullscreen').addEventListener('click', () => {
+          state.stageAutoFullscreen = !state.stageAutoFullscreen;
+          try { localStorage.setItem('ciframaster_stage_fullscreen', state.stageAutoFullscreen ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
+      document.querySelectorAll('[data-stage-font-boost]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = parseInt(btn.dataset.stageFontBoost, 10);
+          state.stageFontBoost = (val === 2 || val === 4) ? val : 0;
+          try { localStorage.setItem('ciframaster_stage_font_boost', String(state.stageFontBoost)); } catch (err) {}
+          syncStageModeUI();
+          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) renderReader();
+        });
+      });
+      if ($('btn-stage-silent-toasts')) {
+        $('btn-stage-silent-toasts').addEventListener('click', () => {
+          state.stageSilentToasts = !state.stageSilentToasts;
+          try { localStorage.setItem('ciframaster_stage_silent_toasts', state.stageSilentToasts ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-vibrate-prep')) {
+        $('btn-stage-vibrate-prep').addEventListener('click', () => {
+          state.stageVibratePrep = !state.stageVibratePrep;
+          try { localStorage.setItem('ciframaster_stage_vibrate_prep', state.stageVibratePrep ? '1' : '0'); } catch (err) {}
           syncStageModeUI();
         });
       }

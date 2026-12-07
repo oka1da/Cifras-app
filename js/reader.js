@@ -41,7 +41,8 @@
 
       const areaRect = areaEl.getBoundingClientRect();
       const topDock = $('floating-top-dock');
-      const topbarHidden = readerView.classList.contains('player-hide-topbar');
+      const topbarHidden = readerView.classList.contains('player-hide-topbar')
+        || !!(state.stageMode && state.stageCleanScreen && state.zenMode);
       let dockBottomRel = 0;
       if (topDock && !topbarHidden) {
         const dr = topDock.getBoundingClientRect();
@@ -111,12 +112,47 @@
       btn.classList.toggle('view-hidden', !(nearEnd || pausedFar));
     }
 
+    let stageAutoHideTimer = null;
+
+    function clearStageAutoHideTimer() {
+      if (stageAutoHideTimer) {
+        clearTimeout(stageAutoHideTimer);
+        stageAutoHideTimer = null;
+      }
+    }
+
+    function scheduleStageAutoHideControls() {
+      clearStageAutoHideTimer();
+      if (!(state.stageMode && state.stageCleanScreen && state.stageAutoHideControls)) return;
+      if (state.directEditMode || state.zenMode) return;
+      const rv = $('reader-view');
+      if (!rv || rv.classList.contains('view-hidden')) return;
+      stageAutoHideTimer = setTimeout(() => {
+        stageAutoHideTimer = null;
+        if (!(state.stageMode && state.stageCleanScreen && state.stageAutoHideControls)) return;
+        if (state.directEditMode || state.zenMode) return;
+        const rvNow = $('reader-view');
+        if (!rvNow || rvNow.classList.contains('view-hidden')) return;
+        const anyPopOpen = !!($('ctrl-pop-backdrop') && !$('ctrl-pop-backdrop').classList.contains('view-hidden'));
+        const scrollOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
+        if (anyPopOpen || scrollOpen) return;
+        setReaderZenMode(true);
+      }, 5000);
+    }
+
     function setReaderZenMode(enabled) {
       const next = !!enabled && !state.directEditMode;
       state.zenMode = next;
+      if (next) clearStageAutoHideTimer();
       const rv = $('reader-view');
-      if (rv) rv.classList.toggle('is-zen-mode', next);
+      if (rv) {
+        rv.classList.toggle('is-zen-mode', next);
+        rv.classList.toggle('is-stage-clean', !!(state.stageMode && state.stageCleanScreen));
+      }
       syncReaderScrollTopButton();
+      if (state.stageMode && state.stageCleanScreen) {
+        syncReaderTopLayout();
+      }
     }
 
     function toggleReaderZenMode() {
@@ -254,13 +290,14 @@
     }
 
     function openSongAsPlayer(songId, playlistId, playlistIdx) {
-      const startMin = !!(state.stageMode && state.stageStartMinimized);
+      const cleanStage = !!(state.stageMode && state.stageCleanScreen);
+      const startMin = cleanStage || !!(state.stageMode && state.stageStartMinimized);
       const skipCd = !!(state.stageMode && !state.stageWaitBeforeScroll);
       const autoStart = !!state.autoScrollOnOpen;
       openSongReader(songId, playlistId, playlistIdx, {
         autoscroll: autoStart,
         keepScrollMenuOpen: autoStart ? !startMin : false,
-        keepMinimized: autoStart ? startMin : false,
+        keepMinimized: cleanStage ? true : (autoStart ? startMin : false),
         skipCountdown: skipCd
       });
     }
@@ -268,7 +305,8 @@
     function openPlaylistAsPlayer(songId, playlistId, playlistIdx) {
       const plp = state.playlistPrefs || loadPlaylistPrefs();
       const shouldScroll = state.stageMode ? true : (plp.autoScroll !== false);
-      const startMin = !!(state.stageMode && state.stageStartMinimized);
+      const cleanStage = !!(state.stageMode && state.stageCleanScreen);
+      const startMin = cleanStage || !!(state.stageMode && state.stageStartMinimized);
       const useDelay = state.stageMode
         ? !!state.stageWaitBeforeScroll
         : (plp.startDelayEnabled !== false);
@@ -279,7 +317,7 @@
       openSongReader(songId, playlistId, playlistIdx, {
         autoscroll: shouldScroll,
         keepScrollMenuOpen: shouldScroll ? !startMin : false,
-        keepMinimized: shouldScroll ? startMin : false,
+        keepMinimized: cleanStage ? true : (shouldScroll ? startMin : false),
         skipCountdown: !useDelay || delaySec <= 0,
         customDelaySec: useDelay ? delaySec : 0
       });
@@ -368,6 +406,15 @@
         syncFloatingScrollControls();
         syncMiniExpandScrollButton();
         syncCountdownBadgePosition();
+      }
+      if (state.stageMode && state.stageCleanScreen) {
+        setReaderZenMode(true);
+      }
+      if (state.stageMode && state.stageAutoFullscreen && !document.fullscreenElement) {
+        const rvFs = $('reader-view');
+        if (rvFs && typeof rvFs.requestFullscreen === 'function') {
+          rvFs.requestFullscreen().catch(() => {});
+        }
       }
     }
 
@@ -747,7 +794,8 @@
       const prevPos = state.shufflePos;
       const wasMicActive = !!state.micScrollEnabled;
       const wasAutoMode = wasMicActive || !!($('btn-mode-auto') && $('btn-mode-auto').classList.contains('active'));
-      const wasMinimized = !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'));
+      const cleanStage = !!(state.stageMode && state.stageCleanScreen);
+      const wasMinimized = cleanStage || !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'));
 
       const plp = state.playlistPrefs || loadPlaylistPrefs();
       const shouldScroll = wasAutoMode ? false : (state.stageMode ? true : (plp.autoScroll !== false));
@@ -1029,10 +1077,43 @@
         waitBtn.classList.toggle('is-on', !!state.stageWaitBeforeScroll);
         waitBtn.setAttribute('aria-checked', state.stageWaitBeforeScroll ? 'true' : 'false');
       }
+      const cleanBtn = $('btn-stage-clean-screen');
+      if (cleanBtn) {
+        cleanBtn.classList.toggle('is-on', !!state.stageCleanScreen);
+        cleanBtn.setAttribute('aria-checked', state.stageCleanScreen ? 'true' : 'false');
+      }
+      const autoHideBtn = $('btn-stage-auto-hide');
+      if (autoHideBtn) {
+        autoHideBtn.classList.toggle('is-on', !!state.stageAutoHideControls);
+        autoHideBtn.setAttribute('aria-checked', state.stageAutoHideControls ? 'true' : 'false');
+      }
+      const autoHideRow = $('stage-auto-hide-row');
+      if (autoHideRow) autoHideRow.classList.toggle('is-disabled', !state.stageCleanScreen);
+      const startMinRow = $('stage-start-min-row');
+      if (startMinRow) startMinRow.classList.toggle('is-disabled', !!state.stageCleanScreen);
       const minBtn = $('btn-stage-start-min');
       if (minBtn) {
         minBtn.classList.toggle('is-on', !!state.stageStartMinimized);
         minBtn.setAttribute('aria-checked', state.stageStartMinimized ? 'true' : 'false');
+      }
+      const fsBtn = $('btn-stage-auto-fullscreen');
+      if (fsBtn) {
+        fsBtn.classList.toggle('is-on', !!state.stageAutoFullscreen);
+        fsBtn.setAttribute('aria-checked', state.stageAutoFullscreen ? 'true' : 'false');
+      }
+      const boostVal = Number(state.stageFontBoost) || 0;
+      document.querySelectorAll('[data-stage-font-boost]').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.stageFontBoost) === boostVal);
+      });
+      const silentBtn = $('btn-stage-silent-toasts');
+      if (silentBtn) {
+        silentBtn.classList.toggle('is-on', !!state.stageSilentToasts);
+        silentBtn.setAttribute('aria-checked', state.stageSilentToasts ? 'true' : 'false');
+      }
+      const vibBtn = $('btn-stage-vibrate-prep');
+      if (vibBtn) {
+        vibBtn.classList.toggle('is-on', !!state.stageVibratePrep);
+        vibBtn.setAttribute('aria-checked', state.stageVibratePrep ? 'true' : 'false');
       }
       const awakeBtn = $('btn-stage-keep-awake');
       if (awakeBtn) {
@@ -1052,6 +1133,7 @@
       const rv = $('reader-view');
       if (rv) {
         rv.classList.toggle('is-stage-locked', !!(on && state.stageLockChords));
+        rv.classList.toggle('is-stage-clean', !!(on && state.stageCleanScreen));
       }
       const showStageDiag = state.stageShowChordDiagrams !== false;
       const stageDiagPos = state.stageChordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll';
@@ -1343,6 +1425,9 @@
         if (warns.length) {
           alertEl.textContent = '⚠ ' + warns.map(w => w.short).join(' · ');
           alertEl.classList.remove('view-hidden');
+          if (state.stageMode && state.stageVibratePrep && navigator.vibrate) {
+            try { navigator.vibrate([60, 80, 60]); } catch (e) {}
+          }
         } else {
           alertEl.textContent = '';
           alertEl.classList.add('view-hidden');
@@ -2482,7 +2567,8 @@ function beginScrollLoop() {
       if (state.directEditMode) {
         return Math.max(11.5, Math.round((base - 3) * 2) / 2);
       }
-      return base;
+      const stageBoost = state.stageMode ? (Number(state.stageFontBoost) || 0) : 0;
+      return Math.min(32, base + stageBoost);
     }
 
     function getScreenChordCols(fontSizePx) {
@@ -2774,6 +2860,22 @@ function beginScrollLoop() {
         }
         const anyPopOpen = !!($('ctrl-pop-backdrop') && !$('ctrl-pop-backdrop').classList.contains('view-hidden'));
         if (anyPopOpen) return;
+        if (state.stageMode && state.stageCleanScreen) {
+          if (state.zenMode) {
+            closeCtrlPops(true, true);
+            $('reader-controls').classList.add('collapsed');
+            $('floating-controls-dock').classList.add('visible');
+            setReaderZenMode(false);
+            syncFloatingScrollControls();
+            syncMiniExpandScrollButton();
+            syncCountdownBadgePosition();
+            scheduleStageAutoHideControls();
+          } else {
+            closeCtrlPops(true, true);
+            setReaderZenMode(true);
+          }
+          return;
+        }
         const dockHidden = $('reader-controls') && $('reader-controls').classList.contains('collapsed');
         const miniHidden = !$('floating-controls-dock') || !$('floating-controls-dock').classList.contains('visible');
         const scrollHidden = !$('scroll-pop') || $('scroll-pop').classList.contains('view-hidden');
@@ -2784,6 +2886,15 @@ function beginScrollLoop() {
         }
         toggleReaderZenMode();
       });
+
+      const miniDockEl = $('floating-controls-dock');
+      if (miniDockEl) {
+        miniDockEl.addEventListener('pointerdown', () => {
+          if (state.stageMode && state.stageCleanScreen && state.stageAutoHideControls && !state.zenMode) {
+            scheduleStageAutoHideControls();
+          }
+        }, { passive: true });
+      }
 
       ['reader-chord-diagrams-fixed', 'reader-chord-diagrams-inline'].forEach(id => {
         const bar = $(id);

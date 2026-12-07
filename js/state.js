@@ -642,6 +642,15 @@ Eu já escuto os teus sinais`
       stageDelaySec: Math.max(3, Math.min(60, parseInt(localStorage.getItem('ciframaster_stage_delay'), 10) || 10)),
       stageWaitBeforeScroll: localStorage.getItem('ciframaster_stage_wait_scroll') !== '0',
       stageStartMinimized: localStorage.getItem('ciframaster_stage_start_min') === '1',
+      stageCleanScreen: localStorage.getItem('ciframaster_stage_clean_screen') === '1',
+      stageAutoHideControls: localStorage.getItem('ciframaster_stage_auto_hide') !== '0',
+      stageAutoFullscreen: localStorage.getItem('ciframaster_stage_fullscreen') === '1',
+      stageFontBoost: (() => {
+        const v = parseInt(localStorage.getItem('ciframaster_stage_font_boost'), 10);
+        return (v === 2 || v === 4) ? v : 0;
+      })(),
+      stageSilentToasts: localStorage.getItem('ciframaster_stage_silent_toasts') === '1',
+      stageVibratePrep: localStorage.getItem('ciframaster_stage_vibrate_prep') !== '0',
       stageKeepAwake: localStorage.getItem('ciframaster_stage_keep_awake') !== '0',
       stageLoopPlaylist: localStorage.getItem('ciframaster_stage_loop') === '1',
       stageLockChords: localStorage.getItem('ciframaster_stage_lock_chords') !== '0',
@@ -704,6 +713,10 @@ Eu já escuto os teus sinais`
         } else {
           kind = 'info';
         }
+      }
+      if (kind !== 'error' && state.stageMode && state.stageSilentToasts) {
+        const rv = $('reader-view');
+        if (rv && !rv.classList.contains('view-hidden')) return;
       }
 
       const icons = {
