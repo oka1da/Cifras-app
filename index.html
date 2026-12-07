@@ -1475,17 +1475,27 @@
           <label class="cfg-row" for="cfg-home-show-recent">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Mostrar "Últimas tocadas"</div>
-              <div class="cfg-row-sub">Exibe 4 cards em 2 colunas na tela inicial</div>
+              <div class="cfg-row-sub" id="cfg-home-show-recent-sub">Exibe 4 cards em 2 colunas na tela inicial</div>
             </div>
             <span class="cfg-switch">
               <input type="checkbox" id="cfg-home-show-recent" />
               <span class="cfg-switch-slider" aria-hidden="true"></span>
             </span>
           </label>
+          <div class="cfg-subrow" id="cfg-home-recent-count-row">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Cards visíveis</div>
+              <div class="cfg-row-sub">Quantidade exibida por padrão na tela inicial</div>
+            </div>
+            <div class="cfg-seg-group" role="group" aria-label="Quantidade de cards em Últimas tocadas">
+              <button type="button" class="cfg-seg-btn" id="btn-cfg-recent-count-2" data-recent-count="2">2</button>
+              <button type="button" class="cfg-seg-btn" id="btn-cfg-recent-count-4" data-recent-count="4">4</button>
+            </div>
+          </div>
           <div class="cfg-subrow" id="cfg-home-recent-limit-row">
             <div class="cfg-row-text">
               <div class="cfg-row-title" style="font-size:0.83rem;">Quantidade ao expandir</div>
-              <div class="cfg-row-sub">Total exibido ao clicar em "Ver mais" (4 por padrão)</div>
+              <div class="cfg-row-sub" id="cfg-home-recent-limit-sub">Total exibido ao clicar em "Ver mais" (4 por padrão)</div>
             </div>
             <div class="cfg-stepper">
               <button type="button" class="cfg-step-btn" id="btn-cfg-recent-limit-dec" aria-label="Diminuir quantidade de últimas tocadas ao expandir">−</button>
