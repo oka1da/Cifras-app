@@ -717,6 +717,12 @@ Eu já escuto os teus sinais`
     // HELPERS
     const $ = (id) => document.getElementById(id);
 
+    function persistStageModeState(enabled) {
+      state.stageMode = !!enabled;
+      try { localStorage.setItem('ciframaster_stage_mode', state.stageMode ? '1' : '0'); } catch (e) {}
+      return state.stageMode;
+    }
+
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
