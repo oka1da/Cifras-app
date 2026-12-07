@@ -1472,8 +1472,13 @@ function initTunerListeners() {
           const dockCollapsed = !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
           const scrollPop = $('scroll-pop');
           const scrollPopOpen = !!(scrollPop && !scrollPop.classList.contains('view-hidden') && !scrollPop.classList.contains('is-closing'));
-          fab.classList.toggle('is-low', dockCollapsed && !scrollPopOpen);
+          const floatingDock = $('floating-controls-dock');
+          const floatingDockVisible = !!(floatingDock && floatingDock.classList.contains('visible'));
+
           fab.classList.toggle('is-above-scroll', scrollPopOpen);
+          fab.classList.toggle('is-above-compact', !scrollPopOpen && floatingDockVisible);
+          fab.classList.toggle('is-low', dockCollapsed && !scrollPopOpen && !floatingDockVisible);
+
           if (showFab && scrollPopOpen && scrollPop) {
             const updateAboveScrollPos = () => {
               const sp = $('scroll-pop');
@@ -1485,6 +1490,36 @@ function initTunerListeners() {
             };
             updateAboveScrollPos();
             requestAnimationFrame(updateAboveScrollPos);
+          } else if (showFab && !scrollPopOpen && floatingDockVisible && floatingDock) {
+            const updateAboveCompactPos = () => {
+              const fd = $('floating-controls-dock');
+              const sp = $('scroll-pop');
+              const f = $('btn-reader-metro-fab');
+              if (!fd || !f || !fd.classList.contains('visible')) return;
+              if (sp && !sp.classList.contains('view-hidden') && !sp.classList.contains('is-closing')) return;
+              const mainRow = fd.querySelector('.floating-dock-main-row') || fd;
+              const items = Array.from(mainRow.children).filter(el => el.offsetParent !== null && !el.classList.contains('view-hidden'));
+              let overlapTop = Infinity;
+              const fabRightEdge = 68;
+              items.forEach(el => {
+                const r = el.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) return;
+                if (r.left < fabRightEdge && r.top < overlapTop) {
+                  overlapTop = r.top;
+                }
+              });
+              if (overlapTop < Infinity) {
+                f.classList.add('is-above-compact');
+                f.classList.remove('is-low');
+                f.style.bottom = Math.max(62, Math.round(window.innerHeight - overlapTop + 10)) + 'px';
+              } else {
+                f.classList.remove('is-above-compact');
+                f.classList.add('is-low');
+                f.style.bottom = '';
+              }
+            };
+            updateAboveCompactPos();
+            requestAnimationFrame(updateAboveCompactPos);
           } else {
             fab.style.bottom = '';
           }

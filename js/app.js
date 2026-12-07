@@ -719,6 +719,7 @@
           applyPlayerPrefs();
           if (typeof syncReaderTopLayout === 'function') syncReaderTopLayout();
           if (typeof syncAdjustPop === 'function') syncAdjustPop();
+          if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
         }
       });
 

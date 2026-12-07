@@ -2123,6 +2123,7 @@ function beginScrollLoop() {
         pauseBtn.setAttribute('aria-label', 'Retomar rolagem');
         pauseBtn.title = 'Retomar rolagem';
       }
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
 
     function setPlayButtonIcon(isPlaying) {
