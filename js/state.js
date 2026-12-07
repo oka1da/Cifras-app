@@ -639,6 +639,35 @@ Eu já escuto os teus sinais`
       micSkipIntroSolos: localStorage.getItem('ciframaster_mic_skip_intro') === '1',
       micStrictSeq: localStorage.getItem('ciframaster_mic_strict_seq') !== '0',
       stageMode: localStorage.getItem('ciframaster_stage_mode') === '1',
+      stageScrollMode: (() => {
+        const v = localStorage.getItem('ciframaster_stage_scroll_mode');
+        return (v === 'inteligente' || v === 'pedal') ? v : 'padrao';
+      })(),
+      stageVisibleControls: (() => {
+        const defs = {
+          topbar: true,
+          key: true,
+          zoom: false,
+          speed: true,
+          metronome: true,
+          playlistNav: true,
+          progress: true,
+          scrollTop: true
+        };
+        try {
+          const raw = localStorage.getItem('ciframaster_stage_visible_controls');
+          if (!raw) return defs;
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') return defs;
+          const out = { ...defs };
+          Object.keys(defs).forEach(k => {
+            if (typeof p[k] === 'boolean') out[k] = p[k];
+          });
+          return out;
+        } catch (e) {
+          return defs;
+        }
+      })(),
       stageDelaySec: Math.max(3, Math.min(60, parseInt(localStorage.getItem('ciframaster_stage_delay'), 10) || 10)),
       stageWaitBeforeScroll: localStorage.getItem('ciframaster_stage_wait_scroll') !== '0',
       stageStartMinimized: localStorage.getItem('ciframaster_stage_start_min') === '1',

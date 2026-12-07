@@ -216,6 +216,11 @@
         } else if (e.key === 'PageDown' || e.key === 'ArrowDown') {
           if (!scrollArea) return;
           e.preventDefault();
+          const maxScroll = Math.max(0, scrollArea.scrollHeight - scrollArea.clientHeight);
+          if (state.stageMode && state.stageScrollMode === 'pedal' && state.currentPlaylistId && scrollArea.scrollTop >= Math.max(0, maxScroll - 6)) {
+            const nextBtn = $('btn-mini-pl-next');
+            if (nextBtn && !nextBtn.disabled) { nextBtn.click(); return; }
+          }
           const stepPx = Math.max(140, Math.round(scrollArea.clientHeight * 0.58));
           scrollArea.scrollBy({ top: stepPx, behavior: 'smooth' });
         } else if (e.key === 'PageUp' || e.key === 'ArrowUp') {
@@ -1332,6 +1337,30 @@
           setStageDelaySec(state.stageDelaySec + 1);
         });
       }
+      document.querySelectorAll('[data-stage-scroll-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.stageScrollMode;
+          state.stageScrollMode = (val === 'inteligente' || val === 'pedal') ? val : 'padrao';
+          try { localStorage.setItem('ciframaster_stage_scroll_mode', state.stageScrollMode); } catch (err) {}
+          syncStageModeUI();
+        });
+      });
+      document.querySelectorAll('[data-stage-ctrl]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.stageCtrl;
+          if (!key) return;
+          if (!state.stageVisibleControls || typeof state.stageVisibleControls !== 'object') {
+            state.stageVisibleControls = { topbar: true, key: true, zoom: false, speed: true, metronome: true, playlistNav: true, progress: true, scrollTop: true };
+          }
+          const cur = key === 'zoom' ? !!state.stageVisibleControls[key] : state.stageVisibleControls[key] !== false;
+          state.stageVisibleControls[key] = !cur;
+          try { localStorage.setItem('ciframaster_stage_visible_controls', JSON.stringify(state.stageVisibleControls)); } catch (err) {}
+          syncStageModeUI();
+          if (state.stageMode && !$('reader-view').classList.contains('view-hidden')) {
+            syncReaderTopLayout();
+          }
+        });
+      });
       if ($('btn-stage-wait-scroll')) {
         $('btn-stage-wait-scroll').addEventListener('click', () => {
           state.stageWaitBeforeScroll = !state.stageWaitBeforeScroll;
@@ -1449,6 +1478,20 @@
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 0.5));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 0.5));
+      if ($('btn-mini-zoom-down')) {
+        $('btn-mini-zoom-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) - 1, true);
+          showReaderZoomBadge(formatPxLabel(getActiveReaderFontSize()));
+        });
+      }
+      if ($('btn-mini-zoom-up')) {
+        $('btn-mini-zoom-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) + 1, true);
+          showReaderZoomBadge(formatPxLabel(getActiveReaderFontSize()));
+        });
+      }
       if ($('btn-reader-scroll-top')) {
         $('btn-reader-scroll-top').addEventListener('click', (e) => {
           e.stopPropagation();

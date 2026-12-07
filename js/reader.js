@@ -41,7 +41,9 @@
 
       const areaRect = areaEl.getBoundingClientRect();
       const topDock = $('floating-top-dock');
+      const stageHideTop = !!(state.stageMode && state.stageVisibleControls && state.stageVisibleControls.topbar === false);
       const topbarHidden = readerView.classList.contains('player-hide-topbar')
+        || stageHideTop
         || !!(state.stageMode && state.stageCleanScreen && state.zenMode);
       let dockBottomRel = 0;
       if (topDock && !topbarHidden) {
@@ -290,37 +292,62 @@
     }
 
     function openSongAsPlayer(songId, playlistId, playlistIdx) {
-      const cleanStage = !!(state.stageMode && state.stageCleanScreen);
-      const startMin = cleanStage || !!(state.stageMode && state.stageStartMinimized);
-      const skipCd = !!(state.stageMode && !state.stageWaitBeforeScroll);
-      const autoStart = !!state.autoScrollOnOpen;
+      const stageMode = !!state.stageMode;
+      const sMode = stageMode ? (state.stageScrollMode || 'padrao') : 'padrao';
+      const cleanStage = !!(stageMode && state.stageCleanScreen);
+      const startMin = cleanStage || !!(stageMode && state.stageStartMinimized);
+      const skipCd = !!(stageMode && !state.stageWaitBeforeScroll);
+      const autoStart = stageMode
+        ? (sMode === 'padrao' && !!state.autoScrollOnOpen)
+        : !!state.autoScrollOnOpen;
+      const startSmart = stageMode && sMode === 'inteligente';
       openSongReader(songId, playlistId, playlistIdx, {
         autoscroll: autoStart,
         keepScrollMenuOpen: autoStart ? !startMin : false,
-        keepMinimized: cleanStage ? true : (autoStart ? startMin : false),
+        keepMinimized: cleanStage ? true : (startMin || (autoStart && startMin)),
         skipCountdown: skipCd
       });
+      if (startSmart) {
+        setScrollModeUI(true);
+        setTimeout(() => {
+          if ($('reader-view').classList.contains('view-hidden')) return;
+          toggleMicAutoScroll(startMin);
+          if (cleanStage) setReaderZenMode(true);
+        }, 80);
+      }
     }
 
     function openPlaylistAsPlayer(songId, playlistId, playlistIdx) {
       const plp = state.playlistPrefs || loadPlaylistPrefs();
-      const shouldScroll = state.stageMode ? true : (plp.autoScroll !== false);
-      const cleanStage = !!(state.stageMode && state.stageCleanScreen);
-      const startMin = cleanStage || !!(state.stageMode && state.stageStartMinimized);
-      const useDelay = state.stageMode
+      const stageMode = !!state.stageMode;
+      const sMode = stageMode ? (state.stageScrollMode || 'padrao') : 'padrao';
+      const shouldScroll = stageMode
+        ? (sMode === 'padrao')
+        : (plp.autoScroll !== false);
+      const startSmart = stageMode && sMode === 'inteligente';
+      const cleanStage = !!(stageMode && state.stageCleanScreen);
+      const startMin = cleanStage || !!(stageMode && state.stageStartMinimized);
+      const useDelay = stageMode
         ? !!state.stageWaitBeforeScroll
         : (plp.startDelayEnabled !== false);
-      const delaySec = state.stageMode
+      const delaySec = stageMode
         ? (Number.isFinite(Number(state.autoScrollDelaySec)) ? Math.max(0, Math.round(Number(state.autoScrollDelaySec))) : 5)
         : Math.max(1, Math.min(30, Math.round(Number(plp.startDelaySec) || 5)));
-      if (typeof setScrollModeUI === 'function') setScrollModeUI(false);
+      if (typeof setScrollModeUI === 'function') setScrollModeUI(startSmart);
       openSongReader(songId, playlistId, playlistIdx, {
         autoscroll: shouldScroll,
         keepScrollMenuOpen: shouldScroll ? !startMin : false,
-        keepMinimized: cleanStage ? true : (shouldScroll ? startMin : false),
+        keepMinimized: cleanStage ? true : (startMin || (shouldScroll && startMin)),
         skipCountdown: !useDelay || delaySec <= 0,
         customDelaySec: useDelay ? delaySec : 0
       });
+      if (startSmart) {
+        setTimeout(() => {
+          if ($('reader-view').classList.contains('view-hidden')) return;
+          toggleMicAutoScroll(startMin);
+          if (cleanStage) setReaderZenMode(true);
+        }, 80);
+      }
     }
 
     function openSongReader(songId, playlistId, playlistIdx, opts) {
@@ -793,12 +820,16 @@
       const prevOrder = [...state.shuffleOrder];
       const prevPos = state.shufflePos;
       const wasMicActive = !!state.micScrollEnabled;
-      const wasAutoMode = wasMicActive || !!($('btn-mode-auto') && $('btn-mode-auto').classList.contains('active'));
-      const cleanStage = !!(state.stageMode && state.stageCleanScreen);
+      const stageMode = !!state.stageMode;
+      const sMode = stageMode ? (state.stageScrollMode || 'padrao') : 'padrao';
+      const wasAutoMode = (stageMode && sMode === 'inteligente') || wasMicActive || !!($('btn-mode-auto') && $('btn-mode-auto').classList.contains('active'));
+      const cleanStage = !!(stageMode && state.stageCleanScreen);
       const wasMinimized = cleanStage || !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'));
 
       const plp = state.playlistPrefs || loadPlaylistPrefs();
-      const shouldScroll = wasAutoMode ? false : (state.stageMode ? true : (plp.autoScroll !== false));
+      const shouldScroll = wasAutoMode
+        ? false
+        : (stageMode ? (sMode === 'padrao') : (plp.autoScroll !== false));
       let skipCd = false;
       let customDelay = undefined;
       if (state.stageMode) {
@@ -1072,6 +1103,18 @@
       const valEl = $('stage-delay-val');
       if (valEl) valEl.textContent = `${state.stageDelaySec}s`;
 
+      const sMode = (state.stageScrollMode === 'inteligente' || state.stageScrollMode === 'pedal') ? state.stageScrollMode : 'padrao';
+      document.querySelectorAll('[data-stage-scroll-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.stageScrollMode === sMode);
+      });
+      const modeSub = $('stage-scroll-mode-sub');
+      if (modeSub) {
+        if (sMode === 'inteligente') modeSub.textContent = 'Acompanha os acordes tocados no violão pelo microfone';
+        else if (sMode === 'pedal') modeSub.textContent = 'Sem rolagem automática — avance com pedal Bluetooth ou setas';
+        else modeSub.textContent = 'Rolagem contínua automática na velocidade salva em cada cifra';
+      }
+      const waitRow = $('stage-wait-scroll-row');
+      if (waitRow) waitRow.classList.toggle('is-disabled', sMode !== 'padrao');
       const waitBtn = $('btn-stage-wait-scroll');
       if (waitBtn) {
         waitBtn.classList.toggle('is-on', !!state.stageWaitBeforeScroll);
@@ -1130,11 +1173,26 @@
         lockBtn.classList.toggle('is-on', !!state.stageLockChords);
         lockBtn.setAttribute('aria-checked', state.stageLockChords ? 'true' : 'false');
       }
+      const vc = state.stageVisibleControls || {};
+      document.querySelectorAll('[data-stage-ctrl]').forEach(btn => {
+        const k = btn.dataset.stageCtrl;
+        const active = k === 'zoom' ? !!vc[k] : vc[k] !== false;
+        btn.classList.toggle('is-on', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
       const rv = $('reader-view');
       if (rv) {
         rv.classList.toggle('is-stage-locked', !!(on && state.stageLockChords));
         rv.classList.toggle('is-stage-clean', !!(on && state.stageCleanScreen));
+        rv.classList.toggle('stage-hide-topbar', !!(on && vc.topbar === false));
+        rv.classList.toggle('stage-hide-key', !!(on && vc.key === false));
+        rv.classList.toggle('stage-hide-speed', !!(on && (vc.speed === false || state.stageScrollMode === 'pedal')));
+        rv.classList.toggle('stage-hide-metronome', !!(on && vc.metronome === false));
+        rv.classList.toggle('stage-hide-plnav', !!(on && vc.playlistNav === false));
+        rv.classList.toggle('stage-hide-progress', !!(on && vc.progress === false));
+        rv.classList.toggle('stage-hide-scrolltop', !!(on && vc.scrollTop === false));
       }
+      if (typeof syncFloatingScrollControls === 'function') syncFloatingScrollControls();
       const showStageDiag = state.stageShowChordDiagrams !== false;
       const stageDiagPos = state.stageChordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll';
       const stageDiagLayout = state.stageChordDiagramsLayout === 'grid' ? 'grid' : 'strip';
@@ -2198,10 +2256,18 @@ function beginScrollLoop() {
 
 
     function syncFloatingScrollControls() {
+      const miniZoomGroup = $('mini-zoom-group');
+      if (miniZoomGroup) {
+        const showMiniZoom = !!(state.stageMode && state.stageVisibleControls && state.stageVisibleControls.zoom === true);
+        miniZoomGroup.classList.toggle('view-hidden', !showMiniZoom);
+        const zVal = $('mini-zoom-val');
+        if (zVal) zVal.textContent = String(Math.round(getActiveReaderFontSize()));
+      }
       const miniSpeedGroup = document.querySelector('#floating-controls-dock .mini-speed-group');
       if (miniSpeedGroup) {
         const isAutoMode = !!(state.micScrollEnabled || ($('btn-mode-auto') && $('btn-mode-auto').classList.contains('active')));
-        miniSpeedGroup.classList.toggle('view-hidden', isAutoMode);
+        const isPedalMode = !!(state.stageMode && state.stageScrollMode === 'pedal');
+        miniSpeedGroup.classList.toggle('view-hidden', isAutoMode || isPedalMode);
       }
       const pauseBtn = $('btn-mini-pause-scroll');
       if (!pauseBtn) return;
@@ -2464,6 +2530,8 @@ function beginScrollLoop() {
       const sz = state.fontSize || DEFAULT_FONT_SIZE;
       const isDefaultSize = Math.abs(sz - DEFAULT_FONT_SIZE) < 0.01;
       if (valEl) valEl.textContent = formatPxLabel(sz);
+      const miniZoomVal = $('mini-zoom-val');
+      if (miniZoomVal) miniZoomVal.textContent = String(Math.round(getActiveReaderFontSize()));
       if (btnReset) btnReset.classList.toggle('view-hidden', isDefaultSize);
       if (btnDown) btnDown.disabled = sz <= MIN_FONT_SIZE;
       if (btnUp) btnUp.disabled = sz >= MAX_FONT_SIZE;
