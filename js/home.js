@@ -244,7 +244,7 @@
           return `
             <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''} ${isActivePl ? 'has-active-session' : ''} ${isPinnedPl ? 'is-pinned-pl' : ''} ${hasStageQuickAction ? 'has-stage-quick-btn' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
               <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="${isStageHome ? 'Tocar setlist' : 'Editar setlist'}${durTxt ? ' · ' + durTxt : ''}">
-                ${isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
+                ${!isStageHome && isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
               ${stageHideMode ? `
@@ -255,7 +255,9 @@
                 <button type="button" class="stage-card-quick-btn is-pin-btn ${isPinnedPl ? 'is-pinned' : ''}" data-stage-toggle-pin-pl="${escapeHtml(pl.id)}" title="${isPinnedPl ? 'Desafixar setlist' : 'Fixar setlist no topo'}" aria-label="${isPinnedPl ? 'Desafixar' : 'Fixar'} ${escapeHtml(pl.name)}" aria-pressed="${isPinnedPl ? 'true' : 'false'}">
                   ${pinSvgIcon}
                 </button>
-              ` : '')}
+              ` : (isStageHome && isPinnedPl ? `
+                <span class="stage-pl-pin-corner" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>
+              ` : ''))}
               ${!isStageHome ? `
                 <button type="button" class="hub-pl-more-btn" data-mini-pl-menu="${escapeHtml(pl.id)}" title="Mais opções" aria-label="Mais opções do setlist" aria-expanded="false">
                   <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
@@ -282,7 +284,7 @@
               <div class="hub-pl-mini-actions">
                 <span class="hub-pl-mini-summary" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">
                   ${isStageHome
-                    ? `<span class="stage-summary-count">${cnt} ${songsWord}</span>${durTxt ? `<span class="stage-summary-dur">${escapeHtml(durTxt)}</span>` : ''}`
+                    ? `<span class="stage-summary-count stage-summary-marquee" data-pl-name-marquee="${escapeHtml(`${cnt} ${songsWord}`)}">${cnt} ${songsWord}</span>${durTxt ? `<span class="stage-summary-dur stage-summary-marquee" data-pl-name-marquee="${escapeHtml(durTxt)}">${escapeHtml(durTxt)}</span>` : ''}`
                     : escapeHtml(summaryTxt)
                   }
                 </span>

@@ -1283,6 +1283,27 @@ body.stage-home-active {
 #home-view.is-stage-home .hub-pl-mini-card.has-play-open:hover {
   border-color: #facc15;
   background: #181822;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+#home-view.is-stage-home .hub-pl-mini-card.is-pinned-pl:not(.has-stage-quick-btn) .hub-pl-mini-open {
+  padding-right: 22px;
+}
+#home-view.is-stage-home .stage-pl-pin-corner {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #facc15;
+  opacity: 0.6;
+  pointer-events: none;
+  margin-top: 2px;
+}
+#home-view.is-stage-home .stage-pl-pin-corner svg {
+  width: 13px;
+  height: 13px;
 }
 #home-view.is-stage-home .hub-pl-mini-open {
   grid-column: 1 / -1;
@@ -1310,16 +1331,38 @@ body.stage-home-active {
   grid-row: 2;
   justify-self: start;
   align-self: center;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
   padding: 0;
+  margin: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   line-height: 1.15;
   white-space: nowrap;
+}
+#home-view.is-stage-home .stage-summary-marquee {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#home-view.is-stage-home .stage-summary-marquee.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5px, #000 calc(100% - 7px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 5px, #000 calc(100% - 7px), transparent 100%);
+}
+#home-view.is-stage-home .stage-summary-marquee.is-overflowing .hub-pl-mini-name-track {
+  display: inline-flex;
+  gap: 24px;
+  padding-left: 4px;
+  animation: pl-name-marquee var(--pl-marquee-dur, 10s) linear infinite;
 }
 #home-view.is-stage-home .stage-summary-count {
   font-size: 0.92rem;
@@ -1368,11 +1411,10 @@ body.stage-home-active {
 #home-view.is-stage-home .hub-pl-play-popover {
   grid-column: 2;
   grid-row: 2;
-  justify-self: stretch;
-  width: 100%;
-  min-width: 0;
+  justify-self: end;
+  width: auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  grid-template-columns: auto auto 36px;
   align-items: center;
   gap: 5px;
   box-sizing: border-box;
@@ -1383,6 +1425,7 @@ body.stage-home-active {
   height: 36px;
   border-radius: 11px;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 #home-view.is-stage-home .hub-pl-play-popover .hub-pl-pill-icon svg {
   width: 15px;
@@ -1396,14 +1439,13 @@ body.stage-home-active {
   letter-spacing: -0.01em;
   line-height: 1;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl],
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-shuf-pl] {
-  width: 100%;
-  padding: 0 7px;
+  width: auto;
+  padding: 0 10px;
   gap: 5px;
+  white-space: nowrap;
 }
 #home-view.is-stage-home .hub-pl-play-popover [data-mini-seq-pl] {
   background: #facc15;
@@ -1445,7 +1487,7 @@ body.stage-home-active {
     margin: 0;
   }
   #home-view.is-stage-home .hub-pl-play-popover {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+    grid-template-columns: auto auto 34px;
     gap: 4px;
   }
   #home-view.is-stage-home .hub-pl-play-popover [data-mini-cancel-pl] {
