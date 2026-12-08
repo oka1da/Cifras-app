@@ -1544,6 +1544,12 @@
           if (typeof openMetronomeView === 'function') openMetronomeView();
         });
       }
+      if ($('btn-stage-side-metro-toggle')) {
+        $('btn-stage-side-metro-toggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof toggleMetronomeRunning === 'function') toggleMetronomeRunning();
+        });
+      }
       if ($('btn-stage-top-settings')) {
         $('btn-stage-top-settings').addEventListener('click', (e) => {
           e.stopPropagation();
