@@ -1598,6 +1598,176 @@ body.stage-home-active {
   background: rgba(239, 68, 68, 0.28);
   color: #ffffff;
 }
+
+/* Botões diretos nos cards do Modo Palco (Ocultar / Fixar sem menu) */
+#home-view.is-stage-home .hub-pl-mini-card.has-stage-quick-btn .hub-pl-mini-open {
+  grid-column: 1 / -1;
+  padding-right: 42px;
+}
+#home-view.is-stage-home .stage-card-quick-btn {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1.5px solid #4c4c62;
+  background: #0b0b10;
+  color: #c8c8d6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  -webkit-tap-highlight-color: transparent;
+  animation: fadeIn 0.14s ease;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+#home-view.is-stage-home .stage-card-quick-btn:active {
+  transform: scale(0.92);
+}
+#home-view.is-stage-home .stage-card-quick-btn.is-hide-btn {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+}
+#home-view.is-stage-home .stage-card-quick-btn.is-hide-btn:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.26);
+  color: #ffffff;
+}
+#home-view.is-stage-home .stage-card-quick-btn.is-pin-btn.is-pinned {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.2);
+  color: #facc15;
+}
+#home-view.is-stage-home .stage-card-quick-btn.is-pin-btn:hover {
+  border-color: #facc15;
+  color: #facc15;
+}
+
+/* Pop-up rápido de setlists ocultos no Modo Palco */
+.stage-hidden-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: fadeIn 0.15s ease;
+}
+.stage-hidden-popup-card {
+  width: min(92vw, 390px);
+  max-height: 72vh;
+  background: #14141c;
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  border-radius: 18px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.stage-hidden-popup-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  border-bottom: 1px solid #2b2b3b;
+}
+.stage-hidden-popup-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #facc15;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+.stage-hidden-popup-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid #3c3c4f;
+  background: #1b1b26;
+  color: #c8c8d6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.stage-hidden-popup-list {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+}
+.stage-hidden-popup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #1b1b26;
+  border: 1px solid #2f2f40;
+}
+.stage-hidden-popup-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stage-hidden-popup-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-hidden-popup-meta {
+  font-size: 0.74rem;
+  color: #a6a6bc;
+}
+.stage-hidden-restore-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 0;
+  background: #facc15;
+  color: #000000;
+  font-size: 0.76rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.stage-hidden-restore-btn:active {
+  transform: scale(0.95);
+}
+.stage-hidden-popup-foot {
+  padding: 10px 12px 12px;
+  border-top: 1px solid #2b2b3b;
+  display: flex;
+  justify-content: flex-end;
+}
+.stage-hidden-restore-all-btn {
+  width: 100%;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  background: rgba(250, 204, 21, 0.12);
+  color: #facc15;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
 .stage-filter-badge {
   line-height: 1;
 }
