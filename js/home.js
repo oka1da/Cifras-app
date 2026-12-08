@@ -230,8 +230,13 @@
 
         const pinSvgIcon = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-2l-2-2V5h1V3H6v2h1v8l-2 2z"/></svg>`;
         const eyeOffSvgIcon = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+        const stagePencilMiniSvg = `<svg class="ico-svg stage-lock-pencil-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`;
+        const stageLockClosedSvg = `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
+        const stageLockOpenSvg = `<svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
         const stageHideMode = isStageHome && !!state.stageHideEditMode;
         const stagePinMode = isStageHome && !!state.stagePinEditMode;
+        const stageEditLocked = !isStageHome || state.stageEditLocked !== false;
+        const stageEditUnlocked = isStageHome && !stageEditLocked;
         const hasStageQuickAction = stageHideMode || stagePinMode;
         const renderHubMiniCard = (pl, extraIdx) => {
           const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
@@ -242,8 +247,8 @@
           const isActivePl = !!(activePlSession && activePlSession.playlistId === pl.id);
           const isPinnedPl = pinnedSet.has(pl.id);
           return `
-            <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''} ${isActivePl ? 'has-active-session' : ''} ${isPinnedPl ? 'is-pinned-pl' : ''} ${hasStageQuickAction ? 'has-stage-quick-btn' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
-              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="${isStageHome ? 'Tocar setlist' : 'Editar setlist'}${durTxt ? ' · ' + durTxt : ''}">
+            <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''} ${isActivePl ? 'has-active-session' : ''} ${isPinnedPl ? 'is-pinned-pl' : ''} ${hasStageQuickAction ? 'has-stage-quick-btn' : ''} ${stageEditUnlocked ? 'is-stage-editable' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
+              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="${isStageHome && stageEditLocked ? 'Tocar setlist' : 'Editar setlist'}${durTxt ? ' · ' + durTxt : ''}">
                 ${!isStageHome && isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
               </button>
@@ -255,9 +260,11 @@
                 <button type="button" class="stage-card-quick-btn is-pin-btn ${isPinnedPl ? 'is-pinned' : ''}" data-stage-toggle-pin-pl="${escapeHtml(pl.id)}" title="${isPinnedPl ? 'Desafixar setlist' : 'Fixar setlist no topo'}" aria-label="${isPinnedPl ? 'Desafixar' : 'Fixar'} ${escapeHtml(pl.name)}" aria-pressed="${isPinnedPl ? 'true' : 'false'}">
                   ${pinSvgIcon}
                 </button>
+              ` : (stageEditUnlocked ? `
+                <span class="stage-pl-edit-corner" title="Toque no card para editar" aria-hidden="true">${stagePencilMiniSvg}</span>
               ` : (isStageHome && isPinnedPl ? `
                 <span class="stage-pl-pin-corner" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>
-              ` : ''))}
+              ` : '')))}
               ${!isStageHome ? `
                 <button type="button" class="hub-pl-more-btn" data-mini-pl-menu="${escapeHtml(pl.id)}" title="Mais opções" aria-label="Mais opções do setlist" aria-expanded="false">
                   <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
@@ -346,6 +353,10 @@
                   ` : ''}
                   <button type="button" class="stage-home-filter-btn stage-home-pin-btn ${stagePinMode ? 'is-open' : ''}" id="btn-stage-pin-playlists" title="${stagePinMode ? 'Concluir fixação' : 'Fixar setlists nos cards'}" aria-label="Fixar setlists nos cards" aria-pressed="${stagePinMode ? 'true' : 'false'}">
                     ${pinSvgIcon}
+                  </button>
+                  <button type="button" class="stage-home-filter-btn stage-home-edit-lock-btn ${stageEditUnlocked ? 'is-open' : ''}" id="btn-stage-edit-lock" title="${stageEditLocked ? 'Edição bloqueada — toque para liberar edição dos setlists' : 'Edição liberada — toque para travar novamente'}" aria-label="${stageEditLocked ? 'Edição bloqueada' : 'Edição liberada'}" aria-pressed="${stageEditLocked ? 'true' : 'false'}">
+                    ${stagePencilMiniSvg}
+                    ${stageEditLocked ? stageLockClosedSvg : stageLockOpenSvg}
                   </button>
                   <button type="button" class="stage-home-filter-btn stage-home-gear-btn" id="btn-stage-home-settings" title="Configurações do Modo Palco" aria-label="Configurações do Modo Palco">
                     <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -993,6 +1004,19 @@
           renderHome({ skipEntryAnim: true });
         });
       }
+      if ($('btn-stage-edit-lock')) {
+        $('btn-stage-edit-lock').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.stageEditLocked = state.stageEditLocked === false ? true : false;
+          if (!state.stageEditLocked) {
+            state.stageHideEditMode = false;
+            state.stagePinEditMode = false;
+            state.stageHiddenPopupOpen = false;
+          }
+          renderHome({ skipEntryAnim: true });
+          showToast(state.stageEditLocked ? 'Edição de setlists travada.' : 'Edição liberada — toque em um setlist para editar.');
+        });
+      }
       if ($('btn-stage-pin-playlists')) {
         $('btn-stage-pin-playlists').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1312,11 +1336,11 @@
 
       contentEl.querySelectorAll('[data-mini-pl-card]').forEach(card => {
         card.addEventListener('click', (e) => {
-          if (e.target.closest('[data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl]')) return;
+          if (e.target.closest('[data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl], .stage-card-quick-btn')) return;
           e.stopPropagation();
           const pid = card.dataset.miniPlCard;
           if (!pid) return;
-          if (state.stageMode) {
+          if (state.stageMode && state.stageEditLocked !== false) {
             const resumeBtn = card.querySelector('[data-mini-resume-pl]');
             if (resumeBtn) { resumeBtn.click(); return; }
             const playBtn = card.querySelector('[data-mini-play-toggle]');

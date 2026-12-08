@@ -1285,10 +1285,16 @@ body.stage-home-active {
   background: #181822;
   grid-template-columns: minmax(0, 1fr) auto;
 }
-#home-view.is-stage-home .hub-pl-mini-card.is-pinned-pl:not(.has-stage-quick-btn) .hub-pl-mini-open {
-  padding-right: 22px;
+#home-view.is-stage-home .hub-pl-mini-card.is-pinned-pl:not(.has-stage-quick-btn) .hub-pl-mini-open,
+#home-view.is-stage-home .hub-pl-mini-card.is-stage-editable:not(.has-stage-quick-btn) .hub-pl-mini-open {
+  padding-right: 24px;
 }
-#home-view.is-stage-home .stage-pl-pin-corner {
+#home-view.is-stage-home .hub-pl-mini-card.is-stage-editable {
+  border-style: dashed;
+  border-color: rgba(250, 204, 21, 0.55);
+}
+#home-view.is-stage-home .stage-pl-pin-corner,
+#home-view.is-stage-home .stage-pl-edit-corner {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
@@ -1301,9 +1307,22 @@ body.stage-home-active {
   pointer-events: none;
   margin-top: 2px;
 }
-#home-view.is-stage-home .stage-pl-pin-corner svg {
+#home-view.is-stage-home .stage-pl-edit-corner {
+  opacity: 0.85;
+}
+#home-view.is-stage-home .stage-pl-pin-corner svg,
+#home-view.is-stage-home .stage-pl-edit-corner svg {
   width: 13px;
   height: 13px;
+}
+.stage-home-edit-lock-btn {
+  gap: 3px;
+  padding: 0 10px;
+}
+.stage-home-edit-lock-btn .stage-lock-pencil-ico {
+  width: 13px;
+  height: 13px;
+  opacity: 0.8;
 }
 #home-view.is-stage-home .hub-pl-mini-open {
   grid-column: 1 / -1;

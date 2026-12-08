@@ -670,6 +670,7 @@ Eu já escuto os teus sinais`
       stageHiddenPopupOpen: false,
       pinnedPlaylistIds: loadPinnedPlaylistIds(),
       stagePinEditMode: false,
+      stageEditLocked: true,
       recentPlaylistIds: [],
       styleUsage: {},
       playlistUsage: {},
