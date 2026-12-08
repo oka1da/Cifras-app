@@ -1453,6 +1453,33 @@ body.pl-menu-active .hub-pl-mini-name-track {
     transform: none;
   }
 }
+/* PRESSÃO DO CARD DE SETLIST
+   Antes: .hub-pl-mini-card:active (modals.css) aplicava transform: scale(0.965) no card
+   inteiro, inclusive ao tocar no ⋮ (o :active sobe para o card), e a transição de
+   transform era sobrescrita pelas regras #home-view do home.css → o card "pulava" seco.
+   Agora o card só reage ao toque na área do nome, usando a propriedade `scale`
+   (independente do `transform` da animação de expansão) com transição própria. */
+#home-view .hub-pl-mini-card:active {
+  transform: none;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card,
+#home-view.is-stage-home .hub-pl-mini-card {
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    scale 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#home-view .hub-pl-mini-card:has(.hub-pl-mini-open:active) {
+  scale: 0.975;
+}
+#home-view .hub-pl-mini-open {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  #home-view .hub-pl-mini-card:has(.hub-pl-mini-open:active) {
+    scale: none;
+  }
+}
 .playlists-hub-chevron {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
