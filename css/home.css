@@ -1307,14 +1307,27 @@ body.stage-home-active {
   grid-row: 2;
   justify-self: start;
   align-self: center;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #e2e2ee;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #0b0b10;
-  border: 1px solid #3c3c4f;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  line-height: 1.15;
   white-space: nowrap;
+}
+#home-view.is-stage-home .stage-summary-count {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #f4f4f8;
+  letter-spacing: -0.01em;
+}
+#home-view.is-stage-home .stage-summary-dur {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #b8b8ca;
 }
 #home-view.is-stage-home .hub-pl-pill-icon[data-mini-play-toggle] {
   grid-column: 2;

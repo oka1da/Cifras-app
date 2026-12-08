@@ -267,7 +267,12 @@
                 </div>
               ` : ''}
               <div class="hub-pl-mini-actions">
-                <span class="hub-pl-mini-summary" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">${escapeHtml(summaryTxt)}</span>
+                <span class="hub-pl-mini-summary" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">
+                  ${isStageHome
+                    ? `<span class="stage-summary-count">${cnt} ${songsWord}</span>${durTxt ? `<span class="stage-summary-dur">${escapeHtml(durTxt)}</span>` : ''}`
+                    : escapeHtml(summaryTxt)
+                  }
+                </span>
                 ${isActivePl ? `
                   <div class="hub-pl-resume-group" role="group" aria-label="Continuar ou cancelar setlist">
                     <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" data-mini-resume-pl="${escapeHtml(pl.id)}" title="Continuar setlist" aria-label="Continuar setlist">
