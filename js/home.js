@@ -239,7 +239,9 @@
         const stageEditUnlocked = isStageHome && !stageEditLocked;
         const hasStageQuickAction = stageHideMode || stagePinMode;
         const renderHubMiniCard = (pl, extraIdx) => {
-          const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+          const plSongs = (isStageHome && typeof getPlayablePlaylistSongs === 'function')
+            ? getPlayablePlaylistSongs(pl)
+            : (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
           const cnt = plSongs.length;
           const durTxt = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
           const songsWord = cnt === 1 ? 'música' : 'músicas';
@@ -1429,12 +1431,19 @@
       syncPlaylistNameMarquees();
 
       const launchPlaylistWithScrollMenu = (pl, idx, seq, shuf) => {
-        const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
-        if (!validIds.length) { showToast('Setlist vazio.'); return; }
+        const validIds = (typeof getPlayablePlaylistSongIds === 'function')
+          ? getPlayablePlaylistSongIds(pl)
+          : pl.songIds.filter(id => state.songs.some(s => s.id === id));
+        if (!validIds.length) {
+          const hasAny = (pl.songIds || []).some(id => state.songs.some(s => s.id === id));
+          showToast(hasAny ? 'Nenhuma música marcada para tocar neste setlist.' : 'Setlist vazio.');
+          return;
+        }
+        const safeIdx = Math.max(0, Math.min(validIds.length - 1, idx || 0));
         closeAllMiniPlayPops(null);
         state.sequenceEnabled = !!seq;
         state.shuffleEnabled = !!shuf;
-        openPlaylistAsPlayer(validIds[idx], pl.id, idx);
+        openPlaylistAsPlayer(validIds[safeIdx], pl.id, safeIdx);
       };
 
       contentEl.querySelectorAll('[data-mini-seq-pl]').forEach(btn => {
@@ -1450,7 +1459,9 @@
           e.stopPropagation();
           const pl = state.playlists.find(p => p.id === btn.dataset.miniShufPl);
           if (pl) {
-            const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+            const validIds = (typeof getPlayablePlaylistSongIds === 'function')
+              ? getPlayablePlaylistSongIds(pl)
+              : pl.songIds.filter(id => state.songs.some(s => s.id === id));
             const startIdx = validIds.length ? Math.floor(Math.random() * validIds.length) : 0;
             launchPlaylistWithScrollMenu(pl, startIdx, false, true);
           }

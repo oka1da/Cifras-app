@@ -302,7 +302,7 @@
         if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
         return;
       }
-      const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+      const validIds = getPlayablePlaylistSongIds(pl);
       const idx = Math.max(0, validIds.indexOf(ses.songId));
       const targetSongId = validIds[idx] || ses.songId;
       state.sequenceEnabled = !!ses.sequenceEnabled;
@@ -799,7 +799,7 @@
       if (state.currentPlaylistId) {
         const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
         if (pl) {
-          const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+          const validSongs = getPlayablePlaylistSongs(pl);
           const canPrev = state.currentPlaylistIndex > 0 || (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0);
           const canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
           $('mini-pl-nav-group').classList.remove('view-hidden');
@@ -822,7 +822,7 @@
     function buildShuffleQueue(playlistId, startIndex) {
       const pl = state.playlists.find(p => p.id === playlistId);
       if (!pl) return;
-      const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+      const validIds = getPlayablePlaylistSongIds(pl);
       const indices = validIds.map((_, i) => i).filter(i => i !== startIndex);
       for (let i = indices.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -862,7 +862,7 @@
       if (!state.currentPlaylistId) return;
       const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
       if (!pl) return;
-      const validIds = pl.songIds.filter(id => state.songs.some(s => s.id === id));
+      const validIds = getPlayablePlaylistSongIds(pl);
       if (newIndex < 0 || newIndex >= validIds.length) return;
       const isAutoNext = !!(trackOpts && trackOpts.isAutoNext);
       const slideDir = (trackOpts && trackOpts.dir)
@@ -1216,7 +1216,7 @@
       if (!state.currentPlaylistId) return null;
       const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
       if (!pl) return null;
-      const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      const validSongs = getPlayablePlaylistSongs(pl);
       if (state.shuffleEnabled) {
         if (validSongs.length > 1) return { mode: 'shuffle', validSongs };
         return null;
@@ -1353,7 +1353,7 @@
         if (state.currentPlaylistId) {
           const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
           if (pl) {
-            const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+            const validSongs = getPlayablePlaylistSongs(pl);
             canPrev = state.currentPlaylistIndex > 0 || (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0);
             canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
           }
@@ -2350,7 +2350,7 @@ function beginScrollLoop() {
       if (!hasPl) return;
       const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
       if (!pl) { navRow.classList.add('view-hidden'); return; }
-      const validSongs = pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      const validSongs = getPlayablePlaylistSongs(pl);
       const canPrev = state.currentPlaylistIndex > 0 || (state.shuffleEnabled && state.shuffleOrder.length > 1 && state.shufflePos > 0);
       const canNext = state.shuffleEnabled ? validSongs.length > 1 : state.currentPlaylistIndex < validSongs.length - 1;
       if (prevBtn) prevBtn.disabled = !canPrev;
@@ -2858,7 +2858,7 @@ function beginScrollLoop() {
           if (didTrigger) {
             resetSwipeTransform(false);
             const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
-            const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
+            const validSongs = pl ? getPlayablePlaylistSongs(pl) : [];
             if (dx < 0) {
               if (state.shuffleEnabled && validSongs.length > 1) {
                 const nextIdx = getNextShuffleIndex(validSongs.length);

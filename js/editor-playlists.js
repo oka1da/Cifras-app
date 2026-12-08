@@ -565,6 +565,9 @@
       $('playlist-modal-title').textContent = pl ? 'Editar Setlist' : 'Novo Setlist';
       $('pl-name-input').value = pl ? pl.name : '';
       state.plDraftSongIds = pl ? pl.songIds.filter(id => state.songs.some(s => s.id === id)) : [];
+      state.plDraftSkippedIds = (pl && Array.isArray(pl.skippedSongIds))
+        ? pl.skippedSongIds.filter(id => state.plDraftSongIds.includes(id))
+        : [];
       $('pl-filter-songs').value = '';
       const delBtn = $('btn-delete-pl');
       if (delBtn) delBtn.classList.toggle('view-hidden', !pl);

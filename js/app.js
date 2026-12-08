@@ -1791,11 +1791,18 @@
       $('btn-save-pl').addEventListener('click', () => {
         const name = $('pl-name-input').value.trim();
         if (!name) { showToast('Digite o nome do setlist.'); return; }
+        const cleanSkipped = (Array.isArray(state.plDraftSkippedIds) ? state.plDraftSkippedIds : [])
+          .filter(id => state.plDraftSongIds.includes(id));
         if (state.editingPlaylistId) {
           const pl = state.playlists.find(p => p.id === state.editingPlaylistId);
-          if (pl) { pl.name = name; pl.songIds = [...state.plDraftSongIds]; if (typeof touchPlaylist === 'function') touchPlaylist(pl); }
+          if (pl) {
+            pl.name = name;
+            pl.songIds = [...state.plDraftSongIds];
+            pl.skippedSongIds = cleanSkipped;
+            if (typeof touchPlaylist === 'function') touchPlaylist(pl);
+          }
         } else {
-          state.playlists.push({ id: uid('pl'), name, songIds: [...state.plDraftSongIds], updatedAt: Date.now() });
+          state.playlists.push({ id: uid('pl'), name, songIds: [...state.plDraftSongIds], skippedSongIds: cleanSkipped, updatedAt: Date.now() });
         }
         saveData();
         renderHome();

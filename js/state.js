@@ -450,6 +450,15 @@ Eu já escuto os teus sinais`
       } catch (e) {}
     }
 
+    function getPlayablePlaylistSongIds(pl) {
+      if (!pl || !Array.isArray(pl.songIds)) return [];
+      const skipSet = new Set(Array.isArray(pl.skippedSongIds) ? pl.skippedSongIds : []);
+      return pl.songIds.filter(id => state.songs.some(s => s.id === id) && !skipSet.has(id));
+    }
+    function getPlayablePlaylistSongs(pl) {
+      return getPlayablePlaylistSongIds(pl).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+    }
+
     function loadPlayerPrefs() {
       const defaults = {
         bgColor: '',
@@ -774,6 +783,7 @@ Eu já escuto os teus sinais`
       editingSongId: null,
       editingPlaylistId: null,
       plDraftSongIds: [],
+      plDraftSkippedIds: [],
       selectedChordRef: null,
       selectedCursor: null,
       directEditMode: null,

@@ -1198,6 +1198,23 @@
   justify-content: center;
   flex-shrink: 0;
 }
+.pl-play-toggle-btn.is-active {
+  background: rgba(250, 204, 21, 0.16);
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #facc15;
+}
+.pl-play-toggle-btn.is-skipped {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text-muted);
+  opacity: 0.72;
+}
+.pl-edit-row.is-pl-song-skipped .pl-edit-info {
+  opacity: 0.5;
+}
+.pl-edit-row.is-pl-song-skipped .pl-edit-title {
+  text-decoration: line-through;
+}
 .pl-act-btn:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--accent-soft);
