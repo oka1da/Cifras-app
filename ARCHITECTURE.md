@@ -84,6 +84,8 @@ Contém apenas a marcação HTML semântica (~1.316 linhas):
 - `will-change` só no menu aberto (`.is-portal`), nunca em elementos ocultos permanentes.
 - Enquanto o menu está aberto, `body.pl-menu-active` pausa as animações infinitas da Home (pulso do "Continuar tocando" e letreiro dos nomes de setlist).
 - **Toque no card de setlist**: o card só encolhe ao tocar na área do nome (`.hub-pl-mini-card:has(.hub-pl-mini-open:active)`), usando a propriedade `scale` com transição própria (`css/home-sections.css`, bloco "PRESSÃO DO CARD DE SETLIST"). **Não** aplicar `transform: scale()` no `:active` do card inteiro: o `:active` sobe dos botões internos (⋮, play) e as regras `#home-view` do `home.css` anulam a transição de `transform`, fazendo o card pular.
+- **Repertório sem setlist**: os `.song-card` dentro de `.loose-hub-card` não têm animação de pressão nem de hover (`transform`/`scale` anulados em `css/home-sections.css`).
+- **Sem contorno branco nos cards**: como o `--accent` do tema escuro é branco, a borda dos cards (Setlists e Repertório sem setlist) **não** muda para `--accent` em `:hover`, `.has-menu-open` ou `.has-play-open`; só `.has-active-session` mantém o destaque. O anel de foco (`outline`) também é removido dentro desses cards e do menu ⋮. Bloco "SEM CONTORNO BRANCO" em `css/home-sections.css`.
 - Animações infinitas devem usar apenas `transform`/`opacity`. O pulso do "Continuar tocando" anima a opacidade de `.resume-card::after`; **não** animar `box-shadow` ou `border-color` em loop.
 
 ---
