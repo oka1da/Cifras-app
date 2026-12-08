@@ -998,119 +998,113 @@
         $('btn-stage-pin-playlists').addEventListener('click', togglePinPanel);
       }
 
-      // Menu de 3 pontinhos dos cards de setlist na Tela Inicial (GPU 60fps sem reflow síncrono)
-      const closeAllPlMenus = (exceptId) => {
-        contentEl.querySelectorAll('.hub-pl-more-menu').forEach(m => {
-          const mid = m.dataset.miniPlDropdown;
-          if (exceptId && mid === exceptId) return;
-          m._cmOpenSeq = (m._cmOpenSeq || 0) + 1;
-          if (!m.classList.contains('is-open')) return;
+      // Menu de 3 pontinhos dos cards de setlist — renderizado em "portal" no <body>.
+      // Fica fora da árvore da Home: abrir/fechar não muda overflow/z-index de seções
+      // inteiras (sem repaint da lista) e só existe 1 camada de GPU, só enquanto aberto.
+      if (!window.__plMoreMenuCtl) {
+        const ctl = { menu: null, card: null, btn: null, timer: null };
+        const restore = (m, card) => {
+          m.classList.remove('is-portal', 'is-open', 'open-up');
+          m.style.left = '';
+          m.style.top = '';
+          if (card && card.isConnected) card.appendChild(m);
+          else m.remove();
+          if (!document.querySelector('.hub-pl-more-menu.is-portal')) {
+            document.body.classList.remove('pl-menu-active');
+          }
+        };
+        ctl.close = (immediate) => {
+          const m = ctl.menu;
+          if (!m) return;
+          const card = ctl.card;
+          const btn = ctl.btn;
+          ctl.menu = ctl.card = ctl.btn = null;
           m.classList.remove('is-open');
           m.setAttribute('aria-hidden', 'true');
-          const card = m.closest('.hub-pl-mini-card');
-          const secEl = card ? card.closest('.home-hub-section') : null;
-          const blkEl = card ? card.closest('.home-block') : null;
-          const hubEl = card ? card.closest('.playlists-hub-card') : null;
-          const btn = card ? card.querySelector('[data-mini-pl-menu]') : null;
           if (btn) btn.setAttribute('aria-expanded', 'false');
-          if (m._cmCloseTimer) clearTimeout(m._cmCloseTimer);
-          m._cmCloseTimer = setTimeout(() => {
-            m._cmCloseTimer = null;
-            if (m.classList.contains('is-open')) return;
-            m.classList.remove('open-up');
-            if (card) card.classList.remove('has-menu-open');
-            if (hubEl && !hubEl.querySelector('.hub-pl-more-menu.is-open')) {
-              hubEl.classList.remove('has-pl-menu-open');
-            }
-            if (secEl && !secEl.querySelector('.hub-pl-more-menu.is-open')) {
-              secEl.classList.remove('has-pl-menu-open');
-            }
-            if (blkEl && !blkEl.querySelector('.hub-pl-more-menu.is-open')) {
-              blkEl.classList.remove('has-pl-menu-open');
-            }
-          }, 170);
+          if (card) card.classList.remove('has-menu-open');
+          if (ctl.timer) { clearTimeout(ctl.timer); ctl.timer = null; }
+          if (immediate) { restore(m, card); return; }
+          ctl.timer = setTimeout(() => {
+            ctl.timer = null;
+            if (ctl.menu === m) return;
+            restore(m, card);
+          }, 160);
+        };
+        ctl.open = (btn, card, menu) => {
+          // Um fechamento pendente de outro menu termina já, sem esperar o timer
+          if (ctl.timer) { clearTimeout(ctl.timer); ctl.timer = null; }
+          document.querySelectorAll('.hub-pl-more-menu.is-portal:not(.is-open)').forEach(m => {
+            const homeCard = document.querySelector(`[data-mini-pl-card="${CSS.escape(m.dataset.miniPlDropdown || '')}"]`);
+            restore(m, homeCard);
+          });
+          if (ctl.menu) ctl.close(true);
+
+          // Leitura geométrica do botão e limites úteis da tela
+          const btnRect = btn.getBoundingClientRect();
+          const dockEl = $('home-dock-wrap');
+          const dockTop = (dockEl && dockEl.offsetParent !== null) ? dockEl.getBoundingClientRect().top : window.innerHeight;
+          const headerEl = document.querySelector('.home-header');
+          const safeTop = (headerEl ? headerEl.getBoundingClientRect().bottom : 0) + 8;
+          const safeBottom = Math.min(window.innerHeight, dockTop) - 10;
+
+          // Monta o menu no body (estado inicial: invisível) e mede uma única vez
+          document.body.appendChild(menu);
+          menu.classList.add('is-portal');
+          const mw = menu.offsetWidth;
+          const mh = menu.offsetHeight;
+          const spaceBelow = safeBottom - btnRect.bottom;
+          const spaceAbove = btnRect.top - safeTop;
+          const openUp = spaceBelow < mh + 8 && spaceAbove > spaceBelow;
+          const vw = document.documentElement.clientWidth;
+          const left = Math.max(8, Math.min(vw - mw - 8, btnRect.right - mw));
+          const top = openUp ? Math.max(safeTop, btnRect.top - mh - 4) : btnRect.bottom + 4;
+          menu.style.left = `${Math.round(left)}px`;
+          menu.style.top = `${Math.round(top)}px`;
+          menu.classList.toggle('open-up', openUp);
+
+          ctl.menu = menu; ctl.card = card; ctl.btn = btn;
+          card.classList.add('has-menu-open');
+          btn.setAttribute('aria-expanded', 'true');
+          menu.setAttribute('aria-hidden', 'false');
+          document.body.classList.add('pl-menu-active');
+          // O estado inicial já foi calculado pela medição acima: a transição parte dele
+          void menu.offsetWidth;
+          menu.classList.add('is-open');
+        };
+        document.addEventListener('click', (e) => {
+          if (!ctl.menu) return;
+          if (e.target && e.target.closest && e.target.closest('.hub-pl-more-menu, [data-mini-pl-menu]')) return;
+          ctl.close(false);
         });
-      };
+        // Menu fixo na tela: qualquer rolagem/redimensionamento fecha para não "descolar" do card
+        const closeOnMove = () => { if (ctl.menu) ctl.close(false); };
+        window.addEventListener('scroll', closeOnMove, { capture: true, passive: true });
+        window.addEventListener('resize', closeOnMove, { passive: true });
+        window.__plMoreMenuCtl = ctl;
+      }
+      const plMenuCtl = window.__plMoreMenuCtl;
+      // A Home foi re-renderizada: um menu que ainda estava no body pertence a um card que não existe mais
+      plMenuCtl.close(true);
+      document.querySelectorAll('body > .hub-pl-more-menu').forEach(m => m.remove());
+      const closeAllPlMenus = () => plMenuCtl.close(false);
+
       contentEl.querySelectorAll('[data-mini-pl-menu]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const plId = btn.dataset.miniPlMenu;
           const card = btn.closest('.hub-pl-mini-card');
-          const menu = card ? card.querySelector(`[data-mini-pl-dropdown="${CSS.escape(plId)}"]`) : null;
-          if (!card || !menu) return;
-          const willOpen = !menu.classList.contains('is-open');
-          if (!willOpen) {
-            closeAllPlMenus(null);
+          if (!card) return;
+          if (plMenuCtl.menu && plMenuCtl.card === card) {
+            plMenuCtl.close(false);
             return;
           }
-
-          // Leituras geométricas ANTES de qualquer escrita de classe (zero forced synchronous layout)
-          const cardRect = card.getBoundingClientRect();
-          const dockEl = $('home-dock-wrap');
-          const dockTop = (dockEl && dockEl.offsetParent !== null)
-            ? dockEl.getBoundingClientRect().top
-            : window.innerHeight;
-          const headerEl = document.querySelector('.home-header');
-          const safeTop = (headerEl ? headerEl.getBoundingClientRect().bottom : 0) + 8;
-          const safeBottom = Math.min(window.innerHeight, dockTop) - 10;
-          const spaceBelow = safeBottom - cardRect.bottom;
-          const spaceAbove = cardRect.top - safeTop;
-          const openUp = spaceBelow < 186 && spaceAbove > spaceBelow;
-
-          closeAllPlMenus(plId);
-          if (menu._cmCloseTimer) {
-            clearTimeout(menu._cmCloseTimer);
-            menu._cmCloseTimer = null;
-          }
-
-          const secEl = card.closest('.home-hub-section');
-          const blkEl = card.closest('.home-block');
-          const hubEl = card.closest('.playlists-hub-card');
-          menu.classList.toggle('open-up', openUp);
-          card.classList.add('has-menu-open');
-          if (secEl) secEl.classList.add('has-pl-menu-open');
-          if (blkEl) blkEl.classList.add('has-pl-menu-open');
-          if (hubEl) hubEl.classList.add('has-pl-menu-open');
-          btn.setAttribute('aria-expanded', 'true');
-          menu.setAttribute('aria-hidden', 'false');
-
-          const openSeq = (menu._cmOpenSeq || 0) + 1;
-          menu._cmOpenSeq = openSeq;
-          requestAnimationFrame(() => {
-            if (menu._cmOpenSeq !== openSeq) return;
-            requestAnimationFrame(() => {
-              if (menu._cmOpenSeq !== openSeq) return;
-              menu.classList.add('is-open');
-            });
-          });
+          const menu = card.querySelector(`[data-mini-pl-dropdown="${CSS.escape(plId)}"]`)
+            || document.querySelector(`body > [data-mini-pl-dropdown="${CSS.escape(plId)}"]`);
+          if (!menu) return;
+          plMenuCtl.open(btn, card, menu);
         });
       });
-      if (!window._cmPlMoreMenuOutsideBound) {
-        window._cmPlMoreMenuOutsideBound = true;
-        document.addEventListener('click', (e) => {
-          if (e.target && e.target.closest && e.target.closest('.hub-pl-more-menu, [data-mini-pl-menu]')) return;
-          document.querySelectorAll('.hub-pl-more-menu.is-open').forEach(m => {
-            m.classList.remove('is-open');
-            m.setAttribute('aria-hidden', 'true');
-            const card = m.closest('.hub-pl-mini-card');
-            const secEl = card ? card.closest('.home-hub-section') : null;
-            const blkEl = card ? card.closest('.home-block') : null;
-            const hubEl = card ? card.closest('.playlists-hub-card') : null;
-            const btn = card ? card.querySelector('[data-mini-pl-menu]') : null;
-            if (btn) btn.setAttribute('aria-expanded', 'false');
-            if (m._cmCloseTimer) clearTimeout(m._cmCloseTimer);
-            m._cmCloseTimer = setTimeout(() => {
-              m._cmCloseTimer = null;
-              if (m.classList.contains('is-open')) return;
-              m.classList.remove('open-up');
-              if (card) card.classList.remove('has-menu-open');
-              if (hubEl && !hubEl.querySelector('.hub-pl-more-menu.is-open')) hubEl.classList.remove('has-pl-menu-open');
-              if (secEl && !secEl.querySelector('.hub-pl-more-menu.is-open')) secEl.classList.remove('has-pl-menu-open');
-              if (blkEl && !blkEl.querySelector('.hub-pl-more-menu.is-open')) blkEl.classList.remove('has-pl-menu-open');
-            }, 170);
-          });
-        });
-      }
       contentEl.querySelectorAll('[data-pl-menu-pin]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
