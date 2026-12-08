@@ -1154,6 +1154,12 @@
         awakeBtn.classList.toggle('is-on', !!state.stageKeepAwake);
         awakeBtn.setAttribute('aria-checked', state.stageKeepAwake ? 'true' : 'false');
       }
+      const showRecentBtn = $('btn-stage-show-recent');
+      if (showRecentBtn) {
+        const showRec = !state.stageHideRecent;
+        showRecentBtn.classList.toggle('is-on', showRec);
+        showRecentBtn.setAttribute('aria-checked', showRec ? 'true' : 'false');
+      }
       const speedValEl = $('stage-speed-val');
       if (speedValEl) {
         speedValEl.textContent = (typeof formatScrollSpeedLabel === 'function')

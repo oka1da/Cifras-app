@@ -1322,7 +1322,61 @@ body.stage-home-active {
 .stage-home-edit-lock-btn .stage-lock-pencil-ico {
   width: 13px;
   height: 13px;
-  opacity: 0.8;
+  opacity: 0.9;
+}
+.stage-home-edit-lock-btn.is-locked {
+  border-color: rgba(239, 68, 68, 0.62);
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+.stage-home-edit-lock-btn.is-locked:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.26);
+  color: #ffffff;
+}
+.stage-home-edit-lock-btn.is-unlocked {
+  border-color: rgba(34, 197, 94, 0.72);
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+}
+.stage-home-edit-lock-btn.is-unlocked:hover {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.28);
+  color: #bbf7d0;
+}
+#home-view.is-stage-home .recent-hide-stage-btn,
+#home-view.is-stage-home .recent-clear-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1.5px solid #3f3f52;
+  background: #14141c;
+  color: #d4d4e0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+#home-view.is-stage-home .recent-hide-stage-btn svg,
+#home-view.is-stage-home .recent-clear-btn svg {
+  width: 18px;
+  height: 18px;
+}
+#home-view.is-stage-home .recent-hide-stage-btn:hover {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.14);
+  color: #facc15;
+}
+#home-view.is-stage-home .recent-card-remove {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+}
+#home-view.is-stage-home .recent-card-remove svg {
+  width: 16px;
+  height: 16px;
 }
 #home-view.is-stage-home .hub-pl-mini-open {
   grid-column: 1 / -1;

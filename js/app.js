@@ -1406,6 +1406,14 @@
           syncStageModeUI();
         });
       }
+      if ($('btn-stage-show-recent')) {
+        $('btn-stage-show-recent').addEventListener('click', () => {
+          state.stageHideRecent = !state.stageHideRecent;
+          try { localStorage.setItem('ciframaster_stage_hide_recent', state.stageHideRecent ? '1' : '0'); } catch (err) {}
+          syncStageModeUI();
+          if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+        });
+      }
       if ($('btn-stage-top-settings')) {
         $('btn-stage-top-settings').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1803,6 +1811,9 @@
           }
         } else {
           state.playlists.push({ id: uid('pl'), name, songIds: [...state.plDraftSongIds], skippedSongIds: cleanSkipped, updatedAt: Date.now() });
+        }
+        if (state.stageMode) {
+          state.stageEditLocked = true;
         }
         saveData();
         renderHome();

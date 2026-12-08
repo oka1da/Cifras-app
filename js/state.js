@@ -680,6 +680,7 @@ Eu já escuto os teus sinais`
       pinnedPlaylistIds: loadPinnedPlaylistIds(),
       stagePinEditMode: false,
       stageEditLocked: true,
+      stageHideRecent: localStorage.getItem('ciframaster_stage_hide_recent') === '1',
       recentPlaylistIds: [],
       styleUsage: {},
       playlistUsage: {},

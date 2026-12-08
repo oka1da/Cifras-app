@@ -106,7 +106,7 @@
       }
 
       // 1. ÚLTIMAS TOCADAS — Cards limpos lado a lado (até 10 músicas)
-      if ((isStageHome || hp.showRecent) && state.activeTab === 'Todas' && !q) {
+      if (((isStageHome && !state.stageHideRecent) || (!isStageHome && hp.showRecent)) && state.activeTab === 'Todas' && !q) {
         const recentDefaultCount = Number(hp.recentDefaultCount) === 2 ? 2 : 4;
         const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
         const recentSourceIds = isStageHome
@@ -150,6 +150,11 @@
                     <button type="button" class="recent-toggle-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
                       <span>${isRecentExpanded ? 'Ver menos' : 'Ver mais'}</span>
                       <svg class="ico-svg ico-svg-sm recent-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                  ` : ''}
+                  ${isStageHome ? `
+                    <button type="button" class="recent-hide-stage-btn" id="btn-stage-hide-recent" title="Ocultar Últimas tocadas no Modo Palco" aria-label="Ocultar Últimas tocadas no Modo Palco">
+                      <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
                     </button>
                   ` : ''}
                   <button type="button" class="recent-clear-btn" id="btn-clear-recent-all" title="Limpar Últimas tocadas" aria-label="Limpar Últimas tocadas">
@@ -356,7 +361,7 @@
                   <button type="button" class="stage-home-filter-btn stage-home-pin-btn ${stagePinMode ? 'is-open' : ''}" id="btn-stage-pin-playlists" title="${stagePinMode ? 'Concluir fixação' : 'Fixar setlists nos cards'}" aria-label="Fixar setlists nos cards" aria-pressed="${stagePinMode ? 'true' : 'false'}">
                     ${pinSvgIcon}
                   </button>
-                  <button type="button" class="stage-home-filter-btn stage-home-edit-lock-btn ${stageEditUnlocked ? 'is-open' : ''}" id="btn-stage-edit-lock" title="${stageEditLocked ? 'Edição bloqueada — toque para liberar edição dos setlists' : 'Edição liberada — toque para travar novamente'}" aria-label="${stageEditLocked ? 'Edição bloqueada' : 'Edição liberada'}" aria-pressed="${stageEditLocked ? 'true' : 'false'}">
+                  <button type="button" class="stage-home-filter-btn stage-home-edit-lock-btn ${stageEditUnlocked ? 'is-unlocked' : 'is-locked'}" id="btn-stage-edit-lock" title="${stageEditLocked ? 'Edição bloqueada — toque para liberar edição dos setlists' : 'Edição liberada — toque para travar novamente'}" aria-label="${stageEditLocked ? 'Edição bloqueada' : 'Edição liberada'}" aria-pressed="${stageEditLocked ? 'true' : 'false'}">
                     ${stagePencilMiniSvg}
                     ${stageEditLocked ? stageLockClosedSvg : stageLockOpenSvg}
                   </button>
@@ -1467,6 +1472,18 @@
           }
         });
       });
+
+      const btnStageHideRecent = $('btn-stage-hide-recent');
+      if (btnStageHideRecent) {
+        btnStageHideRecent.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.stageHideRecent = true;
+          try { localStorage.setItem('ciframaster_stage_hide_recent', '1'); } catch (err) {}
+          if (typeof syncStageModeUI === 'function') syncStageModeUI();
+          renderHome({ skipEntryAnim: true });
+          showToast('Últimas tocadas ocultadas. Reative nas configurações do Modo Palco.');
+        });
+      }
 
       const btnClearRecentAll = $('btn-clear-recent-all');
       if (btnClearRecentAll) {
