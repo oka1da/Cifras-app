@@ -47,7 +47,7 @@ Contém apenas a marcação HTML semântica (~1.316 linhas):
 | 1 | `js/state.js` | Constantes, chaves `localStorage`, músicas de exemplo (`EXAMPLE_SONGS`), preferências (`loadHomePrefs`, `loadSyncPrefs`, `loadMicPrefs`, `getMicAudioConstraints`, `getTunerRmsThreshold`, `getTunerA4Ratio`), objeto global `state`, helpers (`$`, `escapeHtml`, `showToast`), e gerenciador de gesto Voltar (`pushNav`, `popNav`). |
 | 2 | `js/chords.js` | Motor de acordes e transposição (`normalizeLineChars`, `isChordLine`, `transposeChord`, `transposeSongContent`, cálculo de capotraste). |
 | 3 | `js/storage-drive.js` | Persistência local (`loadData`, `saveData`), sincronização **Google Drive** (`connectGoogleDrive`, `pushToGoogleDriveNow`, `syncFromGoogleDrive`, `scheduleGoogleDriveSave`, `recordGoogleDriveSync`, `formatLastSyncDateTime`), modal **Conta** (`syncAccountModalUI`, `openAccountModal`), tema (`initTheme`, `toggleTheme`), preferências de fonte (`CIFRA_FONTS`, `applyFontFamily`, `loadFontPrefs`, `saveFontPrefs`) e histórico de uso recente. |
-| 4 | `js/home.js` | Abertura/fechamento do menu lateral (`openSideDrawer`, `closeSideDrawer`) e renderização da **Tela inicial** (`renderHome` — Últimas tocadas, Playlists, Estilos, tabs). |
+| 4 | `js/home.js` | Abertura/fechamento do menu lateral (`openSideDrawer`, `closeSideDrawer`), renderização da **Tela inicial** (`renderHome` — Últimas tocadas, Playlists, Estilos, tabs) e controlador do **menu ⋮ dos cards de setlist** (`window.__plMoreMenuCtl` com `open`/`close`, dentro de `bindHomeEvents`). |
 | 5 | `js/reader.js` | **Leitor de cifra** (`openSong`, `renderReader`, `closeReader`), colapso de barras, **Rolagem automática**, **Rolagem inteligente por microfone** (`toggleMicAutoScroll`, `analyzeMicFrame`), **Modo Palco** (`syncStageModeUI`, `openStageModeModal`), motor de fonte/cores/zoom (`applyFontSize`, `applyFontWeight`, `syncReaderZoomButtonsUI`, `wrapPairedLines`, `getScreenChordCols`) e gestos de pinça. |
 | 6 | `js/chord-modal-and-direct-edit.js` | Diagramas SVG de acordes (`lookupChordVoicings`, `renderChordSvg`, `openChordModal`), pop-ups de **Tom / Capo / Rolagem** (`syncCtrlPops`, `openCtrlPop`, `closeCtrlPops`), e **Edição direta inline** de letra e acordes (`setDirectEditMode`, `openInlineLineEditor`, `openInlineChordPicker`, `performDirectUndo`, `performDirectRedo`). |
 | 7 | `js/editor-playlists.js` | Modal de edição completa da cifra (`openSongModal`), **Ajuste fino visual de acordes** (`renderVisualAdjuster`), importação **PDF/TXT** (`handleFileImport`, `extractPdfTextExact`), e modais de **Playlists** (`openPlaylistViewModal`, `openPlaylistModal`, `openMoveToPlaylistModal`). |
@@ -72,6 +72,19 @@ Contém apenas a marcação HTML semântica (~1.316 linhas):
 - **Modal de editar cifra / Playlists / PDF**: `js/editor-playlists.js`
 - **Busca online de cifras**: `js/online-search.js`
 - **Animações e Toasts**: `css/modals.css`, `js/state.js` (`showToast`)
+- **Menu ⋮ (3 pontinhos) dos cards de setlist**: `js/home.js` (`window.__plMoreMenuCtl`), `css/home-sections.css` (`.hub-pl-more-menu`, `.is-portal`, `.is-open`, `.open-up`)
+- **Pulso do card "Continuar tocando"**: `css/home-sections.css` (`.resume-card::after`, `@keyframes resumeCardPulse`)
+
+---
+
+## 4.1 Regras de performance (não reverter)
+
+- **Menu ⋮ dos setlists é um portal no `<body>`**: dentro do card ele fica com `display: none`; ao abrir, o JS move o elemento para o `<body>` (`position: fixed`, classe `.is-portal`), posiciona pelo botão e devolve ao card ao fechar. **Não** colocar o menu de volta dentro do card nem usar classes nos ancestrais (`has-pl-menu-open`) que mudem `overflow`/`z-index` de seções inteiras: isso causa repaint da lista e travamentos na animação.
+- O menu fecha ao tocar fora, ao rolar, ao redimensionar e a cada `renderHome` (menus órfãos no `<body>` são removidos).
+- `will-change` só no menu aberto (`.is-portal`), nunca em elementos ocultos permanentes.
+- Enquanto o menu está aberto, `body.pl-menu-active` pausa as animações infinitas da Home (pulso do "Continuar tocando" e letreiro dos nomes de setlist).
+- **Toque no card de setlist**: o card só encolhe ao tocar na área do nome (`.hub-pl-mini-card:has(.hub-pl-mini-open:active)`), usando a propriedade `scale` com transição própria (`css/home-sections.css`, bloco "PRESSÃO DO CARD DE SETLIST"). **Não** aplicar `transform: scale()` no `:active` do card inteiro: o `:active` sobe dos botões internos (⋮, play) e as regras `#home-view` do `home.css` anulam a transição de `transform`, fazendo o card pular.
+- Animações infinitas devem usar apenas `transform`/`opacity`. O pulso do "Continuar tocando" anima a opacidade de `.resume-card::after`; **não** animar `box-shadow` ou `border-color` em loop.
 
 ---
 
