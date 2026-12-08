@@ -958,14 +958,8 @@
 
 /* CONTINUAR TOCANDO — CARD ABAIXO DE ÚLTIMAS TOCADAS */
 @keyframes resumeCardPulse {
-  0%, 100% {
-    border-color: var(--border);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
-  }
-  50% {
-    border-color: var(--accent);
-    box-shadow: 0 4px 18px var(--accent-soft);
-  }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 @keyframes resumeCardIn {
   from {
@@ -1003,6 +997,18 @@
   border: 1px solid var(--border);
   overflow: hidden;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  position: relative;
+}
+/* Pulso do card só com opacity (compositor), em vez de animar box-shadow/borda a cada frame */
+.resume-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 18px var(--accent-soft);
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
   animation: resumeCardPulse 3.2s ease-in-out infinite;
 }
 .resume-card-head-btns {
@@ -1358,28 +1364,19 @@
     0ms;
 }
 
-/* MENU DE 3 PONTINHOS DOS CARDS DE SETLIST (GPU 60FPS + OVERFLOW CONTROLADO) */
+/* MENU DE 3 PONTINHOS DOS CARDS DE SETLIST
+   Dentro do card fica oculto (display:none, sem camada de GPU). Ao abrir, o JS move o
+   menu para o <body> (.is-portal, position:fixed): nada na árvore da Home muda de
+   overflow/z-index, então a animação roda só no compositor (transform + opacity). */
 #home-view:not(.is-stage-home) .playlists-hub-card {
   overflow: visible;
 }
-.playlists-hub-card.has-pl-menu-open,
-.playlists-hub-card.has-pl-menu-open .hub-pl-extra-collapse.is-open,
-.playlists-hub-card.has-pl-menu-open .hub-pl-extra-collapse.is-open .hub-pl-extra-inner {
-  overflow: visible;
+.hub-pl-more-menu {
+  display: none;
 }
-.home-hub-section.has-pl-menu-open,
-.home-block.has-pl-menu-open,
-.playlists-hub-card.has-pl-menu-open {
-  position: relative;
-  z-index: 60;
-}
-#home-view:not(.is-stage-home) .hub-pl-mini-card.has-menu-open {
-  z-index: 65;
-}
-#home-view:not(.is-stage-home) .hub-pl-more-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 8px;
+.hub-pl-more-menu.is-portal {
+  position: fixed;
+  z-index: 50;
   min-width: 196px;
   padding: 5px;
   border-radius: 14px;
@@ -1389,35 +1386,29 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  z-index: 70;
   transform-origin: top right;
   opacity: 0;
-  visibility: hidden;
   pointer-events: none;
   transform: translate3d(0, -6px, 0) scale(0.94);
   will-change: transform, opacity;
+  contain: layout paint;
   transition:
-    opacity 0.15s cubic-bezier(0.4, 0, 1, 1),
-    transform 0.15s cubic-bezier(0.4, 0, 1, 1),
-    visibility 0s linear 0.15s;
+    opacity 0.14s ease-out,
+    transform 0.14s ease-out;
 }
-#home-view:not(.is-stage-home) .hub-pl-more-menu.open-up {
-  top: auto;
-  bottom: calc(100% + 4px);
+.hub-pl-more-menu.is-portal.open-up {
   transform-origin: bottom right;
   transform: translate3d(0, 6px, 0) scale(0.94);
 }
-#home-view:not(.is-stage-home) .hub-pl-more-menu.is-open {
+.hub-pl-more-menu.is-portal.is-open {
   opacity: 1;
-  visibility: visible;
   pointer-events: auto;
   transform: translate3d(0, 0, 0) scale(1);
   transition:
     opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0s linear 0s;
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-#home-view:not(.is-stage-home) .hub-pl-more-item {
+.hub-pl-more-item {
   width: 100%;
   display: flex;
   align-items: center;
@@ -1432,21 +1423,35 @@
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: background 0.12s ease, color 0.12s ease;
 }
-#home-view:not(.is-stage-home) .hub-pl-more-item:hover {
+.hub-pl-more-item:hover {
   background: var(--accent-soft);
   color: var(--accent);
 }
-#home-view:not(.is-stage-home) .hub-pl-more-item.is-active {
+.hub-pl-more-item.is-active {
   color: var(--accent);
 }
-#home-view:not(.is-stage-home) .hub-pl-more-item.is-danger {
+.hub-pl-more-item.is-danger {
   color: var(--danger);
 }
-#home-view:not(.is-stage-home) .hub-pl-more-item.is-danger:hover {
+.hub-pl-more-item.is-danger:hover {
   background: rgba(239, 68, 68, 0.14);
   color: var(--danger);
+}
+/* Enquanto o menu está aberto, pausa animações infinitas da Home para liberar a GPU */
+body.pl-menu-active .resume-card,
+body.pl-menu-active .resume-card::after,
+body.pl-menu-active .hub-pl-mini-name-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-pl-more-menu.is-portal,
+  .hub-pl-more-menu.is-portal.is-open {
+    transition: opacity 0.1s linear;
+    transform: none;
+  }
 }
 .playlists-hub-chevron {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1468,7 +1473,8 @@
   transform: translateY(-8px) scale(0.96);
   pointer-events: none;
 }
-.resume-section.is-dismissing .resume-card {
+.resume-section.is-dismissing .resume-card,
+.resume-section.is-dismissing .resume-card::after {
   animation: none !important;
 }
 
