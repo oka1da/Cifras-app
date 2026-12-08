@@ -3104,8 +3104,16 @@
 #reader-view.is-stage-reader #btn-reader-metro-fab,
 #reader-view.is-stage-reader #btn-reader-scroll-top,
 #reader-view.is-stage-reader #stage-next-banner,
-#reader-view.is-stage-reader #reader-focus-band {
+#reader-view.is-stage-reader #reader-focus-band,
+#reader-view.is-stage-reader #scroll-countdown-badge {
   display: none !important;
+}
+#reader-view.is-stage-reader #stage-countdown-badge {
+  bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  z-index: 99992;
+}
+#stage-mode-modal {
+  z-index: 100020;
 }
 
 /* 2. Topo Minimalista Fixo: [Voltar <] + [Título] + [Configurações ⚙] */
@@ -3127,7 +3135,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  z-index: 100005;
+  z-index: 99990;
   opacity: 1 !important;
   transform: none !important;
   pointer-events: auto !important;
@@ -3185,7 +3193,7 @@
   align-items: center;
   justify-content: center;
   gap: 36px;
-  z-index: 100005;
+  z-index: 99990;
 }
 #reader-view.is-stage-reader.is-direct-edit-mode .stage-hud-bar {
   display: none !important;

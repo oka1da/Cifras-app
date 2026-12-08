@@ -461,7 +461,7 @@
       syncScrollPopPlaylistNav();
       if (state.stageMode) {
         if (wantScroll) {
-          startAutoScroll(skipCountdown, false, false, customDelaySec);
+          startAutoScroll(true, false, false, 0);
         }
         if (typeof syncStageHudBar === 'function') syncStageHudBar();
       } else {
@@ -476,12 +476,6 @@
           syncFloatingScrollControls();
           syncMiniExpandScrollButton();
           syncCountdownBadgePosition();
-        }
-      }
-      if (state.stageMode && state.stageAutoFullscreen && !document.fullscreenElement) {
-        const rvFs = $('reader-view');
-        if (rvFs && typeof rvFs.requestFullscreen === 'function') {
-          rvFs.requestFullscreen().catch(() => {});
         }
       }
     }
@@ -885,10 +879,8 @@
       let skipCd = false;
       let customDelay = undefined;
       if (state.stageMode) {
-        skipCd = !state.stageWaitBeforeScroll;
-        customDelay = state.stageWaitBeforeScroll
-          ? (Number.isFinite(Number(state.autoScrollDelaySec)) ? Math.max(0, Math.round(Number(state.autoScrollDelaySec))) : 5)
-          : 0;
+        skipCd = true;
+        customDelay = 0;
       } else {
         const useDelay = isAutoNext
           ? (plp.autoNextScrollDelay !== false)
