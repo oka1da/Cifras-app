@@ -1373,6 +1373,7 @@ function initTunerListeners() {
         accentFirst: true,
         silentVisual: false,
         visualFlash: true,
+        autoBpmSuggest: true,
         vibrateFirst: false,
         audioCtx: null,
         timerId: null,
@@ -1394,6 +1395,7 @@ function initTunerListeners() {
           if (typeof p.accentFirst === 'boolean') metronomeState.accentFirst = p.accentFirst;
           if (typeof p.silentVisual === 'boolean') metronomeState.silentVisual = p.silentVisual;
           if (typeof p.visualFlash === 'boolean') metronomeState.visualFlash = p.visualFlash;
+          if (typeof p.autoBpmSuggest === 'boolean') metronomeState.autoBpmSuggest = p.autoBpmSuggest;
           if (typeof p.vibrateFirst === 'boolean') metronomeState.vibrateFirst = p.vibrateFirst;
           if (typeof p.showInReader === 'boolean') metronomeState.showInReader = p.showInReader;
         } catch (e) {}
@@ -1413,6 +1415,7 @@ function initTunerListeners() {
           accentFirst: !!metronomeState.accentFirst,
           silentVisual: !!metronomeState.silentVisual,
           visualFlash: metronomeState.visualFlash !== false,
+          autoBpmSuggest: metronomeState.autoBpmSuggest !== false,
           vibrateFirst: !!metronomeState.vibrateFirst
         };
         if (typeof touchSong === 'function') touchSong(song);
@@ -1433,6 +1436,7 @@ function initTunerListeners() {
             accentFirst: metronomeState.accentFirst,
             silentVisual: metronomeState.silentVisual,
             visualFlash: metronomeState.visualFlash !== false,
+            autoBpmSuggest: metronomeState.autoBpmSuggest !== false,
             vibrateFirst: metronomeState.vibrateFirst,
             showInReader: !!metronomeState.showInReader
           }));
@@ -1617,6 +1621,13 @@ function initTunerListeners() {
             ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
             : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
         }
+        const stageAutoBpmBtn = $('btn-stage-side-metro-autobpm');
+        if (stageAutoBpmBtn) {
+          const autoOn = metronomeState.autoBpmSuggest !== false;
+          stageAutoBpmBtn.classList.toggle('is-on', autoOn);
+          stageAutoBpmBtn.setAttribute('aria-pressed', autoOn ? 'true' : 'false');
+          stageAutoBpmBtn.title = autoOn ? 'Sugestão automática de BPM ligada nesta música' : 'Sugestão automática de BPM desligada nesta música';
+        }
         const stageVisualBtn = $('btn-stage-side-metro-visual');
         if (stageVisualBtn) {
           const visOn = metronomeState.visualFlash !== false;
@@ -1653,6 +1664,7 @@ function initTunerListeners() {
           if (typeof mc.accentFirst === 'boolean') metronomeState.accentFirst = mc.accentFirst;
           if (typeof mc.silentVisual === 'boolean') metronomeState.silentVisual = mc.silentVisual;
           if (typeof mc.visualFlash === 'boolean') metronomeState.visualFlash = mc.visualFlash;
+          if (typeof mc.autoBpmSuggest === 'boolean') metronomeState.autoBpmSuggest = mc.autoBpmSuggest;
           if (typeof mc.vibrateFirst === 'boolean') metronomeState.vibrateFirst = mc.vibrateFirst;
         }
         renderMetronomeBeatsDots();
@@ -1685,6 +1697,10 @@ function initTunerListeners() {
       function showStageBpmSuggest(bpm) {
         const rounded = Math.max(40, Math.min(220, Math.round(Number(bpm) || 0)));
         if (!rounded) return;
+        if (metronomeState.autoBpmSuggest === false) {
+          hideStageBpmSuggest();
+          return;
+        }
         if (stageBpmDetect.dismissedSongId && stageBpmDetect.dismissedSongId === stageBpmDetect.songId) return;
         if (Math.abs(rounded - (metronomeState.bpm || 100)) < 2) {
           hideStageBpmSuggest();
@@ -1693,7 +1709,7 @@ function initTunerListeners() {
         stageBpmDetect.suggestedBpm = rounded;
         const valEl = $('stage-bpm-suggest-val');
         const pop = $('stage-bpm-suggest-pop');
-        if (valEl) valEl.textContent = `${rounded} BPM`;
+        if (valEl) valEl.textContent = String(rounded);
         if (pop) pop.classList.remove('view-hidden');
       }
 
@@ -1769,9 +1785,14 @@ function initTunerListeners() {
       }
 
       async function startStageAutoBpmDetect(song) {
+        const prevSongId = stageBpmDetect.songId;
         stopStageAutoBpmDetect();
         if (!song || typeof state === 'undefined' || !state.stageMode) return;
         stageBpmDetect.songId = song.id;
+        if (prevSongId !== song.id) {
+          stageBpmDetect.dismissedSongId = null;
+        }
+        if (metronomeState.autoBpmSuggest === false) return;
         if (stageBpmDetect.dismissedSongId === song.id) return;
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
         const Ctx = window.AudioContext || window.webkitAudioContext;

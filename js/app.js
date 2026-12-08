@@ -1606,6 +1606,24 @@
           if (typeof dismissStageBpmSuggest === 'function') dismissStageBpmSuggest();
         });
       }
+      if ($('btn-stage-side-metro-autobpm')) {
+        $('btn-stage-side-metro-autobpm').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof metronomeState === 'undefined') return;
+          metronomeState.autoBpmSuggest = (metronomeState.autoBpmSuggest === false);
+          if (typeof saveMetronomePrefs === 'function') saveMetronomePrefs();
+          if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
+          if (metronomeState.autoBpmSuggest) {
+            if (typeof stageBpmDetect !== 'undefined') stageBpmDetect.dismissedSongId = null;
+            const curSong = state.songs.find(s => s.id === state.currentSongId);
+            if (curSong && typeof startStageAutoBpmDetect === 'function') startStageAutoBpmDetect(curSong);
+            showReaderZoomBadge('Auto BPM ligado');
+          } else {
+            if (typeof stopStageAutoBpmDetect === 'function') stopStageAutoBpmDetect();
+            showReaderZoomBadge('Auto BPM desligado');
+          }
+        });
+      }
       if ($('btn-stage-side-metro-sound')) {
         $('btn-stage-side-metro-sound').addEventListener('click', (e) => {
           e.stopPropagation();
