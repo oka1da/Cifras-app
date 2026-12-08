@@ -1152,11 +1152,11 @@
         mainToggle.classList.toggle('is-on', on);
         mainToggle.setAttribute('aria-checked', on ? 'true' : 'false');
       }
-      const inStageReader = !!(on && $('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+      const showStageTutorial = !!on;
       const heroToggleCard = $('stage-hero-toggle-card');
       const heroTutorialCard = $('stage-hero-tutorial-card');
-      if (heroToggleCard) heroToggleCard.classList.toggle('view-hidden', inStageReader);
-      if (heroTutorialCard) heroTutorialCard.classList.toggle('view-hidden', !inStageReader);
+      if (heroToggleCard) heroToggleCard.classList.toggle('view-hidden', showStageTutorial);
+      if (heroTutorialCard) heroTutorialCard.classList.toggle('view-hidden', !showStageTutorial);
       const optList = $('stage-opt-list');
       if (optList) optList.classList.toggle('is-disabled', !on);
 

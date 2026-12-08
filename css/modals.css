@@ -1468,3 +1468,49 @@
   color: #ffffff;
 }
 
+/* MODO PALCO MODAL: SELETOR FIXO + APENAS OPÇÕES ROLÁVEIS */
+#stage-mode-modal .modal-box.stage-mode-modal-box {
+  height: min(86dvh, 660px);
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#stage-mode-modal .modal-body.stage-mode-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  overflow: hidden !important;
+}
+#stage-mode-modal #stage-hero-toggle-card,
+#stage-mode-modal #stage-hero-tutorial-card {
+  flex-shrink: 0;
+}
+#stage-mode-modal .stage-groups-fixed-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 0 !important;
+}
+#stage-mode-modal .stage-mode-fixed-head {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#stage-mode-modal .stage-mode-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-bottom: 6px;
+}
+
+
