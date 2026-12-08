@@ -353,6 +353,12 @@
     .stage-opt-row + .stage-opt-row {
       border-top: 1px solid var(--border);
     }
+    .stage-mode-panel {
+      border-top: 1px solid var(--border);
+    }
+    .stage-mode-panel.view-hidden {
+      display: none !important;
+    }
     .stage-opt-info {
       min-width: 0;
       flex: 1;

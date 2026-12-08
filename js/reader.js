@@ -1170,7 +1170,23 @@
         else modeSub.textContent = 'Rolagem automática contínua pela velocidade (1 a 10) salva em cada cifra.';
       }
       const padraoOpts = $('stage-padrao-opts');
-      if (padraoOpts) padraoOpts.classList.toggle('is-disabled', sMode !== 'padrao');
+      const intOpts = $('stage-inteligente-opts');
+      const pedalOpts = $('stage-pedal-opts');
+      if (padraoOpts) padraoOpts.classList.toggle('view-hidden', sMode !== 'padrao');
+      if (intOpts) intOpts.classList.toggle('view-hidden', sMode !== 'inteligente');
+      if (pedalOpts) pedalOpts.classList.toggle('view-hidden', sMode !== 'pedal');
+      const skipIntroBtn = $('btn-stage-mic-skip-intro');
+      if (skipIntroBtn) {
+        const sk = !!state.micSkipIntroSolos;
+        skipIntroBtn.classList.toggle('is-on', sk);
+        skipIntroBtn.setAttribute('aria-checked', sk ? 'true' : 'false');
+      }
+      const strictSeqBtn = $('btn-stage-mic-strict-seq');
+      if (strictSeqBtn) {
+        const st = state.micStrictSeq !== false;
+        strictSeqBtn.classList.toggle('is-on', st);
+        strictSeqBtn.setAttribute('aria-checked', st ? 'true' : 'false');
+      }
       const startDelayVal = $('stage-start-delay-val');
       if (startDelayVal) startDelayVal.textContent = `${sp.startDelaySec}s`;
       const startDelayAllBtn = $('btn-stage-start-delay-all');

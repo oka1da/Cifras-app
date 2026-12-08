@@ -1237,6 +1237,27 @@
           syncAutoScrollOptsUI();
         });
       }
+      if ($('btn-stage-mic-skip-intro')) {
+        $('btn-stage-mic-skip-intro').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.micSkipIntroSolos = !state.micSkipIntroSolos;
+          try { localStorage.setItem('ciframaster_mic_skip_intro', state.micSkipIntroSolos ? '1' : '0'); } catch (err) {}
+          if (typeof syncAutoScrollOptsUI === 'function') syncAutoScrollOptsUI();
+          if (typeof syncStageModeUI === 'function') syncStageModeUI();
+          if (state.micScrollEnabled && typeof refreshMicChordCache === 'function') {
+            refreshMicChordCache();
+          }
+        });
+      }
+      if ($('btn-stage-mic-strict-seq')) {
+        $('btn-stage-mic-strict-seq').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.micStrictSeq = !state.micStrictSeq;
+          try { localStorage.setItem('ciframaster_mic_strict_seq', state.micStrictSeq ? '1' : '0'); } catch (err) {}
+          if (typeof syncAutoScrollOptsUI === 'function') syncAutoScrollOptsUI();
+          if (typeof syncStageModeUI === 'function') syncStageModeUI();
+        });
+      }
       syncPlaylistSettingsModalUI();
       if ($('btn-close-pl-settings-modal')) {
         $('btn-close-pl-settings-modal').addEventListener('click', () => closePlaylistSettingsModal());
