@@ -460,8 +460,17 @@
       syncStageWakeLock();
       syncScrollPopPlaylistNav();
       if (state.stageMode) {
-        if (wantScroll) {
-          startAutoScroll(true, false, false, 0);
+        const sp = state.stagePrefs || (typeof loadStagePrefs === 'function' ? loadStagePrefs() : { scrollMode: 'padrao', startDelaySec: 3, startDelayAllTracks: true });
+        const sMode = sp.scrollMode || 'padrao';
+        if (sMode === 'inteligente') {
+          if (typeof toggleMicAutoScroll === 'function' && !state.micScrollEnabled) {
+            toggleMicAutoScroll(true);
+          }
+        } else if (sMode === 'padrao' && wantScroll) {
+          const isAutoOrTrackChange = !!(opts && opts.fromTrackChange);
+          const applyDelay = sp.startDelaySec > 0 && (!isAutoOrTrackChange || sp.startDelayAllTracks !== false);
+          const dSec = applyDelay ? sp.startDelaySec : 0;
+          startAutoScroll(dSec <= 0, false, false, dSec);
         }
         if (typeof syncStageHudBar === 'function') syncStageHudBar();
       } else {
@@ -901,7 +910,8 @@
         keepScrollMenuOpen: shouldScroll ? !wasMinimized : false,
         keepMinimized: shouldScroll ? wasMinimized : false,
         skipCountdown: skipCd,
-        customDelaySec: customDelay
+        customDelaySec: customDelay,
+        fromTrackChange: true
       });
 
       if (wasAutoMode) {
@@ -1141,6 +1151,38 @@
       const optList = $('stage-opt-list');
       if (optList) optList.classList.toggle('is-disabled', !on);
 
+      const sp = state.stagePrefs || (typeof loadStagePrefs === 'function' ? loadStagePrefs() : {
+        scrollMode: 'padrao', keepAwake: true, hideRecent: false,
+        startDelaySec: 3, startDelayAllTracks: true, nextSongDelaySec: 5, showNextPrepAlert: true
+      });
+      const sMode = (sp.scrollMode === 'inteligente' || sp.scrollMode === 'pedal') ? sp.scrollMode : 'padrao';
+      document.querySelectorAll('[data-stage-scroll-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.stageScrollMode === sMode);
+      });
+      const modeSub = $('stage-scroll-mode-sub');
+      if (modeSub) {
+        if (sMode === 'inteligente') modeSub.textContent = 'Acompanha os acordes tocados no violão pelo microfone em tempo real.';
+        else if (sMode === 'pedal') modeSub.textContent = 'Sem rolagem automática — avance e volte usando pedal Bluetooth ou setas.';
+        else modeSub.textContent = 'Rolagem automática contínua pela velocidade (1 a 10) salva em cada cifra.';
+      }
+      const padraoOpts = $('stage-padrao-opts');
+      if (padraoOpts) padraoOpts.classList.toggle('is-disabled', sMode !== 'padrao');
+      const startDelayVal = $('stage-start-delay-val');
+      if (startDelayVal) startDelayVal.textContent = `${sp.startDelaySec}s`;
+      const startDelayAllBtn = $('btn-stage-start-delay-all');
+      if (startDelayAllBtn) {
+        const allOn = sp.startDelayAllTracks !== false;
+        startDelayAllBtn.classList.toggle('is-on', allOn);
+        startDelayAllBtn.setAttribute('aria-checked', allOn ? 'true' : 'false');
+      }
+      const nextDelayVal = $('stage-next-delay-val');
+      if (nextDelayVal) nextDelayVal.textContent = `${sp.nextSongDelaySec}s`;
+      const prepAlertBtn = $('btn-stage-prep-alert');
+      if (prepAlertBtn) {
+        const prepOn = sp.showNextPrepAlert !== false;
+        prepAlertBtn.classList.toggle('is-on', prepOn);
+        prepAlertBtn.setAttribute('aria-checked', prepOn ? 'true' : 'false');
+      }
       const awakeBtn = $('btn-stage-keep-awake');
       if (awakeBtn) {
         awakeBtn.classList.toggle('is-on', !!state.stageKeepAwake);
@@ -1322,17 +1364,30 @@
       if (badge) badge.classList.remove('visible');
     }
 
-    // === MODO PALCO: SINCRONIZAÇÃO DA NOVA DOCA INFERIOR ÚNICA (3 CONTROLES) ===
+    // === MODO PALCO: SINCRONIZAÇÃO DOS CONTROLES EM FORMATO _| ===
     function syncStageHudBar() {
+      const sp = state.stagePrefs || (typeof loadStagePrefs === 'function' ? loadStagePrefs() : { scrollMode: 'padrao' });
+      const sMode = sp.scrollMode || 'padrao';
       const playBtn = $('btn-stage-hud-playpause');
       const prevBtn = $('btn-stage-hud-prev');
       const nextBtn = $('btn-stage-hud-next');
+      const speedGroup = $('stage-hud-speed-group');
+      const speedHudVal = $('stage-hud-speed-val');
       const speedValEl = $('stage-speed-val');
-      if (speedValEl) {
-        speedValEl.textContent = (typeof formatScrollSpeedLabel === 'function')
-          ? formatScrollSpeedLabel(state.scrollSpeed || 3)
-          : String(Number(state.scrollSpeed || 3).toFixed(1));
-      }
+      const speedLabel = (typeof formatScrollSpeedLabel === 'function')
+        ? formatScrollSpeedLabel(state.scrollSpeed || 3)
+        : String(Number(state.scrollSpeed || 3).toFixed(1));
+      if (speedValEl) speedValEl.textContent = speedLabel;
+      if (speedHudVal) speedHudVal.textContent = speedLabel;
+      if (speedGroup) speedGroup.classList.toggle('view-hidden', sMode !== 'padrao');
+
+      const sideKeyVal = $('stage-side-key-val');
+      if (sideKeyVal) sideKeyVal.textContent = state.liveKey || 'C';
+      const sideCapoBtn = $('btn-stage-side-capo');
+      const sideCapoVal = $('stage-side-capo-val');
+      const capoNum = Number(state.liveCapo || 0);
+      if (sideCapoVal) sideCapoVal.textContent = capoNum > 0 ? `C${capoNum}` : 'C0';
+      if (sideCapoBtn) sideCapoBtn.classList.toggle('is-active', capoNum > 0);
       if (playBtn) {
         const active = !!(state.isScrolling || state.micScrollEnabled);
         if (active) {
@@ -1457,8 +1512,9 @@
         syncScrollPopPlaylistNav();
       };
 
+      const spStage = state.stagePrefs || (typeof loadStagePrefs === 'function' ? loadStagePrefs() : { nextSongDelaySec: 5, showNextPrepAlert: true });
       const delaySec = allowedByStage
-        ? Math.max(1, parseInt(state.stageDelaySec, 10) || 10)
+        ? Math.max(0, Math.min(30, parseInt(spStage.nextSongDelaySec, 10) || 0))
         : (Number.isFinite(Number(plp.autoNextDelaySec)) ? Math.max(0, Math.min(60, Math.round(Number(plp.autoNextDelaySec)))) : 5);
 
       if (delaySec <= 0) {
@@ -1479,7 +1535,8 @@
           : 'Próxima em';
       }
       if (alertEl) {
-        const warns = (peek && peek.song) ? getStagePrepAlerts(peek.song).filter(a => a.warn) : [];
+        const allowPrepAlert = !state.stageMode || (spStage.showNextPrepAlert !== false);
+        const warns = (allowPrepAlert && peek && peek.song) ? getStagePrepAlerts(peek.song).filter(a => a.warn) : [];
         if (warns.length) {
           alertEl.textContent = '⚠ ' + warns.map(w => w.short).join(' · ');
           alertEl.classList.remove('view-hidden');
@@ -1544,6 +1601,7 @@
       if ($('scroll-speed-val')) $('scroll-speed-val').textContent = label;
       if ($('mini-speed-val')) $('mini-speed-val').textContent = label;
       if ($('stage-speed-val')) $('stage-speed-val').textContent = label;
+      if ($('stage-hud-speed-val')) $('stage-hud-speed-val').textContent = label;
       if (!skipSongPersist && state.currentSongId) {
         const curSong = state.songs.find(s => s.id === state.currentSongId);
         if (curSong && curSong.scrollSpeed !== clamped) {

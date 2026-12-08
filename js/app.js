@@ -1398,20 +1398,150 @@
           if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
+      document.querySelectorAll('[data-stage-scroll-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.stageScrollMode;
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.scrollMode = (val === 'inteligente' || val === 'pedal') ? val : 'padrao';
+          state.stagePrefs = sp;
+          saveStagePrefs();
+          syncStageModeUI();
+        });
+      });
+      if ($('btn-stage-start-delay-down')) {
+        $('btn-stage-start-delay-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.startDelaySec = Math.max(0, (Number(sp.startDelaySec) || 0) - 1);
+          state.stagePrefs = sp;
+          saveStagePrefs();
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-start-delay-up')) {
+        $('btn-stage-start-delay-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.startDelaySec = Math.min(30, (Number(sp.startDelaySec) || 0) + 1);
+          state.stagePrefs = sp;
+          saveStagePrefs();
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-start-delay-all')) {
+        $('btn-stage-start-delay-all').addEventListener('click', () => {
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.startDelayAllTracks = sp.startDelayAllTracks === false ? true : false;
+          state.stagePrefs = sp;
+          saveStagePrefs();
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-next-delay-down')) {
+        $('btn-stage-next-delay-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.nextSongDelaySec = Math.max(0, (Number(sp.nextSongDelaySec) || 0) - 1);
+          state.stagePrefs = sp;
+          saveStagePrefs();
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-next-delay-up')) {
+        $('btn-stage-next-delay-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.nextSongDelaySec = Math.min(30, (Number(sp.nextSongDelaySec) || 0) + 1);
+          state.stagePrefs = sp;
+          saveStagePrefs();
+          syncStageModeUI();
+        });
+      }
+      if ($('btn-stage-prep-alert')) {
+        $('btn-stage-prep-alert').addEventListener('click', () => {
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.showNextPrepAlert = sp.showNextPrepAlert === false ? true : false;
+          state.stagePrefs = sp;
+          saveStagePrefs();
+          syncStageModeUI();
+        });
+      }
       if ($('btn-stage-keep-awake')) {
         $('btn-stage-keep-awake').addEventListener('click', () => {
-          state.stageKeepAwake = !state.stageKeepAwake;
-          try { localStorage.setItem('ciframaster_stage_keep_awake', state.stageKeepAwake ? '1' : '0'); } catch (err) {}
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.keepAwake = !sp.keepAwake;
+          state.stagePrefs = sp;
+          saveStagePrefs();
           syncStageWakeLock();
           syncStageModeUI();
         });
       }
       if ($('btn-stage-show-recent')) {
         $('btn-stage-show-recent').addEventListener('click', () => {
-          state.stageHideRecent = !state.stageHideRecent;
-          try { localStorage.setItem('ciframaster_stage_hide_recent', state.stageHideRecent ? '1' : '0'); } catch (err) {}
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.hideRecent = !sp.hideRecent;
+          state.stagePrefs = sp;
+          saveStagePrefs();
           syncStageModeUI();
           if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+        });
+      }
+      if ($('btn-stage-hud-speed-down')) {
+        $('btn-stage-hud-speed-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setScrollSpeed((Number(state.scrollSpeed) || 3) - 0.5);
+          if (typeof syncStageHudBar === 'function') syncStageHudBar();
+        });
+      }
+      if ($('btn-stage-hud-speed-up')) {
+        $('btn-stage-hud-speed-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          setScrollSpeed((Number(state.scrollSpeed) || 3) + 0.5);
+          if (typeof syncStageHudBar === 'function') syncStageHudBar();
+        });
+      }
+      if ($('btn-stage-side-font-down')) {
+        $('btn-stage-side-font-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) - 1, true);
+          showReaderZoomBadge(formatPxLabel(getActiveReaderFontSize()));
+        });
+      }
+      if ($('btn-stage-side-font-up')) {
+        $('btn-stage-side-font-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) + 1, true);
+          showReaderZoomBadge(formatPxLabel(getActiveReaderFontSize()));
+        });
+      }
+      if ($('btn-stage-side-key-down')) {
+        $('btn-stage-side-key-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.liveKey = transposeKeyName(state.liveKey, -1);
+          state.liveModified = true;
+          renderReader();
+          showReaderZoomBadge(`Tom ${state.liveKey}`);
+        });
+      }
+      if ($('btn-stage-side-key-up')) {
+        $('btn-stage-side-key-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.liveKey = transposeKeyName(state.liveKey, 1);
+          state.liveModified = true;
+          renderReader();
+          showReaderZoomBadge(`Tom ${state.liveKey}`);
+        });
+      }
+      if ($('btn-stage-side-capo')) {
+        $('btn-stage-side-capo').addEventListener('click', (e) => {
+          e.stopPropagation();
+          openCtrlPop('capo');
+        });
+      }
+      if ($('btn-stage-side-metro')) {
+        $('btn-stage-side-metro').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof openMetronomeView === 'function') openMetronomeView();
         });
       }
       if ($('btn-stage-top-settings')) {
@@ -1435,7 +1565,10 @@
       if ($('btn-stage-hud-playpause')) {
         $('btn-stage-hud-playpause').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (state.isScrolling || state.micScrollEnabled) {
+          const sp = state.stagePrefs || (typeof loadStagePrefs === 'function' ? loadStagePrefs() : { scrollMode: 'padrao' });
+          if (sp.scrollMode === 'inteligente') {
+            if (typeof toggleMicAutoScroll === 'function') toggleMicAutoScroll(true);
+          } else if (state.isScrolling || state.micScrollEnabled) {
             if (state.micScrollEnabled) stopMicAutoScroll(true);
             stopAutoScroll();
           } else {

@@ -496,17 +496,47 @@
       <button type="button" class="stage-cd-cancel" id="btn-cancel-stage-countdown" title="Cancelar troca automática" aria-label="Cancelar troca automática"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
 
-    <!-- NOVA DOCA INFERIOR ÚNICA DO MODO PALCO -->
-    <div id="stage-hud-bar" class="stage-hud-bar" role="toolbar" aria-label="Controles do Modo Palco">
-      <button type="button" id="btn-stage-hud-prev" class="stage-hud-nav-btn" aria-label="Música anterior" title="Música anterior">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
-      </button>
+    <!-- CONTROLES EM FORMATO _| DO MODO PALCO (COLUNA DIREITA + BARRA INFERIOR) -->
+    <div id="stage-side-rail" class="stage-side-rail" role="toolbar" aria-label="Ajustes rápidos do Modo Palco">
+      <div class="stage-side-font-pair" role="group" aria-label="Tamanho do texto">
+        <button type="button" id="btn-stage-side-font-down" class="stage-side-btn stage-side-font-btn" aria-label="Diminuir fonte" title="Diminuir fonte">A−</button>
+        <button type="button" id="btn-stage-side-font-up" class="stage-side-btn stage-side-font-btn" aria-label="Aumentar fonte" title="Aumentar fonte">A+</button>
+      </div>
+      <div class="stage-side-key-stepper" role="group" aria-label="Tom da música (troca imediata)">
+        <button type="button" id="btn-stage-side-key-down" class="stage-side-step-btn" aria-label="Diminuir meio tom" title="Diminuir meio tom">−</button>
+        <span id="stage-side-key-val" class="stage-side-key-val" title="Tom atual">C</span>
+        <button type="button" id="btn-stage-side-key-up" class="stage-side-step-btn" aria-label="Aumentar meio tom" title="Aumentar meio tom">+</button>
+      </div>
+      <div class="stage-side-util-pair">
+        <button type="button" id="btn-stage-side-capo" class="stage-side-btn stage-side-capo-btn" aria-label="Capotraste" title="Capotraste">
+          <span id="stage-side-capo-val">C0</span>
+        </button>
+        <button type="button" id="btn-stage-side-metro" class="stage-side-btn stage-side-metro-btn" aria-label="Metrônomo" title="Metrônomo">
+          <span class="metro-live-led" data-metro-led="stage" aria-hidden="true"></span>
+          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="stage-hud-bar" class="stage-hud-bar" role="toolbar" aria-label="Controles principais do Modo Palco">
+      <div class="stage-hud-left">
+        <div class="stage-hud-speed-group" id="stage-hud-speed-group" role="group" aria-label="Velocidade da rolagem">
+          <button type="button" id="btn-stage-hud-speed-down" class="stage-hud-speed-btn" aria-label="Diminuir velocidade">−</button>
+          <span id="stage-hud-speed-val" class="stage-hud-speed-val">3.0</span>
+          <button type="button" id="btn-stage-hud-speed-up" class="stage-hud-speed-btn" aria-label="Aumentar velocidade">+</button>
+        </div>
+        <button type="button" id="btn-stage-hud-prev" class="stage-hud-nav-btn" aria-label="Música anterior" title="Música anterior">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+        </button>
+      </div>
       <button type="button" id="btn-stage-hud-playpause" class="stage-hud-play-btn" aria-label="Iniciar rolagem" title="Iniciar rolagem">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
       </button>
-      <button type="button" id="btn-stage-hud-next" class="stage-hud-nav-btn" aria-label="Próxima música" title="Próxima música">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-      </button>
+      <div class="stage-hud-right">
+        <button type="button" id="btn-stage-hud-next" class="stage-hud-nav-btn" aria-label="Próxima música" title="Próxima música">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+      </div>
     </div>
 
     <div id="floating-controls-dock">
@@ -1357,12 +1387,26 @@
 
         <div class="stage-groups-wrap" id="stage-opt-list">
           <div class="stage-group">
-            <div class="stage-group-label">Controles essenciais</div>
+            <div class="stage-group-label">Modo de rolagem</div>
+            <div class="stage-opt-list">
+              <div class="stage-opt-row stage-opt-row-col">
+                <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Modo de rolagem no Modo Palco">
+                  <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-scroll-mode="padrao">Padrão</button>
+                  <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-scroll-mode="inteligente">Inteligente</button>
+                  <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-scroll-mode="pedal">Pedal BT</button>
+                </div>
+                <span class="stage-opt-sub" id="stage-scroll-mode-sub" style="margin-top:4px;">Rolagem automática contínua pela velocidade (1 a 10) salva em cada cifra.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-group" id="stage-padrao-opts">
+            <div class="stage-group-label">Opções do Modo Padrão</div>
             <div class="stage-opt-list">
               <div class="stage-opt-row">
                 <div class="stage-opt-info">
-                  <span class="stage-opt-title">Velocidade da Rolagem</span>
-                  <span class="stage-opt-sub">Ajusta a velocidade da rolagem automática em tempo real</span>
+                  <span class="stage-opt-title">Velocidade da rolagem</span>
+                  <span class="stage-opt-sub">Ajuste de 1 a 10 em tempo real</span>
                 </div>
                 <div class="stage-delay-stepper" title="Velocidade da rolagem automática">
                   <button type="button" class="stage-delay-btn" id="btn-stage-speed-down" aria-label="Diminuir velocidade da rolagem">−</button>
@@ -1373,8 +1417,53 @@
 
               <div class="stage-opt-row">
                 <div class="stage-opt-info">
+                  <span class="stage-opt-title">Atraso para iniciar rolagem</span>
+                  <span class="stage-opt-sub">Segundos antes de começar a rolar</span>
+                </div>
+                <div class="stage-delay-stepper" title="Atraso antes de começar a rolar">
+                  <button type="button" class="stage-delay-btn" id="btn-stage-start-delay-down" aria-label="Diminuir atraso inicial">−</button>
+                  <span class="stage-delay-val" id="stage-start-delay-val">3s</span>
+                  <button type="button" class="stage-delay-btn" id="btn-stage-start-delay-up" aria-label="Aumentar atraso inicial">+</button>
+                </div>
+              </div>
+
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Atraso em todas as músicas</span>
+                  <span class="stage-opt-sub" id="stage-start-delay-scope-sub">Ativado: aplica em todas · Desativado: só na 1ª</span>
+                </div>
+                <button type="button" class="stage-switch-btn" id="btn-stage-start-delay-all" role="switch" aria-checked="true" aria-label="Aplicar atraso inicial em todas as músicas"></button>
+              </div>
+
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Atraso para próxima música</span>
+                  <span class="stage-opt-sub">Espera ao finalizar a cifra (0s = imediato)</span>
+                </div>
+                <div class="stage-delay-stepper" title="Atraso para próxima música">
+                  <button type="button" class="stage-delay-btn" id="btn-stage-next-delay-down" aria-label="Diminuir atraso para próxima">−</button>
+                  <span class="stage-delay-val" id="stage-next-delay-val">5s</span>
+                  <button type="button" class="stage-delay-btn" id="btn-stage-next-delay-up" aria-label="Aumentar atraso para próxima">+</button>
+                </div>
+              </div>
+
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Alertar Afinação / Capo</span>
+                  <span class="stage-opt-sub">Avisa se a próxima música exige mudança de capo ou afinação</span>
+                </div>
+                <button type="button" class="stage-switch-btn" id="btn-stage-prep-alert" role="switch" aria-checked="true" aria-label="Alertar Afinação ou Capo da próxima música"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-group">
+            <div class="stage-group-label">Tela e dispositivo</div>
+            <div class="stage-opt-list">
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
                   <span class="stage-opt-title">Manter Tela Sempre Acesa (Wake Lock)</span>
-                  <span class="stage-opt-sub">Impede o bloqueio automático da tela enquanto o Modo Palco estiver ativo</span>
+                  <span class="stage-opt-sub">Impede o bloqueio automático no Modo Palco</span>
                 </div>
                 <button type="button" class="stage-switch-btn" id="btn-stage-keep-awake" role="switch" aria-checked="true" aria-label="Manter tela sempre acesa"></button>
               </div>
@@ -1382,7 +1471,7 @@
               <div class="stage-opt-row">
                 <div class="stage-opt-info">
                   <span class="stage-opt-title">Exibir "Últimas tocadas"</span>
-                  <span class="stage-opt-sub">Mostra o card de músicas tocadas recentemente abaixo dos setlists no Modo Palco</span>
+                  <span class="stage-opt-sub">Mostra o card de músicas recentes abaixo dos setlists</span>
                 </div>
                 <button type="button" class="stage-switch-btn" id="btn-stage-show-recent" role="switch" aria-checked="true" aria-label="Exibir Últimas tocadas no Modo Palco"></button>
               </div>

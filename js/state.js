@@ -648,9 +648,57 @@ Eu já escuto os teus sinais`
       if (typeof scheduleGoogleDriveSave === 'function') scheduleGoogleDriveSave();
     }
 
+    const STAGE_PREFS_KEY = 'ciframaster_stage_prefs';
+    function loadStagePrefs() {
+      const legacyMode = localStorage.getItem('ciframaster_stage_scroll_mode');
+      const defaults = {
+        scrollMode: (legacyMode === 'inteligente' || legacyMode === 'pedal') ? legacyMode : 'padrao',
+        keepAwake: localStorage.getItem('ciframaster_stage_keep_awake') !== '0',
+        hideRecent: localStorage.getItem('ciframaster_stage_hide_recent') === '1',
+        startDelaySec: 3,
+        startDelayAllTracks: true,
+        nextSongDelaySec: Math.max(0, Math.min(30, parseInt(localStorage.getItem('ciframaster_stage_delay'), 10) || 5)),
+        showNextPrepAlert: true
+      };
+      try {
+        const raw = localStorage.getItem(STAGE_PREFS_KEY);
+        if (!raw) return defaults;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return defaults;
+        return {
+          scrollMode: (p.scrollMode === 'inteligente' || p.scrollMode === 'pedal') ? p.scrollMode : 'padrao',
+          keepAwake: p.keepAwake !== false,
+          hideRecent: !!p.hideRecent,
+          startDelaySec: Number.isFinite(Number(p.startDelaySec)) ? Math.max(0, Math.min(30, Math.round(Number(p.startDelaySec)))) : 3,
+          startDelayAllTracks: p.startDelayAllTracks !== false,
+          nextSongDelaySec: Number.isFinite(Number(p.nextSongDelaySec)) ? Math.max(0, Math.min(30, Math.round(Number(p.nextSongDelaySec)))) : 5,
+          showNextPrepAlert: p.showNextPrepAlert !== false
+        };
+      } catch (e) {
+        return defaults;
+      }
+    }
+    function saveStagePrefs(skipDrive) {
+      const sp = state.stagePrefs || loadStagePrefs();
+      state.stagePrefs = sp;
+      state.stageScrollMode = sp.scrollMode;
+      state.stageKeepAwake = sp.keepAwake;
+      state.stageHideRecent = sp.hideRecent;
+      state.stageDelaySec = sp.nextSongDelaySec;
+      try {
+        localStorage.setItem(STAGE_PREFS_KEY, JSON.stringify(sp));
+        localStorage.setItem('ciframaster_stage_scroll_mode', sp.scrollMode);
+        localStorage.setItem('ciframaster_stage_keep_awake', sp.keepAwake ? '1' : '0');
+        localStorage.setItem('ciframaster_stage_hide_recent', sp.hideRecent ? '1' : '0');
+        localStorage.setItem('ciframaster_stage_delay', String(sp.nextSongDelaySec));
+      } catch (e) {}
+      if (!skipDrive && typeof scheduleGoogleDriveSave === 'function') scheduleGoogleDriveSave();
+    }
+
     // STATE
     const initialHomePrefs = loadHomePrefs();
     const initialPlaylistPrefs = loadPlaylistPrefs();
+    const initialStagePrefs = loadStagePrefs();
     const initialSyncPrefs = loadSyncPrefs();
     const initialMicPrefs = loadMicPrefs();
     const initialPlayerPrefs = loadPlayerPrefs();
@@ -668,6 +716,7 @@ Eu já escuto os teus sinais`
       micPrefs: initialMicPrefs,
       playerPrefs: initialPlayerPrefs,
       playlistPrefs: initialPlaylistPrefs,
+      stagePrefs: initialStagePrefs,
       recentSongsExpanded: false,
       looseSongsExpanded: false,
       recentSongIds: [],
@@ -722,10 +771,10 @@ Eu já escuto os teus sinais`
       micSkipIntroSolos: localStorage.getItem('ciframaster_mic_skip_intro') === '1',
       micStrictSeq: localStorage.getItem('ciframaster_mic_strict_seq') !== '0',
       stageMode: localStorage.getItem('ciframaster_stage_mode') === '1',
-      stageScrollMode: (() => {
-        const v = localStorage.getItem('ciframaster_stage_scroll_mode');
-        return (v === 'inteligente' || v === 'pedal') ? v : 'padrao';
-      })(),
+      stageScrollMode: initialStagePrefs.scrollMode,
+      stageKeepAwake: initialStagePrefs.keepAwake,
+      stageHideRecent: initialStagePrefs.hideRecent,
+      stageDelaySec: initialStagePrefs.nextSongDelaySec,
       stageVisibleControls: (() => {
         const defs = {
           key: false,

@@ -659,7 +659,8 @@
             leftHandedChords: !!state.leftHandedChords,
             hideIntroAll: !!state.hideIntroAll,
             hideTabsAll: !!state.hideTabsAll,
-            playlistPrefs: state.playlistPrefs
+            playlistPrefs: state.playlistPrefs,
+            stagePrefs: state.stagePrefs || (typeof loadStagePrefs === 'function' ? loadStagePrefs() : undefined)
           };
         }
         const payload = JSON.stringify(payloadObj, null, 2);
@@ -970,6 +971,11 @@
             if (data.prefs.playlistPrefs && typeof data.prefs.playlistPrefs === 'object') {
               state.playlistPrefs = Object.assign({}, loadPlaylistPrefs(), data.prefs.playlistPrefs);
               try { localStorage.setItem(PLAYLIST_PREFS_KEY, JSON.stringify(state.playlistPrefs)); } catch (e) {}
+            }
+            if (data.prefs.stagePrefs && typeof data.prefs.stagePrefs === 'object') {
+              state.stagePrefs = Object.assign({}, loadStagePrefs(), data.prefs.stagePrefs);
+              if (typeof saveStagePrefs === 'function') saveStagePrefs(true);
+              if (typeof syncStageModeUI === 'function') syncStageModeUI();
             }
             saveFontPrefs();
           }
