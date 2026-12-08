@@ -1290,6 +1290,9 @@ body.stage-home-active {
   width: 100%;
   min-width: 0;
   padding: 0;
+  margin: 0;
+  justify-content: flex-start;
+  text-align: left;
 }
 #home-view.is-stage-home .hub-pl-mini-name {
   font-size: 1.14rem;
@@ -1438,8 +1441,8 @@ body.stage-home-active {
 }
 @media (max-width: 420px) {
   #home-view.is-stage-home .hub-pl-mini-summary {
-    font-size: 0.72rem;
-    padding: 4px 7px;
+    padding: 0;
+    margin: 0;
   }
   #home-view.is-stage-home .hub-pl-play-popover {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
@@ -1580,6 +1583,20 @@ body.stage-home-active {
 }
 .stage-home-filter-btn:active {
   transform: scale(0.95);
+}
+.stage-home-gear-btn {
+  border-color: rgba(250, 204, 21, 0.55);
+  color: #facc15;
+}
+.stage-home-power-icon-btn {
+  border-color: rgba(239, 68, 68, 0.52);
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+}
+.stage-home-power-icon-btn:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.28);
+  color: #ffffff;
 }
 .stage-filter-badge {
   line-height: 1;
