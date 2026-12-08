@@ -2182,30 +2182,40 @@
         const item = state.selectedOnlineSong;
         if (!item) return;
         if (onlineDirectEditing && onlineActiveInlineCommit) onlineActiveInlineCommit(true);
-        const res = stripTablature(item.content);
-        if (res.removed === 0) {
-          showToast('Nenhuma tablatura encontrada nesta cifra.');
-          return;
+        if (!item.hideTabs) {
+          const res = stripTablature(item.content);
+          if (res.removed === 0) {
+            showToast('Nenhuma tablatura encontrada nesta cifra.');
+            return;
+          }
+          item.hideTabs = true;
+          renderOnlinePreviewContent();
+          showToast('Tablaturas ocultadas (você pode reexibir depois em Ajustes).');
+        } else {
+          item.hideTabs = false;
+          renderOnlinePreviewContent();
+          showToast('Tablaturas reexibidas!');
         }
-        if (onlineDirectEditing) pushOnlineUndoSnapshot(item.content || '');
-        item.content = res.text;
-        renderOnlinePreviewContent();
-        showToast(`${res.removed} linha(s) de tablatura removida(s)!`);
       });
 
       $('btn-online-strip-intro').addEventListener('click', () => {
         const item = state.selectedOnlineSong;
         if (!item) return;
         if (onlineDirectEditing && onlineActiveInlineCommit) onlineActiveInlineCommit(true);
-        const res = stripIntroAndSolos(item.content);
-        if (res.removed === 0) {
-          showToast('Nenhuma seção de Intro ou Solo encontrada nesta cifra.');
-          return;
+        if (!item.hideIntro) {
+          const res = stripIntroAndSolos(item.content);
+          if (res.removed === 0) {
+            showToast('Nenhuma seção de Intro ou Solo encontrada nesta cifra.');
+            return;
+          }
+          item.hideIntro = true;
+          renderOnlinePreviewContent();
+          showToast('Intro/Solo ocultados (você pode reexibir depois em Ajustes).');
+        } else {
+          item.hideIntro = false;
+          renderOnlinePreviewContent();
+          showToast('Intro/Solo reexibidos!');
         }
-        if (onlineDirectEditing) pushOnlineUndoSnapshot(item.content || '');
-        item.content = res.text;
-        renderOnlinePreviewContent();
-        showToast(`${res.removed} linha(s) de Intro/Solo removida(s)!`);
       });
 
       if ($('btn-online-toggle-diagrams')) {
@@ -2392,9 +2402,11 @@
           originalCapo: chosenCapo,
           showChordDiagrams: item.showChordDiagrams !== false,
           content: item.content,
-          originalContent: item.content,
+          originalContent: item.originalContent || item.content,
           updatedAt: Date.now()
         };
+        if (item.hideTabs) newSongObj.hideTabs = true;
+        if (item.hideIntro) newSongObj.hideIntro = true;
         if (downloadedBpm) newSongObj.bpm = downloadedBpm;
         if (item.activeVersionType) newSongObj.activeVersionType = item.activeVersionType;
         if (item.altVersions && typeof item.altVersions === 'object' && Object.keys(item.altVersions).length) {

@@ -63,7 +63,15 @@
       $('online-key-val').textContent = item.key || 'C';
       const capoValEl = $('online-capo-val');
       if (capoValEl) capoValEl.textContent = capo > 0 ? `${capo}ª` : '0';
-      $('online-prev-artist').textContent = `${item.artist || 'Artista não informado'} · ${item.key || 'C'}${capo > 0 ? ' · Capo ' + capo + 'ª' : ''}`;
+      $('online-prev-artist').textContent = `${item.artist || 'Artista não informado'} · ${item.key || 'C'}${capo > 0 ? ' · Capo ' + capo + 'ª' : ''}${item.bpm ? ' · ' + item.bpm + ' BPM' : ''}`;
+      if ($('btn-online-strip-tabs')) {
+        $('btn-online-strip-tabs').classList.toggle('btn-primary', !!item.hideTabs);
+        $('btn-online-strip-tabs').setAttribute('aria-pressed', item.hideTabs ? 'true' : 'false');
+      }
+      if ($('btn-online-strip-intro')) {
+        $('btn-online-strip-intro').classList.toggle('btn-primary', !!item.hideIntro);
+        $('btn-online-strip-intro').setAttribute('aria-pressed', item.hideIntro ? 'true' : 'false');
+      }
 
       const container = $('online-prev-content');
       const scrollWrap = $('online-prev-scroll');
@@ -78,7 +86,15 @@
       const maxWrapCols = Math.max(18, Math.floor(availW / approxCharW) - 2);
 
       const shapeKey = transposeKeyName(item.key || 'C', -capo);
-      const previewText = capo > 0 ? transposeContent(String(item.content || ''), -capo, shapeKey) : String(item.content || '');
+      let previewText = capo > 0 ? transposeContent(String(item.content || ''), -capo, shapeKey) : String(item.content || '');
+      if (!onlineDirectEditing) {
+        if (item.hideTabs && typeof stripTablature === 'function') {
+          previewText = stripTablature(previewText).text;
+        }
+        if (item.hideIntro && typeof stripIntroAndSolos === 'function') {
+          previewText = stripIntroAndSolos(previewText).text;
+        }
+      }
       const rawLines = previewText.split('\n');
       const blocks = [];
       let idxLine = 0;
@@ -338,6 +354,8 @@
       item.content = item.originalContent || item.content || '';
       item.key = item.originalKey || item.key || 'C';
       item.capo = Number(item.originalCapo || 0);
+      item.hideTabs = false;
+      item.hideIntro = false;
       item.showChordDiagrams = true;
       onlineActiveChord = null;
       hideInlineTapUI();
@@ -1381,6 +1399,8 @@
           bpm: resolvedBpm || 0,
           capo: 0,
           originalCapo: 0,
+          hideTabs: false,
+          hideIntro: false,
           showChordDiagrams: true,
           source: data.source || 'Online',
           url: data.url || url || '',
