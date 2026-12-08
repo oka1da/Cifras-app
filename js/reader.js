@@ -233,7 +233,11 @@
       }
       const tuningId = (song.tuning || '').trim();
       const noteText = (song.notes || '').trim();
+      const songBpm = (typeof getSongBpm === 'function') ? getSongBpm(song) : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
       const parts = [];
+      if (songBpm) {
+        parts.push(`<span class="reader-meta-chip reader-meta-chip-bpm" title="BPM da música"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg><span>${songBpm} BPM</span></span>`);
+      }
       if (tuningId) {
         const meta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(tuningId) : { shortLabel: tuningId, presetId: tuningId };
         parts.push(`<button type="button" class="reader-meta-chip reader-meta-chip-tuning" data-meta-tuner="${escapeHtml(meta.presetId || 'guitar_std')}" title="Abrir afinador em ${escapeHtml(meta.shortLabel)}"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg><span>Afinação: ${escapeHtml(meta.shortLabel)}</span></button>`);
@@ -473,7 +477,6 @@
           startAutoScroll(dSec <= 0, false, false, dSec);
         }
         if (typeof syncStageHudBar === 'function') syncStageHudBar();
-        if (typeof startStageAutoBpmDetect === 'function') startStageAutoBpmDetect(song);
       } else {
         if (wantScroll) {
           startAutoScroll(skipCountdown, cardOpen, keepMinimized, customDelaySec);
@@ -491,7 +494,6 @@
     }
 
     function closeReader(skipHistory) {
-      if (typeof stopStageAutoBpmDetect === 'function') stopStageAutoBpmDetect();
       // Só salva em "Continuar tocando" se a cifra realmente rolou (Padrão ou Automático/Inteligente)
       const activeSong = state.songs.find(s => s.id === state.currentSongId);
       const readerVisibleNow = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));

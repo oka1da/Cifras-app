@@ -1594,32 +1594,25 @@
           if (typeof openMetronomeView === 'function') openMetronomeView();
         });
       }
-      if ($('btn-stage-bpm-suggest-apply')) {
-        $('btn-stage-bpm-suggest-apply').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof applyStageSuggestedBpm === 'function') applyStageSuggestedBpm();
-        });
-      }
-      if ($('btn-stage-bpm-suggest-dismiss')) {
-        $('btn-stage-bpm-suggest-dismiss').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof dismissStageBpmSuggest === 'function') dismissStageBpmSuggest();
-        });
-      }
       if ($('btn-stage-side-metro-autobpm')) {
         $('btn-stage-side-metro-autobpm').addEventListener('click', (e) => {
           e.stopPropagation();
           if (typeof metronomeState === 'undefined') return;
-          metronomeState.autoBpmSuggest = (metronomeState.autoBpmSuggest === false);
-          if (typeof saveMetronomePrefs === 'function') saveMetronomePrefs();
-          if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
-          if (metronomeState.autoBpmSuggest) {
-            if (typeof stageBpmDetect !== 'undefined') stageBpmDetect.dismissedSongId = null;
+          metronomeState.autoSyncSongBpm = (metronomeState.autoSyncSongBpm === false);
+          if (typeof saveMetronomePrefs === 'function') saveMetronomePrefs(true);
+          if (metronomeState.autoSyncSongBpm) {
             const curSong = state.songs.find(s => s.id === state.currentSongId);
-            if (curSong && typeof startStageAutoBpmDetect === 'function') startStageAutoBpmDetect(curSong);
-            showReaderZoomBadge('Auto BPM ligado');
+            const sb = (curSong && typeof getSongBpm === 'function') ? getSongBpm(curSong) : 0;
+            if (sb >= 30 && sb <= 240) {
+              metronomeState.bpm = sb;
+              if (typeof syncMetronomeUI === 'function') syncMetronomeUI();
+              showReaderZoomBadge(`Auto BPM: ${sb}`);
+            } else {
+              if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
+              showReaderZoomBadge('Auto BPM ligado');
+            }
           } else {
-            if (typeof stopStageAutoBpmDetect === 'function') stopStageAutoBpmDetect();
+            if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
             showReaderZoomBadge('Auto BPM desligado');
           }
         });
@@ -2355,7 +2348,10 @@
 
         const newSongId = uid('song');
         const chosenCapo = Number(item.capo || 0);
-        state.songs.push({
+        const downloadedBpm = (Number.isFinite(Number(item.bpm)) && Number(item.bpm) >= 30 && Number(item.bpm) <= 240)
+          ? Math.round(Number(item.bpm))
+          : 0;
+        const newSongObj = {
           id: newSongId,
           title: item.title,
           artist: item.artist,
@@ -2368,7 +2364,9 @@
           content: item.content,
           originalContent: item.content,
           updatedAt: Date.now()
-        });
+        };
+        if (downloadedBpm) newSongObj.bpm = downloadedBpm;
+        state.songs.push(newSongObj);
 
         let msg = `"${item.title}" salva em ${folder}!`;
         if (plChoice) {

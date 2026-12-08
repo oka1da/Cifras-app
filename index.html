@@ -503,14 +503,6 @@
     </div>
 
     <div id="stage-side-rail" class="stage-side-rail" role="toolbar" aria-label="Metrônomo">
-      <div id="stage-bpm-suggest-pop" class="stage-bpm-suggest-pop view-hidden" role="status" aria-live="polite">
-        <button type="button" id="btn-stage-bpm-suggest-dismiss" class="stage-bpm-suggest-x" aria-label="Dispensar sugestão de BPM" title="Dispensar">×</button>
-        <button type="button" id="btn-stage-bpm-suggest-apply" class="stage-bpm-suggest-btn" title="Ajustar metrônomo para o BPM detectado">
-          <span class="stage-bpm-suggest-dot" aria-hidden="true"></span>
-          <span id="stage-bpm-suggest-val" class="stage-bpm-suggest-num">120</span>
-          <span class="stage-bpm-suggest-lbl">BPM</span>
-        </button>
-      </div>
       <div id="stage-metro-card" class="stage-side-metro-vertical" role="group" aria-label="Metrônomo">
         <button type="button" id="btn-stage-side-metro-up" class="stage-metro-arrow-btn" aria-label="Aumentar BPM" title="Aumentar BPM">+</button>
 
@@ -518,7 +510,7 @@
           <button type="button" id="btn-stage-side-metro-cfg" class="stage-metro-opt-btn stage-metro-cfg-opt" aria-label="Configurações completas do metrônomo" title="Configurações do metrônomo">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
           </button>
-          <button type="button" id="btn-stage-side-metro-autobpm" class="stage-metro-opt-btn is-on" aria-label="Ativar ou desativar sugestão automática de BPM nesta música" aria-pressed="true" title="Sugestão automática de BPM">
+          <button type="button" id="btn-stage-side-metro-autobpm" class="stage-metro-opt-btn is-on" aria-label="Ajuste automático para o BPM da música" aria-pressed="true" title="Ajuste automático para o BPM da música">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h3l2.5-6 4 12 3-8 2 2H22"/></svg>
           </button>
           <button type="button" id="btn-stage-side-metro-sound" class="stage-metro-opt-btn is-on" aria-label="Ativar ou desativar som do metrônomo" aria-pressed="true" title="Som do metrônomo">

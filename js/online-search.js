@@ -1310,12 +1310,18 @@
           finalArtist,
           finalTitle
         );
+        const rawBpm = Number(data.bpm || 0);
+        let resolvedBpm = (Number.isFinite(rawBpm) && rawBpm >= 30 && rawBpm <= 240) ? Math.round(rawBpm) : 0;
+        if (!resolvedBpm && typeof extractBpmFromText === 'function') {
+          resolvedBpm = extractBpmFromText(data.content);
+        }
         const item = {
           title: finalTitle,
           artist: finalArtist,
           style: resolvedStyle,
           key: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
           originalKey: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
+          bpm: resolvedBpm || 0,
           capo: 0,
           originalCapo: 0,
           showChordDiagrams: true,
@@ -1325,7 +1331,7 @@
         };
         state.selectedOnlineSong = item;
         if ($('online-prev-title')) $('online-prev-title').textContent = item.title;
-        if ($('online-prev-artist')) $('online-prev-artist').textContent = `${item.artist || ''} · ${item.key}`;
+        if ($('online-prev-artist')) $('online-prev-artist').textContent = `${item.artist || ''} · ${item.key}${item.bpm ? ` · ${item.bpm} BPM` : ''}`;
         populateOnlinePlaylistSelect();
         renderOnlineVersions(Array.isArray(data.versions) ? data.versions : [], item);
         renderOnlinePreviewContent();

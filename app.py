@@ -1322,6 +1322,62 @@ def _extract_style_from_soup(soup: BeautifulSoup, artist: str = "") -> str:
     return ""
 
 
+def _extract_bpm_from_soup(soup: BeautifulSoup, html_text: str = "", content: str = "") -> int:
+    def _valid_bpm(raw):
+        try:
+            v = int(round(float(str(raw).strip())))
+            if 30 <= v <= 240:
+                return v
+        except Exception:
+            pass
+        return 0
+
+    # 1. Explicit DOM elements / data attributes (Cifra Club, Cifras.com.br, E-Chords)
+    if soup is not None:
+        for sel in ("[data-bpm]", "#cifra_bpm", ".cifra_bpm", ".js-bpm", ".bpm", "[class*='bpm']"):
+            el = soup.select_one(sel)
+            if not el:
+                continue
+            v = _valid_bpm(el.get("data-bpm"))
+            if v:
+                return v
+            txt = el.get_text(" ", strip=True)
+            m = re.search(r"\b(\d{2,3})\b", txt)
+            if m:
+                v = _valid_bpm(m.group(1))
+                if v:
+                    return v
+
+    # 2. Inline JSON / script metadata (e.g. Cifra Club __NEXT_DATA__ or window config)
+    if html_text:
+        for pat in (
+            r'["\']bpm["\']\s*:\s*["\']?(\d{2,3})(?:\.\d+)?["\']?',
+            r'data-bpm\s*=\s*["\'](\d{2,3})["\']',
+            r'\bBPM\s*[:=\-–]\s*(\d{2,3})\b',
+            r'\b(\d{2,3})\s*BPM\b',
+        ):
+            m = re.search(pat, html_text, flags=re.IGNORECASE)
+            if m:
+                v = _valid_bpm(m.group(1))
+                if v:
+                    return v
+
+    # 3. Fallback inside chord sheet text itself
+    if content:
+        for pat in (
+            r'\bBPM\s*[:=\-–]?\s*(\d{2,3})\b',
+            r'\b(\d{2,3})\s*BPM\b',
+            r'♩\s*=\s*(\d{2,3})\b',
+        ):
+            m = re.search(pat, content, flags=re.IGNORECASE)
+            if m:
+                v = _valid_bpm(m.group(1))
+                if v:
+                    return v
+
+    return 0
+
+
 def extract_cifraclub(soup: BeautifulSoup, current_url: str = ""):
     title_el = soup.select_one("h1.t1") or soup.select_one("h1")
     artist_el = (
@@ -1443,10 +1499,12 @@ async def fetch_and_parse_url(url: str):
     # senão os acordes perdem o alinhamento e a detecção de linhas de acorde falha.
     content = re.sub(r"[\u200b-\u200f\u2060\ufeff\u00ad]", "", content)
     content = re.sub(r"[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]", " ", content)
+    bpm = _extract_bpm_from_soup(soup, html_text, content)
     return {
         "title": title or "Cifra Online",
         "artist": artist or source,
         "key": key or "",
+        "bpm": bpm,
         "style": style or "",
         "source": source,
         "url": url,

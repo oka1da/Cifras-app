@@ -1373,7 +1373,7 @@ function initTunerListeners() {
         accentFirst: true,
         silentVisual: false,
         visualFlash: true,
-        autoBpmSuggest: true,
+        autoSyncSongBpm: true,
         vibrateFirst: false,
         audioCtx: null,
         timerId: null,
@@ -1382,6 +1382,33 @@ function initTunerListeners() {
         tapTimes: [],
         pulseTimers: []
       };
+
+      function extractBpmFromText(text) {
+        const s = String(text || '');
+        if (!s) return 0;
+        const patterns = [
+          /\bBPM\s*[:=\-–]?\s*(\d{2,3})\b/i,
+          /\b(\d{2,3})\s*BPM\b/i,
+          /♩\s*=\s*(\d{2,3})\b/
+        ];
+        for (const pat of patterns) {
+          const m = s.match(pat);
+          if (m && m[1]) {
+            const v = parseInt(m[1], 10);
+            if (v >= 30 && v <= 240) return v;
+          }
+        }
+        return 0;
+      }
+
+      function getSongBpm(song) {
+        if (!song) return 0;
+        const direct = Number(song.bpm || 0);
+        if (Number.isFinite(direct) && direct >= 30 && direct <= 240) return Math.round(direct);
+        const fromNotes = extractBpmFromText(song.notes);
+        if (fromNotes) return fromNotes;
+        return extractBpmFromText(song.content);
+      }
 
       function loadMetronomePrefs() {
         try {
@@ -1395,7 +1422,7 @@ function initTunerListeners() {
           if (typeof p.accentFirst === 'boolean') metronomeState.accentFirst = p.accentFirst;
           if (typeof p.silentVisual === 'boolean') metronomeState.silentVisual = p.silentVisual;
           if (typeof p.visualFlash === 'boolean') metronomeState.visualFlash = p.visualFlash;
-          if (typeof p.autoBpmSuggest === 'boolean') metronomeState.autoBpmSuggest = p.autoBpmSuggest;
+          if (typeof p.autoSyncSongBpm === 'boolean') metronomeState.autoSyncSongBpm = p.autoSyncSongBpm;
           if (typeof p.vibrateFirst === 'boolean') metronomeState.vibrateFirst = p.vibrateFirst;
           if (typeof p.showInReader === 'boolean') metronomeState.showInReader = p.showInReader;
         } catch (e) {}
@@ -1415,7 +1442,6 @@ function initTunerListeners() {
           accentFirst: !!metronomeState.accentFirst,
           silentVisual: !!metronomeState.silentVisual,
           visualFlash: metronomeState.visualFlash !== false,
-          autoBpmSuggest: metronomeState.autoBpmSuggest !== false,
           vibrateFirst: !!metronomeState.vibrateFirst
         };
         if (typeof touchSong === 'function') touchSong(song);
@@ -1427,7 +1453,7 @@ function initTunerListeners() {
         }, 350);
       }
 
-      function saveMetronomePrefs() {
+      function saveMetronomePrefs(skipSongSave) {
         try {
           localStorage.setItem(METRO_PREFS_KEY, JSON.stringify({
             bpm: metronomeState.bpm,
@@ -1436,12 +1462,12 @@ function initTunerListeners() {
             accentFirst: metronomeState.accentFirst,
             silentVisual: metronomeState.silentVisual,
             visualFlash: metronomeState.visualFlash !== false,
-            autoBpmSuggest: metronomeState.autoBpmSuggest !== false,
+            autoSyncSongBpm: metronomeState.autoSyncSongBpm !== false,
             vibrateFirst: metronomeState.vibrateFirst,
             showInReader: !!metronomeState.showInReader
           }));
         } catch (e) {}
-        saveMetronomeConfigToCurrentSong();
+        if (skipSongSave !== true) saveMetronomeConfigToCurrentSong();
       }
 
       function getMetronomeTempoLabel(bpm) {
@@ -1623,10 +1649,10 @@ function initTunerListeners() {
         }
         const stageAutoBpmBtn = $('btn-stage-side-metro-autobpm');
         if (stageAutoBpmBtn) {
-          const autoOn = metronomeState.autoBpmSuggest !== false;
+          const autoOn = metronomeState.autoSyncSongBpm !== false;
           stageAutoBpmBtn.classList.toggle('is-on', autoOn);
           stageAutoBpmBtn.setAttribute('aria-pressed', autoOn ? 'true' : 'false');
-          stageAutoBpmBtn.title = autoOn ? 'Sugestão automática de BPM ligada nesta música' : 'Sugestão automática de BPM desligada nesta música';
+          stageAutoBpmBtn.title = autoOn ? 'Ajuste automático para o BPM da música ligado' : 'Ajuste automático para o BPM da música desligado';
         }
         const stageVisualBtn = $('btn-stage-side-metro-visual');
         if (stageVisualBtn) {
@@ -1652,11 +1678,8 @@ function initTunerListeners() {
           syncMetronomeReaderBars();
           return;
         }
+        const prevBpm = metronomeState.bpm;
         loadMetronomePrefs();
-        const sb = Number(song.bpm || 0);
-        if (sb >= 30 && sb <= 240) {
-          metronomeState.bpm = Math.round(sb);
-        }
         if (song.metroCfg && typeof song.metroCfg === 'object') {
           const mc = song.metroCfg;
           if ([2, 3, 4, 6].includes(Number(mc.beatsPerBar))) metronomeState.beatsPerBar = Number(mc.beatsPerBar);
@@ -1664,217 +1687,18 @@ function initTunerListeners() {
           if (typeof mc.accentFirst === 'boolean') metronomeState.accentFirst = mc.accentFirst;
           if (typeof mc.silentVisual === 'boolean') metronomeState.silentVisual = mc.silentVisual;
           if (typeof mc.visualFlash === 'boolean') metronomeState.visualFlash = mc.visualFlash;
-          if (typeof mc.autoBpmSuggest === 'boolean') metronomeState.autoBpmSuggest = mc.autoBpmSuggest;
           if (typeof mc.vibrateFirst === 'boolean') metronomeState.vibrateFirst = mc.vibrateFirst;
+        }
+        if (metronomeState.autoSyncSongBpm !== false) {
+          const sb = getSongBpm(song);
+          if (sb >= 30 && sb <= 240) {
+            metronomeState.bpm = sb;
+          }
+        } else {
+          metronomeState.bpm = prevBpm;
         }
         renderMetronomeBeatsDots();
         syncMetronomeUI();
-      }
-
-      // ---------- DETECÇÃO AUTOMÁTICA DE BPM NO MODO PALCO ----------
-      const stageBpmDetect = {
-        active: false,
-        stream: null,
-        ctx: null,
-        analyser: null,
-        rafId: null,
-        songId: null,
-        suggestedBpm: null,
-        dismissedSongId: null,
-        onsets: [],
-        recentEstimates: [],
-        lastOnsetAt: 0,
-        emaEnergy: 0,
-        lastEstimateAt: 0
-      };
-
-      function hideStageBpmSuggest() {
-        stageBpmDetect.suggestedBpm = null;
-        const pop = $('stage-bpm-suggest-pop');
-        if (pop) pop.classList.add('view-hidden');
-      }
-
-      function showStageBpmSuggest(bpm) {
-        const rounded = Math.max(40, Math.min(220, Math.round(Number(bpm) || 0)));
-        if (!rounded) return;
-        if (metronomeState.autoBpmSuggest === false) {
-          hideStageBpmSuggest();
-          return;
-        }
-        if (stageBpmDetect.dismissedSongId && stageBpmDetect.dismissedSongId === stageBpmDetect.songId) return;
-        if (Math.abs(rounded - (metronomeState.bpm || 100)) < 2) {
-          hideStageBpmSuggest();
-          return;
-        }
-        stageBpmDetect.suggestedBpm = rounded;
-        const valEl = $('stage-bpm-suggest-val');
-        const pop = $('stage-bpm-suggest-pop');
-        if (valEl) valEl.textContent = String(rounded);
-        if (pop) pop.classList.remove('view-hidden');
-      }
-
-      function applyStageSuggestedBpm() {
-        const bpm = stageBpmDetect.suggestedBpm;
-        if (!bpm) return;
-        stageBpmDetect.dismissedSongId = stageBpmDetect.songId;
-        setMetronomeBpm(bpm);
-        hideStageBpmSuggest();
-        if (typeof showReaderZoomBadge === 'function') showReaderZoomBadge(`BPM ${bpm}`);
-      }
-
-      function dismissStageBpmSuggest() {
-        stageBpmDetect.dismissedSongId = stageBpmDetect.songId;
-        hideStageBpmSuggest();
-      }
-
-      function stopStageAutoBpmDetect() {
-        stageBpmDetect.active = false;
-        if (stageBpmDetect.rafId) {
-          cancelAnimationFrame(stageBpmDetect.rafId);
-          stageBpmDetect.rafId = null;
-        }
-        if (stageBpmDetect.stream) {
-          try { stageBpmDetect.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
-          stageBpmDetect.stream = null;
-        }
-        if (stageBpmDetect.ctx) {
-          try { stageBpmDetect.ctx.close(); } catch (e) {}
-          stageBpmDetect.ctx = null;
-        }
-        stageBpmDetect.analyser = null;
-        stageBpmDetect.onsets = [];
-        stageBpmDetect.recentEstimates = [];
-        hideStageBpmSuggest();
-      }
-
-      function estimateBpmFromOnsets(onsets) {
-        if (!onsets || onsets.length < 6) return null;
-        const bins = new Float32Array(201); // 0..200 BPM
-        let totalPairs = 0;
-        for (let i = 0; i < onsets.length; i++) {
-          for (let j = i + 1; j < Math.min(onsets.length, i + 4); j++) {
-            const dt = onsets[j] - onsets[i];
-            if (dt < 220 || dt > 1600) continue;
-            let bpm = 60000 / dt;
-            while (bpm < 65) bpm *= 2;
-            while (bpm > 175) bpm /= 2;
-            const b = Math.round(bpm);
-            if (b >= 65 && b <= 175) {
-              const weight = (j === i + 1) ? 1.0 : 0.6;
-              bins[b] += weight;
-              if (b - 1 >= 65) bins[b - 1] += weight * 0.55;
-              if (b + 1 <= 175) bins[b + 1] += weight * 0.55;
-              if (b - 2 >= 65) bins[b - 2] += weight * 0.25;
-              if (b + 2 <= 175) bins[b + 2] += weight * 0.25;
-              totalPairs += weight;
-            }
-          }
-        }
-        if (totalPairs < 4) return null;
-        let bestBpm = 0;
-        let bestScore = 0;
-        for (let b = 65; b <= 175; b++) {
-          if (bins[b] > bestScore) {
-            bestScore = bins[b];
-            bestBpm = b;
-          }
-        }
-        // Exige consistência rítmica mínima antes de sugerir
-        if (bestScore / totalPairs < 0.34) return null;
-        return bestBpm;
-      }
-
-      async function startStageAutoBpmDetect(song) {
-        const prevSongId = stageBpmDetect.songId;
-        stopStageAutoBpmDetect();
-        if (!song || typeof state === 'undefined' || !state.stageMode) return;
-        stageBpmDetect.songId = song.id;
-        if (prevSongId !== song.id) {
-          stageBpmDetect.dismissedSongId = null;
-        }
-        if (metronomeState.autoBpmSuggest === false) return;
-        if (stageBpmDetect.dismissedSongId === song.id) return;
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-
-        stageBpmDetect.active = true;
-        stageBpmDetect.onsets = [];
-        stageBpmDetect.recentEstimates = [];
-        stageBpmDetect.emaEnergy = 0;
-        stageBpmDetect.lastOnsetAt = 0;
-        stageBpmDetect.lastEstimateAt = 0;
-
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-          });
-          if (!stageBpmDetect.active || stageBpmDetect.songId !== song.id) {
-            stream.getTracks().forEach(t => t.stop());
-            return;
-          }
-          const ctx = new Ctx();
-          const src = ctx.createMediaStreamSource(stream);
-          const analyser = ctx.createAnalyser();
-          analyser.fftSize = 1024;
-          analyser.smoothingTimeConstant = 0.25;
-          src.connect(analyser);
-
-          stageBpmDetect.stream = stream;
-          stageBpmDetect.ctx = ctx;
-          stageBpmDetect.analyser = analyser;
-
-          const timeData = new Float32Array(analyser.fftSize);
-          const loop = () => {
-            if (!stageBpmDetect.active || !stageBpmDetect.analyser) return;
-            stageBpmDetect.rafId = requestAnimationFrame(loop);
-
-            // Evita capturar o próprio som do metrônomo quando o clique sonoro está ligado
-            if (metronomeState.running && !metronomeState.silentVisual) return;
-
-            analyser.getFloatTimeDomainData(timeData);
-            let sumSq = 0;
-            for (let i = 0; i < timeData.length; i++) {
-              sumSq += timeData[i] * timeData[i];
-            }
-            const rms = Math.sqrt(sumSq / timeData.length);
-            const now = performance.now();
-
-            if (stageBpmDetect.emaEnergy === 0) {
-              stageBpmDetect.emaEnergy = rms;
-            } else {
-              stageBpmDetect.emaEnergy = stageBpmDetect.emaEnergy * 0.92 + rms * 0.08;
-            }
-
-            if (rms > 0.022 && rms > stageBpmDetect.emaEnergy * 1.55 && (now - stageBpmDetect.lastOnsetAt) > 220) {
-              stageBpmDetect.lastOnsetAt = now;
-              stageBpmDetect.onsets.push(now);
-              while (stageBpmDetect.onsets.length > 26 || (stageBpmDetect.onsets.length && now - stageBpmDetect.onsets[0] > 10000)) {
-                stageBpmDetect.onsets.shift();
-              }
-            }
-
-            if (stageBpmDetect.onsets.length >= 6 && (now - stageBpmDetect.lastEstimateAt) > 1200) {
-              stageBpmDetect.lastEstimateAt = now;
-              const est = estimateBpmFromOnsets(stageBpmDetect.onsets);
-              if (est) {
-                stageBpmDetect.recentEstimates.push(est);
-                if (stageBpmDetect.recentEstimates.length > 3) stageBpmDetect.recentEstimates.shift();
-                if (stageBpmDetect.recentEstimates.length >= 2) {
-                  const sorted = [...stageBpmDetect.recentEstimates].sort((a, b) => a - b);
-                  const spread = sorted[sorted.length - 1] - sorted[0];
-                  if (spread <= 4) {
-                    const median = sorted[Math.floor(sorted.length / 2)];
-                    showStageBpmSuggest(median);
-                  }
-                }
-              }
-            }
-          };
-          stageBpmDetect.rafId = requestAnimationFrame(loop);
-        } catch (e) {
-          stageBpmDetect.active = false;
-        }
       }
 
       function syncMetronomeUI() {
