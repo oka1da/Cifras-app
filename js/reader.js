@@ -1395,11 +1395,9 @@
         keyResetBtn.classList.toggle('view-hidden', !keyChanged);
       }
 
-      const sideCapoGroup = $('stage-hud-capo-group');
       const sideCapoVal = $('stage-side-capo-val');
       const capoNum = Number(state.liveCapo || 0);
       if (sideCapoVal) sideCapoVal.textContent = String(capoNum);
-      if (sideCapoGroup) sideCapoGroup.classList.toggle('is-active', capoNum > 0);
       const capoResetBtn = $('btn-stage-capo-reset');
       if (capoResetBtn) {
         const capoChanged = !!(curSong && capoNum !== baseCapo);

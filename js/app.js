@@ -1608,6 +1608,12 @@
         $('btn-stage-side-metro-toggle').addEventListener('click', (e) => {
           e.stopPropagation();
           if (typeof toggleMetronomeRunning === 'function') toggleMetronomeRunning();
+          if (typeof metronomeState !== 'undefined' && metronomeState.running) {
+            const card = $('stage-metro-card');
+            if (card) card.classList.remove('is-open');
+            const core = $('btn-stage-side-metro');
+            if (core) core.setAttribute('aria-expanded', 'false');
+          }
         });
       }
       if ($('btn-stage-side-metro-up')) {
