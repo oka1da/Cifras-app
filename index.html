@@ -1401,7 +1401,7 @@
 
   <!-- STAGE MODE MODAL (BASE MINIMALISTA) -->
   <div id="stage-mode-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="stage-mode-modal-title">
-    <div class="modal-box" style="max-width:440px;">
+    <div class="modal-box stage-mode-modal-box" style="max-width:440px;">
       <div class="modal-header">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;">
           <h3 id="stage-mode-modal-title">Modo Palco</h3>
@@ -1409,8 +1409,8 @@
         </div>
         <button type="button" class="btn-icon btn-ghost" id="btn-close-stage-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
-      <div class="modal-body" style="gap:14px;">
-        <div class="stage-hero-card">
+      <div class="modal-body stage-mode-modal-body">
+        <div class="stage-hero-card" id="stage-hero-toggle-card">
           <div class="stage-hero-top">
             <span class="stage-hero-title">Ativar / Desativar Modo Palco</span>
             <button type="button" class="stage-switch-btn" id="btn-stage-mode-toggle" role="switch" aria-checked="false" aria-label="Ativar ou desativar Modo Palco"></button>
@@ -1418,10 +1418,34 @@
           <p class="stage-hero-desc">Interface limpa e focada na cifra para tocar ao vivo, sem controles sobrepondo a letra.</p>
         </div>
 
-        <div class="stage-groups-wrap" id="stage-opt-list">
-          <div class="stage-group">
+        <div class="stage-hero-card stage-tutorial-card view-hidden" id="stage-hero-tutorial-card">
+          <div class="stage-hero-top">
+            <span class="stage-hero-title">Guia rápido · Gestos e comandos</span>
+          </div>
+          <div class="stage-tutorial-grid">
+            <div class="stage-tut-item">
+              <span class="stage-tut-key">1 toque</span>
+              <span class="stage-tut-txt">Pausa ou inicia/retoma a rolagem</span>
+            </div>
+            <div class="stage-tut-item">
+              <span class="stage-tut-key">Arrastar ⇄</span>
+              <span class="stage-tut-txt">Próxima música ou anterior do setlist</span>
+            </div>
+            <div class="stage-tut-item">
+              <span class="stage-tut-key">Lateral dir.</span>
+              <span class="stage-tut-txt">Fonte (A+/A−) e Metrônomo expansível</span>
+            </div>
+            <div class="stage-tut-item">
+              <span class="stage-tut-key">Rodapé</span>
+              <span class="stage-tut-txt">Velocidade, Capo e Tom imediatos</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-groups-wrap stage-groups-fixed-wrap" id="stage-opt-list">
+          <div class="stage-mode-fixed-head">
             <div class="stage-group-label">Modo de rolagem</div>
-            <div class="stage-opt-list">
+            <div class="stage-opt-list stage-mode-tabs-card">
               <div class="stage-opt-row stage-opt-row-col">
                 <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Modo de rolagem no Modo Palco">
                   <button type="button" class="cfg-seg-btn" style="flex:1;" data-stage-scroll-mode="padrao">Padrão</button>
@@ -1430,9 +1454,21 @@
                 </div>
                 <span class="stage-opt-sub" id="stage-scroll-mode-sub" style="margin-top:4px;">Rolagem automática contínua pela velocidade (1 a 10) salva em cada cifra.</span>
               </div>
+            </div>
+          </div>
 
+          <div class="stage-mode-scroll-body">
+            <div class="stage-opt-list stage-mode-panels-card">
               <!-- PAINEL: MODO PADRÃO -->
               <div class="stage-mode-panel" id="stage-padrao-opts">
+                <div class="stage-opt-row">
+                  <div class="stage-opt-info">
+                    <span class="stage-opt-title">Iniciar rolagem automaticamente</span>
+                    <span class="stage-opt-sub">Ativado: rola ao abrir · Desativado: 1 toque na tela para iniciar</span>
+                  </div>
+                  <button type="button" class="stage-switch-btn" id="btn-stage-auto-start-scroll" role="switch" aria-checked="true" aria-label="Iniciar rolagem automaticamente ao abrir música"></button>
+                </div>
+
                 <div class="stage-opt-row">
                   <div class="stage-opt-info">
                     <span class="stage-opt-title">Velocidade da rolagem</span>
@@ -1521,25 +1557,25 @@
                 </div>
               </div>
             </div>
-          </div>
 
-          <div class="stage-group">
-            <div class="stage-group-label">Tela e dispositivo</div>
-            <div class="stage-opt-list">
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Manter Tela Sempre Acesa (Wake Lock)</span>
-                  <span class="stage-opt-sub">Impede o bloqueio automático no Modo Palco</span>
+            <div class="stage-group" style="margin-top:14px;">
+              <div class="stage-group-label">Tela e dispositivo</div>
+              <div class="stage-opt-list">
+                <div class="stage-opt-row">
+                  <div class="stage-opt-info">
+                    <span class="stage-opt-title">Manter Tela Sempre Acesa (Wake Lock)</span>
+                    <span class="stage-opt-sub">Impede o bloqueio automático no Modo Palco</span>
+                  </div>
+                  <button type="button" class="stage-switch-btn" id="btn-stage-keep-awake" role="switch" aria-checked="true" aria-label="Manter tela sempre acesa"></button>
                 </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-keep-awake" role="switch" aria-checked="true" aria-label="Manter tela sempre acesa"></button>
-              </div>
 
-              <div class="stage-opt-row">
-                <div class="stage-opt-info">
-                  <span class="stage-opt-title">Exibir "Últimas tocadas"</span>
-                  <span class="stage-opt-sub">Mostra o card de músicas recentes abaixo dos setlists</span>
+                <div class="stage-opt-row">
+                  <div class="stage-opt-info">
+                    <span class="stage-opt-title">Exibir "Últimas tocadas"</span>
+                    <span class="stage-opt-sub">Mostra o card de músicas recentes abaixo dos setlists</span>
+                  </div>
+                  <button type="button" class="stage-switch-btn" id="btn-stage-show-recent" role="switch" aria-checked="true" aria-label="Exibir Últimas tocadas no Modo Palco"></button>
                 </div>
-                <button type="button" class="stage-switch-btn" id="btn-stage-show-recent" role="switch" aria-checked="true" aria-label="Exibir Últimas tocadas no Modo Palco"></button>
               </div>
             </div>
           </div>

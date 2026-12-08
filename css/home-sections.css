@@ -354,10 +354,88 @@
       border-top: 1px solid var(--border);
     }
     .stage-mode-panel {
-      border-top: 1px solid var(--border);
+      border-top: 0;
     }
     .stage-mode-panel.view-hidden {
       display: none !important;
+    }
+    .stage-mode-modal-box {
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .stage-mode-modal-body {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden !important;
+    }
+    .stage-groups-fixed-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      gap: 0 !important;
+    }
+    .stage-mode-fixed-head {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stage-mode-tabs-card {
+      border-bottom-left-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+      border-bottom: 1px solid var(--border);
+    }
+    .stage-mode-scroll-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+    }
+    .stage-mode-panels-card {
+      border-top: 0 !important;
+      border-top-left-radius: 0 !important;
+      border-top-right-radius: 0 !important;
+    }
+    .stage-tutorial-card {
+      flex-shrink: 0;
+      padding: 11px 13px;
+    }
+    .stage-tutorial-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .stage-tut-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      line-height: 1.25;
+    }
+    .stage-tut-key {
+      flex-shrink: 0;
+      min-width: 76px;
+      text-align: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      color: #facc15;
+      font-size: 0.7rem;
+      font-weight: 800;
+    }
+    .stage-tut-txt {
+      color: var(--text-muted);
+      flex: 1;
+      min-width: 0;
     }
     .stage-opt-info {
       min-width: 0;

@@ -1429,6 +1429,15 @@
           syncStageModeUI();
         });
       });
+      if ($('btn-stage-auto-start-scroll')) {
+        $('btn-stage-auto-start-scroll').addEventListener('click', () => {
+          const sp = state.stagePrefs || loadStagePrefs();
+          sp.autoStartScroll = sp.autoStartScroll === false ? true : false;
+          state.stagePrefs = sp;
+          saveStagePrefs();
+          syncStageModeUI();
+        });
+      }
       if ($('btn-stage-start-delay-down')) {
         $('btn-stage-start-delay-down').addEventListener('click', (e) => {
           e.stopPropagation();

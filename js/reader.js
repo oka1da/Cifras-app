@@ -470,7 +470,7 @@
           if (typeof toggleMicAutoScroll === 'function' && !state.micScrollEnabled) {
             toggleMicAutoScroll(true);
           }
-        } else if (sMode === 'padrao' && wantScroll) {
+        } else if (sMode === 'padrao' && wantScroll && sp.autoStartScroll !== false) {
           const isAutoOrTrackChange = !!(opts && opts.fromTrackChange);
           const applyDelay = sp.startDelaySec > 0 && (!isAutoOrTrackChange || sp.startDelayAllTracks !== false);
           const dSec = applyDelay ? sp.startDelaySec : 0;
@@ -1152,13 +1152,24 @@
         mainToggle.classList.toggle('is-on', on);
         mainToggle.setAttribute('aria-checked', on ? 'true' : 'false');
       }
+      const inStageReader = !!(on && $('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+      const heroToggleCard = $('stage-hero-toggle-card');
+      const heroTutorialCard = $('stage-hero-tutorial-card');
+      if (heroToggleCard) heroToggleCard.classList.toggle('view-hidden', inStageReader);
+      if (heroTutorialCard) heroTutorialCard.classList.toggle('view-hidden', !inStageReader);
       const optList = $('stage-opt-list');
       if (optList) optList.classList.toggle('is-disabled', !on);
 
       const sp = state.stagePrefs || (typeof loadStagePrefs === 'function' ? loadStagePrefs() : {
-        scrollMode: 'padrao', keepAwake: true, hideRecent: false,
+        scrollMode: 'padrao', keepAwake: true, hideRecent: false, autoStartScroll: true,
         startDelaySec: 3, startDelayAllTracks: true, nextSongDelaySec: 5, showNextPrepAlert: true
       });
+      const autoStartBtn = $('btn-stage-auto-start-scroll');
+      if (autoStartBtn) {
+        const autoOn = sp.autoStartScroll !== false;
+        autoStartBtn.classList.toggle('is-on', autoOn);
+        autoStartBtn.setAttribute('aria-checked', autoOn ? 'true' : 'false');
+      }
       const sMode = (sp.scrollMode === 'inteligente' || sp.scrollMode === 'pedal') ? sp.scrollMode : 'padrao';
       document.querySelectorAll('[data-stage-scroll-mode]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.stageScrollMode === sMode);
