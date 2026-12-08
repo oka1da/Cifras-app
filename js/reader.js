@@ -1381,13 +1381,28 @@
       if (speedHudVal) speedHudVal.textContent = speedLabel;
       if (speedGroup) speedGroup.classList.toggle('view-hidden', sMode !== 'padrao');
 
+      const curSong = state.songs.find(s => s.id === state.currentSongId);
+      const baseKey = curSong ? (curSong.key || detectKeyFromContent(curSong.content)) : 'C';
+      const baseCapo = curSong ? Number(curSong.capo || 0) : 0;
+
       const sideKeyVal = $('stage-side-key-val');
       if (sideKeyVal) sideKeyVal.textContent = state.liveKey || 'C';
-      const sideCapoBtn = $('btn-stage-side-capo');
+      const keyResetBtn = $('btn-stage-key-reset');
+      if (keyResetBtn) {
+        const keyChanged = !!(curSong && (state.liveKey || baseKey) !== baseKey);
+        keyResetBtn.classList.toggle('view-hidden', !keyChanged);
+      }
+
+      const sideCapoGroup = $('stage-hud-capo-group');
       const sideCapoVal = $('stage-side-capo-val');
       const capoNum = Number(state.liveCapo || 0);
-      if (sideCapoVal) sideCapoVal.textContent = capoNum > 0 ? `Capo ${capoNum}ª` : 'Capo 0';
-      if (sideCapoBtn) sideCapoBtn.classList.toggle('is-active', capoNum > 0);
+      if (sideCapoVal) sideCapoVal.textContent = String(capoNum);
+      if (sideCapoGroup) sideCapoGroup.classList.toggle('is-active', capoNum > 0);
+      const capoResetBtn = $('btn-stage-capo-reset');
+      if (capoResetBtn) {
+        const capoChanged = !!(curSong && capoNum !== baseCapo);
+        capoResetBtn.classList.toggle('view-hidden', !capoChanged);
+      }
       if (playBtn) {
         const active = !!(state.isScrolling || state.micScrollEnabled);
         if (active) {

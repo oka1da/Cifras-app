@@ -1565,10 +1565,11 @@ function initTunerListeners() {
         document.querySelectorAll('[data-metro-mode-ico]').forEach(el => {
           el.innerHTML = running ? modeIco : '';
         });
-        ['btn-reader-metro-open-toggle', 'btn-reader-metro-mini-toggle', 'btn-scroll-metro-toggle'].forEach(id => {
+        ['btn-reader-metro-open-toggle', 'btn-reader-metro-mini-toggle', 'btn-scroll-metro-toggle', 'btn-stage-side-metro-toggle'].forEach(id => {
           const b = $(id);
           if (!b) return;
           b.innerHTML = playSvg;
+          b.classList.toggle('is-running', running);
           b.setAttribute('aria-label', running ? 'Parar metrônomo' : 'Iniciar metrônomo');
           b.title = running ? 'Parar metrônomo' : 'Iniciar metrônomo';
         });

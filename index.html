@@ -504,17 +504,15 @@
 
     <div id="stage-side-rail" class="stage-side-rail" role="toolbar" aria-label="Metrônomo">
       <div class="stage-side-metro-vertical" role="group" aria-label="Metrônomo">
-        <button type="button" id="btn-stage-side-metro" class="stage-side-vbtn stage-side-metro-cfg" aria-label="Abrir metrônomo" title="Abrir metrônomo">
+        <button type="button" id="btn-stage-side-metro-up" class="stage-side-vbtn" aria-label="Aumentar BPM" title="Aumentar BPM">+</button>
+        <button type="button" id="btn-stage-side-metro" class="stage-side-metro-num-btn" aria-label="Abrir metrônomo" title="Abrir metrônomo">
           <span class="metro-live-led" data-metro-led="stage" aria-hidden="true"></span>
-          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
+          <span class="stage-side-metro-val" data-metro-bpm-text>100</span>
         </button>
-        <div class="stage-side-key-mid">
-          <span class="stage-side-key-kicker">BPM</span>
-          <span class="stage-side-key-val" data-metro-bpm-text>100</span>
-        </div>
         <button type="button" id="btn-stage-side-metro-toggle" class="stage-side-vbtn stage-side-metro-play" aria-label="Iniciar ou parar metrônomo" title="Iniciar ou parar metrônomo">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
         </button>
+        <button type="button" id="btn-stage-side-metro-down" class="stage-side-vbtn" aria-label="Diminuir BPM" title="Diminuir BPM">−</button>
       </div>
     </div>
 
@@ -524,13 +522,24 @@
         <span id="stage-hud-speed-val" class="stage-hud-speed-val">3.0</span>
         <button type="button" id="btn-stage-hud-speed-up" class="stage-hud-speed-btn" aria-label="Aumentar velocidade" title="Aumentar velocidade">+</button>
       </div>
-      <button type="button" id="btn-stage-side-capo" class="stage-hud-pill-btn stage-hud-capo-btn" aria-label="Capotraste" title="Capotraste">
-        <span id="stage-side-capo-val">Capo 0</span>
-      </button>
+      <div class="stage-hud-capo-group" id="stage-hud-capo-group" role="group" aria-label="Capotraste" title="Capotraste">
+        <button type="button" id="btn-stage-side-capo" class="stage-hud-capo-ico-btn" aria-label="Abrir capotraste" title="Abrir capotraste">
+          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="4.5" rx="2"/><path d="M8 9.5V19"/><path d="M16 9.5v5.5a2 2 0 0 1-2 2H8"/></svg>
+        </button>
+        <button type="button" id="btn-stage-capo-down" class="stage-hud-speed-btn" aria-label="Diminuir casa do capo" title="Diminuir capo">−</button>
+        <span id="stage-side-capo-val" class="stage-hud-capo-val">0</span>
+        <button type="button" id="btn-stage-capo-up" class="stage-hud-speed-btn" aria-label="Aumentar casa do capo" title="Aumentar capo">+</button>
+        <button type="button" id="btn-stage-capo-reset" class="stage-hud-reset-btn view-hidden" aria-label="Restaurar capo padrão da música" title="Restaurar capo padrão">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
       <div class="stage-hud-key-group" id="stage-hud-key-group" role="group" aria-label="Tom da música (troca imediata)" title="Tom da música">
         <button type="button" id="btn-stage-side-key-down" class="stage-hud-speed-btn" aria-label="Diminuir meio tom" title="Diminuir meio tom">−</button>
         <span id="stage-side-key-val" class="stage-hud-key-val" title="Tom atual">C</span>
         <button type="button" id="btn-stage-side-key-up" class="stage-hud-speed-btn" aria-label="Aumentar meio tom" title="Aumentar meio tom">+</button>
+        <button type="button" id="btn-stage-key-reset" class="stage-hud-reset-btn view-hidden" aria-label="Restaurar tom padrão da música" title="Restaurar tom padrão">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
       </div>
     </div>
 

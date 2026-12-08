@@ -1538,6 +1538,49 @@
           openCtrlPop('capo');
         });
       }
+      if ($('btn-stage-capo-down')) {
+        $('btn-stage-capo-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.liveCapo > 0) {
+            state.liveCapo--;
+            state.liveModified = true;
+            renderReader();
+            showReaderZoomBadge(state.liveCapo > 0 ? `Capo ${state.liveCapo}ª` : 'Sem capo');
+          }
+        });
+      }
+      if ($('btn-stage-capo-up')) {
+        $('btn-stage-capo-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.liveCapo < 12) {
+            state.liveCapo++;
+            state.liveModified = true;
+            renderReader();
+            showReaderZoomBadge(`Capo ${state.liveCapo}ª`);
+          }
+        });
+      }
+      if ($('btn-stage-capo-reset')) {
+        $('btn-stage-capo-reset').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const song = state.songs.find(s => s.id === state.currentSongId);
+          const baseCapo = song ? Number(song.capo || 0) : 0;
+          state.liveCapo = baseCapo;
+          renderReader();
+          showReaderZoomBadge(baseCapo > 0 ? `Capo ${baseCapo}ª` : 'Sem capo');
+        });
+      }
+      if ($('btn-stage-key-reset')) {
+        $('btn-stage-key-reset').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const song = state.songs.find(s => s.id === state.currentSongId);
+          if (!song) return;
+          const baseKey = song.key || detectKeyFromContent(song.content);
+          state.liveKey = baseKey;
+          renderReader();
+          showReaderZoomBadge(`Tom ${baseKey}`);
+        });
+      }
       if ($('btn-stage-side-metro')) {
         $('btn-stage-side-metro').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1548,6 +1591,22 @@
         $('btn-stage-side-metro-toggle').addEventListener('click', (e) => {
           e.stopPropagation();
           if (typeof toggleMetronomeRunning === 'function') toggleMetronomeRunning();
+        });
+      }
+      if ($('btn-stage-side-metro-up')) {
+        $('btn-stage-side-metro-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof setMetronomeBpm === 'function' && typeof metronomeState !== 'undefined') {
+            setMetronomeBpm((Number(metronomeState.bpm) || 100) + 2);
+          }
+        });
+      }
+      if ($('btn-stage-side-metro-down')) {
+        $('btn-stage-side-metro-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof setMetronomeBpm === 'function' && typeof metronomeState !== 'undefined') {
+            setMetronomeBpm((Number(metronomeState.bpm) || 100) - 2);
+          }
         });
       }
       if ($('btn-stage-top-settings')) {
