@@ -1287,6 +1287,59 @@
     const onlineCifraCache = {};
     let onlineCifraLoadReqId = 0;
 
+    function classifyOnlineVersionType(label, url) {
+      const hay = `${String(label || '')} ${String(url || '')}`.toLowerCase();
+      if (/simplificad/.test(hay)) return 'simplified';
+      return 'main';
+    }
+
+    async function prefetchCompanionOnlineVersion(item) {
+      if (!item || !Array.isArray(item.versions) || item.versions.length < 2) return null;
+      const wantType = item.activeVersionType === 'simplified' ? 'main' : 'simplified';
+      const target = item.versions.find(v => {
+        if (!v || !v.url || v.active) return false;
+        const vt = classifyOnlineVersionType(v.label, v.url);
+        return vt === wantType;
+      });
+      if (!target || !target.url) return null;
+
+      try {
+        let data = onlineCifraCache[target.url];
+        if (!data) {
+          const titleParam = item.title ? `&title=${encodeURIComponent(item.title)}` : '';
+          const artistParam = item.artist ? `&artist=${encodeURIComponent(item.artist)}` : '';
+          const resp = await fetch(`/api/cifra?url=${encodeURIComponent(target.url)}${titleParam}${artistParam}`);
+          if (!resp.ok) return null;
+          data = await resp.json();
+          if (data && data.content) onlineCifraCache[target.url] = data;
+        }
+        if (!data || !data.content) return null;
+        const compKey = (data.key && ALL_KEYS.includes(data.key)) ? data.key : detectKeyFromContent(data.content);
+        const compBpm = (Number.isFinite(Number(data.bpm)) && Number(data.bpm) >= 30 && Number(data.bpm) <= 240)
+          ? Math.round(Number(data.bpm))
+          : 0;
+        const entry = {
+          label: target.label || (wantType === 'simplified' ? 'Simplificada' : 'Principal'),
+          url: target.url,
+          key: compKey,
+          bpm: compBpm,
+          content: data.content
+        };
+        if (!item.altVersions) item.altVersions = {};
+        item.altVersions[wantType] = entry;
+        // Se a versão principal não trouxe BPM mas a companheira trouxe, aproveita
+        if (!item.bpm && compBpm) {
+          item.bpm = compBpm;
+          if (state.selectedOnlineSong === item && $('online-prev-artist')) {
+            $('online-prev-artist').textContent = `${item.artist || ''} · ${item.key} · ${item.bpm} BPM`;
+          }
+        }
+        return { type: wantType, entry };
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function loadOnlineCifraByUrl(url, fallbackMeta) {
       const reqId = ++onlineCifraLoadReqId;
       const statusEl = $('online-status-msg');
@@ -1315,20 +1368,37 @@
         if (!resolvedBpm && typeof extractBpmFromText === 'function') {
           resolvedBpm = extractBpmFromText(data.content);
         }
+        const versionsList = Array.isArray(data.versions) ? data.versions : [];
+        const activeVerObj = versionsList.find(v => v && v.active) || null;
+        const activeVersionType = classifyOnlineVersionType(activeVerObj ? activeVerObj.label : '', data.url || url);
+        const resolvedKey = ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content);
         const item = {
           title: finalTitle,
           artist: finalArtist,
           style: resolvedStyle,
-          key: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
-          originalKey: ALL_KEYS.includes(detectedKey) ? detectedKey : detectKeyFromContent(data.content),
+          key: resolvedKey,
+          originalKey: resolvedKey,
           bpm: resolvedBpm || 0,
           capo: 0,
           originalCapo: 0,
           showChordDiagrams: true,
           source: data.source || 'Online',
+          url: data.url || url || '',
+          versions: versionsList,
+          activeVersionType,
+          altVersions: {
+            [activeVersionType]: {
+              label: (activeVerObj && activeVerObj.label) || (activeVersionType === 'simplified' ? 'Simplificada' : 'Principal'),
+              url: data.url || url || '',
+              key: resolvedKey,
+              bpm: resolvedBpm || 0,
+              content: data.content
+            }
+          },
           content: data.content,
           originalContent: data.content
         };
+        item._companionPromise = prefetchCompanionOnlineVersion(item);
         state.selectedOnlineSong = item;
         if ($('online-prev-title')) $('online-prev-title').textContent = item.title;
         if ($('online-prev-artist')) $('online-prev-artist').textContent = `${item.artist || ''} · ${item.key}${item.bpm ? ` · ${item.bpm} BPM` : ''}`;

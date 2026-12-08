@@ -603,7 +603,7 @@
           const looseSorted = [...filteredSongs].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
           if (looseSorted.length === 0) {
             if (state.playlists.length === 0 || state.songs.length === 0) {
-              html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu para adicionar novas cifras.</div>`;
+              html += `<div class="empty-state">Nenhuma cifra encontrada. Use o menu para adicionar novas cifras ou busque online usando a lupa no topo.</div>`;
             }
           } else {
             const looseLimit = Math.max(1, Math.min(20, Math.round(Number(hp.looseSongsLimit) || 3)));

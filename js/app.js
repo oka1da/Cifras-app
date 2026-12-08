@@ -2396,7 +2396,26 @@
           updatedAt: Date.now()
         };
         if (downloadedBpm) newSongObj.bpm = downloadedBpm;
+        if (item.activeVersionType) newSongObj.activeVersionType = item.activeVersionType;
+        if (item.altVersions && typeof item.altVersions === 'object' && Object.keys(item.altVersions).length) {
+          newSongObj.altVersions = JSON.parse(JSON.stringify(item.altVersions));
+        }
         state.songs.push(newSongObj);
+
+        if (item._companionPromise && typeof item._companionPromise.then === 'function') {
+          item._companionPromise.then((res) => {
+            if (!res || !res.type || !res.entry) return;
+            const saved = state.songs.find(s => s.id === newSongId);
+            if (!saved) return;
+            if (!saved.altVersions || typeof saved.altVersions !== 'object') saved.altVersions = {};
+            saved.altVersions[res.type] = res.entry;
+            if (!saved.bpm && res.entry.bpm >= 30 && res.entry.bpm <= 240) {
+              saved.bpm = res.entry.bpm;
+            }
+            if (typeof touchSong === 'function') touchSong(saved);
+            saveData();
+          }).catch(() => {});
+        }
 
         let msg = `"${item.title}" salva em ${folder}!`;
         if (plChoice) {
