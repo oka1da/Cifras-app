@@ -1512,3 +1512,45 @@ body.pl-menu-active .hub-pl-mini-name-track {
 #home-content.no-entry-anim .resume-section {
   animation: none !important;
 }
+
+/* REPERTÓRIO SEM SETLIST: SEM ANIMAÇÃO DE PRESSÃO/HOVER NOS CARDS
+   Anula o scale(0.965) do :active (modals.css) e o translateY(-1px) do :hover (tuner.css),
+   que no celular ficava "grudado" depois do toque. */
+.loose-hub-card .song-card,
+.loose-hub-card .song-card:hover,
+.loose-hub-card .song-card:active,
+.loose-hub-card .song-card.has-menu-open {
+  transform: none;
+  scale: none;
+}
+.loose-hub-card .song-card {
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.loose-hub-card .song-card .song-menu-btn:active {
+  transform: none;
+}
+
+/* SEM CONTORNO BRANCO AO TOCAR EM ALGO DENTRO DOS CARDS
+   O --accent do tema escuro é branco: menu aberto, play aberto e o :hover que gruda no
+   toque deixavam a borda do card branca. Sessão ativa (Continuar) mantém o destaque. */
+.loose-hub-card .song-card:hover,
+.loose-hub-card .song-card.has-menu-open,
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.has-active-session):hover,
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.has-active-session).has-menu-open,
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.has-active-session).has-play-open {
+  border-color: var(--border);
+}
+/* Anel de foco removido dentro dos cards (Setlists, Repertório sem setlist e menu ⋮) */
+.loose-hub-card :is(button, a, summary, [role="button"], [role="option"], [role="menuitem"], [tabindex]):is(:focus, :focus-visible),
+.loose-hub-card .song-card:is(:focus, :focus-visible),
+.playlists-hub-card :is(button, a, summary, [role="button"], [role="option"], [role="menuitem"], [tabindex]):is(:focus, :focus-visible),
+.hub-pl-mini-card:is(:focus, :focus-visible),
+.hub-pl-more-menu :is(button, [role="menuitem"]):is(:focus, :focus-visible) {
+  outline: none;
+}
+.loose-hub-card .song-card,
+.loose-hub-card .song-card *,
+.hub-pl-mini-card,
+.hub-pl-mini-card * {
+  -webkit-tap-highlight-color: transparent;
+}
