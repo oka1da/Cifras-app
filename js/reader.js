@@ -1371,6 +1371,7 @@
       const playBtn = $('btn-stage-hud-playpause');
       const prevBtn = $('btn-stage-hud-prev');
       const nextBtn = $('btn-stage-hud-next');
+      const speedRow = $('stage-hud-speed-row');
       const speedGroup = $('stage-hud-speed-group');
       const speedHudVal = $('stage-hud-speed-val');
       const speedValEl = $('stage-speed-val');
@@ -1379,6 +1380,7 @@
         : String(Number(state.scrollSpeed || 3).toFixed(1));
       if (speedValEl) speedValEl.textContent = speedLabel;
       if (speedHudVal) speedHudVal.textContent = speedLabel;
+      if (speedRow) speedRow.classList.toggle('view-hidden', sMode !== 'padrao');
       if (speedGroup) speedGroup.classList.toggle('view-hidden', sMode !== 'padrao');
 
       const curSong = state.songs.find(s => s.id === state.currentSongId);

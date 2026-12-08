@@ -1532,12 +1532,6 @@
           showReaderZoomBadge(`Tom ${state.liveKey}`);
         });
       }
-      if ($('btn-stage-side-capo')) {
-        $('btn-stage-side-capo').addEventListener('click', (e) => {
-          e.stopPropagation();
-          openCtrlPop('capo');
-        });
-      }
       if ($('btn-stage-capo-down')) {
         $('btn-stage-capo-down').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1584,7 +1578,30 @@
       if ($('btn-stage-side-metro')) {
         $('btn-stage-side-metro').addEventListener('click', (e) => {
           e.stopPropagation();
-          if (typeof openMetronomeView === 'function') openMetronomeView();
+          const card = $('stage-metro-card');
+          if (!card) return;
+          const isOpen = card.classList.toggle('is-open');
+          $('btn-stage-side-metro').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+      }
+      if ($('btn-stage-side-metro-sound')) {
+        $('btn-stage-side-metro-sound').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof metronomeState === 'undefined') return;
+          metronomeState.silentVisual = !metronomeState.silentVisual;
+          if (typeof saveMetronomePrefs === 'function') saveMetronomePrefs();
+          if (typeof syncMetronomeUI === 'function') syncMetronomeUI();
+          showReaderZoomBadge(metronomeState.silentVisual ? 'Som desligado' : 'Som ligado');
+        });
+      }
+      if ($('btn-stage-side-metro-visual')) {
+        $('btn-stage-side-metro-visual').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof metronomeState === 'undefined') return;
+          metronomeState.visualFlash = (metronomeState.visualFlash === false);
+          if (typeof saveMetronomePrefs === 'function') saveMetronomePrefs();
+          if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
+          showReaderZoomBadge(metronomeState.visualFlash ? 'Visual ligado' : 'Visual desligado');
         });
       }
       if ($('btn-stage-side-metro-toggle')) {

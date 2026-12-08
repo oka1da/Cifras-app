@@ -1372,6 +1372,7 @@ function initTunerListeners() {
         subdiv: 1,
         accentFirst: true,
         silentVisual: false,
+        visualFlash: true,
         vibrateFirst: false,
         audioCtx: null,
         timerId: null,
@@ -1392,6 +1393,7 @@ function initTunerListeners() {
           if ([1, 2].includes(Number(p.subdiv))) metronomeState.subdiv = Number(p.subdiv);
           if (typeof p.accentFirst === 'boolean') metronomeState.accentFirst = p.accentFirst;
           if (typeof p.silentVisual === 'boolean') metronomeState.silentVisual = p.silentVisual;
+          if (typeof p.visualFlash === 'boolean') metronomeState.visualFlash = p.visualFlash;
           if (typeof p.vibrateFirst === 'boolean') metronomeState.vibrateFirst = p.vibrateFirst;
           if (typeof p.showInReader === 'boolean') metronomeState.showInReader = p.showInReader;
         } catch (e) {}
@@ -1405,6 +1407,7 @@ function initTunerListeners() {
             subdiv: metronomeState.subdiv,
             accentFirst: metronomeState.accentFirst,
             silentVisual: metronomeState.silentVisual,
+            visualFlash: metronomeState.visualFlash !== false,
             vibrateFirst: metronomeState.vibrateFirst,
             showInReader: !!metronomeState.showInReader
           }));
@@ -1556,7 +1559,7 @@ function initTunerListeners() {
           if (openRow) openRow.classList.toggle('view-hidden', !showPill);
         }
         document.querySelectorAll('[data-metro-bpm-text]').forEach(el => {
-          const compact = !!el.closest('.is-compact');
+          const compact = !!el.closest('.is-compact, .stage-side-metro-vertical');
           el.textContent = compact ? `${bpm}` : `${bpm} BPM`;
         });
         document.querySelectorAll('[data-metro-sig-text]').forEach(el => {
@@ -1573,6 +1576,31 @@ function initTunerListeners() {
           b.setAttribute('aria-label', running ? 'Parar metrônomo' : 'Iniciar metrônomo');
           b.title = running ? 'Parar metrônomo' : 'Iniciar metrônomo';
         });
+        const stageCoreBtn = $('btn-stage-side-metro');
+        if (stageCoreBtn) {
+          stageCoreBtn.classList.toggle('is-running', running);
+          if (!running) stageCoreBtn.classList.remove('is-beat-flash', 'is-beat-accent');
+        }
+        const stageSoundBtn = $('btn-stage-side-metro-sound');
+        if (stageSoundBtn) {
+          const soundOn = !metronomeState.silentVisual;
+          stageSoundBtn.classList.toggle('is-on', soundOn);
+          stageSoundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+          stageSoundBtn.title = soundOn ? 'Som ligado (clique para silenciar)' : 'Som desligado (clique para ativar)';
+          stageSoundBtn.innerHTML = soundOn
+            ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+        }
+        const stageVisualBtn = $('btn-stage-side-metro-visual');
+        if (stageVisualBtn) {
+          const visOn = metronomeState.visualFlash !== false;
+          stageVisualBtn.classList.toggle('is-on', visOn);
+          stageVisualBtn.setAttribute('aria-pressed', visOn ? 'true' : 'false');
+          stageVisualBtn.title = visOn ? 'Pulso visual ligado (clique para desligar)' : 'Pulso visual desligado (clique para ativar)';
+          stageVisualBtn.innerHTML = visOn
+            ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+        }
         const homeDot = $('home-metro-live-dot');
         if (homeDot) homeDot.classList.toggle('view-hidden', !running);
         if (!running) {
@@ -1701,10 +1729,18 @@ function initTunerListeners() {
           if (isFirstBeat) {
             pills.forEach(p => p.classList.add('is-beat-accent'));
           }
+          const stageCoreBtn = $('btn-stage-side-metro');
+          const stageFlashOn = metronomeState.visualFlash !== false;
+          if (stageCoreBtn && stageFlashOn) {
+            stageCoreBtn.classList.remove('is-beat-flash', 'is-beat-accent');
+            void stageCoreBtn.offsetWidth;
+            stageCoreBtn.classList.add(isFirstBeat ? 'is-beat-accent' : 'is-beat-flash');
+          }
           const ledTid = setTimeout(() => {
             leds.forEach(led => led.classList.remove('is-accent', 'is-tick'));
             pills.forEach(p => p.classList.remove('is-beat-accent'));
-          }, 115);
+            if (stageCoreBtn) stageCoreBtn.classList.remove('is-beat-flash', 'is-beat-accent');
+          }, 125);
           metronomeState.pulseTimers.push(ledTid);
 
           // 3. Vibração no pulso (forte no tempo 1, suave nos demais tempos)
