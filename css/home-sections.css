@@ -359,50 +359,6 @@
     .stage-mode-panel.view-hidden {
       display: none !important;
     }
-    .stage-mode-modal-box {
-      max-height: 88dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .stage-mode-modal-body {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-      min-height: 0;
-      overflow: hidden !important;
-    }
-    .stage-groups-fixed-wrap {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      min-height: 0;
-      gap: 0 !important;
-    }
-    .stage-mode-fixed-head {
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .stage-mode-tabs-card {
-      border-bottom-left-radius: 0 !important;
-      border-bottom-right-radius: 0 !important;
-      border-bottom: 1px solid var(--border);
-    }
-    .stage-mode-scroll-body {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding-bottom: 4px;
-    }
-    .stage-mode-panels-card {
-      border-top: 0 !important;
-      border-top-left-radius: 0 !important;
-      border-top-right-radius: 0 !important;
-    }
     .stage-tutorial-card {
       flex-shrink: 0;
       padding: 11px 13px;
