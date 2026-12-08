@@ -496,47 +496,38 @@
       <button type="button" class="stage-cd-cancel" id="btn-cancel-stage-countdown" title="Cancelar troca automática" aria-label="Cancelar troca automática"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
 
-    <!-- CONTROLES EM FORMATO _| DO MODO PALCO (COLUNA DIREITA + BARRA INFERIOR) -->
-    <div id="stage-side-rail" class="stage-side-rail" role="toolbar" aria-label="Ajustes rápidos do Modo Palco">
-      <div class="stage-side-font-pair" role="group" aria-label="Tamanho do texto">
-        <button type="button" id="btn-stage-side-font-down" class="stage-side-btn stage-side-font-btn" aria-label="Diminuir fonte" title="Diminuir fonte">A−</button>
-        <button type="button" id="btn-stage-side-font-up" class="stage-side-btn stage-side-font-btn" aria-label="Aumentar fonte" title="Aumentar fonte">A+</button>
-      </div>
-      <div class="stage-side-key-stepper" role="group" aria-label="Tom da música (troca imediata)">
-        <button type="button" id="btn-stage-side-key-down" class="stage-side-step-btn" aria-label="Diminuir meio tom" title="Diminuir meio tom">−</button>
-        <span id="stage-side-key-val" class="stage-side-key-val" title="Tom atual">C</span>
-        <button type="button" id="btn-stage-side-key-up" class="stage-side-step-btn" aria-label="Aumentar meio tom" title="Aumentar meio tom">+</button>
-      </div>
-      <div class="stage-side-util-pair">
-        <button type="button" id="btn-stage-side-capo" class="stage-side-btn stage-side-capo-btn" aria-label="Capotraste" title="Capotraste">
-          <span id="stage-side-capo-val">C0</span>
-        </button>
-        <button type="button" id="btn-stage-side-metro" class="stage-side-btn stage-side-metro-btn" aria-label="Metrônomo" title="Metrônomo">
-          <span class="metro-live-led" data-metro-led="stage" aria-hidden="true"></span>
-          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
-        </button>
+    <!-- CONTROLES DO MODO PALCO: A-/A+ TOPO ESQUERDO + TOM VERTICAL DIREITO + BARRA INFERIOR -->
+    <div id="stage-font-top-left" class="stage-font-top-left" role="group" aria-label="Tamanho do texto">
+      <button type="button" id="btn-stage-side-font-down" class="stage-top-font-btn" aria-label="Diminuir fonte" title="Diminuir fonte">A−</button>
+      <button type="button" id="btn-stage-side-font-up" class="stage-top-font-btn" aria-label="Aumentar fonte" title="Aumentar fonte">A+</button>
+    </div>
+
+    <div id="stage-side-rail" class="stage-side-rail" role="toolbar" aria-label="Tom da música">
+      <div class="stage-side-key-vertical" role="group" aria-label="Tom da música (troca imediata)">
+        <button type="button" id="btn-stage-side-key-up" class="stage-side-vbtn" aria-label="Aumentar meio tom" title="Aumentar meio tom">+</button>
+        <div class="stage-side-key-mid">
+          <span class="stage-side-key-kicker">TOM</span>
+          <span id="stage-side-key-val" class="stage-side-key-val" title="Tom atual">C</span>
+        </div>
+        <button type="button" id="btn-stage-side-key-down" class="stage-side-vbtn" aria-label="Diminuir meio tom" title="Diminuir meio tom">−</button>
       </div>
     </div>
 
     <div id="stage-hud-bar" class="stage-hud-bar" role="toolbar" aria-label="Controles principais do Modo Palco">
-      <div class="stage-hud-left">
-        <div class="stage-hud-speed-group" id="stage-hud-speed-group" role="group" aria-label="Velocidade da rolagem">
-          <button type="button" id="btn-stage-hud-speed-down" class="stage-hud-speed-btn" aria-label="Diminuir velocidade">−</button>
-          <span id="stage-hud-speed-val" class="stage-hud-speed-val">3.0</span>
-          <button type="button" id="btn-stage-hud-speed-up" class="stage-hud-speed-btn" aria-label="Aumentar velocidade">+</button>
-        </div>
-        <button type="button" id="btn-stage-hud-prev" class="stage-hud-nav-btn" aria-label="Música anterior" title="Música anterior">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
-        </button>
+      <div class="stage-hud-speed-group" id="stage-hud-speed-group" role="group" aria-label="Velocidade da rolagem">
+        <span class="stage-hud-speed-label">VEL.</span>
+        <button type="button" id="btn-stage-hud-speed-down" class="stage-hud-speed-btn" aria-label="Diminuir velocidade" title="Diminuir velocidade">−</button>
+        <span id="stage-hud-speed-val" class="stage-hud-speed-val">3.0</span>
+        <button type="button" id="btn-stage-hud-speed-up" class="stage-hud-speed-btn" aria-label="Aumentar velocidade" title="Aumentar velocidade">+</button>
       </div>
-      <button type="button" id="btn-stage-hud-playpause" class="stage-hud-play-btn" aria-label="Iniciar rolagem" title="Iniciar rolagem">
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      <button type="button" id="btn-stage-side-capo" class="stage-hud-pill-btn stage-hud-capo-btn" aria-label="Capotraste" title="Capotraste">
+        <span id="stage-side-capo-val">Capo 0</span>
       </button>
-      <div class="stage-hud-right">
-        <button type="button" id="btn-stage-hud-next" class="stage-hud-nav-btn" aria-label="Próxima música" title="Próxima música">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-        </button>
-      </div>
+      <button type="button" id="btn-stage-side-metro" class="stage-hud-pill-btn stage-hud-metro-btn" aria-label="Metrônomo" title="Metrônomo">
+        <span class="metro-live-led" data-metro-led="stage" aria-hidden="true"></span>
+        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
+        <span class="stage-hud-metro-bpm" data-metro-bpm-text>100</span>
+      </button>
     </div>
 
     <div id="floating-controls-dock">

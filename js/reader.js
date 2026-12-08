@@ -1386,7 +1386,7 @@
       const sideCapoBtn = $('btn-stage-side-capo');
       const sideCapoVal = $('stage-side-capo-val');
       const capoNum = Number(state.liveCapo || 0);
-      if (sideCapoVal) sideCapoVal.textContent = capoNum > 0 ? `C${capoNum}` : 'C0';
+      if (sideCapoVal) sideCapoVal.textContent = capoNum > 0 ? `Capo ${capoNum}ª` : 'Capo 0';
       if (sideCapoBtn) sideCapoBtn.classList.toggle('is-active', capoNum > 0);
       if (playBtn) {
         const active = !!(state.isScrolling || state.micScrollEnabled);
@@ -2992,7 +2992,23 @@ function beginScrollLoop() {
         if (zenTapMoved || state.directEditMode) return;
         const sel = window.getSelection ? String(window.getSelection() || '').trim() : '';
         if (sel) return;
-        if (state.stageMode) return;
+        if (state.stageMode) {
+          if (e.target.closest('button, a, input, select, .chord-diagrams-bar, #stage-next-banner, .reader-song-meta-bar, #stage-hud-bar, #stage-side-rail, #stage-font-top-left')) return;
+          const sp = state.stagePrefs || (typeof loadStagePrefs === 'function' ? loadStagePrefs() : { scrollMode: 'padrao' });
+          if (sp.scrollMode === 'inteligente') {
+            if (typeof toggleMicAutoScroll === 'function') toggleMicAutoScroll(true);
+            showReaderZoomBadge(state.micScrollEnabled ? 'Escutando' : 'Pausado');
+          } else if (state.isScrolling || state.micScrollEnabled) {
+            if (state.micScrollEnabled) stopMicAutoScroll(true);
+            stopAutoScroll();
+            showReaderZoomBadge('Pausado');
+          } else {
+            startAutoScroll(true, false, false, 0);
+            showReaderZoomBadge('Rolando');
+          }
+          if (typeof syncStageHudBar === 'function') syncStageHudBar();
+          return;
+        }
         if (e.target.closest('button, a, input, select, .chord-diagrams-bar, #stage-next-banner, .reader-song-meta-bar')) return;
         const chordHit = e.target.closest('.chord-clickable');
         if (chordHit) {

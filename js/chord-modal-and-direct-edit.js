@@ -1007,11 +1007,15 @@
       const btn = $(CTRL_POP_BTNS[which]);
       if (btn) btn.classList.add('active');
       // ancora o pop-up logo acima da barra de controles (perto do polegar)
+      const stageHud = (state.stageMode && $('stage-hud-bar') && $('stage-hud-bar').offsetParent !== null) ? $('stage-hud-bar') : null;
       const dockEl = document.querySelector('.reader-dock');
-      const anchorEl = (dockEl && dockEl.offsetParent !== null) ? dockEl : ($('save-live-key-row') || $('reader-controls'));
+      const anchorEl = stageHud || ((dockEl && dockEl.offsetParent !== null) ? dockEl : ($('save-live-key-row') || $('reader-controls')));
       if (anchorEl) {
         const top = anchorEl.getBoundingClientRect().top;
-        pop.style.bottom = Math.max(12, Math.round(window.innerHeight - top + 10)) + 'px';
+        const bottomPx = top > 40 ? Math.max(12, Math.round(window.innerHeight - top + 10)) : 78;
+        pop.style.bottom = bottomPx + 'px';
+      } else {
+        pop.style.bottom = '78px';
       }
       updateFloatingActionRowVisibility();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
