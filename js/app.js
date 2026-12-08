@@ -1584,6 +1584,28 @@
           $('btn-stage-side-metro').setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         });
       }
+      if ($('btn-stage-side-metro-cfg')) {
+        $('btn-stage-side-metro-cfg').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const card = $('stage-metro-card');
+          if (card) card.classList.remove('is-open');
+          const core = $('btn-stage-side-metro');
+          if (core) core.setAttribute('aria-expanded', 'false');
+          if (typeof openMetronomeView === 'function') openMetronomeView();
+        });
+      }
+      if ($('btn-stage-bpm-suggest-apply')) {
+        $('btn-stage-bpm-suggest-apply').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof applyStageSuggestedBpm === 'function') applyStageSuggestedBpm();
+        });
+      }
+      if ($('btn-stage-bpm-suggest-dismiss')) {
+        $('btn-stage-bpm-suggest-dismiss').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof dismissStageBpmSuggest === 'function') dismissStageBpmSuggest();
+        });
+      }
       if ($('btn-stage-side-metro-sound')) {
         $('btn-stage-side-metro-sound').addEventListener('click', (e) => {
           e.stopPropagation();

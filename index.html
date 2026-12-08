@@ -503,14 +503,31 @@
     </div>
 
     <div id="stage-side-rail" class="stage-side-rail" role="toolbar" aria-label="Metrônomo">
+      <div id="stage-bpm-suggest-pop" class="stage-bpm-suggest-pop view-hidden" role="status" aria-live="polite">
+        <button type="button" id="btn-stage-bpm-suggest-apply" class="stage-bpm-suggest-btn" title="Ajustar metrônomo para o BPM detectado">
+          <span class="stage-bpm-suggest-dot" aria-hidden="true"></span>
+          <span id="stage-bpm-suggest-val">120 BPM</span>
+        </button>
+        <button type="button" id="btn-stage-bpm-suggest-dismiss" class="stage-bpm-suggest-x" aria-label="Dispensar sugestão de BPM" title="Dispensar">×</button>
+      </div>
       <div id="stage-metro-card" class="stage-side-metro-vertical" role="group" aria-label="Metrônomo">
         <button type="button" id="btn-stage-side-metro-up" class="stage-metro-arrow-btn" aria-label="Aumentar BPM" title="Aumentar BPM">+</button>
 
-        <div class="stage-metro-drawer stage-metro-drawer-top" aria-label="Opções superiores do metrônomo">
+        <div class="stage-metro-drawer stage-metro-drawer-top" aria-label="Opções do metrônomo">
+          <button type="button" id="btn-stage-side-metro-cfg" class="stage-metro-opt-btn stage-metro-cfg-opt" aria-label="Configurações completas do metrônomo" title="Configurações do metrônomo">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </button>
           <button type="button" id="btn-stage-side-metro-sound" class="stage-metro-opt-btn is-on" aria-label="Ativar ou desativar som do metrônomo" aria-pressed="true" title="Som do metrônomo">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           </button>
+          <button type="button" id="btn-stage-side-metro-visual" class="stage-metro-opt-btn is-on" aria-label="Ativar ou desativar pulso visual do metrônomo" aria-pressed="true" title="Pulso visual">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
         </div>
+
+        <button type="button" id="btn-stage-side-metro-toggle" class="stage-metro-opt-btn stage-metro-play-opt" aria-label="Iniciar ou parar metrônomo" title="Iniciar ou parar metrônomo">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+        </button>
 
         <button type="button" id="btn-stage-side-metro" class="stage-metro-core-btn" aria-expanded="false" aria-label="Opções do metrônomo" title="Opções do metrônomo">
           <svg class="stage-metro-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -520,16 +537,6 @@
           </svg>
           <span class="stage-side-metro-val" data-metro-bpm-text>100</span>
         </button>
-
-        <button type="button" id="btn-stage-side-metro-toggle" class="stage-metro-opt-btn stage-metro-play-opt" aria-label="Iniciar ou parar metrônomo" title="Iniciar ou parar metrônomo">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
-        </button>
-
-        <div class="stage-metro-drawer stage-metro-drawer-bottom" aria-label="Opções inferiores do metrônomo">
-          <button type="button" id="btn-stage-side-metro-visual" class="stage-metro-opt-btn is-on" aria-label="Ativar ou desativar pulso visual do metrônomo" aria-pressed="true" title="Pulso visual">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
-        </div>
 
         <button type="button" id="btn-stage-side-metro-down" class="stage-metro-arrow-btn" aria-label="Diminuir BPM" title="Diminuir BPM">−</button>
       </div>

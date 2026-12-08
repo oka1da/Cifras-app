@@ -3281,7 +3281,71 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  gap: 8px;
   pointer-events: none;
+}
+#reader-view.is-stage-reader .stage-bpm-suggest-pop {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #facc15;
+  background: rgba(18, 18, 24, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+  animation: fadeIn 0.18s ease;
+}
+#reader-view.is-stage-reader .stage-bpm-suggest-pop.view-hidden {
+  display: none !important;
+}
+#reader-view.is-stage-reader .stage-bpm-suggest-btn {
+  border: 0;
+  padding: 2px 2px;
+  background: transparent;
+  color: #fef08a;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#reader-view.is-stage-reader .stage-bpm-suggest-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #facc15;
+  box-shadow: 0 0 8px #facc15;
+  flex-shrink: 0;
+}
+#reader-view.is-stage-reader .stage-bpm-suggest-x {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #e4e4ec;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+#reader-view.is-stage-reader .stage-bpm-suggest-x:active {
+  transform: scale(0.9);
+}
+#reader-view.is-stage-reader .stage-metro-cfg-opt {
+  color: #e4e4ec;
+}
+#reader-view.is-stage-reader .stage-metro-cfg-opt:hover {
+  border-color: rgba(250, 204, 21, 0.55);
+  color: #facc15;
 }
 #reader-view.is-stage-reader .stage-side-rail > * {
   pointer-events: auto;
@@ -3299,10 +3363,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-}
-#reader-view.is-stage-reader .stage-side-metro-vertical.is-open {
-  gap: 7px;
+  gap: 8px;
 }
 #reader-view.is-stage-reader .stage-metro-arrow-btn {
   width: 42px;

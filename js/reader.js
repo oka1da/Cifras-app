@@ -473,6 +473,7 @@
           startAutoScroll(dSec <= 0, false, false, dSec);
         }
         if (typeof syncStageHudBar === 'function') syncStageHudBar();
+        if (typeof startStageAutoBpmDetect === 'function') startStageAutoBpmDetect(song);
       } else {
         if (wantScroll) {
           startAutoScroll(skipCountdown, cardOpen, keepMinimized, customDelaySec);
@@ -490,6 +491,7 @@
     }
 
     function closeReader(skipHistory) {
+      if (typeof stopStageAutoBpmDetect === 'function') stopStageAutoBpmDetect();
       // Só salva em "Continuar tocando" se a cifra realmente rolou (Padrão ou Automático/Inteligente)
       const activeSong = state.songs.find(s => s.id === state.currentSongId);
       const readerVisibleNow = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
