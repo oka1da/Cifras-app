@@ -36,7 +36,7 @@ Há também um **backend opcional em Python** (`app.py`, FastAPI) que serve os a
 ## 1. Estrutura de HTML (`index.html`)
 
 Contém apenas a marcação HTML semântica (~2.600 linhas):
-- `#home-view` — Tela inicial (header, busca, tabs de estilos, Últimas tocadas, Playlists, dock inferior `#home-dock`)
+- `#home-view` — Tela inicial (header com pílula Modo Palco e busca fixa, barra de ferramentas rápidas `#home-quick-tools`, card herói `#home-hero-slot`, barra Meu Repertório `#home-repertoire-bar` + `#style-tabs`, Últimas tocadas em lista vertical, Playlists e dock inferior `#home-dock`)
 - `#tuner-view` — Card do Afinador (grade de afinação, ponteiro, headstock SVG `#tuner-headstock-svg`, botões das cordas)
 - `#metronome-view` — Tela do **Metrônomo** (BPM, compasso, subdivisão, tap tempo, indicador visual de batidas)
 - `#reader-view` — Leitor de cifra (`#floating-top-dock`, pílula de zoom `#reader-zoom-pills`, `#cifra-content`, pop-ups `#capo-pop` / `#key-pop` / `#scroll-pop`, dock inferior `#reader-controls`, mini-pílulas do metrônomo `#reader-metro-open-pill` / `#reader-metro-mini-pill`)
@@ -89,7 +89,7 @@ Contém apenas a marcação HTML semântica (~2.600 linhas):
 | Arquivo | Responsabilidade |
 | :--- | :--- |
 | `app.py` | FastAPI. Serve `index.html`, `manifest.json`, `sw.js`, `/css/*`, `/js/*`, ícones, `/repertorio.json`, `/privacidade`, `/termos` e `/.well-known/assetlinks.json` (APK/TWA). API: `/api/health`, `/api/google/config`, `/api/search`, `/api/top`, `/api/style`, `/api/suggest` e `/api/cifra` (busca e leitura de cifras em sites externos). |
-| `sw.js` | Service Worker. Mantém o cache offline do app: a lista `ASSETS` precisa conter **todos** os `.css` e `.js` carregados pelo `index.html`, e `CACHE_NAME` (hoje `ciframaster-v129`) deve ser incrementado a cada publicação para os usuários receberem a versão nova. |
+| `sw.js` | Service Worker. Mantém o cache offline do app: a lista `ASSETS` precisa conter **todos** os `.css` e `.js` carregados pelo `index.html`, e `CACHE_NAME` (hoje `ciframaster-v130`) deve ser incrementado a cada publicação para os usuários receberem a versão nova. |
 | `manifest.json` | Nome, ícones (incluindo `maskable`), `start_url` e modo `standalone` do PWA. |
 | `render.yaml.txt` | Deploy no Render (`uvicorn app:app`, health check em `/api/health`). |
 
