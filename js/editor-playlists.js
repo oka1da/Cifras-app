@@ -1074,8 +1074,10 @@
         if (lbl) lbl.textContent = isExpanded ? 'Ver menos' : `Ver mais (${hiddenQueueCount})`;
       }
 
+      const selWrap = $('queue-selected-wrap');
+      if (selWrap) selWrap.classList.toggle('view-hidden', queueSongs.length === 0);
       if (queueSongs.length === 0) {
-        selEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">Toque no + das músicas abaixo para montar sua fila.</div>`;
+        selEl.innerHTML = '';
       } else {
         const canReorder = visibleQueueSongs.length > 1;
         selEl.innerHTML = visibleQueueSongs.map((s, idx) => {

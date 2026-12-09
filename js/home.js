@@ -320,7 +320,7 @@
                     <span>${isPinnedPl ? 'Desafixar' : 'Fixar'}</span>
                   </button>
                   <button type="button" class="hub-pl-more-item" data-rename-pl="${escapeHtml(pl.id)}" role="menuitem">
-                    ${stagePencilMiniSvg}
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1"/><path d="M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M9 7v10"/></svg>
                     <span>Renomear</span>
                   </button>
                   <button type="button" class="hub-pl-more-item" data-pl-menu-share="${escapeHtml(pl.id)}" role="menuitem">
@@ -328,7 +328,7 @@
                     <span>Exportar</span>
                   </button>
                   <button type="button" class="hub-pl-more-item" data-pl-menu-edit="${escapeHtml(pl.id)}" role="menuitem">
-                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="15" y2="6"/><line x1="3" y1="12" x2="11" y2="12"/><line x1="3" y1="18" x2="11" y2="18"/><path d="M18.5 11.5a2.12 2.12 0 1 1 3 3L16 20l-4 1 1-4 5.5-5.5Z"/></svg>
                     <span>Editar setlist</span>
                   </button>
                   <button type="button" class="hub-pl-more-item is-danger" data-pl-menu-delete="${escapeHtml(pl.id)}" role="menuitem">
@@ -341,7 +341,7 @@
                 <span class="hub-pl-mini-summary" title="${escapeHtml(summaryTxt)}">
                   ${isStageHome
                     ? `<span class="stage-summary-count stage-summary-marquee" data-pl-name-marquee="${escapeHtml(`${cnt} ${songsWord}`)}">${cnt} ${songsWord}</span>${durTxt ? `<span class="stage-summary-dur stage-summary-marquee" data-pl-name-marquee="${escapeHtml(durTxt)}">${escapeHtml(durTxt)}</span>` : ''}`
-                    : `<span class="hub-pl-meta-inline">${escapeHtml(summaryTxt)}</span>`
+                    : `<span class="hub-pl-meta-inline"><span class="hub-pl-meta-count">${cnt} ${songsWord}</span>${durClean ? `<span class="hub-pl-meta-sep" aria-hidden="true"> • </span><span class="hub-pl-meta-dur">${escapeHtml(durClean)}</span>` : ''}</span>`
                   }
                 </span>
                 ${!isStageHome ? plDecoGuitarWaveSvg : ''}
@@ -1492,7 +1492,8 @@
 
       contentEl.querySelectorAll('[data-mini-pl-card]').forEach(card => {
         card.addEventListener('click', (e) => {
-          if (e.target.closest('[data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl], .stage-card-quick-btn')) return;
+          if (card.classList.contains('is-renaming')) return;
+          if (e.target.closest('[data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl], [data-mini-queue-pl], .hub-pl-inline-rename-wrap, .stage-card-quick-btn')) return;
           e.stopPropagation();
           const pid = card.dataset.miniPlCard;
           if (!pid) return;
@@ -1612,52 +1613,121 @@
         });
       });
 
+      const startInlineCardRename = (card, currentName, onSave) => {
+        if (!card) return false;
+        const titleRow = card.querySelector('.hub-pl-title-row');
+        if (!titleRow || card.classList.contains('is-renaming')) return false;
+
+        card.classList.add('is-renaming');
+        const originalChildren = Array.from(titleRow.childNodes);
+        const wrap = document.createElement('div');
+        wrap.className = 'hub-pl-inline-rename-wrap';
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'hub-pl-inline-rename-input';
+        inp.value = String(currentName || '');
+        inp.maxLength = 80;
+        inp.autocomplete = 'off';
+        inp.setAttribute('enterkeyhint', 'done');
+        inp.setAttribute('aria-label', 'Novo nome');
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = 'hub-pl-inline-rename-ok';
+        okBtn.title = 'Salvar nome';
+        okBtn.setAttribute('aria-label', 'Salvar nome');
+        okBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+        wrap.appendChild(inp);
+        wrap.appendChild(okBtn);
+        titleRow.innerHTML = '';
+        titleRow.appendChild(wrap);
+
+        let finished = false;
+        const finish = (commit) => {
+          if (finished) return;
+          finished = true;
+          card.classList.remove('is-renaming');
+          const clean = String(inp.value || '').trim();
+          if (commit && clean && clean !== String(currentName || '').trim()) {
+            onSave(clean);
+            return;
+          }
+          titleRow.innerHTML = '';
+          originalChildren.forEach(node => titleRow.appendChild(node));
+          syncPlaylistNameMarquees(card);
+        };
+
+        wrap.addEventListener('click', (ev) => ev.stopPropagation());
+        okBtn.addEventListener('pointerdown', (ev) => ev.preventDefault());
+        okBtn.addEventListener('mousedown', (ev) => ev.preventDefault());
+        okBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          finish(true);
+        });
+        inp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            finish(true);
+          } else if (ev.key === 'Escape') {
+            ev.preventDefault();
+            finish(false);
+          }
+        });
+        inp.addEventListener('blur', () => {
+          setTimeout(() => finish(true), 40);
+        });
+
+        // Foco síncrono dentro do gesto de clique para abrir o teclado imediatamente no celular
+        inp.focus();
+        try {
+          const endPos = inp.value.length;
+          inp.setSelectionRange(endPos, endPos);
+        } catch (err) {}
+        return true;
+      };
+
       contentEl.querySelectorAll('[data-rename-pl]').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
+        btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          closeAllPlMenus();
+          plMenuCtl.close(true);
+          closeAllMiniPlayPops(null);
           const plId = btn.dataset.renamePl;
           const pl = state.playlists.find(p => p.id === plId);
           if (!pl) return;
-          const nextName = await cmPrompt('Novo nome do setlist:', pl.name, {
-            title: 'Renomear setlist',
-            confirmLabel: 'Salvar'
+          const card = contentEl.querySelector(`[data-mini-pl-card="${CSS.escape(plId)}"]`);
+          startInlineCardRename(card, pl.name, (clean) => {
+            pl.name = clean;
+            if (typeof touchPlaylist === 'function') touchPlaylist(pl);
+            saveData();
+            renderHome({ skipEntryAnim: true, force: true });
+            showToast(`Setlist renomeado para "${clean}"!`, 'success');
           });
-          if (!nextName) return;
-          const clean = String(nextName).trim();
-          if (!clean || clean === pl.name) return;
-          pl.name = clean;
-          if (typeof touchPlaylist === 'function') touchPlaylist(pl);
-          saveData();
-          renderHome({ skipEntryAnim: true });
-          showToast(`Setlist renomeado para "${clean}"!`, 'success');
         });
       });
 
       if ($('queue-home-card')) {
         $('queue-home-card').addEventListener('click', (e) => {
-          if (e.target.closest('button, .hub-pl-more-menu, [data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl]')) return;
+          if ($('queue-home-card').classList.contains('is-renaming')) return;
+          if (e.target.closest('button, .hub-pl-more-menu, .hub-pl-inline-rename-wrap, [data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl]')) return;
           if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
         });
       }
       if ($('btn-home-queue-rename')) {
-        $('btn-home-queue-rename').addEventListener('click', async (e) => {
+        $('btn-home-queue-rename').addEventListener('click', (e) => {
           e.stopPropagation();
-          closeAllPlMenus();
+          plMenuCtl.close(true);
           const curQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
           if (!curQ || !curQ.songIds || !curQ.songIds.length) return;
-          const nextName = await cmPrompt('Novo nome da fila:', curQ.name || 'Fila de reprodução', {
-            title: 'Renomear fila',
-            confirmLabel: 'Salvar'
+          const qCard = $('queue-home-card');
+          startInlineCardRename(qCard, curQ.name || 'Fila de reprodução', (clean) => {
+            if (typeof saveActiveQueue === 'function') {
+              saveActiveQueue({ ...curQ, name: clean, nameEdited: true });
+            }
+            renderHome({ skipEntryAnim: true, force: true });
+            showToast(`Fila renomeada para "${clean}"!`, 'success');
           });
-          if (!nextName) return;
-          const clean = String(nextName).trim();
-          if (!clean) return;
-          if (typeof saveActiveQueue === 'function') {
-            saveActiveQueue({ ...curQ, name: clean, nameEdited: true });
-          }
-          renderHome({ skipEntryAnim: true });
-          showToast(`Fila renomeada para "${clean}"!`, 'success');
         });
       }
       if ($('btn-home-queue-open')) {
