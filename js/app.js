@@ -105,36 +105,6 @@
           if (typeof openMetronomeView === 'function') openMetronomeView();
         });
       }
-      if ($('btn-quick-tuner')) {
-        $('btn-quick-tuner').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof openTunerView === 'function') openTunerView();
-        });
-      }
-      if ($('btn-quick-metronome')) {
-        $('btn-quick-metronome').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof openMetronomeView === 'function') openMetronomeView();
-        });
-      }
-      if ($('btn-quick-metro-toggle')) {
-        $('btn-quick-metro-toggle').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof toggleMetronomeRunning === 'function') toggleMetronomeRunning();
-        });
-      }
-      if ($('btn-quick-autoscroll')) {
-        $('btn-quick-autoscroll').addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (typeof openSettingsModal === 'function') openSettingsModal('autoscroll');
-        });
-      }
-      if ($('btn-home-add-song')) {
-        $('btn-home-add-song').addEventListener('click', (e) => {
-          e.stopPropagation();
-          openSongModal(null);
-        });
-      }
       if ($('btn-home-account')) {
         $('btn-home-account').addEventListener('click', () => {
           openAccountModal();
@@ -202,6 +172,7 @@
           closeSideDrawer();
           closeAccountModal();
           if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
+          if (typeof closePlaylistPlayModePopup === 'function') closePlaylistPlayModePopup();
           if (typeof metronomeState !== 'undefined' && metronomeState.open) closeMetronomeView();
           if (tunerState.open) closeTunerView();
           if (state.zenMode && typeof setReaderZenMode === 'function') {
