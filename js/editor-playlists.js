@@ -872,7 +872,6 @@
         : (existingQ && existingQ.sourcePlaylistId === targetPlId && Array.isArray(existingQ.songIds)
             ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
             : []);
-      const otherPls = state.playlists.filter(p => !srcPl || p.id !== srcPl.id);
       queueDraftState = {
         sourcePlaylistId: srcPl ? srcPl.id : targetPlId,
         sourcePlaylistName: srcName,
@@ -880,7 +879,7 @@
         expanded: false,
         editingActiveQueue: !!(useExistingQueue && existingQ),
         sourceMode: srcPl ? 'current' : 'all',
-        otherPlaylistId: otherPls.length ? otherPls[0].id : '',
+        otherPlaylistId: '',
         searchQuery: '',
         linkedPlaylistId: null,
         linkedPlaylistName: ''
@@ -931,15 +930,6 @@
       syncLiveQueueIfActive();
       renderQueueBuilderLists();
       return true;
-    }
-
-    function openOnlineModalFromQueue() {
-      state._onlineQueueMode = true;
-      const onlModal = $('online-modal');
-      const prevModal = $('online-preview-modal');
-      if (onlModal) onlModal.style.zIndex = '100030';
-      if (prevModal) prevModal.style.zIndex = '100035';
-      if (typeof openOnlineModal === 'function') openOnlineModal();
     }
 
     function closeQueuePlayModeModal(skipHistory) {
@@ -1086,42 +1076,73 @@
       let availSongs = [];
       let emptyAvailMsg = 'Nenhuma música disponível.';
 
+      let showingOtherPlList = false;
       if (mode === 'others') {
         if (filterInp) filterInp.classList.add('view-hidden');
         const otherPls = state.playlists.filter(p => !srcPl || p.id !== srcPl.id);
-        if (otherBar) {
-          if (otherPls.length === 0) {
+        const chosenOther = queueDraftState.otherPlaylistId
+          ? otherPls.find(p => p.id === queueDraftState.otherPlaylistId)
+          : null;
+        if (!chosenOther) {
+          queueDraftState.otherPlaylistId = '';
+          if (otherBar) {
             otherBar.classList.add('view-hidden');
             otherBar.innerHTML = '';
+          }
+          showingOtherPlList = true;
+          if (otherPls.length === 0) {
+            availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">Você ainda não tem outros setlists.</div>`;
           } else {
-            if (!otherPls.some(p => p.id === queueDraftState.otherPlaylistId)) {
-              queueDraftState.otherPlaylistId = otherPls[0].id;
-            }
-            otherBar.classList.remove('view-hidden');
-            otherBar.innerHTML = otherPls.map(p => `
-              <button type="button" class="queue-other-pl-chip ${p.id === queueDraftState.otherPlaylistId ? 'active' : ''}" data-queue-other-pl="${escapeHtml(p.id)}">
-                ${escapeHtml(p.name)}
-              </button>
-            `).join('');
-            otherBar.querySelectorAll('[data-queue-other-pl]').forEach(chip => {
-              chip.addEventListener('click', () => {
-                queueDraftState.otherPlaylistId = chip.dataset.queueOtherPl;
+            availEl.innerHTML = otherPls.map(p => {
+              const pSongs = (p.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+              const pDur = (pSongs.length && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(pSongs) : '';
+              const pCntTxt = `${pSongs.length} ${pSongs.length === 1 ? 'música' : 'músicas'}`;
+              return `
+                <button type="button" class="queue-other-pl-card" data-queue-pick-other="${escapeHtml(p.id)}">
+                  <div class="pl-edit-text">
+                    <div class="pl-edit-title">${escapeHtml(p.name)}</div>
+                    <div class="pl-edit-sub">${pCntTxt}${pDur ? ' · ' + escapeHtml(pDur) : ''}</div>
+                  </div>
+                  <svg class="ico-svg ico-svg-sm queue-other-pl-card-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              `;
+            }).join('');
+            availEl.querySelectorAll('[data-queue-pick-other]').forEach(cardBtn => {
+              cardBtn.addEventListener('click', () => {
+                queueDraftState.otherPlaylistId = cardBtn.dataset.queuePickOther || '';
                 renderQueueBuilderLists();
               });
             });
           }
+        } else {
+          if (otherBar) {
+            otherBar.classList.remove('view-hidden');
+            otherBar.innerHTML = `
+              <button type="button" class="queue-other-back-btn" id="btn-queue-other-back">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                <span>Outros setlists</span>
+              </button>
+              <strong class="queue-other-picked-name">${escapeHtml(chosenOther.name)}</strong>
+            `;
+            const backBtn = $('btn-queue-other-back');
+            if (backBtn) {
+              backBtn.addEventListener('click', () => {
+                queueDraftState.otherPlaylistId = '';
+                renderQueueBuilderLists();
+              });
+            }
+          }
+          const otherIds = Array.isArray(chosenOther.songIds)
+            ? chosenOther.songIds.filter(id => state.songs.some(s => s.id === id))
+            : [];
+          availSongs = otherIds
+            .filter(id => !inQueueSet.has(id))
+            .map(id => state.songs.find(s => s.id === id))
+            .filter(Boolean);
+          emptyAvailMsg = otherIds.length
+            ? 'Todas as músicas deste setlist já estão na fila.'
+            : 'Este setlist não possui músicas.';
         }
-        const chosenOther = otherPls.find(p => p.id === queueDraftState.otherPlaylistId);
-        const otherIds = chosenOther && Array.isArray(chosenOther.songIds)
-          ? chosenOther.songIds.filter(id => state.songs.some(s => s.id === id))
-          : [];
-        availSongs = otherIds
-          .filter(id => !inQueueSet.has(id))
-          .map(id => state.songs.find(s => s.id === id))
-          .filter(Boolean);
-        emptyAvailMsg = !otherPls.length
-          ? 'Você ainda não tem outros setlists.'
-          : (otherIds.length ? 'Todas as músicas deste setlist já estão na fila.' : 'Este setlist não possui músicas.');
       } else if (mode === 'all') {
         if (otherBar) otherBar.classList.add('view-hidden');
         if (filterInp) filterInp.classList.remove('view-hidden');
@@ -1146,30 +1167,32 @@
           : 'Este setlist não possui músicas.';
       }
 
-      if (availSongs.length === 0) {
-        availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">${emptyAvailMsg}</div>`;
-      } else {
-        availEl.innerHTML = availSongs.map(s => {
-          const minsTxt = formatSongMinutesCompact(s);
-          const keyTxt = s.key || (typeof detectKeyFromContent === 'function' ? detectKeyFromContent(s.content) : 'C') || 'C';
-          return `
-            <div class="pl-avail-row queue-avail-row">
-              <div class="pl-edit-text">
-                <div class="pl-edit-title">${escapeHtml(s.title)}</div>
-                <div class="pl-edit-sub queue-row-sub">
-                  <span class="queue-row-sub-artist">${escapeHtml(s.artist || 'Artista')}</span>
-                  <span aria-hidden="true">·</span>
-                  <span class="queue-row-sub-meta">${escapeHtml(keyTxt)}</span>
-                  <span aria-hidden="true">·</span>
-                  <span class="queue-row-sub-meta">${escapeHtml(minsTxt)}</span>
+      if (!showingOtherPlList) {
+        if (availSongs.length === 0) {
+          availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">${emptyAvailMsg}</div>`;
+        } else {
+          availEl.innerHTML = availSongs.map(s => {
+            const minsTxt = formatSongMinutesCompact(s);
+            const keyTxt = s.key || (typeof detectKeyFromContent === 'function' ? detectKeyFromContent(s.content) : 'C') || 'C';
+            return `
+              <div class="pl-avail-row queue-avail-row">
+                <div class="pl-edit-text">
+                  <div class="pl-edit-title">${escapeHtml(s.title)}</div>
+                  <div class="pl-edit-sub queue-row-sub">
+                    <span class="queue-row-sub-artist">${escapeHtml(s.artist || 'Artista')}</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="queue-row-sub-meta">${escapeHtml(keyTxt)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="queue-row-sub-meta">${escapeHtml(minsTxt)}</span>
+                  </div>
                 </div>
+                <button type="button" class="btn-sm queue-add-btn" data-queue-add="${escapeHtml(s.id)}" title="Adicionar à fila" aria-label="Adicionar ${escapeHtml(s.title)} à fila">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                </button>
               </div>
-              <button type="button" class="btn-sm queue-add-btn" data-queue-add="${escapeHtml(s.id)}" title="Adicionar à fila" aria-label="Adicionar ${escapeHtml(s.title)} à fila">
-                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-              </button>
-            </div>
-          `;
-        }).join('');
+            `;
+          }).join('');
+        }
       }
 
       selEl.querySelectorAll('[data-queue-rem-idx]').forEach(btn => {

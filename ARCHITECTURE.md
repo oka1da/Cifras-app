@@ -89,7 +89,7 @@ Contém apenas a marcação HTML semântica (~2.600 linhas):
 | Arquivo | Responsabilidade |
 | :--- | :--- |
 | `app.py` | FastAPI. Serve `index.html`, `manifest.json`, `sw.js`, `/css/*`, `/js/*`, ícones, `/repertorio.json`, `/privacidade`, `/termos` e `/.well-known/assetlinks.json` (APK/TWA). API: `/api/health`, `/api/google/config`, `/api/search`, `/api/top`, `/api/style`, `/api/suggest` e `/api/cifra` (busca e leitura de cifras em sites externos). |
-| `sw.js` | Service Worker. Mantém o cache offline do app: a lista `ASSETS` precisa conter **todos** os `.css` e `.js` carregados pelo `index.html`, e `CACHE_NAME` (hoje `ciframaster-v124`) deve ser incrementado a cada publicação para os usuários receberem a versão nova. |
+| `sw.js` | Service Worker. Mantém o cache offline do app: a lista `ASSETS` precisa conter **todos** os `.css` e `.js` carregados pelo `index.html`, e `CACHE_NAME` (hoje `ciframaster-v125`) deve ser incrementado a cada publicação para os usuários receberem a versão nova. |
 | `manifest.json` | Nome, ícones (incluindo `maskable`), `start_url` e modo `standalone` do PWA. |
 | `render.yaml.txt` | Deploy no Render (`uvicorn app:app`, health check em `/api/health`). |
 

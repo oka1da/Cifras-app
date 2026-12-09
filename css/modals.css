@@ -1359,24 +1359,6 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
-.queue-online-btn {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.queue-online-btn:hover {
-  background: var(--accent);
-  color: var(--accent-fg);
-}
 .queue-source-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1408,31 +1390,60 @@
 .queue-other-pls-bar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
+  justify-content: space-between;
+  gap: 8px;
 }
-.queue-other-pls-bar::-webkit-scrollbar {
-  display: none;
-}
-.queue-other-pl-chip {
+.queue-other-back-btn {
   height: 30px;
-  padding: 0 11px;
+  padding: 0 10px 0 7px;
   border-radius: 999px;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   color: var(--text);
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
   font-weight: 700;
-  white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
 }
-.queue-other-pl-chip.active {
-  background: var(--accent-soft);
+.queue-other-back-btn:hover {
   border-color: var(--accent);
+  background: var(--accent-soft);
   color: var(--accent);
+}
+.queue-other-picked-name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.queue-other-pl-card {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.queue-other-pl-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.queue-other-pl-card-chev {
+  color: var(--text-muted);
+  flex-shrink: 0;
 }
 .pl-avail-row {
   display: flex;

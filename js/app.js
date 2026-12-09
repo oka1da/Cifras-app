@@ -2173,6 +2173,7 @@
         tab.addEventListener('click', () => {
           if (typeof queueDraftState !== 'undefined' && queueDraftState) {
             queueDraftState.sourceMode = tab.dataset.queueSrc || 'current';
+            if (queueDraftState.sourceMode === 'others') queueDraftState.otherPlaylistId = '';
             if (typeof renderQueueBuilderLists === 'function') renderQueueBuilderLists();
           }
         });
@@ -2183,11 +2184,6 @@
             queueDraftState.searchQuery = e.target.value || '';
             if (typeof renderQueueBuilderLists === 'function') renderQueueBuilderLists();
           }
-        });
-      }
-      if ($('btn-queue-open-online')) {
-        $('btn-queue-open-online').addEventListener('click', () => {
-          if (typeof openOnlineModalFromQueue === 'function') openOnlineModalFromQueue();
         });
       }
       if ($('btn-queue-toggle-more')) {
@@ -2622,9 +2618,8 @@
           }).catch(() => {});
         }
 
-        const addedToQueueMode = !!(state._onlineQueueMode && typeof addSongIdToDraftQueue === 'function');
         let msg = `"${item.title}" salva em ${folder}!`;
-        if (!addedToQueueMode && plChoice) {
+        if (plChoice) {
           const pl = state.playlists.find(p => p.id === plChoice);
           if (pl) {
             if (!Array.isArray(pl.songIds)) pl.songIds = [];
@@ -2633,20 +2628,13 @@
             try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, pl.id); } catch (err) {}
             msg = `"${item.title}" adicionada ao setlist "${pl.name}"!`;
           }
-        } else if (!addedToQueueMode) {
+        } else {
           try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, ''); } catch (err) {}
         }
 
         saveData();
         renderHome();
-        if (addedToQueueMode) {
-          addSongIdToDraftQueue(newSongId);
-          closeOnlinePreviewModal();
-          closeOnlineModal();
-          showToast(`"${item.title}" salva e adicionada à fila!`, 'success');
-        } else {
-          closeOnlinePreviewModal();
-          showToast(msg, 'success');
-        }
+        closeOnlinePreviewModal();
+        showToast(msg, 'success');
       });
     });

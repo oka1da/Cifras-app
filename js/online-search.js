@@ -753,11 +753,8 @@
 
     function closeOnlineModal(skipHistory) {
       hideOnlineSuggestions();
-      state._onlineQueueMode = false;
       const prevM = $('online-preview-modal');
       const onlM = $('online-modal');
-      if (onlM) onlM.style.zIndex = '';
-      if (prevM) prevM.style.zIndex = '100020';
       if (typeof hideWithAnim === 'function') {
         hideWithAnim(prevM, 160);
         hideWithAnim(onlM, 170);
