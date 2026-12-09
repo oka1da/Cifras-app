@@ -235,6 +235,7 @@
       const tuningId = (song.tuning || '').trim();
       const noteText = (song.notes || '').trim();
       const songBpm = (typeof getSongBpm === 'function') ? getSongBpm(song) : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
+      const savedCapo = Number(song.capo || 0);
       const parts = [];
       if (songBpm) {
         parts.push(`<span class="reader-meta-chip reader-meta-chip-bpm" title="BPM da música"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg><span>${songBpm} BPM</span></span>`);
@@ -250,6 +251,9 @@
       if (refUrl && /^https?:\/\//i.test(refUrl)) {
         const refLbl = (typeof getRefUrlLabel === 'function') ? getRefUrlLabel(refUrl) : 'Referência';
         parts.push(`<a class="reader-meta-chip reader-meta-chip-ref" href="${escapeHtml(refUrl)}" target="_blank" rel="noopener noreferrer" title="Abrir referência musical (${escapeHtml(refLbl)})"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg><span>${escapeHtml(refLbl)}</span></a>`);
+      }
+      if (savedCapo > 0) {
+        parts.push(`<div class="reader-meta-capo-line" title="Capotraste salvo na cifra"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M12 4v16"/><path d="M18 4v16"/><rect x="3.5" y="10" width="17" height="4" rx="2" fill="currentColor" stroke="none"/></svg><span>Capotraste ${savedCapo}ª casa</span></div>`);
       }
       if (!parts.length) {
         bar.innerHTML = '';

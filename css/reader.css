@@ -2590,6 +2590,22 @@
 .reader-meta-chip-bpm svg {
   color: var(--accent);
 }
+.reader-meta-capo-line {
+  flex-basis: 100%;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--chord-color);
+  letter-spacing: 0.01em;
+}
+.reader-meta-capo-line svg {
+  color: var(--chord-color);
+  flex-shrink: 0;
+}
 
 /* ======================================================
    ETAPA 2: MODO ZEN, VOLTAR AO TOPO, PRÓXIMA NO PALCO & BLOQUEIO
