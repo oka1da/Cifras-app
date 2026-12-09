@@ -2514,603 +2514,471 @@ body.stage-home-active {
 
 
 /* ==========================================================================
-   NOVO LAYOUT DA TELA INICIAL (MODO PALCO / OBSIDIAN + ÂMBAR)
-   Visual pro-stage de alto contraste, busca sempre visível, faixa de
-   ferramentas rápidas, card herói "Setlist Atual" e repertório direto.
+   LAYOUT HOME OLED + ÂMBAR (FIEL À REFERÊNCIA — SEM CARDS NO TOPO, BUSCA NO DOCK)
    ========================================================================== */
 #home-view:not(.is-stage-home) {
-  --home-accent: #f59e0b;
-  --home-accent-hover: #fbbf24;
-  --home-accent-fg: #09090b;
-  --home-accent-soft: rgba(245, 158, 11, 0.14);
-  --home-accent-border: rgba(245, 158, 11, 0.36);
-  --home-surface-bg: #0b0e14;
-  --home-surface-card: #121722;
-  --home-surface-elev: #19202e;
-  --home-surface-border: rgba(255, 255, 255, 0.09);
-  background: var(--home-surface-bg);
+  --home-amber: #f59e0b;
+  --home-amber-hover: #fbbf24;
+  --home-amber-fg: #09090b;
+  --home-amber-soft: rgba(245, 158, 11, 0.14);
+  --home-amber-border: rgba(245, 158, 11, 0.48);
+  --home-oled-bg: #09090b;
+  --home-oled-card: #131315;
+  --home-oled-elev: #1a1a1e;
+  --home-oled-border: rgba(255, 255, 255, 0.10);
+  --home-oled-divider: rgba(255, 255, 255, 0.08);
+  background: var(--home-oled-bg);
 }
 [data-theme="dark"][data-theme-variant="amoled"] #home-view:not(.is-stage-home),
 [data-theme="dark"][data-theme-variant="altocontraste"] #home-view:not(.is-stage-home) {
-  --home-surface-bg: #000000;
-  --home-surface-card: #0e1118;
-  --home-surface-elev: #161b26;
-  --home-surface-border: rgba(255, 255, 255, 0.11);
+  --home-oled-bg: #000000;
+  --home-oled-card: #101012;
+  --home-oled-elev: #18181b;
 }
 [data-theme="light"] #home-view:not(.is-stage-home) {
-  --home-accent: #d97706;
-  --home-accent-hover: #b45309;
-  --home-accent-fg: #ffffff;
-  --home-accent-soft: rgba(217, 119, 6, 0.12);
-  --home-accent-border: rgba(217, 119, 6, 0.38);
-  --home-surface-bg: var(--bg);
-  --home-surface-card: var(--bg-card);
-  --home-surface-elev: var(--bg-elev);
-  --home-surface-border: var(--border);
+  --home-amber: #d97706;
+  --home-amber-hover: #b45309;
+  --home-amber-fg: #ffffff;
+  --home-amber-soft: rgba(217, 119, 6, 0.12);
+  --home-amber-border: rgba(217, 119, 6, 0.45);
+  --home-oled-bg: var(--bg);
+  --home-oled-card: var(--bg-card);
+  --home-oled-elev: var(--bg-elev);
+  --home-oled-border: var(--border);
+  --home-oled-divider: var(--border);
 }
 [data-accent="cyan"] #home-view:not(.is-stage-home),
 [data-accent="green"] #home-view:not(.is-stage-home),
 [data-accent="coral"] #home-view:not(.is-stage-home),
 [data-accent="violet"] #home-view:not(.is-stage-home) {
-  --home-accent: var(--accent);
-  --home-accent-hover: var(--accent-hover);
-  --home-accent-fg: var(--accent-fg);
-  --home-accent-soft: var(--accent-soft);
-  --home-accent-border: var(--accent);
+  --home-amber: var(--accent);
+  --home-amber-hover: var(--accent-hover);
+  --home-amber-fg: var(--accent-fg);
+  --home-amber-soft: var(--accent-soft);
+  --home-amber-border: var(--accent);
 }
 
-/* Cabeçalho limpo com logo palheta + Modo Palco + tema + busca fixa */
+/* Cabeçalho limpo: onda sonora âmbar + CifraMaster | Tema + Conta com anel âmbar */
 #home-view:not(.is-stage-home) .home-header {
-  background: color-mix(in srgb, var(--home-surface-bg) 92%, transparent);
-  border-bottom: 1px solid var(--home-surface-border);
-  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  background: color-mix(in srgb, var(--home-oled-bg) 94%, transparent);
+  border-bottom: 0;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 8px;
 }
 #home-view:not(.is-stage-home) .header-brand-row .brand {
-  gap: 8px;
-  font-size: 1.2rem;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-}
-.brand-pick-mark {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-#home-view:not(.is-stage-home) .header-stage-pill {
-  height: 36px;
-  border-color: var(--home-accent-border);
-  background: var(--home-surface-card);
-}
-#home-view:not(.is-stage-home) .header-stage-toggle {
-  color: var(--home-accent);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 0 9px 0 11px;
-}
-#home-view:not(.is-stage-home) .header-stage-pill .stage-status-dot {
-  width: 7px;
-  height: 7px;
-  border-color: var(--home-accent);
-  background: var(--home-accent);
-}
-#home-view:not(.is-stage-home) .header-stage-cfg {
-  width: 32px;
-  border-left-color: var(--home-surface-border);
-  color: var(--text-muted);
-}
-#home-view:not(.is-stage-home) .btn-header-theme {
-  width: 36px;
-  height: 36px;
-  background: var(--home-surface-card);
-  border-color: var(--home-surface-border);
-}
-
-/* Barra de busca sempre visível na tela inicial */
-#home-view:not(.is-stage-home) .search-dual-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-#home-view:not(.is-stage-home).is-repertoire-searching .search-dual-wrap {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-#home-view:not(.is-stage-home) .search-box input {
-  height: 44px;
-  padding: 10px 14px 10px 40px;
-  border-radius: 999px;
-  background: var(--home-surface-card);
-  border: 1px solid var(--home-surface-border);
-  font-size: 0.9rem;
-}
-#home-view:not(.is-stage-home) .search-ico-svg {
-  left: 15px;
-  width: 16px;
-  height: 16px;
-}
-#home-view:not(.is-stage-home) .search-box input:focus {
-  border-color: var(--home-accent);
-}
-#home-view:not(.is-stage-home).is-repertoire-searching .home-quick-tools-wrap,
-#home-view:not(.is-stage-home).is-repertoire-searching .home-hero-slot,
-#home-view:not(.is-stage-home).is-repertoire-searching .home-repertoire-bar {
-  display: none !important;
-}
-
-/* Faixa horizontal de Ferramentas Rápidas (Afinador · Metrônomo · Auto-Rolagem) */
-.home-quick-tools-wrap {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 12px 16px 4px;
-}
-#home-view.is-stage-home .home-quick-tools-wrap,
-#home-view.is-stage-home .home-hero-slot,
-#home-view.is-stage-home .home-repertoire-bar {
-  display: none !important;
-}
-.home-quick-tools {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-.home-quick-tools::-webkit-scrollbar {
-  display: none;
-}
-.quick-tool-card {
-  flex: 0 0 auto;
-  min-height: 54px;
-  padding: 7px 10px;
-  border-radius: 14px;
-  background: var(--home-surface-card);
-  border: 1px solid var(--home-surface-border);
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  text-align: left;
-  transition: border-color 0.15s ease, background 0.15s ease, scale 0.12s ease;
-}
-.quick-tool-card:hover {
-  border-color: var(--home-accent-border);
-  background: var(--home-surface-elev);
-}
-.quick-tool-card:active {
-  transform: none;
-  scale: 0.98;
-}
-.quick-tool-card.is-active,
-.quick-tool-card.is-running {
-  border-color: var(--home-accent);
-  background: color-mix(in srgb, var(--home-surface-card) 86%, var(--home-accent));
-}
-.quick-tool-ico {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--home-accent-soft);
-  border: 1px solid var(--home-accent-border);
-  color: var(--home-accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.quick-tool-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  min-width: 0;
-}
-.quick-tool-title {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1.15;
-  white-space: nowrap;
-}
-.quick-tool-sub {
-  font-family: var(--mono);
-  font-size: 0.69rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  line-height: 1.15;
-  white-space: nowrap;
-}
-.quick-tool-card.is-running .quick-tool-sub,
-.quick-tool-card.is-active .quick-tool-sub {
-  color: var(--home-accent);
-}
-.quick-tool-meter {
-  height: 28px;
-  padding: 0 5px;
-  border-radius: 8px;
-  background: var(--home-surface-bg);
-  border: 1px solid var(--home-surface-border);
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.quick-tool-metro {
-  padding: 5px 7px 5px 8px;
-  gap: 7px;
-}
-.quick-tool-main-hit {
-  padding: 2px 2px 2px 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  text-align: left;
-}
-.quick-tool-main-hit:hover {
-  border-color: transparent;
-  background: transparent;
-}
-.quick-tool-main-hit:active {
-  transform: none;
-}
-.quick-tool-play-btn {
-  width: 34px;
-  height: 30px;
-  padding: 0;
-  border-radius: 9px;
-  border: 1px solid var(--home-surface-border);
-  background: var(--home-surface-elev);
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.quick-tool-play-btn:hover {
-  border-color: var(--home-accent);
-  color: var(--home-accent);
-}
-.quick-tool-play-btn.is-running {
-  background: var(--home-accent);
-  border-color: var(--home-accent);
-  color: var(--home-accent-fg);
-}
-
-/* Card Herói — SETLIST ATUAL */
-.home-hero-slot {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 10px 16px 4px;
-}
-.home-hero-card {
-  position: relative;
-  width: 100%;
-  padding: 16px;
-  border-radius: 18px;
-  background:
-    radial-gradient(ellipse 90% 90% at 88% 72%, rgba(245, 158, 11, 0.2) 0%, transparent 66%),
-    var(--home-surface-card);
-  border: 1px solid var(--home-accent-border);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
-  display: flex;
-  flex-direction: column;
   gap: 10px;
-  overflow: hidden;
-}
-[data-theme="light"] .home-hero-card {
-  background:
-    radial-gradient(ellipse 90% 90% at 88% 72%, rgba(217, 119, 6, 0.14) 0%, transparent 66%),
-    var(--home-surface-card);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
-}
-.home-hero-card.is-live-session {
-  border-color: var(--home-accent);
-}
-.home-hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.home-hero-kicker {
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--home-accent);
-}
-.home-hero-stop-btn {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--home-surface-border);
-  background: var(--home-surface-elev);
-  color: var(--text-muted);
-}
-.home-hero-stop-btn:hover {
-  border-color: var(--danger);
-  color: var(--danger);
-  background: rgba(239, 68, 68, 0.14);
-}
-.home-hero-title-btn {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  text-align: left;
-}
-.home-hero-title-btn:hover {
-  border-color: transparent;
-  background: transparent;
-}
-.home-hero-title-btn:active {
-  transform: none;
-}
-.home-hero-title {
-  margin: 0;
   font-size: 1.32rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--text);
-  line-height: 1.2;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.home-hero-meta {
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.home-hero-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 4px;
-}
-.home-hero-progress-wrap {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.home-hero-progress-labels {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.home-hero-progress-labels span:first-child {
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.home-hero-progress-track {
-  width: 100%;
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-[data-theme="light"] .home-hero-progress-track {
-  background: rgba(15, 23, 42, 0.1);
-}
-.home-hero-progress-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--home-accent);
-  transition: width 0.3s ease;
-}
-.home-hero-cta-btn {
-  height: 42px;
-  padding: 0 16px;
-  border-radius: 999px;
-  border: 0;
-  background: var(--home-accent);
-  color: var(--home-accent-fg);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
+.brand-wave-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  white-space: nowrap;
+  color: var(--home-amber, #f59e0b);
   flex-shrink: 0;
-  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.34);
 }
-.home-hero-cta-btn:hover:not(:disabled) {
-  background: var(--home-accent-hover);
-  border-color: transparent;
-}
-@media (max-width: 390px) {
-  .home-hero-footer {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-  }
-  .home-hero-cta-btn {
-    width: 100%;
-  }
-}
-
-/* Barra MEU REPERTÓRIO + + Adicionar + Filtros */
-.home-repertoire-bar {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 14px 16px 2px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-.home-repertoire-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+#home-view:not(.is-stage-home) .header-right-actions {
   gap: 10px;
 }
-.home-repertoire-kicker {
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+#home-view:not(.is-stage-home) .btn-header-theme {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--home-oled-card);
+  border: 1px solid var(--home-oled-border);
   color: var(--text-muted);
 }
-.home-repertoire-add-btn {
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
+#home-view:not(.is-stage-home) .btn-header-theme:hover {
+  border-color: var(--home-amber-border);
+  background: var(--home-oled-elev);
+  color: var(--text);
+}
+.btn-header-account {
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border-radius: 999px;
-  background: transparent;
-  color: var(--home-accent);
-  font-size: 0.82rem;
-  font-weight: 700;
+  background: var(--home-amber-soft, rgba(245, 158, 11, 0.14));
+  border: 1.5px solid var(--home-amber-border, rgba(245, 158, 11, 0.5));
+  color: var(--home-amber, #f59e0b);
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
 }
-.home-repertoire-add-btn:hover {
-  border-color: transparent;
-  background: var(--home-accent-soft);
-  color: var(--home-accent-hover);
+.btn-header-account:hover {
+  border-color: var(--home-amber, #f59e0b);
+  background: rgba(245, 158, 11, 0.22);
 }
-#home-view:not(.is-stage-home) .home-repertoire-bar .tabs-bar {
-  margin: 0;
+.btn-header-account:active {
+  transform: scale(0.95);
+}
+.btn-header-account .home-dock-avatar-slot {
+  width: 24px;
+  height: 24px;
+}
+.btn-header-account .home-dock-avatar {
+  width: 34px;
+  height: 34px;
+  border: 0;
+}
+.btn-header-account .ico-svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Mantém a busca oculta no topo — abre em tela cheia ao clicar em "Buscar" no dock */
+#home-view:not(.is-stage-home):not(.is-repertoire-searching) .search-dual-wrap {
+  display: none;
+}
+
+/* Abas de filtro discretas e integradas ao tema escuro/âmbar */
+#home-view:not(.is-stage-home) .tabs-bar {
+  margin-top: 10px;
   padding-bottom: 2px;
-  gap: 8px;
+  gap: 7px;
 }
 #home-view:not(.is-stage-home) .tab-pill {
-  height: 36px;
-  padding: 0 13px;
+  padding: 6px 13px;
   border-radius: 999px;
-  background: var(--home-surface-card);
-  border: 1px solid var(--home-surface-border);
-  color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.tab-pill-ico {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  flex-shrink: 0;
-  opacity: 0.85;
+  background: var(--home-oled-card);
+  border: 1px solid var(--home-oled-border);
+  color: var(--text-muted);
 }
 #home-view:not(.is-stage-home) .tab-pill.active {
-  background: var(--home-surface-elev);
-  border-color: var(--home-accent-border);
-  color: var(--text);
+  background: var(--home-amber-soft);
+  border-color: var(--home-amber-border);
+  color: var(--home-amber);
   font-weight: 700;
-}
-#home-view:not(.is-stage-home) .tab-pill.active .tab-pill-ico {
-  color: var(--home-accent);
-  opacity: 1;
 }
 
 #home-view:not(.is-stage-home) .home-main {
-  padding-top: 14px;
+  padding: 14px 16px calc(88px + env(safe-area-inset-bottom));
 }
 
-/* Setlists cards refinados com ação Tocar em âmbar (respeitando Seção 5.2) */
-#home-view:not(.is-stage-home) .hub-pl-mini-card {
-  background: var(--home-surface-card);
-  border-color: var(--home-surface-border);
-  border-radius: 16px;
+/* Botão "+ Novo" em âmbar à direita de MEUS SETLISTS */
+.hub-new-amber-btn {
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--home-amber, #f59e0b);
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  transition: color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+}
+.hub-new-amber-btn .ico-svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.4;
+}
+.hub-new-amber-btn:hover {
+  border-color: transparent;
+  background: var(--home-amber-soft, rgba(245, 158, 11, 0.14));
+  color: var(--home-amber-hover, #fbbf24);
+}
+.hub-new-amber-btn:active {
+  transform: scale(0.95);
+}
+
+/* MEUS SETLISTS — GRADE 2 COLUNAS LADO A LADO (IDÊNTICA À IMAGEM) */
+#home-view:not(.is-stage-home) .hub-pl-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 720px) {
+  #home-view:not(.is-stage-home) .hub-pl-cards {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+  }
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) {
+  position: relative;
+  padding: 15px 14px 14px;
+  min-height: 146px;
+  border-radius: 18px;
+  border: 1px solid var(--home-oled-border);
+  background:
+    radial-gradient(circle at 86% 84%, rgba(245, 158, 11, 0.17) 0%, rgba(245, 158, 11, 0.04) 44%, transparent 72%),
+    var(--home-oled-card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+  column-gap: 6px;
+  row-gap: 4px;
+  overflow: visible;
+}
+[data-theme="light"] #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) {
+  background:
+    radial-gradient(circle at 86% 84%, rgba(217, 119, 6, 0.12) 0%, rgba(217, 119, 6, 0.02) 44%, transparent 72%),
+    var(--home-oled-card);
 }
 #home-view:not(.is-stage-home) .hub-pl-mini-card.has-active-session {
-  border-color: var(--home-accent);
+  border-color: var(--home-amber);
 }
-#home-view:not(.is-stage-home) .hub-pl-queue-btn {
-  background: var(--home-surface-elev);
-  border-color: var(--home-surface-border);
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-title-row {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  padding: 0 26px 0 0;
+  gap: 4px;
 }
-#home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle] {
-  background: var(--home-accent);
-  border-color: var(--home-accent);
-  color: var(--home-accent-fg);
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-name {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--text);
 }
-#home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle]:hover {
-  background: var(--home-accent-hover);
-  border-color: var(--home-accent-hover);
-  color: var(--home-accent-fg);
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-more-btn {
+  grid-column: 2;
+  grid-row: 1;
+  width: 30px;
+  height: 30px;
+  margin: -4px -6px 0 0;
+  opacity: 0.62;
 }
-#home-view:not(.is-stage-home) .hub-pl-resume-btn {
-  background: var(--home-accent) !important;
-  border-color: var(--home-accent) !important;
-  color: var(--home-accent-fg) !important;
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-more-btn:hover,
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-menu-open .hub-pl-more-btn {
+  opacity: 1;
 }
-#home-view:not(.is-stage-home) .hub-pl-play-popover [data-mini-seq-pl] {
-  background: var(--home-accent);
-  border-color: var(--home-accent);
-  color: var(--home-accent-fg);
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-summary {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: start;
+  display: block;
+  width: 100%;
+  margin-top: 2px;
 }
-#home-view:not(.is-stage-home) .playlists-hub-more-btn {
-  background: var(--home-surface-card);
-  border-color: var(--home-surface-border);
+.hub-pl-meta-inline {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-#home-view:not(.is-stage-home) .loose-hub-card {
-  background: var(--home-surface-card);
-  border-color: var(--home-surface-border);
+#home-view:not(.is-stage-home) .hub-pl-deco {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  opacity: 0.56;
+  padding-bottom: 6px;
+  pointer-events: none;
 }
-#home-view:not(.is-stage-home) .loose-hub-card .song-card {
-  background: var(--home-surface-elev);
-  border-color: var(--home-surface-border);
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-play-open .hub-pl-deco,
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-active-session .hub-pl-deco {
+  display: none;
 }
-#home-view:not(.is-stage-home) .song-card .key-badge {
-  background: var(--home-accent);
-  border-color: var(--home-accent);
-  color: var(--home-accent-fg);
-  border-radius: 8px;
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-btns {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  justify-self: end;
+  padding-top: 14px;
+}
+#home-view:not(.is-stage-home) .hub-pl-circle-play {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 0 !important;
+  background: var(--home-amber) !important;
+  color: var(--home-amber-fg) !important;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.34);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#home-view:not(.is-stage-home) .hub-pl-circle-play svg {
+  width: 18px !important;
+  height: 18px !important;
+  fill: currentColor !important;
+  stroke: none !important;
+  margin-left: 1px;
+}
+#home-view:not(.is-stage-home) .hub-pl-circle-play:hover {
+  background: var(--home-amber-hover) !important;
+  color: var(--home-amber-fg) !important;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-resume-group {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: stretch;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 14px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-resume-btn {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px !important;
+  border-radius: 999px;
+  background: var(--home-amber) !important;
+  border-color: var(--home-amber) !important;
+  color: var(--home-amber-fg) !important;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-stop-btn {
+  width: 34px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--home-oled-elev);
+  border-color: var(--home-oled-border);
+  flex-shrink: 0;
+}
+/* Popover Sequência / Aleatório compacto dentro do card 2 colunas */
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-popover {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: stretch;
+  width: 100%;
+  padding-top: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+  gap: 5px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-popover .hub-pl-pill-icon {
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--home-oled-elev);
+  border-color: var(--home-oled-border);
+  gap: 3px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-popover .hub-pl-pill-icon svg {
+  display: none;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-popover [data-mini-cancel-pl] svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-popover [data-mini-cancel-pl] {
+  width: 30px;
+  padding: 0;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-popover [data-mini-seq-pl] {
+  background: var(--home-amber);
+  border-color: var(--home-amber);
+  color: var(--home-amber-fg);
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-popover .hub-pl-pill-label {
+  font-size: 0.72rem;
   font-weight: 800;
 }
 
-/* Barra inferior refinada */
+/* Botão Ver mais (Setlists) + Repertório sem setlist + Fila no mesmo tema */
+#home-view:not(.is-stage-home) .playlists-hub-more-btn {
+  background: var(--home-oled-card);
+  border-color: var(--home-oled-border);
+  border-radius: 14px;
+}
+#home-view:not(.is-stage-home) .playlists-hub-more-btn:hover {
+  color: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .queue-home-card {
+  background: var(--home-oled-card);
+  border-color: var(--home-oled-border);
+  border-radius: 18px;
+}
+#home-view:not(.is-stage-home) .queue-home-card .hub-pl-pill-icon[data-mini-play-toggle] {
+  background: var(--home-amber);
+  border-color: var(--home-amber);
+  color: var(--home-amber-fg);
+}
+#home-view:not(.is-stage-home) .loose-hub-card {
+  background: var(--home-oled-card);
+  border-color: var(--home-oled-border);
+  border-radius: 18px;
+}
+#home-view:not(.is-stage-home) .loose-hub-card .song-card {
+  background: var(--home-oled-elev);
+  border-color: var(--home-oled-border);
+}
+#home-view:not(.is-stage-home) .song-card .key-badge {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--home-amber);
+  border: 0;
+  color: var(--home-amber-fg);
+  font-weight: 800;
+  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* DOCK INFERIOR FULL-WIDTH (IDÊNTICO À REFERÊNCIA, COM BUSCAR NO DOCK) */
+#home-view:not(.is-stage-home) #home-dock-wrap {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: none;
+  width: 100%;
+  background: color-mix(in srgb, var(--home-oled-card) 96%, transparent);
+  border-top: 1px solid var(--home-oled-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  pointer-events: auto;
+}
 #home-view:not(.is-stage-home) .home-dock {
-  background: color-mix(in srgb, var(--home-surface-card) 94%, transparent);
-  border: 1px solid var(--home-surface-border);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 9px 8px calc(10px + env(safe-area-inset-bottom));
+}
+#home-view:not(.is-stage-home) .home-dock .dock-item {
+  color: var(--text-muted);
+  border-radius: 12px;
+  padding: 4px 2px;
+  gap: 5px;
+}
+#home-view:not(.is-stage-home) .home-dock .dock-item svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.85;
+}
+#home-view:not(.is-stage-home) .home-dock .dock-label {
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 #home-view:not(.is-stage-home) .home-dock .dock-item:hover,
 #home-view:not(.is-stage-home) .home-dock .dock-item.active {
-  color: var(--home-accent);
+  background: transparent;
+  color: var(--home-amber);
 }
 #home-view:not(.is-stage-home) .home-metro-live-dot {
-  background: var(--home-accent);
-  box-shadow: 0 0 8px var(--home-accent);
+  background: var(--home-amber);
+  border-color: var(--home-oled-card);
+  box-shadow: 0 0 8px var(--home-amber);
 }
