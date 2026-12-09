@@ -1046,7 +1046,6 @@
           const isSkipped = !!state.stageMode && skippedSet.has(s.id);
           return `<div class="pl-edit-row${isSkipped ? ' is-pl-song-skipped' : ''}" data-pld-idx="${idx}" data-pld-song-id="${escapeHtml(s.id)}">
             <div class="pl-edit-info">
-              <span class="track-num">${idx + 1}</span>
               <div class="pl-edit-text">
                 <div class="pl-edit-title">${escapeHtml(s.title)}</div>
                 <div class="pl-edit-sub">${escapeHtml(s.artist || 'Artista')}${s.key ? ` · ${escapeHtml(s.key)}` : ''}${isSkipped ? ' · Pulada' : ''}</div>
@@ -1097,8 +1096,8 @@
                 <div class="pl-edit-title">${escapeHtml(s.title)}</div>
                 <div class="pl-edit-sub">${escapeHtml(s.artist || 'Artista')}${s.key ? ` · ${escapeHtml(s.key)}` : ''}</div>
               </div>
-              <button type="button" class="btn-sm pl-avail-add-btn" data-pld-add="${escapeHtml(s.id)}">
-                + Adicionar
+              <button type="button" class="btn-sm pl-avail-add-btn" data-pld-add="${escapeHtml(s.id)}" title="Adicionar ao setlist" aria-label="Adicionar ${escapeHtml(s.title)} ao setlist">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
               </button>
             </div>
           `).join('');
