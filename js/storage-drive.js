@@ -25,15 +25,7 @@
     }
 
     function createDefaultData() {
-      const songs = EXAMPLE_SONGS.map(s => ensureSongOriginals({ ...s }));
-      const playlists = [
-        {
-          id: 'pl-acustico',
-          name: 'Repertório Acústico',
-          songIds: ['ex-tempo-perdido', 'ex-anna-julia', 'ex-anunciacao']
-        }
-      ];
-      return { songs, playlists };
+      return { songs: [], playlists: [] };
     }
 
     // GOOGLE DRIVE SYNC ENGINE
@@ -1100,7 +1092,7 @@
       try {
         let parsed = null;
         const idbData = await CifraMasterIDB.get(STORAGE_KEY);
-        if (idbData && typeof idbData === 'object' && Array.isArray(idbData.songs) && idbData.songs.length > 0) {
+        if (idbData && typeof idbData === 'object' && Array.isArray(idbData.songs)) {
           parsed = idbData;
         } else {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -1124,7 +1116,7 @@
           }
           return;
         }
-        state.songs = (Array.isArray(parsed.songs) && parsed.songs.length > 0 ? parsed.songs : EXAMPLE_SONGS.map(s => ({ ...s }))).map(ensureSongOriginals);
+        state.songs = (Array.isArray(parsed.songs) ? parsed.songs : []).map(ensureSongOriginals);
         state.playlists = Array.isArray(parsed.playlists) ? parsed.playlists : [];
       } catch (e) {
         const def = createDefaultData();
