@@ -80,10 +80,7 @@
         readerView.style.setProperty('--reader-scroll-top-pad', baseTopPad + 'px');
       }
 
-      const progTop = hasFixed
-        ? Math.max(0, Math.ceil(fixedDiag.getBoundingClientRect().bottom - areaRect.top))
-        : 0;
-      readerView.style.setProperty('--reader-progress-top', progTop + 'px');
+      readerView.style.setProperty('--reader-progress-top', '0px');
 
       if (opts && opts.resetScrollTop) {
         lastReaderScrollTop = 0;

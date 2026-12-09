@@ -258,8 +258,8 @@
           return `
             <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''} ${isActivePl ? 'has-active-session' : ''} ${isPinnedPl ? 'is-pinned-pl' : ''} ${hasStageQuickAction ? 'has-stage-quick-btn' : ''} ${stageEditUnlocked ? 'is-stage-editable' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
               <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="${isStageHome && stageEditLocked ? 'Tocar setlist' : 'Editar setlist'}${durTxt ? ' · ' + durTxt : ''}">
-                ${!isStageHome && isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
                 <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
+                ${!isStageHome && isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
               </button>
               ${stageHideMode ? `
                 <button type="button" class="stage-card-quick-btn is-hide-btn" data-stage-hide-pl="${escapeHtml(pl.id)}" title="Ocultar setlist no Modo Palco" aria-label="Ocultar setlist ${escapeHtml(pl.name)}">
@@ -298,10 +298,10 @@
                 </div>
               ` : ''}
               <div class="hub-pl-mini-actions">
-                <span class="hub-pl-mini-summary" title="${cnt} ${cnt === 1 ? 'música' : 'músicas'}${durTxt ? ' · ' + durTxt : ''}">
+                <span class="hub-pl-mini-summary" title="${cnt} ${songsWord}${durTxt ? ' · ' + durTxt : ''}">
                   ${isStageHome
                     ? `<span class="stage-summary-count stage-summary-marquee" data-pl-name-marquee="${escapeHtml(`${cnt} ${songsWord}`)}">${cnt} ${songsWord}</span>${durTxt ? `<span class="stage-summary-dur stage-summary-marquee" data-pl-name-marquee="${escapeHtml(durTxt)}">${escapeHtml(durTxt)}</span>` : ''}`
-                    : escapeHtml(summaryTxt)
+                    : `<span class="stage-summary-count">${cnt} ${songsWord}</span>${durTxt ? `<span class="stage-summary-dur">${escapeHtml(durTxt)}</span>` : ''}`
                   }
                 </span>
                 ${isActivePl ? `
