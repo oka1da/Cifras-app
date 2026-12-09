@@ -715,21 +715,47 @@
                         <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                         <span>Criar setlist</span>
                       </button>
+                      <button type="button" class="hub-pl-more-item danger" id="btn-home-queue-clear" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                        <span>Excluir fila</span>
+                      </button>
                     </div>
                     <div class="hub-pl-mini-actions">
                       <span class="hub-pl-mini-summary queue-home-summary" title="Toque para abrir a fila">
                         <span class="stage-summary-count">${qSongs.length} ${qWords}</span>
                         ${qDurTxt ? `<span class="stage-summary-dur">${escapeHtml(qDurTxt)}</span>` : ''}
                       </span>
-                      <div class="hub-pl-resume-group" role="group" aria-label="Continuar ou fechar fila">
-                        <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" id="btn-home-queue-resume" title="Continuar fila" aria-label="Continuar fila">
-                          <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                          <span class="hub-pl-resume-label">Continuar</span>
-                        </button>
-                        <button type="button" class="hub-pl-pill-icon danger hub-pl-stop-btn" id="btn-home-queue-close" title="Fechar fila" aria-label="Fechar fila">
-                          <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                        </button>
-                      </div>
+                      ${isQueueSession ? `
+                        <div class="hub-pl-resume-group" role="group" aria-label="Continuar ou cancelar fila">
+                          <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" data-mini-resume-pl="${QUEUE_PLAYLIST_ID}" title="Continuar fila" aria-label="Continuar fila">
+                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                            <span class="hub-pl-resume-label">Continuar</span>
+                          </button>
+                          <button type="button" class="hub-pl-pill-icon danger hub-pl-stop-btn" data-mini-stop-pl="${QUEUE_PLAYLIST_ID}" title="Cancelar fila" aria-label="Cancelar fila">
+                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                          </button>
+                        </div>
+                      ` : `
+                        <div class="hub-pl-play-btns">
+                          <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${QUEUE_PLAYLIST_ID}" title="Opções de reprodução" aria-label="Opções de reprodução">
+                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                            <span class="hub-pl-pill-label">Tocar</span>
+                          </button>
+                        </div>
+                      `}
+                    </div>
+                    <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${QUEUE_PLAYLIST_ID}" data-mini-pop="play" role="group" aria-label="Modo de reprodução">
+                      <button type="button" class="hub-pl-pill-icon" data-mini-seq-pl="${QUEUE_PLAYLIST_ID}" title="Tocar em sequência com rolagem" aria-label="Tocar em sequência">
+                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h11"/><path d="m18 15 3 3-3 3"/></svg>
+                        <span class="hub-pl-pill-label">Sequência</span>
+                      </button>
+                      <button type="button" class="hub-pl-pill-icon" data-mini-shuf-pl="${QUEUE_PLAYLIST_ID}" title="Tocar aleatório com rolagem" aria-label="Tocar aleatório">
+                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+                        <span class="hub-pl-pill-label">Aleatório</span>
+                      </button>
+                      <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${QUEUE_PLAYLIST_ID}" title="Cancelar" aria-label="Cancelar">
+                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                      </button>
                     </div>
                   </div>
                 </section>
@@ -1580,7 +1606,7 @@
 
       if ($('queue-home-card')) {
         $('queue-home-card').addEventListener('click', (e) => {
-          if (e.target.closest('button, .hub-pl-more-menu')) return;
+          if (e.target.closest('button, .hub-pl-more-menu, [data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl]')) return;
           if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
         });
       }
@@ -1611,8 +1637,8 @@
           if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
         });
       }
-      if ($('btn-home-queue-close')) {
-        $('btn-home-queue-close').addEventListener('click', (e) => {
+      if ($('btn-home-queue-clear')) {
+        $('btn-home-queue-clear').addEventListener('click', (e) => {
           e.stopPropagation();
           closeAllPlMenus();
           if (typeof clearActiveQueue === 'function') clearActiveQueue();
@@ -1633,21 +1659,6 @@
           if (typeof createPlaylistFromQueue === 'function') createPlaylistFromQueue();
         });
       }
-      if ($('btn-home-queue-resume')) {
-        $('btn-home-queue-resume').addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeAllPlMenus();
-          const qSes = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
-          if (qSes && typeof QUEUE_PLAYLIST_ID !== 'undefined' && qSes.playlistId === QUEUE_PLAYLIST_ID && typeof resumeActivePlaylistSession === 'function') {
-            resumeActivePlaylistSession(QUEUE_PLAYLIST_ID);
-            return;
-          }
-          const qPl = (typeof getPlaylistById === 'function' && typeof QUEUE_PLAYLIST_ID !== 'undefined')
-            ? getPlaylistById(QUEUE_PLAYLIST_ID)
-            : null;
-          if (qPl) launchPlaylistWithScrollMenu(qPl, 0, true, false);
-        });
-      }
       if ($('btn-home-queue-shuf')) {
         $('btn-home-queue-shuf').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1665,7 +1676,8 @@
       contentEl.querySelectorAll('[data-mini-seq-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const pl = state.playlists.find(p => p.id === btn.dataset.miniSeqPl);
+          const pid = btn.dataset.miniSeqPl;
+          const pl = (typeof getPlaylistById === 'function') ? getPlaylistById(pid) : state.playlists.find(p => p.id === pid);
           if (pl) launchPlaylistWithScrollMenu(pl, 0, true, false);
         });
       });
@@ -1673,7 +1685,8 @@
       contentEl.querySelectorAll('[data-mini-shuf-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const pl = state.playlists.find(p => p.id === btn.dataset.miniShufPl);
+          const pid = btn.dataset.miniShufPl;
+          const pl = (typeof getPlaylistById === 'function') ? getPlaylistById(pid) : state.playlists.find(p => p.id === pid);
           if (pl) {
             const validIds = (typeof getPlayablePlaylistSongIds === 'function')
               ? getPlayablePlaylistSongIds(pl)
