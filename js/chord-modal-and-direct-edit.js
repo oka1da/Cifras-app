@@ -1130,9 +1130,47 @@
       if (drawer) drawer.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
     }
 
+    function syncAdjustPopWidth() {
+      const pop = $('adjust-pop');
+      if (!pop) return;
+      const stageHud = (state.stageMode && $('stage-hud-bar') && $('stage-hud-bar').offsetParent !== null) ? $('stage-hud-bar') : null;
+      const dockEl = document.querySelector('.reader-dock');
+      if (!stageHud && dockEl && dockEl.offsetParent !== null) {
+        const dockW = Math.round(dockEl.getBoundingClientRect().width);
+        if (dockW > 120) {
+          pop.style.width = dockW + 'px';
+          pop.style.maxWidth = dockW + 'px';
+          return;
+        }
+      }
+      pop.style.width = '';
+      pop.style.maxWidth = '';
+    }
+
+    function closeInlineAdjustScope() {
+      const hidePane = $('adjust-view-hide');
+      const park = $('adjust-inline-scope-park');
+      const panel = $('adjust-inline-scope-panel');
+      if (hidePane) hidePane.classList.remove('has-scope-open');
+      ['diagrams', 'intro', 'tabs', 'chords', 'sections', 'header', 'headerScroll'].forEach(k => {
+        const row = $('adjust-vis-row-' + k);
+        const btn = $('btn-adjust-vis-' + k);
+        const dr = $('adjust-vis-drawer-' + k);
+        if (row) row.classList.remove('is-open');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (dr) dr.setAttribute('aria-hidden', 'true');
+      });
+      if (park && panel && panel.parentElement !== park) {
+        park.appendChild(panel);
+      }
+      state.pendingAdjustHideKind = null;
+      state.pendingAdjustHideAction = 'hide';
+    }
+
     function closeCtrlPops(skipHistory, instant, fromBackdrop) {
       clearAdjustFontFocus();
       setAdjustSimplifyExpanded(false);
+      closeInlineAdjustScope();
       const anyPopOpen = Object.values(CTRL_POPS).some(id => {
         const el = $(id);
         return !!(el && !el.classList.contains('view-hidden') && !el.classList.contains('is-closing'));
@@ -1204,7 +1242,7 @@
       if (!pop) return;
       if (typeof cancelHideAnim === 'function') cancelHideAnim(pop);
       if (which === 'font') syncFontPop();
-      if (which === 'adjust') { if (typeof setAdjustSubView === 'function') setAdjustSubView(state._adjustReturnSubView || 'main'); state._adjustReturnSubView = null; syncAdjustPop(); }
+      if (which === 'adjust') { syncAdjustPopWidth(); if (typeof setAdjustSubView === 'function') setAdjustSubView(state._adjustReturnSubView || 'main'); state._adjustReturnSubView = null; syncAdjustPop(); }
       if (which === 'scroll') {
         $('reader-controls').classList.remove('collapsed');
         $('floating-controls-dock').classList.remove('visible');
@@ -1263,6 +1301,7 @@
       if (backBtn) backBtn.classList.toggle('view-hidden', !isHide);
       if (icoEl) icoEl.classList.toggle('view-hidden', isHide);
       if (lblEl) lblEl.textContent = isHide ? 'Ocultar/mostrar na cifra' : 'Ajustes';
+      if (!isHide) closeInlineAdjustScope();
       if (isHide && typeof setAdjustSimplifyExpanded === 'function') setAdjustSimplifyExpanded(false);
     }
 
@@ -1522,15 +1561,17 @@
 
       const syncVisRow = (kind, isHidden, isUnavailable, sessionFlag, songHidden, globalHidden) => {
         const row = $('adjust-vis-row-' + kind);
-        const chk = $('chk-adjust-vis-' + kind);
+        const btn = $('btn-adjust-vis-' + kind);
         const st = $('adjust-status-' + kind);
         if (row) {
           row.classList.toggle('is-disabled', isUnavailable);
           row.classList.toggle('is-hidden-item', !isUnavailable && isHidden);
         }
-        if (chk) {
-          chk.disabled = isUnavailable;
-          chk.checked = !isUnavailable && !isHidden;
+        if (btn) {
+          btn.disabled = isUnavailable;
+          const actLabel = isHidden ? 'Exibir na cifra' : 'Ocultar da cifra';
+          btn.setAttribute('aria-label', actLabel);
+          btn.title = actLabel;
         }
         if (st) {
           if (isUnavailable) {
@@ -1633,10 +1674,22 @@
       const wideEnough = (window.innerWidth || 0) >= 680;
       if (twoColRow) twoColRow.classList.toggle('view-hidden', !wideEnough);
       if (twoColChk) twoColChk.checked = !!(state.playerPrefs && state.playerPrefs.twoColumns);
+      syncAdjustPopWidth();
     }
 
     function openAdjustScopePop(kind, action) {
       const act = action === 'show' ? 'show' : 'hide';
+      const hidePane = $('adjust-view-hide');
+      const row = $('adjust-vis-row-' + kind);
+      const btn = $('btn-adjust-vis-' + kind);
+      const drawer = $('adjust-vis-drawer-' + kind);
+      const panel = $('adjust-inline-scope-panel');
+      const slot = row ? row.querySelector('.adjust-vis-scope-slot') : null;
+      if (row && row.classList.contains('is-open')) {
+        closeInlineAdjustScope();
+        return;
+      }
+      closeInlineAdjustScope();
       state.pendingAdjustHideKind = kind;
       state.pendingAdjustHideAction = act;
       const labels = {
@@ -1649,18 +1702,29 @@
         headerScroll: 'Cabeçalho ao rolar'
       };
       const verb = act === 'show' ? 'Exibir' : 'Ocultar';
-      const titleEl = $('adjust-scope-title');
+      const titleEl = $('adjust-inline-scope-title');
       if (titleEl) titleEl.textContent = `${verb} ${labels[kind] || 'da cifra'}`;
-      const onceSub = $('adjust-scope-once-sub');
-      const songSub = $('adjust-scope-song-sub');
-      const allSub = $('adjust-scope-all-sub');
+      const onceSub = $('adjust-inline-once-sub');
+      const songSub = $('adjust-inline-song-sub');
+      const allSub = $('adjust-inline-all-sub');
       if (onceSub) onceSub.textContent = act === 'show' ? 'Mostra apenas agora' : 'Volta ao abrir de novo';
       if (songSub) songSub.textContent = act === 'show' ? 'Exibe sempre nesta cifra' : 'Salva apenas nesta cifra';
       if (allSub) allSub.textContent = act === 'show' ? 'Exibe em todo o repertório' : 'Oculta em todo o repertório';
-      openCtrlPop('adjustScope');
+      if (slot && panel) {
+        slot.appendChild(panel);
+      }
+      if (hidePane) hidePane.classList.add('has-scope-open');
+      if (row) row.classList.add('is-open');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+      if (drawer) drawer.setAttribute('aria-hidden', 'false');
     }
 
     function toggleAdjustVisibilityItem(kind) {
+      const openRow = $('adjust-vis-row-' + kind);
+      if (openRow && openRow.classList.contains('is-open')) {
+        closeInlineAdjustScope();
+        return;
+      }
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
 
@@ -1932,8 +1996,15 @@
         : (scope === 'all' ? 'em todas as músicas' : 'nesta música');
 
       renderReader();
-      state._adjustReturnSubView = 'hide';
-      openCtrlPop('adjust');
+      closeInlineAdjustScope();
+      const adjPop = $('adjust-pop');
+      if (adjPop && !adjPop.classList.contains('view-hidden')) {
+        if (typeof setAdjustSubView === 'function') setAdjustSubView('hide');
+        syncAdjustPop();
+      } else {
+        state._adjustReturnSubView = 'hide';
+        openCtrlPop('adjust');
+      }
     }
 
     function syncEditButtonAppearance() {

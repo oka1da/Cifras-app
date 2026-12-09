@@ -4,6 +4,7 @@
       if (dr && dr.classList.contains('open')) return;
       dr.classList.add('open');
       $('drawer-backdrop').classList.add('open');
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
       pushNav('drawer');
     }
     function closeSideDrawer(skipHistory) {
@@ -11,6 +12,7 @@
       const wasOpen = !!(dr && dr.classList.contains('open'));
       if (dr) dr.classList.remove('open');
       if ($('drawer-backdrop')) $('drawer-backdrop').classList.remove('open');
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
       if (!wasOpen) return;
       if (skipHistory === 'replace') {
         if (typeof markNavReplace === 'function') markNavReplace('drawer');

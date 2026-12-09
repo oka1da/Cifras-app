@@ -2053,7 +2053,9 @@
 
 /* MENU COMPACTO DE AJUSTES DA CIFRA (#adjust-pop E #adjust-scope-pop) */
 .adjust-pop-wrap {
-  width: min(88vw, 296px);
+  width: min(92vw, 356px);
+  max-width: 356px;
+  box-sizing: border-box;
 }
 .adjust-pop-card {
   padding: 8px 9px 9px;
@@ -2762,10 +2764,88 @@
   line-height: 1.1;
   flex-shrink: 0;
 }
-.adjust-compact-row.is-hidden-item .adjust-vis-pill {
+.adjust-compact-row.is-hidden-item .adjust-vis-pill,
+.adjust-vis-card-row.is-hidden-item .adjust-vis-pill {
   background: rgba(245, 158, 11, 0.14);
   border-color: rgba(245, 158, 11, 0.42);
   color: #f59e0b;
+}
+.adjust-vis-card-row.is-disabled {
+  opacity: 0.46;
+}
+.adjust-vis-row-head {
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.adjust-eye-btn {
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+.adjust-eye-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.adjust-eye-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.adjust-eye-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.adjust-eye-btn .ico-eye-off {
+  display: none;
+}
+.adjust-vis-card-row.is-hidden-item .adjust-eye-btn {
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.42);
+  background: rgba(245, 158, 11, 0.12);
+}
+.adjust-vis-card-row.is-hidden-item .adjust-eye-btn .ico-eye-open {
+  display: none;
+}
+.adjust-vis-card-row.is-hidden-item .adjust-eye-btn .ico-eye-off {
+  display: block;
+}
+.adjust-vis-card-row.is-open .adjust-eye-btn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#adjust-view-hide.has-scope-open .adjust-vis-card-row:not(.is-open) {
+  display: none;
+}
+.adjust-inline-scope-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 2px;
+}
+.adjust-inline-scope-label {
+  font-size: 0.69rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  padding: 0 2px;
+  letter-spacing: 0.01em;
+}
+.adjust-vis-scope-slot .adjust-scope-opt {
+  padding: 6px 8px;
 }
 #reader-view:not(.is-stage-reader).hide-reader-header #floating-top-dock {
   display: none !important;

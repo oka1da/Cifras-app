@@ -1523,7 +1523,15 @@ function initTunerListeners() {
         const readerView = $('reader-view');
         const readerOpen = !!(readerView && !readerView.classList.contains('view-hidden'));
         const inDirectEdit = !!(typeof state !== 'undefined' && state.directEditMode);
-        const showFab = readerOpen && !inDirectEdit && !!metronomeState.showInReader && !showPill && !metronomeState.open;
+        const menuPopIds = ['adjust-pop', 'adjust-scope-pop', 'font-pop', 'restore-confirm-pop'];
+        const menuPopOpen = menuPopIds.some(pid => {
+          const pEl = $(pid);
+          return !!(pEl && !pEl.classList.contains('view-hidden') && !pEl.classList.contains('is-closing'));
+        });
+        const drawerEl = $('side-drawer');
+        const drawerOpen = !!(drawerEl && drawerEl.classList.contains('open'));
+        const hideForMenu = menuPopOpen || drawerOpen;
+        const showFab = readerOpen && !inDirectEdit && !!metronomeState.showInReader && !showPill && !metronomeState.open && !hideForMenu;
 
         const fab = $('btn-reader-metro-fab');
         if (fab) {
@@ -1633,7 +1641,12 @@ function initTunerListeners() {
           updateFloatingActionRowVisibility();
         } else {
           const openRow = $('reader-metro-open-row');
-          if (openRow) openRow.classList.toggle('view-hidden', !showPill);
+          if (openRow) openRow.classList.toggle('view-hidden', !showPill || hideForMenu);
+        }
+        if (hideForMenu) {
+          const openRow = $('reader-metro-open-row');
+          if (openRow) openRow.classList.add('view-hidden');
+          if (miniRow) miniRow.classList.add('view-hidden');
         }
         document.querySelectorAll('[data-metro-bpm-text]').forEach(el => {
           const compact = !!el.closest('.is-compact, .stage-side-metro-vertical');

@@ -707,15 +707,31 @@
         });
       }
       ['diagrams', 'intro', 'tabs', 'chords', 'sections', 'header', 'headerScroll'].forEach(kind => {
-        const chk = $('chk-adjust-vis-' + kind);
-        if (!chk) return;
-        chk.addEventListener('change', (e) => {
+        const visBtn = $('btn-adjust-vis-' + kind);
+        if (!visBtn) return;
+        visBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          // Reverte visualmente até o usuário confirmar no pop-up de escopo (ou toggleAdjustVisibilityItem re-sincronizar)
-          chk.checked = !chk.checked;
           if (typeof toggleAdjustVisibilityItem === 'function') toggleAdjustVisibilityItem(kind);
         });
       });
+      if ($('btn-adjust-inline-once')) {
+        $('btn-adjust-inline-once').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof applyAdjustHideScope === 'function') applyAdjustHideScope('once');
+        });
+      }
+      if ($('btn-adjust-inline-always')) {
+        $('btn-adjust-inline-always').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof applyAdjustHideScope === 'function') applyAdjustHideScope('always');
+        });
+      }
+      if ($('btn-adjust-inline-all')) {
+        $('btn-adjust-inline-all').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof applyAdjustHideScope === 'function') applyAdjustHideScope('all');
+        });
+      }
       if ($('btn-adjust-scope-once')) {
         $('btn-adjust-scope-once').addEventListener('click', (e) => {
           e.stopPropagation();
