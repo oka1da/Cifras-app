@@ -2531,22 +2531,27 @@
   pointer-events: none;
 }
 
-/* MODO FOCO TEMPORÁRIO (3s) AO AJUSTAR TAMANHO DA CIFRA EM AJUSTES */
+/* MODO FOCO TEMPORÁRIO (2s) AO AJUSTAR TAMANHO DA CIFRA OU DAS FORMAS EM AJUSTES */
 #ctrl-pop-backdrop.is-font-focus-backdrop {
   background: transparent !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-#adjust-pop.is-font-focus {
+#adjust-pop.is-font-focus,
+#adjust-pop.is-diagrams-focus {
   top: var(--font-focus-top, auto) !important;
   bottom: auto !important;
 }
-#adjust-pop.is-font-focus .adjust-pop-card {
+#adjust-pop.is-font-focus .adjust-pop-card,
+#adjust-pop.is-diagrams-focus .adjust-pop-card {
   padding: 8px 10px;
 }
 #adjust-pop.is-font-focus .adjust-card-head,
 #adjust-pop.is-font-focus #adjust-view-hide,
-#adjust-pop.is-font-focus #adjust-view-main > :not(#adjust-cifra-font-row) {
+#adjust-pop.is-font-focus #adjust-view-main > :not(#adjust-cifra-font-row),
+#adjust-pop.is-diagrams-focus .adjust-card-head,
+#adjust-pop.is-diagrams-focus #adjust-view-hide,
+#adjust-pop.is-diagrams-focus #adjust-view-main > :not(#adjust-diagrams-size-row) {
   display: none !important;
 }
 

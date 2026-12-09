@@ -954,30 +954,56 @@
       }
       const pop = $('adjust-pop');
       if (pop) {
-        pop.classList.remove('is-font-focus');
+        pop.classList.remove('is-font-focus', 'is-diagrams-focus');
         pop.style.removeProperty('--font-focus-top');
       }
       const bd = $('ctrl-pop-backdrop');
       if (bd) bd.classList.remove('is-font-focus-backdrop');
     }
 
-    function triggerAdjustFontFocus() {
+    function triggerAdjustRowFocus(mode) {
       const pop = $('adjust-pop');
-      const row = $('adjust-cifra-font-row');
+      const isDiag = mode === 'diagrams';
+      const row = $(isDiag ? 'adjust-diagrams-size-row' : 'adjust-cifra-font-row');
+      const cls = isDiag ? 'is-diagrams-focus' : 'is-font-focus';
+      const otherCls = isDiag ? 'is-font-focus' : 'is-diagrams-focus';
       if (!pop || !row || pop.classList.contains('view-hidden')) return;
-      if (!pop.classList.contains('is-font-focus')) {
+
+      if (isDiag) {
+        const fixedDiag = $('reader-chord-diagrams-fixed');
+        const inlineDiag = $('reader-chord-diagrams-inline');
+        const hasFixed = !!(fixedDiag && !fixedDiag.classList.contains('view-hidden'));
+        const hasInline = !!(inlineDiag && !inlineDiag.classList.contains('view-hidden'));
+        const area = $('reader-scroll-area');
+        if (!hasFixed && hasInline && area && area.scrollTop > 10) {
+          area.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+
+      if (pop.classList.contains(otherCls)) {
+        pop.classList.remove(otherCls);
+      }
+      if (!pop.classList.contains(cls)) {
         const rect = row.getBoundingClientRect();
         if (rect && rect.height > 0) {
           pop.style.setProperty('--font-focus-top', Math.max(12, Math.round(rect.top - 8)) + 'px');
         }
-        pop.classList.add('is-font-focus');
+        pop.classList.add(cls);
         const bd = $('ctrl-pop-backdrop');
         if (bd) bd.classList.add('is-font-focus-backdrop');
       }
       if (_adjustFontFocusTimer) clearTimeout(_adjustFontFocusTimer);
       _adjustFontFocusTimer = setTimeout(() => {
         clearAdjustFontFocus();
-      }, 3000);
+      }, 2000);
+    }
+
+    function triggerAdjustFontFocus() {
+      triggerAdjustRowFocus('font');
+    }
+
+    function triggerAdjustDiagramFocus() {
+      triggerAdjustRowFocus('diagrams');
     }
 
     function closeCtrlPops(skipHistory, instant) {

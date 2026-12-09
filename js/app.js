@@ -745,6 +745,7 @@
           e.stopPropagation();
           applyChordDiagramsScale(DEFAULT_DIAGRAM_SCALE, true);
           showFontLivePill('Formas ' + formatDiagramScaleLabel(getChordDiagramsScale()));
+          if (typeof triggerAdjustDiagramFocus === 'function') triggerAdjustDiagramFocus();
         });
       }
       if ($('btn-diagram-zoom-down')) {
@@ -752,6 +753,7 @@
           e.stopPropagation();
           applyChordDiagramsScale(getChordDiagramsScale() - DIAGRAM_SCALE_STEP, true);
           showFontLivePill('Formas ' + formatDiagramScaleLabel(getChordDiagramsScale()));
+          if (typeof triggerAdjustDiagramFocus === 'function') triggerAdjustDiagramFocus();
         });
       }
       if ($('btn-diagram-zoom-up')) {
@@ -759,6 +761,7 @@
           e.stopPropagation();
           applyChordDiagramsScale(getChordDiagramsScale() + DIAGRAM_SCALE_STEP, true);
           showFontLivePill('Formas ' + formatDiagramScaleLabel(getChordDiagramsScale()));
+          if (typeof triggerAdjustDiagramFocus === 'function') triggerAdjustDiagramFocus();
         });
       }
       window.addEventListener('resize', () => {
