@@ -583,6 +583,24 @@
           if (typeof syncAdjustPop === 'function') syncAdjustPop();
         });
       }
+      if ($('adjust-simplify-toggle')) {
+        $('adjust-simplify-toggle').addEventListener('change', (e) => {
+          const song = state.songs.find(s => s.id === state.currentSongId);
+          if (!song || song.activeVersionType === 'simplified') return;
+          const on = !!e.target.checked;
+          song.useSimplified = on;
+          if (typeof touchSong === 'function') touchSong(song);
+          if (typeof saveData === 'function') saveData();
+          if (typeof renderReader === 'function') renderReader();
+          if (typeof syncAdjustPop === 'function') syncAdjustPop();
+          const hasSavedSimp = !!(song.altVersions && song.altVersions.simplified && song.altVersions.simplified.content);
+          showToast(
+            on
+              ? (hasSavedSimp ? 'Versão simplificada ativada!' : 'Cifra simplificada automaticamente!')
+              : 'Versão original restaurada!'
+          );
+        });
+      }
       if ($('adjust-diagrams-tworows-toggle')) {
         $('adjust-diagrams-tworows-toggle').addEventListener('change', (e) => {
           const on = !!e.target.checked;

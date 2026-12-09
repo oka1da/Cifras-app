@@ -571,18 +571,33 @@
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
 
+      const inDirectEditMode = !!state.directEditMode;
+      const useSimplified = !inDirectEditMode && song.activeVersionType !== 'simplified' && !!song.useSimplified;
+      const savedSimp = (useSimplified && song.altVersions && song.altVersions.simplified && song.altVersions.simplified.content)
+        ? song.altVersions.simplified
+        : null;
+
+      let effectiveSourceContent = (state.directDraftContent !== null && (state.directEditMode || state.directDirty))
+        ? state.directDraftContent
+        : song.content;
       const baseKey = song.key || detectKeyFromContent(song.content);
-      const baseIdx = parseKeyRoot(baseKey).idx;
+      let effectiveBaseKey = baseKey;
+      if (savedSimp) {
+        effectiveSourceContent = savedSimp.content;
+        effectiveBaseKey = savedSimp.key || detectKeyFromContent(savedSimp.content) || baseKey;
+      }
+
+      const baseIdx = parseKeyRoot(effectiveBaseKey).idx;
       const targetIdx = parseKeyRoot(state.liveKey).idx;
       const keyShift = ((targetIdx - baseIdx) % 12 + 12) % 12;
       const capoShift = -state.liveCapo;
       const totalShift = keyShift + capoShift;
 
       const shapeKey = transposeKeyName(state.liveKey, capoShift);
-      const sourceContent = (state.directDraftContent !== null && (state.directEditMode || state.directDirty))
-        ? state.directDraftContent
-        : song.content;
-      const displayContent = transposeContent(sourceContent, totalShift, shapeKey);
+      let displayContent = transposeContent(effectiveSourceContent, totalShift, shapeKey);
+      if (useSimplified && !savedSimp && typeof simplifyCifraContent === 'function') {
+        displayContent = simplifyCifraContent(displayContent);
+      }
 
       syncFloatingTopTitle();
 

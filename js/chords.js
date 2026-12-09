@@ -471,3 +471,56 @@
       }
       return hidden;
     }
+
+    // ---------- SIMPLIFICADOR ALGORÍTMICO DE CIFRAS (PRESERVA COLUNAS EXATAS) ----------
+    function simplifyChordToken(token) {
+      const { pre, core, post } = stripChordWrap(token);
+      if (!core || !isChordToken(token)) return token;
+      // Remove baixo invertido (ex: G/B -> G, D/F# -> D, Am/G -> Am)
+      const noBass = core.replace(/\/[A-G][#b]?$/i, '');
+      const m = noBass.match(/^([A-G][#b]?)(.*)$/);
+      if (!m) return token;
+      const root = m[1];
+      const qual = m[2] || '';
+
+      // Diminuto / meio-diminuto -> menor simples (ex: B° / Bm7(b5) -> Bm)
+      if (/^(?:°|o|dim)/i.test(qual) || /b5|5-/.test(qual)) {
+        return `${pre}${root}m${post}`;
+      }
+      // Acorde menor (ex: Am7, Am9, Am7(9), Am6, Am7M, Amin7 -> Am)
+      if (/^m(?!aj)/i.test(qual) || /^min/i.test(qual)) {
+        return `${pre}${root}m${post}`;
+      }
+      // Dominante com 7ª (ex: G7, G7(9), G7(13), G7(b9), G7/4, G9, G13 -> G7), exceto 7M / maj7
+      if (!/(?:maj|7M|M7)/i.test(qual) && /(?:^7|7\b|^9|^13)/.test(qual)) {
+        return `${pre}${root}7${post}`;
+      }
+      // Demais extensões maiores / sus / add9 / 7M / 6 / 4 / 5 -> tríade maior simples
+      return `${pre}${root}${post}`;
+    }
+
+    function simplifyCifraContent(content) {
+      const lines = String(content || '').replace(/\r\n?/g, '\n').split('\n');
+      return lines.map(line => {
+        const clean = normalizeLineChars(line);
+        if (!isChordLine(clean)) return line;
+        // Preserva tag de seção no início da linha se houver (ex: "[Intro] G7M  D/F#")
+        const mTag = clean.match(/^(\s*\[[^\]]+\])(.*)$/);
+        const prefix = mTag ? mTag[1] : '';
+        const body = mTag ? mTag[2] : clean;
+        const regex = /\S+/g;
+        let out = '';
+        let m;
+        while ((m = regex.exec(body)) !== null) {
+          const tok = m[0];
+          const targetCol = m.index;
+          if (out.length < targetCol) {
+            out += ' '.repeat(targetCol - out.length);
+          } else if (out.length > 0 && !out.endsWith(' ')) {
+            out += ' ';
+          }
+          out += isChordToken(tok) ? simplifyChordToken(tok) : tok;
+        }
+        return prefix + out;
+      }).join('\n');
+    }

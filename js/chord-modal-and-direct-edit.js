@@ -1375,6 +1375,16 @@
         else sumEl.textContent = `${hiddenNames.length} ocultos`;
       }
 
+      // Simplificar cifra (apagado se a cifra já for simplificada)
+      const simpRow = $('adjust-simplify-row');
+      const simpChk = $('adjust-simplify-toggle');
+      const alreadySimplified = song.activeVersionType === 'simplified';
+      if (simpRow) simpRow.classList.toggle('is-disabled', alreadySimplified);
+      if (simpChk) {
+        simpChk.disabled = alreadySimplified;
+        simpChk.checked = alreadySimplified ? true : !!song.useSimplified;
+      }
+
       // Formas em 2 linhas
       const twoRowsRow = $('adjust-diagrams-tworows-row');
       const twoRowsChk = $('adjust-diagrams-tworows-toggle');
