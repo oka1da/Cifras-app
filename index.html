@@ -666,16 +666,15 @@
       <button type="button" class="ctrl-pop-restore ctrl-pop-save view-hidden" id="btn-key-save" style="width:100%;">Salvar</button>
     </div>
 
-    <div id="scroll-pop" class="ctrl-pop ctrl-pop-wide view-hidden" role="dialog" aria-label="Rolagem">
+    <div id="scroll-pop" class="ctrl-pop view-hidden" role="dialog" aria-label="Rolagem">
       <div class="scroll-deck-pill" id="scroll-deck-pill">
             <div class="scroll-deck-top">
               <button type="button" class="scroll-deck-play" id="btn-toggle-scroll" aria-label="Iniciar rolagem" title="Iniciar rolagem">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style="margin-left: 2px;"><path d="M8 5v14l11-7z"/></svg>
               </button>
-              <span class="scroll-deck-divider" aria-hidden="true"></span>
 
-              <div class="scroll-speed-box" id="scroll-speed-box" title="Velocidade da rolagem (Modo Padrão)">
-                <input type="range" id="scroll-speed" min="1" max="10" step="0.5" value="3" aria-label="Velocidade da rolagem" />
+              <div class="scroll-padrao-status" id="scroll-padrao-status">
+                <span class="scroll-status-lbl">Velocidade</span>
                 <span class="speed-val" id="scroll-speed-val">3</span>
               </div>
 
@@ -684,20 +683,26 @@
                 <span id="mic-cadence-text">Auto</span>
               </div>
 
-              <span class="scroll-deck-divider" aria-hidden="true"></span>
-              <div style="display:inline-flex;align-items:center;gap:2px;flex-shrink:0;">
-                <button type="button" class="scroll-deck-hide" id="btn-minimize-scroll" title="Minimizar" aria-label="Minimizar"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-                <button type="button" class="scroll-deck-hide" id="btn-collapse-controls" title="Cancelar rolagem" aria-label="Cancelar rolagem"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+              <div class="ctrl-pop-top-end">
+                <button type="button" class="ctrl-pop-icon ctrl-pop-win-btn" id="btn-minimize-scroll" title="Minimizar" aria-label="Minimizar"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                <button type="button" class="ctrl-pop-icon ctrl-pop-win-btn ctrl-pop-cancel-icon" id="btn-collapse-controls" title="Cancelar rolagem" aria-label="Cancelar rolagem"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
+            </div>
+
+            <div class="scroll-speed-box" id="scroll-speed-box" title="Velocidade da rolagem (Modo Padrão)">
+              <button type="button" class="scroll-speed-step-btn" id="btn-scroll-speed-down" aria-label="Diminuir velocidade">−</button>
+              <input type="range" id="scroll-speed" min="1" max="10" step="0.5" value="3" aria-label="Velocidade da rolagem" />
+              <button type="button" class="scroll-speed-step-btn" id="btn-scroll-speed-up" aria-label="Aumentar velocidade">+</button>
+            </div>
+
+            <div class="scroll-auto-opts view-hidden" id="scroll-auto-opts" role="group" aria-label="Opções da rolagem inteligente">
+              <button type="button" class="auto-opt-pill" id="btn-auto-skip-intro" aria-pressed="false" title="Pular introduções, riffs e solos na leitura do microfone">Ignorar Intro/Solos</button>
+              <button type="button" class="auto-opt-pill active" id="btn-auto-strict-seq" aria-pressed="true" title="Seguir acorde por acorde sem pular linhas">Sequência estrita</button>
             </div>
 
             <div class="scroll-deck-modes" role="group" aria-label="Modo de rolagem">
               <button type="button" class="mode-pill-btn active" id="btn-mode-padrao">Padrão</button>
               <button type="button" class="mode-pill-btn" id="btn-mode-auto" title="Rolar automaticamente acompanhando o violão no microfone"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> Inteligente</button>
-            </div>
-            <div class="scroll-auto-opts view-hidden" id="scroll-auto-opts" role="group" aria-label="Opções da rolagem inteligente">
-              <button type="button" class="auto-opt-pill" id="btn-auto-skip-intro" aria-pressed="false" title="Pular introduções, riffs e solos na leitura do microfone">Ignorar Intro/Solos</button>
-              <button type="button" class="auto-opt-pill active" id="btn-auto-strict-seq" aria-pressed="true" title="Seguir acorde por acorde sem pular linhas">Sequência estrita</button>
             </div>
             <div class="scroll-deck-nav-row view-hidden" id="scroll-deck-nav-row" role="group" aria-label="Trocar música do setlist">
               <button type="button" class="scroll-nav-pill-btn" id="btn-scroll-pl-prev" aria-label="Música anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Anterior</button>
