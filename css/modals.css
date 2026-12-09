@@ -2098,3 +2098,74 @@
   font-weight: 800;
   box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 30%, transparent);
 }
+
+
+/* ==========================================================================
+   ETAPA 4: MENU DE FILA (#queue-builder-modal / #queue-play-mode-modal) EM OLED + ÂMBAR
+   ========================================================================== */
+:root:not([data-theme="light"]) #queue-builder-modal,
+:root:not([data-theme="light"]) #queue-play-mode-modal {
+  --bg: #09090b;
+  --bg-card: #131315;
+  --bg-elev: #1a1a1e;
+  --border: rgba(255, 255, 255, 0.10);
+  --text: #f4f4f5;
+  --text-muted: #9ca3af;
+  --hover-tint: rgba(245, 158, 11, 0.08);
+  --shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+}
+[data-theme="dark"][data-theme-variant="amoled"] #queue-builder-modal,
+[data-theme="dark"][data-theme-variant="amoled"] #queue-play-mode-modal,
+[data-theme="dark"][data-theme-variant="altocontraste"] #queue-builder-modal,
+[data-theme="dark"][data-theme-variant="altocontraste"] #queue-play-mode-modal {
+  --bg: #000000;
+  --bg-card: #101012;
+  --bg-elev: #18181b;
+  --border: rgba(255, 255, 255, 0.12);
+}
+:root:not([data-theme="light"]):not([data-accent]) #queue-builder-modal,
+:root:not([data-theme="light"]):not([data-accent]) #queue-play-mode-modal,
+:root:not([data-theme="light"])[data-accent="amber"] #queue-builder-modal,
+:root:not([data-theme="light"])[data-accent="amber"] #queue-play-mode-modal {
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  --accent-fg: #09090b;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+}
+[data-theme="light"]:not([data-accent]) #queue-builder-modal,
+[data-theme="light"]:not([data-accent]) #queue-play-mode-modal,
+[data-theme="light"][data-accent="amber"] #queue-builder-modal,
+[data-theme="light"][data-accent="amber"] #queue-play-mode-modal {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(217, 119, 6, 0.12);
+}
+#queue-builder-modal .pl-editor-header {
+  background:
+    radial-gradient(ellipse 80% 130% at 92% 0%, var(--accent-soft) 0%, transparent 66%),
+    var(--bg);
+  border-bottom-color: var(--border);
+}
+#queue-builder-modal .pl-editor-section {
+  background: var(--bg-card);
+  border-color: var(--border);
+  border-radius: 18px;
+}
+#queue-builder-modal .pl-edit-row,
+#queue-builder-modal .pl-avail-row,
+#queue-builder-modal .queue-other-pl-card {
+  background: var(--bg-elev);
+  border-color: var(--border);
+  border-radius: 14px;
+}
+#queue-play-mode-modal {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+#queue-play-mode-modal .modal-box {
+  background: var(--bg-card);
+  border-color: var(--border);
+  border-radius: 20px;
+}

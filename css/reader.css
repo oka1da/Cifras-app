@@ -4055,3 +4055,27 @@
 #reader-view.is-stage-reader .stage-hud-play-btn:active {
   transform: scale(0.93);
 }
+
+
+/* ==========================================================================
+   ETAPA 4: AJUSTE DO MENU DE SUBSTITUIR ACORDE (#inline-chord-picker)
+   Evita sobreposição com #direct-chord-mover e garante largura/quebra limpa.
+   ========================================================================== */
+#inline-chord-picker {
+  z-index: 100035;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 9px 10px;
+  border-radius: 18px;
+  gap: 8px;
+}
+#inline-chord-picker .chord-picker-pills {
+  gap: 6px;
+}
+#inline-chord-picker .chord-picker-btn,
+#inline-chord-picker .chord-picker-manual-btn,
+#inline-chord-picker .chord-picker-close-btn {
+  height: 30px;
+  line-height: 1;
+  flex-shrink: 0;
+}

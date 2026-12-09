@@ -1845,3 +1845,26 @@ body.pl-menu-active .hub-pl-mini-name-track {
   border-top-color: var(--border);
   color: var(--text-muted);
 }
+
+
+/* ==========================================================================
+   ETAPA 4: MENU ⋮ DOS SETLISTS COM TEXTOS E ÍCONES MAIORES E MELHOR PROPORÇÃO
+   ========================================================================== */
+.hub-pl-more-menu.is-portal {
+  min-width: 196px;
+  padding: 7px;
+  border-radius: 16px;
+  gap: 3px;
+}
+.hub-pl-more-menu.is-portal .hub-pl-more-item {
+  padding: 11px 13px;
+  border-radius: 11px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  gap: 11px;
+  line-height: 1.25;
+}
+.hub-pl-more-menu.is-portal .hub-pl-more-item .ico-svg {
+  width: 18px;
+  height: 18px;
+}
