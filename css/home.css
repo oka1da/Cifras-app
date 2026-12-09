@@ -3632,3 +3632,147 @@ body.stage-home-active {
     font-size: 0.68rem;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 6: RETORNO AO LAYOUT EXATO 2 COLUNAS DOS SETLISTS (27066.jpg)
+   + 3 PONTINHOS, RENOMEAR DIRETO E VER MAIS LIMPO (PLAY ABRE EM POP-UP)
+   ========================================================================== */
+#home-view:not(.is-stage-home) .hub-pl-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 720px) {
+  #home-view:not(.is-stage-home) .hub-pl-cards {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+  }
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) {
+  position: relative;
+  padding: 15px 14px 14px;
+  min-height: 146px;
+  border-radius: 18px;
+  border: 1px solid var(--home-oled-border);
+  background:
+    radial-gradient(circle at 86% 84%, rgba(245, 158, 11, 0.17) 0%, rgba(245, 158, 11, 0.04) 44%, transparent 72%),
+    var(--home-oled-card);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+  column-gap: 6px;
+  row-gap: 4px;
+  overflow: visible;
+}
+[data-theme="light"] #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) {
+  background:
+    radial-gradient(circle at 86% 84%, rgba(217, 119, 6, 0.12) 0%, rgba(217, 119, 6, 0.02) 44%, transparent 72%),
+    var(--home-oled-card);
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-title-row {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  padding: 0 26px 0 0;
+  gap: 4px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card).is-renaming .hub-pl-title-row {
+  padding-right: 28px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-name {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--text);
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-more-btn {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: start;
+  width: 30px;
+  height: 30px;
+  margin: -4px -6px 0 0;
+  opacity: 0.65;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-more-btn:hover,
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-menu-open .hub-pl-more-btn {
+  opacity: 1;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-summary {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: start;
+  justify-self: start;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 2px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-meta-inline {
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-deco {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  opacity: 0.56;
+  padding-bottom: 6px;
+  pointer-events: none;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card).has-active-session .hub-pl-deco {
+  display: none;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-btns {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: end;
+  justify-self: end;
+  padding-top: 14px;
+}
+#home-view:not(.is-stage-home) .hub-pl-circle-play {
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+}
+#home-view:not(.is-stage-home) .hub-pl-circle-play svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-resume-group {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: stretch;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 14px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-resume-btn {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px !important;
+  border-radius: 999px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-stop-btn {
+  width: 34px;
+  height: 36px;
+  border-radius: 999px;
+}
