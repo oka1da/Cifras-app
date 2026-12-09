@@ -2982,3 +2982,130 @@ body.stage-home-active {
   border-color: var(--home-oled-card);
   box-shadow: 0 0 8px var(--home-amber);
 }
+
+
+/* ==========================================================================
+   ETAPA 2: MENU DE BUSCA ONLINE NA HOME (TELA CHEIA — OLED + ÂMBAR)
+   ========================================================================== */
+#home-view:not(.is-stage-home) #home-search-backdrop {
+  background: var(--home-oled-bg);
+}
+#home-view:not(.is-stage-home).is-repertoire-searching .home-header {
+  background: var(--home-oled-bg);
+  border-bottom: 1px solid var(--home-oled-border);
+  padding-bottom: 10px;
+}
+#home-view:not(.is-stage-home).is-repertoire-searching .search-box input {
+  background: var(--home-oled-card);
+  border: 1px solid var(--home-amber-border);
+  color: var(--text);
+  height: 42px;
+}
+#home-view:not(.is-stage-home).is-repertoire-searching .search-ico-svg {
+  color: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .home-search-cancel {
+  color: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .home-search-cancel:hover {
+  color: var(--home-amber-hover);
+}
+#home-view:not(.is-stage-home) .repertoire-search-popup {
+  background: var(--home-oled-bg);
+}
+#home-view:not(.is-stage-home) .rep-popup-section-title {
+  color: var(--text-muted);
+}
+#home-view:not(.is-stage-home) .rep-popup-item:hover,
+#home-view:not(.is-stage-home) .rep-popup-item.is-active,
+#home-view:not(.is-stage-home) .rep-popup-item:active {
+  background: var(--home-amber-soft);
+}
+#home-view:not(.is-stage-home) .rep-popup-rank {
+  color: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .rep-popup-main mark {
+  color: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .rep-popup-source {
+  background: var(--home-oled-card);
+  border-color: var(--home-oled-border);
+  color: var(--text-muted);
+}
+#home-view:not(.is-stage-home) .rep-popup-item .key-badge {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: var(--home-amber);
+  color: var(--home-amber-fg);
+  font-weight: 800;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#home-view:not(.is-stage-home) .rep-popup-save-btn {
+  background: var(--home-oled-card);
+  border-color: var(--home-oled-border);
+  color: var(--text);
+}
+#home-view:not(.is-stage-home) .rep-popup-save-btn:hover {
+  background: var(--home-amber);
+  border-color: var(--home-amber);
+  color: var(--home-amber-fg);
+}
+#home-view:not(.is-stage-home) .rep-popup-toggle-btn {
+  background: var(--home-oled-card);
+  border-color: var(--home-oled-border);
+  color: var(--text);
+}
+#home-view:not(.is-stage-home) .rep-popup-toggle-btn:hover,
+#home-view:not(.is-stage-home) .rep-popup-toggle-btn.is-expanded {
+  border-color: var(--home-amber-border);
+  background: var(--home-amber-soft);
+  color: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .rep-popup-styles-section {
+  border-top-color: var(--home-oled-divider);
+}
+#home-view:not(.is-stage-home) .rep-style-card {
+  background:
+    radial-gradient(circle at 92% 88%, var(--home-amber-soft) 0%, transparent 65%),
+    var(--home-oled-card);
+  border-color: var(--home-oled-border);
+  border-radius: 15px;
+}
+#home-view:not(.is-stage-home) .rep-style-card:hover {
+  border-color: var(--home-amber-border);
+  background: var(--home-oled-elev);
+}
+#home-view:not(.is-stage-home) .rep-style-card-ico {
+  background: var(--home-amber-soft);
+  border-color: var(--home-amber-border);
+  color: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .rep-style-view-head {
+  border-bottom-color: var(--home-oled-divider);
+}
+#home-view:not(.is-stage-home) .rep-style-back-btn {
+  background: var(--home-oled-card);
+  border-color: var(--home-oled-border);
+  color: var(--text);
+}
+#home-view:not(.is-stage-home) .rep-style-back-btn:hover {
+  border-color: var(--home-amber-border);
+  background: var(--home-amber-soft);
+  color: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .rep-style-mode-bar {
+  margin: 4px var(--pad) 10px;
+  background: var(--home-oled-card);
+  border-color: var(--home-oled-border);
+}
+#home-view:not(.is-stage-home) .rep-style-mode-pill {
+  background: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .rep-style-mode-btn.active {
+  color: var(--home-amber-fg);
+}

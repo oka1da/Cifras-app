@@ -1779,3 +1779,322 @@
 }
 
 
+
+
+/* ==========================================================================
+   ETAPA 2: BUSCA ONLINE, ADICIONAR SETLIST (+NOVO) E CONFIGURAÇÕES DE SETLIST
+   Paleta OLED + Âmbar alinhada à Tela Inicial (com suporte a AMOLED, Claro e Accent).
+   ========================================================================== */
+:root:not([data-theme="light"]) #online-modal,
+:root:not([data-theme="light"]) #online-preview-modal,
+:root:not([data-theme="light"]) #playlist-modal,
+:root:not([data-theme="light"]) #playlist-settings-modal {
+  --bg: #09090b;
+  --bg-card: #131315;
+  --bg-elev: #1a1a1e;
+  --border: rgba(255, 255, 255, 0.10);
+  --text: #f4f4f5;
+  --text-muted: #9ca3af;
+  --hover-tint: rgba(245, 158, 11, 0.08);
+  --shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
+}
+[data-theme="dark"][data-theme-variant="amoled"] #online-modal,
+[data-theme="dark"][data-theme-variant="amoled"] #online-preview-modal,
+[data-theme="dark"][data-theme-variant="amoled"] #playlist-modal,
+[data-theme="dark"][data-theme-variant="amoled"] #playlist-settings-modal,
+[data-theme="dark"][data-theme-variant="altocontraste"] #online-modal,
+[data-theme="dark"][data-theme-variant="altocontraste"] #online-preview-modal,
+[data-theme="dark"][data-theme-variant="altocontraste"] #playlist-modal,
+[data-theme="dark"][data-theme-variant="altocontraste"] #playlist-settings-modal {
+  --bg: #000000;
+  --bg-card: #101012;
+  --bg-elev: #18181b;
+  --border: rgba(255, 255, 255, 0.12);
+}
+:root:not([data-theme="light"]):not([data-accent]) #online-modal,
+:root:not([data-theme="light"]):not([data-accent]) #online-preview-modal,
+:root:not([data-theme="light"]):not([data-accent]) #playlist-modal,
+:root:not([data-theme="light"]):not([data-accent]) #playlist-settings-modal,
+:root:not([data-theme="light"])[data-accent="amber"] #online-modal,
+:root:not([data-theme="light"])[data-accent="amber"] #online-preview-modal,
+:root:not([data-theme="light"])[data-accent="amber"] #playlist-modal,
+:root:not([data-theme="light"])[data-accent="amber"] #playlist-settings-modal {
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  --accent-fg: #09090b;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+}
+[data-theme="light"]:not([data-accent]) #online-modal,
+[data-theme="light"]:not([data-accent]) #online-preview-modal,
+[data-theme="light"]:not([data-accent]) #playlist-modal,
+[data-theme="light"]:not([data-accent]) #playlist-settings-modal,
+[data-theme="light"][data-accent="amber"] #online-modal,
+[data-theme="light"][data-accent="amber"] #online-preview-modal,
+[data-theme="light"][data-accent="amber"] #playlist-modal,
+[data-theme="light"][data-accent="amber"] #playlist-settings-modal {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(217, 119, 6, 0.12);
+}
+
+/* --- MODAL E PRÉVIA DE BUSCA ONLINE --- */
+#online-modal {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+#online-modal .modal-box {
+  background: var(--bg-card);
+  border-color: var(--border);
+  border-radius: 20px;
+}
+#online-modal .modal-header {
+  background:
+    radial-gradient(ellipse 85% 120% at 92% 0%, var(--accent-soft) 0%, transparent 65%),
+    var(--bg-card);
+}
+#online-preview-modal .online-preview-header {
+  background:
+    radial-gradient(ellipse 80% 130% at 92% 0%, var(--accent-soft) 0%, transparent 65%),
+    var(--bg);
+}
+#online-preview-modal .online-preview-toolbar,
+#online-preview-modal .online-preview-footer {
+  background: var(--bg);
+}
+#online-preview-modal .online-key-val {
+  color: var(--accent);
+}
+#online-preview-modal .online-playlist-popover {
+  background: var(--bg-card);
+  border-color: var(--border);
+}
+#online-preview-modal .online-pl-opt {
+  background: var(--bg-elev);
+}
+#online-preview-modal .online-pl-opt.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* --- EDITOR DE SETLIST (+ NOVO / EDITAR SETLIST — #playlist-modal) --- */
+#playlist-modal .pl-editor-header {
+  background:
+    radial-gradient(ellipse 80% 130% at 92% 0%, var(--accent-soft) 0%, transparent 66%),
+    var(--bg);
+  border-bottom-color: var(--border);
+}
+#playlist-modal .pl-editor-section {
+  background: var(--bg-card);
+  border-color: var(--border);
+  border-radius: 18px;
+}
+#playlist-modal .pl-section-label {
+  color: var(--text-muted);
+}
+#playlist-modal .pl-drag-hint {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+}
+#playlist-modal .pl-name-field,
+#playlist-modal .pl-filter-field {
+  background: var(--bg);
+  border-color: var(--border);
+}
+#playlist-modal .pl-name-field:focus,
+#playlist-modal .pl-filter-field:focus {
+  border-color: var(--accent);
+}
+#playlist-modal .pl-edit-row,
+#playlist-modal .pl-avail-row {
+  background: var(--bg-elev);
+  border-color: var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+#playlist-modal .pl-edit-row-menu {
+  background: var(--bg-card);
+  border-color: var(--border);
+}
+#playlist-modal .pl-export-popover {
+  background: var(--bg-card);
+  border-color: var(--border);
+}
+#playlist-modal .pl-export-opt {
+  background: var(--bg-elev);
+  border-color: var(--border);
+}
+/* Botão somente "+" na lista de músicas disponíveis */
+#playlist-modal .pl-avail-add-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+#playlist-modal .pl-avail-add-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
+}
+#playlist-modal .pl-avail-add-btn .ico-svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.5;
+}
+#playlist-modal .pl-footer-cancel-btn {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text);
+}
+#playlist-modal .pl-footer-save-btn {
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* --- CONFIGURAÇÕES DOS SETLISTS (#playlist-settings-modal) --- */
+#playlist-settings-modal {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+[data-theme="light"] #playlist-settings-modal {
+  background: rgba(9, 9, 11, 0.42);
+}
+#playlist-settings-modal .pl-settings-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+#playlist-settings-modal .pl-settings-header {
+  padding: 14px 16px 12px;
+  background:
+    radial-gradient(ellipse 85% 130% at 92% 0%, var(--accent-soft) 0%, transparent 66%),
+    var(--bg-card);
+  border-bottom: 1px solid var(--border);
+}
+.pl-settings-head-titles {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pl-settings-head-titles h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.2;
+}
+.pl-settings-head-sub {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+#playlist-settings-modal #btn-close-pl-settings-modal {
+  color: var(--text-muted);
+}
+#playlist-settings-modal #btn-close-pl-settings-modal:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#playlist-settings-modal .pl-settings-body {
+  padding: 14px 16px;
+  gap: 12px;
+  background: var(--bg);
+}
+.pl-settings-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#playlist-settings-modal .stage-group-label {
+  color: var(--accent);
+  font-size: 0.71rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 0 4px;
+}
+#playlist-settings-modal .stage-opt-list {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+#playlist-settings-modal .stage-opt-row {
+  padding: 12px 14px;
+}
+#playlist-settings-modal .stage-opt-row + .stage-opt-row {
+  border-top-color: var(--border);
+}
+#playlist-settings-modal .stage-opt-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+#playlist-settings-modal .stage-opt-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+#playlist-settings-modal .stage-switch-btn {
+  background: var(--bg-elev);
+  border-color: var(--border);
+}
+#playlist-settings-modal .stage-switch-btn.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+#playlist-settings-modal .stage-switch-btn.is-on::after {
+  background: var(--accent-fg);
+}
+#playlist-settings-modal .stage-delay-stepper {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 5px;
+  height: 34px;
+}
+#playlist-settings-modal .stage-delay-btn {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text);
+}
+#playlist-settings-modal .stage-delay-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#playlist-settings-modal .stage-delay-val {
+  color: var(--accent);
+  font-weight: 800;
+}
+.pl-settings-footnote {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.35;
+}
+#playlist-settings-modal .pl-settings-footer {
+  padding: 12px 16px 14px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+}
+.pl-settings-done-btn {
+  width: 100%;
+  height: 40px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 30%, transparent);
+}
