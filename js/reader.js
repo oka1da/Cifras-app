@@ -573,27 +573,28 @@
 
       const inDirectEditMode = !!state.directEditMode;
       const useSimplified = !inDirectEditMode && song.activeVersionType !== 'simplified' && !!song.useSimplified;
-      const savedSimp = (useSimplified && song.altVersions && song.altVersions.simplified && song.altVersions.simplified.content)
+      const rawSavedSimp = (useSimplified && song.altVersions && song.altVersions.simplified && song.altVersions.simplified.content)
         ? song.altVersions.simplified
+        : null;
+      const savedSimp = (rawSavedSimp && rawSavedSimp.content.trim() !== String(song.content || '').trim())
+        ? rawSavedSimp
         : null;
 
       let effectiveSourceContent = (state.directDraftContent !== null && (state.directEditMode || state.directDirty))
         ? state.directDraftContent
         : song.content;
       const baseKey = song.key || detectKeyFromContent(song.content);
-      let effectiveBaseKey = baseKey;
+      const userKeyShift = ((parseKeyRoot(state.liveKey).idx - parseKeyRoot(baseKey).idx) % 12 + 12) % 12;
+      const capoShift = -state.liveCapo;
+      let totalShift = userKeyShift + capoShift;
+      let shapeKey = transposeKeyName(state.liveKey, capoShift);
+
       if (savedSimp) {
         effectiveSourceContent = savedSimp.content;
-        effectiveBaseKey = savedSimp.key || detectKeyFromContent(savedSimp.content) || baseKey;
+        const simpKey = savedSimp.key || detectKeyFromContent(savedSimp.content) || baseKey;
+        shapeKey = transposeKeyName(simpKey, totalShift);
       }
 
-      const baseIdx = parseKeyRoot(effectiveBaseKey).idx;
-      const targetIdx = parseKeyRoot(state.liveKey).idx;
-      const keyShift = ((targetIdx - baseIdx) % 12 + 12) % 12;
-      const capoShift = -state.liveCapo;
-      const totalShift = keyShift + capoShift;
-
-      const shapeKey = transposeKeyName(state.liveKey, capoShift);
       let displayContent = transposeContent(effectiveSourceContent, totalShift, shapeKey);
       if (useSimplified && !savedSimp && typeof simplifyCifraContent === 'function') {
         displayContent = simplifyCifraContent(displayContent);

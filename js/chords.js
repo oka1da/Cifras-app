@@ -473,9 +473,29 @@
     }
 
     // ---------- SIMPLIFICADOR ALGORÍTMICO DE CIFRAS (PRESERVA COLUNAS EXATAS) ----------
+    const SIMP_CHORD_CORE_RE = /^[A-G][#b]?(?:m(?!aj)|maj|min|dim|aug|sus|add|M|°|o|\d|\+|\-|\([^)]+\))*(?:\/[A-G][#b]?)?$/;
+
+    function _parseSimplifiableToken(token) {
+      const raw = String(token || '');
+      if (!raw) return null;
+      const mOuter = raw.match(/^([(\[|"']*)([A-G][#b]?[^\s,.;:!?"'\]]*?)([.,;:!?"'\]]*)$/);
+      if (!mOuter) return null;
+      let pre = mOuter[1] || '';
+      let core = mOuter[2] || '';
+      let post = mOuter[3] || '';
+      if (pre.endsWith('(') && core.endsWith(')') && !core.slice(0, -1).includes('(')) {
+        core = core.slice(0, -1);
+        post = ')' + post;
+      }
+      if (!core) return null;
+      if (!isChordToken(raw) && !SIMP_CHORD_CORE_RE.test(core)) return null;
+      return { pre, core, post };
+    }
+
     function simplifyChordToken(token) {
-      const { pre, core, post } = stripChordWrap(token);
-      if (!core || !isChordToken(token)) return token;
+      const parsed = _parseSimplifiableToken(token);
+      if (!parsed) return token;
+      const { pre, core, post } = parsed;
       // Remove baixo invertido (ex: G/B -> G, D/F# -> D, Am/G -> Am)
       const noBass = core.replace(/\/[A-G][#b]?$/i, '');
       const m = noBass.match(/^([A-G][#b]?)(.*)$/);
@@ -483,7 +503,7 @@
       const root = m[1];
       const qual = m[2] || '';
 
-      // Diminuto / meio-diminuto -> menor simples (ex: B° / Bm7(b5) -> Bm)
+      // Diminuto / meio-diminuto -> menor simples (ex: B° / Bm7(b5) / Bdim7 -> Bm)
       if (/^(?:°|o|dim)/i.test(qual) || /b5|5-/.test(qual)) {
         return `${pre}${root}m${post}`;
       }
@@ -492,18 +512,31 @@
         return `${pre}${root}m${post}`;
       }
       // Dominante com 7ª (ex: G7, G7(9), G7(13), G7(b9), G7/4, G9, G13 -> G7), exceto 7M / maj7
-      if (!/(?:maj|7M|M7)/i.test(qual) && /(?:^7|7\b|^9|^13)/.test(qual)) {
+      if (!/(?:maj|7M|M7)/i.test(qual) && /(?:^7|7(?:\(|\/|$)|^9|^13)/.test(qual)) {
         return `${pre}${root}7${post}`;
       }
       // Demais extensões maiores / sus / add9 / 7M / 6 / 4 / 5 -> tríade maior simples
       return `${pre}${root}${post}`;
     }
 
+    function isSimplifiableChordLine(clean) {
+      if (isChordLine(clean)) return true;
+      const stripped = clean.replace(/^\s*\[[^\]]+\]\s*/, '').trim();
+      if (!stripped) return false;
+      const toks = stripped.split(/\s+/);
+      let chordCount = 0;
+      for (const t of toks) {
+        if (_parseSimplifiableToken(t)) chordCount++;
+        else if (!/^(?:\|\|?|\/|:|\(?\d+x\)?|x\d+|–|-|—)$/i.test(t)) return false;
+      }
+      return chordCount > 0;
+    }
+
     function simplifyCifraContent(content) {
       const lines = String(content || '').replace(/\r\n?/g, '\n').split('\n');
       return lines.map(line => {
         const clean = normalizeLineChars(line);
-        if (!isChordLine(clean)) return line;
+        if (!isSimplifiableChordLine(clean)) return line;
         // Preserva tag de seção no início da linha se houver (ex: "[Intro] G7M  D/F#")
         const mTag = clean.match(/^(\s*\[[^\]]+\])(.*)$/);
         const prefix = mTag ? mTag[1] : '';
@@ -519,7 +552,7 @@
           } else if (out.length > 0 && !out.endsWith(' ')) {
             out += ' ';
           }
-          out += isChordToken(tok) ? simplifyChordToken(tok) : tok;
+          out += simplifyChordToken(tok);
         }
         return prefix + out;
       }).join('\n');
