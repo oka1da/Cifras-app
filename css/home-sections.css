@@ -1594,3 +1594,133 @@ body.pl-menu-active .hub-pl-mini-name-track {
 .hub-pl-mini-card * {
   -webkit-tap-highlight-color: transparent;
 }
+
+
+/* ==========================================================================
+   ÚLTIMAS TOCADAS — LISTA VERTICAL LIMPA (MODO PALCO / OBSIDIAN + ÂMBAR)
+   ========================================================================== */
+#home-view:not(.is-stage-home) .recent-strip {
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+@media (min-width: 820px) {
+  #home-view:not(.is-stage-home) .recent-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#home-view:not(.is-stage-home) .recent-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 13px;
+  border-radius: 16px;
+  background: var(--home-surface-card, var(--bg-card));
+  border: 1px solid var(--home-surface-border, var(--border));
+}
+#home-view:not(.is-stage-home) .recent-card:hover {
+  border-color: var(--home-accent-border, var(--border));
+  background: var(--home-surface-elev, var(--bg-elev));
+}
+.recent-card-fret-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--home-surface-elev, var(--bg-elev));
+  border: 1px solid var(--home-surface-border, var(--border));
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.recent-card-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#home-view:not(.is-stage-home) .recent-card-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+}
+#home-view:not(.is-stage-home) .recent-card-artist {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.recent-card-meta {
+  font-family: var(--mono);
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  opacity: 0.85;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.recent-card-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+#home-view:not(.is-stage-home) .recent-card-key {
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: var(--home-accent, #f59e0b);
+  color: var(--home-accent-fg, #09090b);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.recent-card-play-ico {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: var(--text);
+  opacity: 0.85;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+#home-view:not(.is-stage-home) .recent-card-remove {
+  width: 26px;
+  height: 26px;
+  margin: 0 -4px 0 0;
+  opacity: 0.55;
+}
+#home-view.is-stage-home .recent-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+#home-view.is-stage-home .recent-card-fret-ico {
+  display: none;
+}
+#home-view.is-stage-home .recent-card-play-ico {
+  display: none;
+}
+#home-view.is-stage-home .recent-card-key {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #facc15;
+  font-size: 0.82rem;
+}
+
+/* Reafirma Seção 5.2: sem contorno branco ao tocar dentro dos cards na Home */
+.loose-hub-card .song-card:hover,
+.loose-hub-card .song-card.has-menu-open,
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.has-active-session):hover,
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.has-active-session).has-menu-open,
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.has-active-session).has-play-open {
+  border-color: var(--home-surface-border, var(--border));
+}
