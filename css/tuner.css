@@ -1158,3 +1158,294 @@
   gap: 2px;
   flex-shrink: 0;
 }
+
+
+/* ==========================================================================
+   PALETA DO AFINADOR E METRÔNOMO ALINHADA À TELA INICIAL (OLED + ÂMBAR)
+   Apenas cores, superfícies, bordas e destaques — sem alterar layout/config.
+   ========================================================================== */
+#tuner-view,
+#metronome-view {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Superfícies escuras OLED idênticas à Tela Inicial */
+:root:not([data-theme="light"]) #tuner-view,
+:root:not([data-theme="light"]) #metronome-view {
+  --bg: #09090b;
+  --bg-card: #131315;
+  --bg-elev: #1a1a1e;
+  --border: rgba(255, 255, 255, 0.10);
+  --text: #f4f4f5;
+  --text-muted: #9ca3af;
+  --hover-tint: rgba(245, 158, 11, 0.08);
+  --shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+}
+
+/* AMOLED / Alto Contraste: preto absoluto nas superfícies */
+[data-theme="dark"][data-theme-variant="amoled"] #tuner-view,
+[data-theme="dark"][data-theme-variant="amoled"] #metronome-view,
+[data-theme="dark"][data-theme-variant="altocontraste"] #tuner-view,
+[data-theme="dark"][data-theme-variant="altocontraste"] #metronome-view {
+  --bg: #000000;
+  --bg-card: #101012;
+  --bg-elev: #18181b;
+  --border: rgba(255, 255, 255, 0.11);
+}
+
+/* Destaque âmbar igual à Tela Inicial (respeita outra cor se escolhida em Configurações) */
+:root:not([data-theme="light"]):not([data-accent]) #tuner-view,
+:root:not([data-theme="light"]):not([data-accent]) #metronome-view,
+:root:not([data-theme="light"])[data-accent="amber"] #tuner-view,
+:root:not([data-theme="light"])[data-accent="amber"] #metronome-view {
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  --accent-fg: #09090b;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+}
+
+/* Modo Claro: herda as superfícies claras do tema e harmoniza o destaque âmbar com a Home */
+[data-theme="light"] #tuner-view,
+[data-theme="light"] #metronome-view {
+  --hover-tint: rgba(217, 119, 6, 0.08);
+  --shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  background: rgba(9, 9, 11, 0.42);
+}
+[data-theme="light"]:not([data-accent]) #tuner-view,
+[data-theme="light"]:not([data-accent]) #metronome-view,
+[data-theme="light"][data-accent="amber"] #tuner-view,
+[data-theme="light"][data-accent="amber"] #metronome-view {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(217, 119, 6, 0.12);
+}
+
+/* --- AFINADOR (#tuner-view) --- */
+#tuner-view .tuner-card {
+  background: var(--bg-card);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+#tuner-view .tuner-header {
+  background:
+    radial-gradient(ellipse 85% 120% at 92% 0%, var(--accent-soft) 0%, transparent 65%),
+    var(--bg-card);
+  border-bottom-color: var(--border);
+}
+#tuner-view .tuner-header-actions .btn-icon {
+  color: var(--text-muted);
+}
+#tuner-view .tuner-header-actions .btn-icon:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#tuner-view .tuner-header-subbar {
+  background: var(--bg-elev);
+  border-color: var(--border);
+}
+#tuner-view .tuner-tuning-trigger-main svg {
+  color: var(--accent);
+}
+#tuner-view .tuner-tuning-menu {
+  background: var(--bg-card);
+  border-color: var(--border);
+}
+#tuner-view .tuner-tuning-opt.active {
+  background: var(--bg-elev);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#tuner-view .tuner-meter-stage {
+  background-color: var(--bg);
+  border-bottom-color: var(--border);
+}
+#tuner-view .tuner-pin {
+  background: var(--bg);
+  border-color: var(--accent);
+  color: var(--text);
+}
+#tuner-view .tuner-pin.state-tuned {
+  border-color: #22c55e;
+  background: #22c55e;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(34, 197, 94, 0.55);
+}
+#tuner-view .tuner-pin.state-close {
+  border-color: #f59e0b;
+  background: var(--bg);
+  color: #f59e0b;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+}
+#tuner-view .tuner-pin.state-far {
+  border-color: #ef4444;
+  background: var(--bg);
+  color: #ef4444;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
+}
+#tuner-view .tuner-note-circle {
+  background: var(--bg-card);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  color: var(--text);
+}
+#tuner-view .tuner-note-circle.is-tuned {
+  border-color: #22c55e;
+  color: #22c55e;
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+}
+#tuner-view .tuner-hint-pill {
+  background: var(--bg-elev);
+  border-color: var(--border);
+  color: var(--text);
+}
+#tuner-view .tuner-mic-pill {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#tuner-view .tuner-string-btn {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text);
+}
+#tuner-view .tuner-string-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#tuner-view .tuner-string-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+#tuner-view .tuner-string-btn.is-tuned {
+  border-color: #22c55e;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.35);
+}
+#tuner-view .tuner-done-box {
+  background: var(--bg-card);
+}
+
+/* --- METRÔNOMO (#metronome-view) --- */
+#metronome-view .metro-card {
+  background: var(--bg-card);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+#metronome-view .metro-card.is-pulse-accent {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow);
+}
+#metronome-view .metro-card.is-pulse-beat {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+[data-theme="light"] #metronome-view .metro-card.is-pulse-beat {
+  border-color: var(--text-muted);
+}
+#metronome-view .metro-header {
+  background:
+    radial-gradient(ellipse 85% 120% at 92% 0%, var(--accent-soft) 0%, transparent 65%),
+    var(--bg-card);
+  border-bottom-color: var(--border);
+}
+#metronome-view .metro-head-actions .btn-icon {
+  color: var(--text-muted);
+}
+#metronome-view .metro-head-actions .btn-icon:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#metronome-view .metro-body {
+  background: var(--bg);
+}
+#metronome-view .metro-stage {
+  background:
+    radial-gradient(circle at 86% 14%, var(--accent-soft) 0%, transparent 64%),
+    var(--bg-card);
+  border-color: var(--border);
+}
+#metronome-view .metro-card.is-silent.is-pulse-accent .metro-stage {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+#metronome-view .metro-bpm-unit {
+  color: var(--accent);
+}
+#metronome-view .metro-beat-dot {
+  background: var(--bg-elev);
+  border-color: var(--border);
+}
+#metronome-view .metro-beat-dot.is-active {
+  background: var(--text);
+  border-color: var(--text);
+}
+#metronome-view .metro-beat-dot.is-first.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+#metronome-view .metro-step-btn {
+  background: var(--bg-elev);
+  border-color: var(--border);
+  color: var(--text);
+}
+#metronome-view .metro-step-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#metronome-view .metro-action-btn {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text);
+}
+#metronome-view .metro-action-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#metronome-view .metro-action-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#metronome-view .metro-play-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+#metronome-view .metro-play-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
+}
+#metronome-view .metro-opts-card {
+  background: var(--bg-card);
+  border-color: var(--border);
+}
+#metronome-view .metro-seg-pill {
+  background: var(--bg-elev);
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+#metronome-view .metro-seg-pill:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+#metronome-view .metro-seg-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+#metronome-view .metro-song-btn {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text);
+}
+#metronome-view .metro-song-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
