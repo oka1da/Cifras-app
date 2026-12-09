@@ -1821,6 +1821,9 @@
         });
       }
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
+      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 0.5));
+      if ($('btn-scroll-speed-up')) $('btn-scroll-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 0.5));
+      setScrollSpeed(state.scrollSpeed, true);
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 0.5));
       $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 0.5));
       if ($('btn-mini-key-down')) {

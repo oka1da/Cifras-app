@@ -1710,7 +1710,14 @@
       const clamped = Math.max(1, Math.min(10, rounded));
       state.scrollSpeed = clamped;
       const label = formatScrollSpeedLabel(clamped);
-      if ($('scroll-speed')) $('scroll-speed').value = String(clamped);
+      const speedEl = $('scroll-speed');
+      if (speedEl) {
+        speedEl.value = String(clamped);
+        const pct = Math.max(0, Math.min(100, ((clamped - 1) / 9) * 100));
+        speedEl.style.setProperty('--speed-pct', pct.toFixed(1) + '%');
+      }
+      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').disabled = clamped <= 1;
+      if ($('btn-scroll-speed-up')) $('btn-scroll-speed-up').disabled = clamped >= 10;
       if ($('scroll-speed-val')) $('scroll-speed-val').textContent = label;
       if ($('mini-speed-val')) $('mini-speed-val').textContent = label;
       if ($('stage-speed-val')) $('stage-speed-val').textContent = label;
@@ -2093,11 +2100,13 @@
     function setScrollModeUI(isAuto) {
       const btnPadrao = $('btn-mode-padrao');
       const btnAuto = $('btn-mode-auto');
+      const padraoStatus = $('scroll-padrao-status');
       const speedBox = $('scroll-speed-box');
       const autoBadge = $('mic-cadence-badge');
       const autoOpts = $('scroll-auto-opts');
       if (btnPadrao) btnPadrao.classList.toggle('active', !isAuto);
       if (btnAuto) btnAuto.classList.toggle('active', !!isAuto);
+      if (padraoStatus) padraoStatus.classList.toggle('view-hidden', !!isAuto);
       if (speedBox) speedBox.classList.toggle('view-hidden', !!isAuto);
       if (autoBadge) autoBadge.classList.toggle('view-hidden', !isAuto);
       if (autoOpts) autoOpts.classList.toggle('view-hidden', !isAuto);
@@ -2477,6 +2486,7 @@ function beginScrollLoop() {
     function setPlayButtonIcon(isPlaying) {
       const btn = $('btn-toggle-scroll');
       if (btn) {
+        btn.classList.toggle('is-playing', !!isPlaying);
         if (isPlaying) {
           btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
           btn.setAttribute('aria-label', 'Pausar rolagem');
