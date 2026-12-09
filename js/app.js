@@ -595,12 +595,28 @@
           if (typeof syncAdjustPop === 'function') syncAdjustPop();
         });
       }
-      if ($('adjust-simplify-toggle')) {
-        $('adjust-simplify-toggle').addEventListener('change', (e) => {
+      if ($('btn-adjust-simplify-expand')) {
+        $('btn-adjust-simplify-expand').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const card = $('adjust-simplify-row');
+          const willOpen = !(card && card.classList.contains('is-open'));
+          if (typeof setAdjustSimplifyExpanded === 'function') setAdjustSimplifyExpanded(willOpen);
+        });
+      }
+      if ($('adjust-simplify-song-toggle')) {
+        $('adjust-simplify-song-toggle').addEventListener('change', (e) => {
           const song = state.songs.find(s => s.id === state.currentSongId);
-          if (!song || song.activeVersionType === 'simplified') return;
+          if (!song) return;
+          const hasMainAlt = typeof songHasSavedMainVersion === 'function' ? songHasSavedMainVersion(song) : false;
+          if (song.activeVersionType === 'simplified' && !hasMainAlt) return;
           const on = !!e.target.checked;
-          song.useSimplified = on;
+          if (on) {
+            song.useSimplified = true;
+          } else if (state.simplifyAll || (song.activeVersionType === 'simplified' && hasMainAlt)) {
+            song.useSimplified = false;
+          } else {
+            delete song.useSimplified;
+          }
           if (typeof touchSong === 'function') touchSong(song);
           if (typeof saveData === 'function') saveData();
           if (typeof renderReader === 'function') renderReader();
@@ -608,8 +624,24 @@
           const hasSavedSimp = !!(song.altVersions && song.altVersions.simplified && song.altVersions.simplified.content);
           showToast(
             on
-              ? (hasSavedSimp ? 'Versão simplificada ativada!' : 'Cifra simplificada automaticamente!')
-              : 'Versão original restaurada!'
+              ? (hasSavedSimp ? 'Versão simplificada ativada nesta música!' : 'Cifra simplificada nesta música!')
+              : 'Versão original restaurada nesta música!'
+          );
+        });
+      }
+      if ($('adjust-simplify-all-toggle')) {
+        $('adjust-simplify-all-toggle').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          state.simplifyAll = on;
+          state.songs.forEach(s => { delete s.useSimplified; });
+          if (typeof saveFontPrefs === 'function') saveFontPrefs();
+          if (typeof saveData === 'function') saveData();
+          if (typeof renderReader === 'function') renderReader();
+          if (typeof syncAdjustPop === 'function') syncAdjustPop();
+          showToast(
+            on
+              ? 'Simplificação ativada para todo o repertório!'
+              : 'Versão original restaurada em todo o repertório!'
           );
         });
       }
@@ -1180,6 +1212,7 @@
         song.capo = origCapo;
         song.showChordDiagrams = true;
         delete song.diagramsForceShow;
+        delete song.useSimplified;
         delete song.hideIntro;
         delete song.hideTabs;
         state.sessionHideDiagrams = null;

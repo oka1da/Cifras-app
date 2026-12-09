@@ -657,6 +657,7 @@
             chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
             chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
             leftHandedChords: !!state.leftHandedChords,
+            simplifyAll: !!state.simplifyAll,
             hideIntroAll: !!state.hideIntroAll,
             hideTabsAll: !!state.hideTabsAll,
             hideChordsAll: !!state.hideChordsAll,
@@ -966,6 +967,9 @@
             if (typeof data.prefs.leftHandedChords === 'boolean') {
               state.leftHandedChords = data.prefs.leftHandedChords;
             }
+            if (typeof data.prefs.simplifyAll === 'boolean') {
+              state.simplifyAll = data.prefs.simplifyAll;
+            }
             if (typeof data.prefs.hideIntroAll === 'boolean') {
               state.hideIntroAll = data.prefs.hideIntroAll;
             }
@@ -1228,6 +1232,9 @@
           if (p && typeof p.leftHandedChords === 'boolean') {
             state.leftHandedChords = p.leftHandedChords;
           }
+          if (p && typeof p.simplifyAll === 'boolean') {
+            state.simplifyAll = p.simplifyAll;
+          }
           if (p && typeof p.hideIntroAll === 'boolean') {
             state.hideIntroAll = p.hideIntroAll;
           }
@@ -1268,6 +1275,7 @@
           chordDiagramsScale: Number.isFinite(Number(state.chordDiagramsScale)) ? Math.max(0.6, Math.min(1, Math.round(Number(state.chordDiagramsScale) * 20) / 20)) : 1,
           chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
             leftHandedChords: !!state.leftHandedChords,
+          simplifyAll: !!state.simplifyAll,
           hideIntroAll: !!state.hideIntroAll,
           hideTabsAll: !!state.hideTabsAll,
           hideChordsAll: !!state.hideChordsAll,

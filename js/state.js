@@ -756,6 +756,7 @@ Eu já escuto os teus sinais`
       chordDiagramsScale: 1,
       chordDiagramsTwoRows: false,
       leftHandedChords: false,
+      simplifyAll: false,
       hideIntroAll: false,
       hideTabsAll: false,
       hideChordsAll: false,

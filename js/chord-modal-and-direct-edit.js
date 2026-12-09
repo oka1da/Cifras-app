@@ -1119,8 +1119,19 @@
       triggerAdjustRowFocus('diagrams');
     }
 
+    function setAdjustSimplifyExpanded(open) {
+      const card = $('adjust-simplify-row');
+      const btn = $('btn-adjust-simplify-expand');
+      const drawer = $('adjust-simplify-drawer');
+      const isOpen = !!open;
+      if (card) card.classList.toggle('is-open', isOpen);
+      if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (drawer) drawer.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+    }
+
     function closeCtrlPops(skipHistory, instant) {
       clearAdjustFontFocus();
+      setAdjustSimplifyExpanded(false);
       const anyPopOpen = Object.values(CTRL_POPS).some(id => {
         const el = $(id);
         return !!(el && !el.classList.contains('view-hidden') && !el.classList.contains('is-closing'));
@@ -1224,6 +1235,7 @@
       if (backBtn) backBtn.classList.toggle('view-hidden', !isHide);
       if (icoEl) icoEl.classList.toggle('view-hidden', isHide);
       if (lblEl) lblEl.textContent = isHide ? 'Ocultar/mostrar na cifra' : 'Ajustes';
+      if (isHide && typeof setAdjustSimplifyExpanded === 'function') setAdjustSimplifyExpanded(false);
     }
 
     function duplicateSongById(songId, openAfter) {
@@ -1386,6 +1398,23 @@
         : (state.showChordDiagrams !== false);
     }
 
+    function songHasSavedMainVersion(song) {
+      if (!song || !song.altVersions || !song.altVersions.main || !song.altVersions.main.content) return false;
+      return song.altVersions.main.content.trim() !== String(song.content || '').trim();
+    }
+
+    function getEffectiveSimplifyForSong(song) {
+      if (!song) return false;
+      if (song.activeVersionType === 'simplified') {
+        if (!songHasSavedMainVersion(song)) return true;
+        if (song.useSimplified === false) return false;
+        return true;
+      }
+      if (song.useSimplified === true) return true;
+      if (song.useSimplified === false) return false;
+      return !!state.simplifyAll;
+    }
+
     function getEffectiveHideIntroForSong(song) {
       if (!song) return false;
       if (state.sessionHideIntro === true) return true;
@@ -1514,14 +1543,42 @@
         else sumEl.textContent = `${hiddenNames.length} ocultos`;
       }
 
-      // Simplificar cifra (apagado se a cifra já for simplificada)
-      const simpRow = $('adjust-simplify-row');
-      const simpChk = $('adjust-simplify-toggle');
-      const alreadySimplified = song.activeVersionType === 'simplified';
-      if (simpRow) simpRow.classList.toggle('is-disabled', alreadySimplified);
-      if (simpChk) {
-        simpChk.disabled = alreadySimplified;
-        simpChk.checked = alreadySimplified ? true : !!song.useSimplified;
+      // Simplificar cifra (card expansível com seletores: Apenas esta música / Todas do repertório)
+      const simpSongOpt = $('adjust-simplify-song-opt');
+      const simpSongChk = $('adjust-simplify-song-toggle');
+      const simpSongSub = $('adjust-simplify-song-sub');
+      const simpAllChk = $('adjust-simplify-all-toggle');
+      const simpSum = $('adjust-simplify-summary');
+      const isDownloadedSimp = song.activeVersionType === 'simplified';
+      const hasMainAlt = songHasSavedMainVersion(song);
+      const lockedSimpOnly = isDownloadedSimp && !hasMainAlt;
+      const effectiveSimp = getEffectiveSimplifyForSong(song);
+      const allSimp = !!state.simplifyAll;
+      if (simpSongOpt) simpSongOpt.classList.toggle('is-disabled', lockedSimpOnly);
+      if (simpSongChk) {
+        simpSongChk.disabled = lockedSimpOnly;
+        simpSongChk.checked = lockedSimpOnly ? true : effectiveSimp;
+      }
+      if (simpSongSub) {
+        if (lockedSimpOnly) simpSongSub.textContent = 'Baixada na versão simplificada';
+        else if (isDownloadedSimp && hasMainAlt) simpSongSub.textContent = 'Alterna entre Simplificada e Principal';
+        else simpSongSub.textContent = 'Simplifica somente a cifra atual';
+      }
+      if (simpAllChk) {
+        simpAllChk.checked = allSimp;
+      }
+      if (simpSum) {
+        let badgeTxt = 'Desativado';
+        let badgeActive = false;
+        if (allSimp) {
+          badgeActive = true;
+          badgeTxt = (song.useSimplified === false) ? 'Todas (exc. esta)' : 'Todas';
+        } else if (effectiveSimp) {
+          badgeActive = true;
+          badgeTxt = lockedSimpOnly ? 'Simplificada' : 'Esta música';
+        }
+        simpSum.textContent = badgeTxt;
+        simpSum.classList.toggle('has-hidden', badgeActive);
       }
 
       // Formas em 2 linhas

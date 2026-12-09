@@ -581,7 +581,19 @@
       if (!song) return;
 
       const inDirectEditMode = !!state.directEditMode;
-      const useSimplified = !inDirectEditMode && song.activeVersionType !== 'simplified' && !!song.useSimplified;
+      const effectiveSimp = !inDirectEditMode && (
+        typeof getEffectiveSimplifyForSong === 'function'
+          ? getEffectiveSimplifyForSong(song)
+          : (song.activeVersionType === 'simplified' ? true : (song.useSimplified === true || (song.useSimplified !== false && !!state.simplifyAll)))
+      );
+      const isDownloadedSimp = song.activeVersionType === 'simplified';
+      const rawSavedMain = (isDownloadedSimp && !effectiveSimp && !inDirectEditMode && song.altVersions && song.altVersions.main && song.altVersions.main.content)
+        ? song.altVersions.main
+        : null;
+      const savedMain = (rawSavedMain && rawSavedMain.content.trim() !== String(song.content || '').trim())
+        ? rawSavedMain
+        : null;
+      const useSimplified = !inDirectEditMode && !isDownloadedSimp && effectiveSimp;
       const rawSavedSimp = (useSimplified && song.altVersions && song.altVersions.simplified && song.altVersions.simplified.content)
         ? song.altVersions.simplified
         : null;
@@ -598,7 +610,11 @@
       let totalShift = userKeyShift + capoShift;
       let shapeKey = transposeKeyName(state.liveKey, capoShift);
 
-      if (savedSimp) {
+      if (savedMain) {
+        effectiveSourceContent = savedMain.content;
+        const mainKey = savedMain.key || detectKeyFromContent(savedMain.content) || baseKey;
+        shapeKey = transposeKeyName(mainKey, totalShift);
+      } else if (savedSimp) {
         effectiveSourceContent = savedSimp.content;
         const simpKey = savedSimp.key || detectKeyFromContent(savedSimp.content) || baseKey;
         shapeKey = transposeKeyName(simpKey, totalShift);
