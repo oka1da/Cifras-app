@@ -2526,6 +2526,25 @@
   pointer-events: none;
 }
 
+/* MODO FOCO TEMPORÁRIO (3s) AO AJUSTAR TAMANHO DA CIFRA EM AJUSTES */
+#ctrl-pop-backdrop.is-font-focus-backdrop {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#adjust-pop.is-font-focus {
+  top: var(--font-focus-top, auto) !important;
+  bottom: auto !important;
+}
+#adjust-pop.is-font-focus .adjust-pop-card {
+  padding: 8px 10px;
+}
+#adjust-pop.is-font-focus .adjust-card-head,
+#adjust-pop.is-font-focus #adjust-view-hide,
+#adjust-pop.is-font-focus #adjust-view-main > :not(#adjust-cifra-font-row) {
+  display: none !important;
+}
+
 /* CHIP DE BPM NA BARRA SUPERIOR DA CIFRA */
 .reader-meta-chip-bpm {
   color: var(--text);

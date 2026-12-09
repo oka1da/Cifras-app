@@ -946,7 +946,42 @@
       }
     }
 
+    let _adjustFontFocusTimer = null;
+    function clearAdjustFontFocus() {
+      if (_adjustFontFocusTimer) {
+        clearTimeout(_adjustFontFocusTimer);
+        _adjustFontFocusTimer = null;
+      }
+      const pop = $('adjust-pop');
+      if (pop) {
+        pop.classList.remove('is-font-focus');
+        pop.style.removeProperty('--font-focus-top');
+      }
+      const bd = $('ctrl-pop-backdrop');
+      if (bd) bd.classList.remove('is-font-focus-backdrop');
+    }
+
+    function triggerAdjustFontFocus() {
+      const pop = $('adjust-pop');
+      const row = $('adjust-cifra-font-row');
+      if (!pop || !row || pop.classList.contains('view-hidden')) return;
+      if (!pop.classList.contains('is-font-focus')) {
+        const rect = row.getBoundingClientRect();
+        if (rect && rect.height > 0) {
+          pop.style.setProperty('--font-focus-top', Math.max(12, Math.round(rect.top - 8)) + 'px');
+        }
+        pop.classList.add('is-font-focus');
+        const bd = $('ctrl-pop-backdrop');
+        if (bd) bd.classList.add('is-font-focus-backdrop');
+      }
+      if (_adjustFontFocusTimer) clearTimeout(_adjustFontFocusTimer);
+      _adjustFontFocusTimer = setTimeout(() => {
+        clearAdjustFontFocus();
+      }, 3000);
+    }
+
     function closeCtrlPops(skipHistory, instant) {
+      clearAdjustFontFocus();
       const anyPopOpen = Object.values(CTRL_POPS).some(id => {
         const el = $(id);
         return !!(el && !el.classList.contains('view-hidden') && !el.classList.contains('is-closing'));
@@ -1049,7 +1084,7 @@
       if (hideEl) hideEl.classList.toggle('view-hidden', !isHide);
       if (backBtn) backBtn.classList.toggle('view-hidden', !isHide);
       if (icoEl) icoEl.classList.toggle('view-hidden', isHide);
-      if (lblEl) lblEl.textContent = isHide ? 'Ocultar da cifra' : 'Ajustes';
+      if (lblEl) lblEl.textContent = isHide ? 'Ocultar/mostrar na cifra' : 'Ajustes';
     }
 
     function duplicateSongById(songId, openAfter) {
@@ -1289,6 +1324,12 @@
       const twoRowsChk = $('adjust-diagrams-tworows-toggle');
       if (twoRowsChk) twoRowsChk.checked = !!state.chordDiagramsTwoRows;
       if (twoRowsRow) twoRowsRow.classList.toggle('is-disabled', !hasChords || !diagVisible);
+
+      // Formas fixas no topo ao rolar
+      const stickyRow = $('adjust-diagrams-sticky-row');
+      const stickyChk = $('adjust-diagrams-sticky-toggle');
+      if (stickyChk) stickyChk.checked = (state.chordDiagramsPosition === 'fixed');
+      if (stickyRow) stickyRow.classList.toggle('is-disabled', !hasChords || !diagVisible);
 
       // Metrônomo (mostrar / ocultar na tela do leitor)
       const metroChk = $('adjust-metronome-toggle');

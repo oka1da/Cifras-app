@@ -589,6 +589,17 @@
           if (typeof applyChordDiagramsTwoRows === 'function') applyChordDiagramsTwoRows(on, true);
         });
       }
+      if ($('adjust-diagrams-sticky-toggle')) {
+        $('adjust-diagrams-sticky-toggle').addEventListener('change', (e) => {
+          const on = !!e.target.checked;
+          state.chordDiagramsPosition = on ? 'fixed' : 'scroll';
+          try { localStorage.setItem('ciframaster_diagrams_pos', state.chordDiagramsPosition); } catch (err) {}
+          if (typeof saveData === 'function') saveData();
+          if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+          if (typeof renderReader === 'function') renderReader();
+          if (typeof syncReaderTopLayout === 'function') syncReaderTopLayout();
+        });
+      }
       if ($('adjust-metronome-toggle')) {
         $('adjust-metronome-toggle').addEventListener('change', (e) => {
           const on = !!e.target.checked;
@@ -690,6 +701,7 @@
           e.stopPropagation();
           applyFontSize(DEFAULT_FONT_SIZE, true);
           showFontLivePill(formatPxLabel(DEFAULT_FONT_SIZE));
+          if (typeof triggerAdjustFontFocus === 'function') triggerAdjustFontFocus();
         });
       }
       if ($('btn-reader-zoom-down')) {
@@ -697,6 +709,7 @@
           e.stopPropagation();
           applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) - 1, true);
           showFontLivePill(formatPxLabel(state.fontSize));
+          if (typeof triggerAdjustFontFocus === 'function') triggerAdjustFontFocus();
         });
       }
       if ($('btn-reader-zoom-up')) {
@@ -704,6 +717,7 @@
           e.stopPropagation();
           applyFontSize((state.fontSize || DEFAULT_FONT_SIZE) + 1, true);
           showFontLivePill(formatPxLabel(state.fontSize));
+          if (typeof triggerAdjustFontFocus === 'function') triggerAdjustFontFocus();
         });
       }
       if ($('btn-diagram-zoom-reset')) {
