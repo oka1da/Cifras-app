@@ -1164,7 +1164,7 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const chosen = btn.dataset.onlinePlId || '';
-          onlineSelectedPlaylistId = (chosen && chosen === onlineSelectedPlaylistId) ? '' : chosen;
+          onlineSelectedPlaylistId = chosen;
           try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, onlineSelectedPlaylistId); } catch (err) {}
           syncOnlinePlaylistTriggerUI();
           closeOnlinePlaylistPopover();
@@ -1237,6 +1237,10 @@
     }
 
     function populateOnlinePlaylistSelect() {
+      if (onlineSelectedPlaylistId && state.playlists.some(p => p.id === onlineSelectedPlaylistId)) {
+        syncOnlinePlaylistTriggerUI();
+        return;
+      }
       let savedPl = '';
       try { savedPl = localStorage.getItem(LAST_ONLINE_PLAYLIST_KEY) || ''; } catch (e) {}
       const stillExists = savedPl && state.playlists.some(p => p.id === savedPl);

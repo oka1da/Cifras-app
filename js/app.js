@@ -2433,7 +2433,9 @@
         if (plChoice) {
           const pl = state.playlists.find(p => p.id === plChoice);
           if (pl) {
-            pl.songIds.push(newSongId);
+            if (!Array.isArray(pl.songIds)) pl.songIds = [];
+            if (!pl.songIds.includes(newSongId)) pl.songIds.push(newSongId);
+            pl.updatedAt = Date.now();
             try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, pl.id); } catch (err) {}
             msg = `"${item.title}" adicionada ao setlist "${pl.name}"!`;
           }
