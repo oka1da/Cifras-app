@@ -1488,19 +1488,23 @@
 
       <div class="pl-editor-body" id="queue-editor-body">
         <div class="pl-editor-inner">
-          <div class="pl-editor-section queue-name-section">
-            <div class="pl-section-head">
-              <label class="pl-section-label" for="queue-name-input">Nome da Fila</label>
-              <span id="queue-name-auto-badge" class="pl-drag-hint">Automático</span>
+          <div class="queue-tutorial-card" role="note" aria-label="Como usar a fila">
+            <div class="queue-tutorial-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
             </div>
-            <input type="text" id="queue-name-input" class="pl-name-field" placeholder="Definido pelo estilo (ou digite aqui)" autocomplete="off" />
+            <div class="queue-tutorial-text">
+              <div class="queue-tutorial-title">Para que serve a Fila?</div>
+              <p class="queue-tutorial-desc">Monte uma sequência rápida só para tocar agora, sem bagunçar seus setlists. Toque no <strong>+</strong> para escolher as músicas, segure para mudar a ordem e clique em <strong>Tocar Fila</strong>.</p>
+            </div>
           </div>
 
-          <div class="pl-editor-section">
-            <div class="pl-section-head">
-              <span class="pl-section-label">Fila selecionada</span>
-              <span id="queue-source-pl-name" class="pl-drag-hint"></span>
-            </div>
+          <div class="queue-name-light-row">
+            <svg class="ico-svg ico-svg-sm queue-name-light-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1"/><path d="M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M9 7v10"/></svg>
+            <input type="text" id="queue-name-input" class="queue-name-light-input" placeholder="Nome da fila (opcional)" aria-label="Nome da fila" autocomplete="off" />
+            <span id="queue-name-auto-badge" class="queue-name-light-badge">Automático</span>
+          </div>
+
+          <div id="queue-selected-wrap" class="queue-selected-bare view-hidden">
             <div id="queue-selected-list" class="pl-selected-list"></div>
             <div id="queue-selected-more-wrap" class="queue-more-wrap view-hidden">
               <button type="button" class="playlists-hub-more-btn queue-more-btn" id="btn-queue-toggle-more" aria-expanded="false">
