@@ -1148,15 +1148,24 @@
     }
 
     function closeInlineAdjustScope() {
+      const pop = $('adjust-pop');
       const hidePane = $('adjust-view-hide');
       const park = $('adjust-inline-scope-park');
       const panel = $('adjust-inline-scope-panel');
+      if (pop) {
+        pop.classList.remove('is-scope-focus');
+        pop.style.top = '';
+        if (pop.dataset.restoredBottom) {
+          pop.style.bottom = pop.dataset.restoredBottom;
+          delete pop.dataset.restoredBottom;
+        }
+      }
       if (hidePane) hidePane.classList.remove('has-scope-open');
       ['diagrams', 'intro', 'tabs', 'chords', 'sections', 'header', 'headerScroll'].forEach(k => {
         const row = $('adjust-vis-row-' + k);
         const btn = $('btn-adjust-vis-' + k);
         const dr = $('adjust-vis-drawer-' + k);
-        if (row) row.classList.remove('is-open');
+        if (row) row.classList.remove('is-open', 'is-expanded-down', 'is-expanded-up');
         if (btn) btn.setAttribute('aria-expanded', 'false');
         if (dr) dr.setAttribute('aria-hidden', 'true');
       });
@@ -1242,7 +1251,7 @@
       if (!pop) return;
       if (typeof cancelHideAnim === 'function') cancelHideAnim(pop);
       if (which === 'font') syncFontPop();
-      if (which === 'adjust') { syncAdjustPopWidth(); if (typeof setAdjustSubView === 'function') setAdjustSubView(state._adjustReturnSubView || 'main'); state._adjustReturnSubView = null; syncAdjustPop(); }
+      if (which === 'adjust') { pop.style.top = ''; delete pop.dataset.restoredBottom; syncAdjustPopWidth(); if (typeof setAdjustSubView === 'function') setAdjustSubView(state._adjustReturnSubView || 'main'); state._adjustReturnSubView = null; syncAdjustPop(); }
       if (which === 'scroll') {
         $('reader-controls').classList.remove('collapsed');
         $('floating-controls-dock').classList.remove('visible');
@@ -1559,7 +1568,7 @@
       const headerScrollHidden = getEffectiveHideHeaderOnScrollForSong(song);
       const globalDiagHidden = state.stageMode ? (state.stageShowChordDiagrams === false) : (state.showChordDiagrams === false);
 
-      const syncVisRow = (kind, isHidden, isUnavailable, sessionFlag, songHidden, globalHidden) => {
+      const syncVisRow = (kind, isHidden, isUnavailable, sessionFlag, songHidden, songForcedVisible, globalHidden) => {
         const row = $('adjust-vis-row-' + kind);
         const btn = $('btn-adjust-vis-' + kind);
         const st = $('adjust-status-' + kind);
@@ -1575,25 +1584,27 @@
         }
         if (st) {
           if (isUnavailable) {
-            st.textContent = '—';
+            st.textContent = 'Não disponível nesta cifra';
           } else if (isHidden) {
-            if (sessionFlag === true) st.textContent = '1x';
-            else if (songHidden) st.textContent = 'Música';
-            else if (globalHidden) st.textContent = 'Todas';
+            if (sessionFlag === true) st.textContent = 'Oculto somente desta vez';
+            else if (songHidden) st.textContent = 'Oculto apenas nesta música';
+            else if (globalHidden) st.textContent = 'Oculto em todas as músicas';
             else st.textContent = 'Oculto';
           } else {
-            st.textContent = 'Visível';
+            if (sessionFlag === false) st.textContent = 'Visível somente desta vez';
+            else if (songForcedVisible) st.textContent = 'Visível apenas nesta música';
+            else st.textContent = 'Visível em todas as músicas';
           }
         }
       };
 
-      syncVisRow('diagrams', !diagVisible, !hasChords, state.sessionHideDiagrams, song.showChordDiagrams === false, globalDiagHidden);
-      syncVisRow('intro', introHidden, !hasIntro, state.sessionHideIntro, song.hideIntro === true, !!state.hideIntroAll);
-      syncVisRow('tabs', tabsHidden, !hasTabs, state.sessionHideTabs, song.hideTabs === true, !!state.hideTabsAll);
-      syncVisRow('chords', chordsHidden, !hasChords, state.sessionHideChords, song.hideChords === true, !!state.hideChordsAll);
-      syncVisRow('sections', sectionsHidden, !hasSections, state.sessionHideSections, song.hideSections === true, !!state.hideSectionsAll);
-      syncVisRow('header', headerHidden, false, state.sessionHideHeader, song.hideHeader === true, !!state.hideHeaderAll);
-      syncVisRow('headerScroll', headerScrollHidden, headerHidden, state.sessionHideHeaderOnScroll, song.hideHeaderOnScroll === true, !!state.hideHeaderOnScrollAll);
+      syncVisRow('diagrams', !diagVisible, !hasChords, state.sessionHideDiagrams, song.showChordDiagrams === false, song.diagramsForceShow === true, globalDiagHidden);
+      syncVisRow('intro', introHidden, !hasIntro, state.sessionHideIntro, song.hideIntro === true, song.hideIntro === false, !!state.hideIntroAll);
+      syncVisRow('tabs', tabsHidden, !hasTabs, state.sessionHideTabs, song.hideTabs === true, song.hideTabs === false, !!state.hideTabsAll);
+      syncVisRow('chords', chordsHidden, !hasChords, state.sessionHideChords, song.hideChords === true, song.hideChords === false, !!state.hideChordsAll);
+      syncVisRow('sections', sectionsHidden, !hasSections, state.sessionHideSections, song.hideSections === true, song.hideSections === false, !!state.hideSectionsAll);
+      syncVisRow('header', headerHidden, false, state.sessionHideHeader, song.hideHeader === true, song.hideHeader === false, !!state.hideHeaderAll);
+      syncVisRow('headerScroll', headerScrollHidden, headerHidden, state.sessionHideHeaderOnScroll, song.hideHeaderOnScroll === true, song.hideHeaderOnScroll === false, !!state.hideHeaderOnScrollAll);
 
       // Resumo compacto na linha "Ocultar/mostrar na cifra" do menu principal
       const sumEl = $('adjust-hide-summary');
@@ -1679,6 +1690,7 @@
 
     function openAdjustScopePop(kind, action) {
       const act = action === 'show' ? 'show' : 'hide';
+      const pop = $('adjust-pop');
       const hidePane = $('adjust-view-hide');
       const row = $('adjust-vis-row-' + kind);
       const btn = $('btn-adjust-vis-' + kind);
@@ -1690,6 +1702,16 @@
         return;
       }
       closeInlineAdjustScope();
+
+      // Mede posição do card e espaço disponível abaixo antes de ocultar o restante do menu
+      const rowRect = row ? row.getBoundingClientRect() : null;
+      const stageHud = (state.stageMode && $('stage-hud-bar') && $('stage-hud-bar').offsetParent !== null) ? $('stage-hud-bar') : null;
+      const dockEl = stageHud || document.querySelector('.reader-dock');
+      const dockVisible = !!(dockEl && dockEl.offsetParent !== null);
+      const maxBottomY = dockVisible ? (dockEl.getBoundingClientRect().top - 10) : (window.innerHeight - 20);
+      const spaceBelow = rowRect ? (maxBottomY - rowRect.bottom) : 0;
+      const expandUp = !rowRect || spaceBelow < 175;
+
       state.pendingAdjustHideKind = kind;
       state.pendingAdjustHideAction = act;
       const labels = {
@@ -1707,20 +1729,44 @@
       const onceSub = $('adjust-inline-once-sub');
       const songSub = $('adjust-inline-song-sub');
       const allSub = $('adjust-inline-all-sub');
-      if (onceSub) onceSub.textContent = act === 'show' ? 'Mostra apenas agora' : 'Volta ao abrir de novo';
-      if (songSub) songSub.textContent = act === 'show' ? 'Exibe sempre nesta cifra' : 'Salva apenas nesta cifra';
-      if (allSub) allSub.textContent = act === 'show' ? 'Exibe em todo o repertório' : 'Oculta em todo o repertório';
+      if (onceSub) onceSub.textContent = act === 'show' ? 'Exibe somente desta vez' : 'Oculta somente desta vez';
+      if (songSub) songSub.textContent = act === 'show' ? 'Exibe apenas nesta música' : 'Oculta apenas nesta música';
+      if (allSub) allSub.textContent = act === 'show' ? 'Exibe em todas as músicas' : 'Oculta em todas as músicas';
+
+      if (pop && rowRect) {
+        pop.dataset.restoredBottom = pop.style.bottom || '';
+        pop.classList.add('is-scope-focus');
+        if (expandUp) {
+          const minBottom = Math.max(12, Math.round(window.innerHeight - maxBottomY));
+          const cardBottom = Math.round(window.innerHeight - rowRect.bottom);
+          pop.style.top = 'auto';
+          pop.style.bottom = Math.max(minBottom, cardBottom) + 'px';
+        } else {
+          pop.style.top = Math.max(12, Math.round(rowRect.top)) + 'px';
+          pop.style.bottom = 'auto';
+        }
+      }
       if (slot && panel) {
         slot.appendChild(panel);
       }
       if (hidePane) hidePane.classList.add('has-scope-open');
-      if (row) row.classList.add('is-open');
+      if (row) row.classList.add('is-open', expandUp ? 'is-expanded-up' : 'is-expanded-down');
       if (btn) btn.setAttribute('aria-expanded', 'true');
       if (drawer) drawer.setAttribute('aria-hidden', 'false');
     }
 
+    const ADJUST_VIS_SCOPE_MAP = {
+      intro:        { songProp: 'hideIntro',          allProp: 'hideIntroAll',          sessionProp: 'sessionHideIntro',          getter: 'getEffectiveHideIntroForSong' },
+      tabs:         { songProp: 'hideTabs',           allProp: 'hideTabsAll',           sessionProp: 'sessionHideTabs',           getter: 'getEffectiveHideTabsForSong' },
+      chords:       { songProp: 'hideChords',         allProp: 'hideChordsAll',         sessionProp: 'sessionHideChords',         getter: 'getEffectiveHideChordsForSong' },
+      sections:     { songProp: 'hideSections',       allProp: 'hideSectionsAll',       sessionProp: 'sessionHideSections',       getter: 'getEffectiveHideSectionsForSong' },
+      header:       { songProp: 'hideHeader',         allProp: 'hideHeaderAll',         sessionProp: 'sessionHideHeader',         getter: 'getEffectiveHideHeaderForSong' },
+      headerScroll: { songProp: 'hideHeaderOnScroll', allProp: 'hideHeaderOnScrollAll', sessionProp: 'sessionHideHeaderOnScroll', getter: 'getEffectiveHideHeaderOnScrollForSong' }
+    };
+
     function toggleAdjustVisibilityItem(kind) {
       const openRow = $('adjust-vis-row-' + kind);
+      if (openRow && openRow.classList.contains('is-disabled')) return;
       if (openRow && openRow.classList.contains('is-open')) {
         closeInlineAdjustScope();
         return;
@@ -1730,125 +1776,21 @@
 
       if (kind === 'diagrams') {
         const visible = getEffectiveDiagramsEnabledForSong(song);
-        if (visible) {
-          openAdjustScopePop('diagrams', 'hide');
-          return;
-        }
-        const globalHidden = state.stageMode ? (state.stageShowChordDiagrams === false) : (state.showChordDiagrams === false);
-        if (globalHidden && state.sessionHideDiagrams !== true && song.showChordDiagrams !== false) {
-          openAdjustScopePop('diagrams', 'show');
-          return;
-        }
-        state.sessionHideDiagrams = null;
-        if (song.showChordDiagrams === false) {
-          song.showChordDiagrams = true;
-          saveData();
-        }
-        renderReader();
-        syncAdjustPop();
-      } else if (kind === 'intro') {
-        const hidden = getEffectiveHideIntroForSong(song);
-        if (!hidden) {
-          openAdjustScopePop('intro', 'hide');
-          return;
-        }
-        if (state.hideIntroAll && state.sessionHideIntro !== true && song.hideIntro !== true) {
-          openAdjustScopePop('intro', 'show');
-          return;
-        }
-        state.sessionHideIntro = null;
-        if (song.hideIntro === true) {
-          delete song.hideIntro;
-          saveData();
-        }
-        renderReader();
-        syncAdjustPop();
-      } else if (kind === 'tabs') {
-        const hidden = getEffectiveHideTabsForSong(song);
-        if (!hidden) {
-          openAdjustScopePop('tabs', 'hide');
-          return;
-        }
-        if (state.hideTabsAll && state.sessionHideTabs !== true && song.hideTabs !== true) {
-          openAdjustScopePop('tabs', 'show');
-          return;
-        }
-        state.sessionHideTabs = null;
-        if (song.hideTabs === true) {
-          delete song.hideTabs;
-          saveData();
-        }
-        renderReader();
-        syncAdjustPop();
-      } else if (kind === 'chords') {
-        const hidden = getEffectiveHideChordsForSong(song);
-        if (!hidden) {
-          openAdjustScopePop('chords', 'hide');
-          return;
-        }
-        if (state.hideChordsAll && state.sessionHideChords !== true && song.hideChords !== true) {
-          openAdjustScopePop('chords', 'show');
-          return;
-        }
-        state.sessionHideChords = null;
-        if (song.hideChords === true) {
-          delete song.hideChords;
-          saveData();
-        }
-        renderReader();
-        syncAdjustPop();
-      } else if (kind === 'sections') {
-        const hidden = getEffectiveHideSectionsForSong(song);
-        if (!hidden) {
-          openAdjustScopePop('sections', 'hide');
-          return;
-        }
-        if (state.hideSectionsAll && state.sessionHideSections !== true && song.hideSections !== true) {
-          openAdjustScopePop('sections', 'show');
-          return;
-        }
-        state.sessionHideSections = null;
-        if (song.hideSections === true) {
-          delete song.hideSections;
-          saveData();
-        }
-        renderReader();
-        syncAdjustPop();
-      } else if (kind === 'header') {
-        const hidden = getEffectiveHideHeaderForSong(song);
-        if (!hidden) {
-          openAdjustScopePop('header', 'hide');
-          return;
-        }
-        if (state.hideHeaderAll && state.sessionHideHeader !== true && song.hideHeader !== true) {
-          openAdjustScopePop('header', 'show');
-          return;
-        }
-        state.sessionHideHeader = null;
-        if (song.hideHeader === true) {
-          delete song.hideHeader;
-          saveData();
-        }
-        renderReader();
-        syncAdjustPop();
-      } else if (kind === 'headerScroll') {
-        const hidden = getEffectiveHideHeaderOnScrollForSong(song);
-        if (!hidden) {
-          openAdjustScopePop('headerScroll', 'hide');
-          return;
-        }
-        if (state.hideHeaderOnScrollAll && state.sessionHideHeaderOnScroll !== true && song.hideHeaderOnScroll !== true) {
-          openAdjustScopePop('headerScroll', 'show');
-          return;
-        }
-        state.sessionHideHeaderOnScroll = null;
-        if (song.hideHeaderOnScroll === true) {
-          delete song.hideHeaderOnScroll;
-          saveData();
-        }
-        renderReader();
-        syncAdjustPop();
+        openAdjustScopePop('diagrams', visible ? 'hide' : 'show');
+        return;
       }
+      const cfg = ADJUST_VIS_SCOPE_MAP[kind];
+      if (!cfg) return;
+      const fn = (typeof window[cfg.getter] === 'function')
+        ? window[cfg.getter]
+        : (kind === 'intro' ? getEffectiveHideIntroForSong
+          : kind === 'tabs' ? getEffectiveHideTabsForSong
+          : kind === 'chords' ? getEffectiveHideChordsForSong
+          : kind === 'sections' ? getEffectiveHideSectionsForSong
+          : kind === 'header' ? getEffectiveHideHeaderForSong
+          : getEffectiveHideHeaderOnScrollForSong);
+      const hidden = fn(song);
+      openAdjustScopePop(kind, hidden ? 'show' : 'hide');
     }
 
     function applyAdjustHideScope(scope) {
@@ -1858,30 +1800,22 @@
       state.pendingAdjustHideKind = null;
       state.pendingAdjustHideAction = 'hide';
       if (!song || !kind) {
+        closeInlineAdjustScope();
         state._adjustReturnSubView = 'hide';
         openCtrlPop('adjust');
         return;
       }
-
-      const labels = {
-        diagrams: 'Formas',
-        intro: 'Intro/Solo',
-        tabs: 'Tabs',
-        chords: 'Acordes',
-        sections: 'Indicativos',
-        header: 'Cabeçalho completo',
-        headerScroll: 'Cabeçalho ao rolar'
-      };
-      const lbl = labels[kind] || 'Item';
 
       if (kind === 'diagrams') {
         if (scope === 'once') {
           state.sessionHideDiagrams = !isShow;
         } else if (scope === 'always') {
           state.sessionHideDiagrams = null;
+          const globalHidden = state.stageMode ? (state.stageShowChordDiagrams === false) : (state.showChordDiagrams === false);
           if (isShow) {
             song.showChordDiagrams = true;
-            song.diagramsForceShow = true;
+            if (globalHidden) song.diagramsForceShow = true;
+            else delete song.diagramsForceShow;
           } else {
             song.showChordDiagrams = false;
             delete song.diagramsForceShow;
@@ -1904,96 +1838,27 @@
           if (typeof syncStageModeUI === 'function') syncStageModeUI();
           if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
         }
-      } else if (kind === 'intro') {
+      } else if (ADJUST_VIS_SCOPE_MAP[kind]) {
+        const { songProp, allProp, sessionProp } = ADJUST_VIS_SCOPE_MAP[kind];
         if (scope === 'once') {
-          state.sessionHideIntro = !isShow;
+          state[sessionProp] = !isShow;
         } else if (scope === 'always') {
-          state.sessionHideIntro = null;
-          song.hideIntro = !isShow;
+          state[sessionProp] = null;
+          if (isShow) {
+            if (state[allProp]) song[songProp] = false;
+            else delete song[songProp];
+          } else {
+            song[songProp] = true;
+          }
           saveData();
         } else if (scope === 'all') {
-          state.sessionHideIntro = null;
-          state.hideIntroAll = !isShow;
-          state.songs.forEach(s => { delete s.hideIntro; });
-          saveFontPrefs();
-          saveData();
-        }
-      } else if (kind === 'tabs') {
-        if (scope === 'once') {
-          state.sessionHideTabs = !isShow;
-        } else if (scope === 'always') {
-          state.sessionHideTabs = null;
-          song.hideTabs = !isShow;
-          saveData();
-        } else if (scope === 'all') {
-          state.sessionHideTabs = null;
-          state.hideTabsAll = !isShow;
-          state.songs.forEach(s => { delete s.hideTabs; });
-          saveFontPrefs();
-          saveData();
-        }
-      } else if (kind === 'chords') {
-        if (scope === 'once') {
-          state.sessionHideChords = !isShow;
-        } else if (scope === 'always') {
-          state.sessionHideChords = null;
-          song.hideChords = !isShow;
-          saveData();
-        } else if (scope === 'all') {
-          state.sessionHideChords = null;
-          state.hideChordsAll = !isShow;
-          state.songs.forEach(s => { delete s.hideChords; });
-          saveFontPrefs();
-          saveData();
-        }
-      } else if (kind === 'sections') {
-        if (scope === 'once') {
-          state.sessionHideSections = !isShow;
-        } else if (scope === 'always') {
-          state.sessionHideSections = null;
-          song.hideSections = !isShow;
-          saveData();
-        } else if (scope === 'all') {
-          state.sessionHideSections = null;
-          state.hideSectionsAll = !isShow;
-          state.songs.forEach(s => { delete s.hideSections; });
-          saveFontPrefs();
-          saveData();
-        }
-      } else if (kind === 'header') {
-        if (scope === 'once') {
-          state.sessionHideHeader = !isShow;
-        } else if (scope === 'always') {
-          state.sessionHideHeader = null;
-          song.hideHeader = !isShow;
-          saveData();
-        } else if (scope === 'all') {
-          state.sessionHideHeader = null;
-          state.hideHeaderAll = !isShow;
-          state.songs.forEach(s => { delete s.hideHeader; });
-          saveFontPrefs();
-          saveData();
-        }
-      } else if (kind === 'headerScroll') {
-        if (scope === 'once') {
-          state.sessionHideHeaderOnScroll = !isShow;
-        } else if (scope === 'always') {
-          state.sessionHideHeaderOnScroll = null;
-          song.hideHeaderOnScroll = !isShow;
-          saveData();
-        } else if (scope === 'all') {
-          state.sessionHideHeaderOnScroll = null;
-          state.hideHeaderOnScrollAll = !isShow;
-          state.songs.forEach(s => { delete s.hideHeaderOnScroll; });
+          state[sessionProp] = null;
+          state[allProp] = !isShow;
+          state.songs.forEach(s => { delete s[songProp]; });
           saveFontPrefs();
           saveData();
         }
       }
-
-      const verbPast = isShow ? 'exibidas' : 'ocultadas';
-      const scopeMsg = scope === 'once'
-        ? 'somente desta vez'
-        : (scope === 'all' ? 'em todas as músicas' : 'nesta música');
 
       renderReader();
       closeInlineAdjustScope();

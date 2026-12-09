@@ -707,9 +707,10 @@
         });
       }
       ['diagrams', 'intro', 'tabs', 'chords', 'sections', 'header', 'headerScroll'].forEach(kind => {
-        const visBtn = $('btn-adjust-vis-' + kind);
-        if (!visBtn) return;
-        visBtn.addEventListener('click', (e) => {
+        const row = $('adjust-vis-row-' + kind);
+        const rowHead = row ? row.querySelector('.adjust-vis-row-head') : $('btn-adjust-vis-' + kind);
+        if (!rowHead) return;
+        rowHead.addEventListener('click', (e) => {
           e.stopPropagation();
           if (typeof toggleAdjustVisibilityItem === 'function') toggleAdjustVisibilityItem(kind);
         });
