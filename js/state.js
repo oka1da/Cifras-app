@@ -246,7 +246,7 @@ Eu já escuto os teus sinais`
     ];
 
     const HOME_PREFS_KEY = 'ciframaster_home_prefs';
-    const HOME_SECTION_KEYS = ['recent', 'playlists', 'styles'];
+    const HOME_SECTION_KEYS = ['playlists', 'recent', 'styles'];
     const HOME_SECTION_LABELS = {
       recent: 'Últimas tocadas',
       playlists: 'Setlists',
@@ -267,7 +267,7 @@ Eu já escuto os teus sinais`
         recentExpandedLimit: 10,
         showStyleTabs: true,
         showStageBtn: true,
-        playlistsLimit: 3,
+        playlistsLimit: 4,
         looseSongsLimit: 3,
         sortMode: 'freq',
         sectionOrder: HOME_SECTION_KEYS.slice(),

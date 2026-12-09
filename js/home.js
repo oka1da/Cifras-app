@@ -32,39 +32,6 @@
       dl.innerHTML = getStylesList().map(st => `<option value="${escapeHtml(st)}"></option>`).join('');
     }
 
-    function syncHomeQuickToolsUI() {
-      const hzEl = $('quick-tuner-hz');
-      if (hzEl) {
-        const a4 = (state.micPrefs && Number(state.micPrefs.a4Freq)) ? Math.round(Number(state.micPrefs.a4Freq)) : 440;
-        hzEl.textContent = `• ${a4} Hz`;
-      }
-      const bpmEl = $('quick-metro-bpm');
-      const metroCard = $('home-quick-metro-card');
-      const metroBtn = $('btn-quick-metro-toggle');
-      if (typeof metronomeState !== 'undefined') {
-        const bpm = metronomeState.bpm || 100;
-        const running = !!metronomeState.running;
-        if (bpmEl) bpmEl.textContent = `• ${bpm} BPM`;
-        if (metroCard) metroCard.classList.toggle('is-running', running);
-        if (metroBtn) {
-          metroBtn.classList.toggle('is-running', running);
-          metroBtn.setAttribute('aria-label', running ? 'Parar metrônomo' : 'Iniciar metrônomo');
-          metroBtn.title = running ? 'Parar metrônomo' : 'Iniciar metrônomo';
-          metroBtn.innerHTML = running
-            ? '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
-            : '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>';
-        }
-      }
-      const scrollEl = $('quick-scroll-status');
-      const scrollBtn = $('btn-quick-autoscroll');
-      if (scrollEl) {
-        const on = !!state.autoScrollOnOpen;
-        const sec = Number.isFinite(Number(state.autoScrollDelaySec)) ? Math.max(0, Math.round(Number(state.autoScrollDelaySec))) : 5;
-        scrollEl.textContent = on ? (sec === 0 ? '• Imediata' : `• Auto ${sec}s`) : '• Manual';
-        if (scrollBtn) scrollBtn.classList.toggle('is-active', on);
-      }
-    }
-
     function renderHome(opts) {
       updateStyleDatalist();
       const songPlaylistMap = new Map();
@@ -93,33 +60,13 @@
           return a.localeCompare(b, 'pt-BR');
         });
 
-      const repBarEl = $('home-repertoire-bar');
-      if (repBarEl) repBarEl.classList.toggle('view-hidden', isStageHome || !hp.showStyleTabs);
-      const quickToolsEl = $('home-quick-tools');
-      if (quickToolsEl) quickToolsEl.classList.toggle('view-hidden', isStageHome);
-      syncHomeQuickToolsUI();
-
       const tabsEl = $('style-tabs');
       if (tabsEl) tabsEl.classList.toggle('view-hidden', isStageHome || !hp.showStyleTabs);
       const CATEGORY_TABS = ['Estilo', 'Afinação', 'Tom', 'Artista'];
       const allTabs = ['Todas', 'Setlists', ...CATEGORY_TABS];
       if (isStageHome || !hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
-      const tabIcons = {
-        'Todas': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
-        'Setlists': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="14" height="14" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V8"/></svg>',
-        'Estilo': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="9" cy="8" r="2"/><circle cx="15" cy="16" r="2"/></svg>',
-        'Afinação': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/></svg>',
-        'Tom': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
-        'Artista': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>'
-      };
-      const formatTabLabel = (tab) => {
-        if (tab === 'Todas') return `Todas (${state.songs.length})`;
-        if (tab === 'Setlists') return `Setlists (${state.playlists.length})`;
-        if (tab === 'Estilo') return 'Por Estilo';
-        return tab;
-      };
       const tabsHtml = allTabs.map(tab => `
-        <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${tabIcons[tab] || ''}<span>${escapeHtml(formatTabLabel(tab))}</span></button>
+        <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
       `).join('');
       if (tabsEl && tabsEl.dataset.lastHtml !== tabsHtml) {
         tabsEl.dataset.lastHtml = tabsHtml;
@@ -182,31 +129,31 @@
           const isRecentExpanded = hasMoreRecent && !!state.recentSongsExpanded;
           const primaryRecent = recentSongs.slice(0, recentDefaultCount);
           const extraRecent = recentSongs.slice(recentDefaultCount);
-          const fretMiniSvg = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="5" stroke-width="2.2"/><line x1="6" y1="5" x2="6" y2="20"/><line x1="10" y1="5" x2="10" y2="20"/><line x1="14" y1="5" x2="14" y2="20"/><line x1="18" y1="5" x2="18" y2="20"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="6" y1="15" x2="18" y2="15"/><circle cx="10" cy="7.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="14" cy="12.5" r="1.5" fill="currentColor" stroke="none"/></svg>`;
-          const renderRecentCard = (s, isExtra, staggerIdx) => {
-            const songBpm = (typeof getSongBpm === 'function') ? getSongBpm(s) : (Number(s.bpm) >= 30 && Number(s.bpm) <= 240 ? Math.round(Number(s.bpm)) : 0);
-            const metaParts = [];
-            if (songBpm) metaParts.push(`${songBpm} BPM`);
-            if (s.capo) metaParts.push(`Capo ${s.capo}ª`);
-            const metaStr = metaParts.join(' · ');
-            return `
+          const recentIcons = [
+            `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg>`,
+            `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5l6 2"/><circle cx="9" cy="18" r="3"/></svg>`,
+            `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>`
+          ];
+          const renderRecentCard = (s, isExtra, staggerIdx, rowIdx) => `
             <article class="recent-card ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent="${escapeHtml(s.id)}">
-              <div class="recent-card-fret-ico" aria-hidden="true">${fretMiniSvg}</div>
-              <div class="recent-card-main">
-                <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
-                <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist || 'Artista')}</span></div>
-                ${metaStr ? `<div class="recent-card-meta">${escapeHtml(metaStr)}</div>` : ''}
+              ${!isStageHome ? `<span class="recent-row-ico" aria-hidden="true">${recentIcons[(rowIdx || 0) % recentIcons.length]}</span>` : ''}
+              <div class="recent-card-body">
+                <div class="recent-card-top-row">
+                  <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
+                  ${isStageHome ? `
+                    <button type="button" class="recent-card-remove" data-remove-recent="${escapeHtml(s.id)}" title="Remover de Últimas tocadas" aria-label="Remover ${escapeHtml(s.title)}">
+                      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                  ` : ''}
+                </div>
+                <div class="recent-card-bottom">
+                  <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist || 'Artista')}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
+                  ${isStageHome ? `<span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>` : ''}
+                </div>
               </div>
-              <div class="recent-card-right">
-                <span class="recent-card-key">Tom ${escapeHtml(s.key || 'C')}</span>
-                <span class="recent-card-play-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="7 5 19 12 7 19 7 5"/></svg></span>
-                <button type="button" class="recent-card-remove" data-remove-recent="${escapeHtml(s.id)}" title="Remover de Últimas tocadas" aria-label="Remover ${escapeHtml(s.title)}">
-                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                </button>
-              </div>
+              ${!isStageHome ? `<span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>` : ''}
             </article>
           `;
-          };
           html += `
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
@@ -228,18 +175,20 @@
                   </button>
                 </div>
               </div>
-              <div class="recent-strip" id="recent-songs-strip">
-                ${primaryRecent.map(s => renderRecentCard(s, false, 0)).join('')}
-              </div>
-              ${extraRecent.length > 0 ? `
-                <div class="recent-extra-collapse ${isRecentExpanded ? 'is-open' : ''}" id="recent-extra-collapse" aria-hidden="${isRecentExpanded ? 'false' : 'true'}">
-                  <div class="recent-extra-inner">
-                    <div class="recent-strip recent-strip-extra">
-                      ${extraRecent.map((s, i) => renderRecentCard(s, true, i)).join('')}
+              <div class="recent-list-card">
+                <div class="recent-strip" id="recent-songs-strip">
+                  ${primaryRecent.map((s, idx) => renderRecentCard(s, false, 0, idx)).join('')}
+                </div>
+                ${extraRecent.length > 0 ? `
+                  <div class="recent-extra-collapse ${isRecentExpanded ? 'is-open' : ''}" id="recent-extra-collapse" aria-hidden="${isRecentExpanded ? 'false' : 'true'}">
+                    <div class="recent-extra-inner">
+                      <div class="recent-strip recent-strip-extra">
+                        ${extraRecent.map((s, i) => renderRecentCard(s, true, i, primaryRecent.length + i)).join('')}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ` : ''}
+                ` : ''}
+              </div>
             </section>
           `;
         }
@@ -290,7 +239,7 @@
         });
 
         const showAllPlaylistsTab = state.activeTab === 'Setlists';
-        const plLimit = isStageHome ? 5 : Math.max(1, Math.min(10, Number(hp.playlistsLimit) || 3));
+        const plLimit = isStageHome ? 5 : Math.max(1, Math.min(10, Number(hp.playlistsLimit) || 4));
         const topThreePls = showAllPlaylistsTab ? sortedRecentPls : sortedRecentPls.slice(0, plLimit);
         const remainingPls = showAllPlaylistsTab ? [] : sortedRecentPls.slice(plLimit);
         if (remainingPls.length === 0 && state.playlistsPanelOpen) {
@@ -309,14 +258,29 @@
         const stageEditLocked = !isStageHome || state.stageEditLocked !== false;
         const stageEditUnlocked = isStageHome && !stageEditLocked;
         const hasStageQuickAction = stageHideMode || stagePinMode;
+        const plDecoGuitarWaveSvg = `
+          <span class="hub-pl-deco" aria-hidden="true">
+            <svg class="hub-pl-deco-guitar" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg>
+            <svg class="hub-pl-deco-wave" viewBox="0 0 36 24" width="34" height="22" fill="none">
+              <line x1="2" y1="10" x2="2" y2="14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="7" y1="7" x2="7" y2="17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="12" y1="4" x2="12" y2="20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="17" y1="2" x2="17" y2="22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="22" y1="5" x2="22" y2="19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="27" y1="8" x2="27" y2="16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="32" y1="10" x2="32" y2="14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
+        `;
         const renderHubMiniCard = (pl, extraIdx) => {
           const plSongs = (isStageHome && typeof getPlayablePlaylistSongs === 'function')
             ? getPlayablePlaylistSongs(pl)
             : (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
           const cnt = plSongs.length;
           const durTxt = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
+          const durClean = durTxt ? durTxt.replace(/^~\s*/, '') : '';
           const songsWord = cnt === 1 ? 'música' : 'músicas';
-          const summaryTxt = cnt > 0 ? (durTxt ? `${cnt} ${songsWord} · ${durTxt}` : `${cnt} ${songsWord}`) : '0 músicas';
+          const summaryTxt = cnt > 0 ? (durClean ? `${cnt} ${songsWord} • ${durClean}` : `${cnt} ${songsWord}`) : '0 músicas';
           const isActivePl = !!(activePlSession && activePlSession.playlistId === pl.id);
           const isPinnedPl = pinnedSet.has(pl.id);
           return `
@@ -326,9 +290,6 @@
                   <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar setlist${durTxt ? ' · ' + durTxt : ''}">
                     <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
                     ${isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
-                  </button>
-                  <button type="button" class="hub-pl-rename-btn" data-rename-pl="${escapeHtml(pl.id)}" title="Renomear setlist" aria-label="Renomear ${escapeHtml(pl.name)}">
-                    ${stagePencilMiniSvg}
                   </button>
                 </div>
               ` : `
@@ -354,9 +315,17 @@
                   <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
                 </button>
                 <div class="hub-pl-more-menu" data-mini-pl-dropdown="${escapeHtml(pl.id)}" role="menu" aria-label="Opções do setlist" aria-hidden="true">
+                  <button type="button" class="hub-pl-more-item" data-mini-queue-pl="${escapeHtml(pl.id)}" role="menuitem">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+                    <span>Montar fila</span>
+                  </button>
                   <button type="button" class="hub-pl-more-item ${isPinnedPl ? 'is-active' : ''}" data-pl-menu-pin="${escapeHtml(pl.id)}" role="menuitem">
                     ${pinSvgIcon}
                     <span>${isPinnedPl ? 'Desafixar' : 'Fixar'}</span>
+                  </button>
+                  <button type="button" class="hub-pl-more-item" data-rename-pl="${escapeHtml(pl.id)}" role="menuitem">
+                    ${stagePencilMiniSvg}
+                    <span>Renomear</span>
                   </button>
                   <button type="button" class="hub-pl-more-item" data-pl-menu-share="${escapeHtml(pl.id)}" role="menuitem">
                     <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
@@ -373,16 +342,17 @@
                 </div>
               ` : ''}
               <div class="hub-pl-mini-actions">
-                <span class="hub-pl-mini-summary" title="${cnt} ${songsWord}${durTxt ? ' · ' + durTxt : ''}">
+                <span class="hub-pl-mini-summary" title="${escapeHtml(summaryTxt)}">
                   ${isStageHome
                     ? `<span class="stage-summary-count stage-summary-marquee" data-pl-name-marquee="${escapeHtml(`${cnt} ${songsWord}`)}">${cnt} ${songsWord}</span>${durTxt ? `<span class="stage-summary-dur stage-summary-marquee" data-pl-name-marquee="${escapeHtml(durTxt)}">${escapeHtml(durTxt)}</span>` : ''}`
-                    : `<span class="stage-summary-count">${cnt} ${songsWord}</span>${durTxt ? `<span class="stage-summary-dur">${escapeHtml(durTxt)}</span>` : ''}`
+                    : `<span class="hub-pl-meta-inline">${escapeHtml(summaryTxt)}</span>`
                   }
                 </span>
+                ${!isStageHome ? plDecoGuitarWaveSvg : ''}
                 ${isActivePl ? `
                   <div class="hub-pl-resume-group" role="group" aria-label="Continuar ou cancelar setlist">
                     <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" data-mini-resume-pl="${escapeHtml(pl.id)}" title="Continuar setlist" aria-label="Continuar setlist">
-                      <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
                       <span class="hub-pl-resume-label">Continuar</span>
                     </button>
                     <button type="button" class="hub-pl-pill-icon danger hub-pl-stop-btn" data-mini-stop-pl="${escapeHtml(pl.id)}" title="Cancelar setlist" aria-label="Cancelar setlist">
@@ -392,13 +362,8 @@
                 ` : `
                   ${!isStageHome ? `
                     <div class="hub-pl-play-btns">
-                      <button type="button" class="hub-pl-pill-icon hub-pl-queue-btn" data-mini-queue-pl="${escapeHtml(pl.id)}" title="Montar fila para tocar" aria-label="Montar fila deste setlist">
-                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
-                        <span class="hub-pl-pill-label">Fila</span>
-                      </button>
-                      <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
-                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                        <span class="hub-pl-pill-label">Tocar</span>
+                      <button type="button" class="hub-pl-pill-icon hub-pl-circle-play" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Tocar setlist" aria-label="Tocar setlist ${escapeHtml(pl.name)}">
+                        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg>
                       </button>
                     </div>
                   ` : `
@@ -412,11 +377,11 @@
               <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" data-mini-pop="play" role="group" aria-label="Modo de reprodução">
                 <button type="button" class="hub-pl-pill-icon" data-mini-seq-pl="${escapeHtml(pl.id)}" title="Tocar em sequência com rolagem" aria-label="Tocar em sequência">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h11"/><path d="m18 15 3 3-3 3"/></svg>
-                  <span class="hub-pl-pill-label">Sequência</span>
+                  <span class="hub-pl-pill-label">Seq.</span>
                 </button>
                 <button type="button" class="hub-pl-pill-icon" data-mini-shuf-pl="${escapeHtml(pl.id)}" title="Tocar aleatório com rolagem" aria-label="Tocar aleatório">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
-                  <span class="hub-pl-pill-label">Aleatório</span>
+                  <span class="hub-pl-pill-label">Aleat.</span>
                 </button>
                 <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${escapeHtml(pl.id)}" title="Cancelar" aria-label="Cancelar">
                   <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -436,7 +401,7 @@
         html += `
           <section class="home-hub-section" aria-label="Setlists">
             <div class="hub-section-header ${isStageHome ? 'is-stage-actions-header' : ''}">
-              ${!isStageHome ? `<h2>Setlists <span class="count-badge">${filteredPls.length}</span></h2>` : ''}
+              ${!isStageHome ? `<h2>Meus Setlists</h2>` : ''}
               <div class="hub-header-actions">
                 ${isStageHome ? `
                   <button type="button" class="stage-home-filter-btn ${stageHideMode ? 'is-open' : ''}" id="btn-stage-filter-playlists" title="${stageHideMode ? 'Concluir ocultação' : 'Ocultar setlists nos cards'}" aria-label="Ocultar setlists nos cards" aria-pressed="${stageHideMode ? 'true' : 'false'}">
@@ -463,7 +428,7 @@
                   </button>
                 ` : `
                   <button type="button" class="hub-icon-btn" id="btn-hub-playlist-settings" title="Configurações dos setlists" aria-label="Configurações dos setlists"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-                  <button type="button" class="hub-icon-btn" id="btn-hub-new-playlist" title="Novo setlist" aria-label="Novo setlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+                  <button type="button" class="hub-new-amber-btn" id="btn-hub-new-playlist" title="Novo setlist" aria-label="Novo setlist"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>Novo</span></button>
                 `}
               </div>
             </div>
@@ -861,147 +826,6 @@
             <div class="home-block-body">${blocks[key]}</div>
           </div>`;
       });
-
-      // HERO CARD — SETLIST ATUAL (acima de Meu Repertório, na aba Todas)
-      const heroSlot = $('home-hero-slot');
-      if (heroSlot) {
-        const showHero = !isStageHome && !reorderMode && state.activeTab === 'Todas' && !q && state.playlists.length > 0;
-        if (!showHero) {
-          heroSlot.classList.add('view-hidden');
-          if (heroSlot.dataset.lastHeroHtml !== '') {
-            heroSlot.dataset.lastHeroHtml = '';
-            heroSlot.innerHTML = '';
-          }
-        } else {
-          const activeSes = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
-          let heroPl = (activeSes && activeSes.playlistId)
-            ? (typeof getPlaylistById === 'function' ? getPlaylistById(activeSes.playlistId) : state.playlists.find(p => p.id === activeSes.playlistId))
-            : null;
-          let isHeroActiveSes = !!heroPl;
-          if (!heroPl) {
-            const pIds = Array.isArray(state.pinnedPlaylistIds) ? state.pinnedPlaylistIds : [];
-            const pMap = new Map(pIds.map((id, idx) => [id, idx]));
-            const rMap = new Map((state.recentPlaylistIds || []).map((id, idx) => [id, idx]));
-            const ranked = [...state.playlists].sort((a, b) => {
-              const ap = pMap.has(a.id), bp = pMap.has(b.id);
-              if (ap !== bp) return ap ? -1 : 1;
-              if (ap && bp) return pMap.get(a.id) - pMap.get(b.id);
-              const ua = state.playlistUsage[a.id] || { count: 0, lastUsed: 0 };
-              const ub = state.playlistUsage[b.id] || { count: 0, lastUsed: 0 };
-              if ((ub.count || 0) !== (ua.count || 0)) return (ub.count || 0) - (ua.count || 0);
-              if ((ub.lastUsed || 0) !== (ua.lastUsed || 0)) return (ub.lastUsed || 0) - (ua.lastUsed || 0);
-              const ra = rMap.has(a.id) ? rMap.get(a.id) : 9999;
-              const rb = rMap.has(b.id) ? rMap.get(b.id) : 9999;
-              return ra - rb;
-            });
-            heroPl = ranked[0] || null;
-          }
-          if (!heroPl) {
-            heroSlot.classList.add('view-hidden');
-            heroSlot.dataset.lastHeroHtml = '';
-            heroSlot.innerHTML = '';
-          } else {
-            const heroSongs = (heroPl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
-            const totalCnt = heroSongs.length;
-            const durTxt = (totalCnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(heroSongs) : '';
-            let playedCnt = 0;
-            let nextSongObj = heroSongs[0] || null;
-            if (isHeroActiveSes && activeSes && totalCnt > 0) {
-              const curIdx = Math.max(0, heroSongs.findIndex(s => s.id === activeSes.songId));
-              playedCnt = Math.min(totalCnt, curIdx + 1);
-              nextSongObj = heroSongs[curIdx] || heroSongs[0];
-            }
-            const pct = totalCnt > 0 ? Math.round((playedCnt / totalCnt) * 100) : 0;
-            const songsWord = totalCnt === 1 ? 'música' : 'músicas';
-            const metaLine = [
-              `${totalCnt} ${songsWord}`,
-              durTxt || '',
-              nextSongObj ? `Próxima: ${nextSongObj.title}` : ''
-            ].filter(Boolean).join(' • ');
-            const heroHtml = `
-              <section class="home-hero-card ${isHeroActiveSes ? 'is-live-session' : ''}" data-hero-pl-id="${escapeHtml(heroPl.id)}" aria-label="Setlist atual">
-                <div class="home-hero-top">
-                  <span class="home-hero-kicker">${isHeroActiveSes ? 'SETLIST EM ANDAMENTO' : 'SETLIST ATUAL'}</span>
-                  ${isHeroActiveSes ? `
-                    <button type="button" class="home-hero-stop-btn" id="btn-hero-stop-session" title="Encerrar sessão ativa" aria-label="Encerrar sessão ativa">
-                      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    </button>
-                  ` : ''}
-                </div>
-                <button type="button" class="home-hero-title-btn" id="btn-hero-open-pl" title="Abrir setlist">
-                  <h2 class="home-hero-title">${escapeHtml(heroPl.name || 'Setlist')}</h2>
-                  <div class="home-hero-meta">${escapeHtml(metaLine)}</div>
-                </button>
-                <div class="home-hero-footer">
-                  <div class="home-hero-progress-wrap">
-                    <div class="home-hero-progress-labels">
-                      <span>${isHeroActiveSes ? `${playedCnt} / ${totalCnt} tocadas` : `${totalCnt} ${songsWord} no repertório`}</span>
-                      <span>${isHeroActiveSes ? `${pct}%` : (durTxt || 'Pronto')}</span>
-                    </div>
-                    <div class="home-hero-progress-track" aria-hidden="true">
-                      <div class="home-hero-progress-fill" style="width:${isHeroActiveSes ? Math.max(8, pct) : (totalCnt > 0 ? 18 : 0)}%"></div>
-                    </div>
-                  </div>
-                  <button type="button" class="home-hero-cta-btn" id="btn-hero-play-pl" ${totalCnt === 0 ? 'disabled' : ''}>
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                    <span>${isHeroActiveSes ? 'CONTINUAR SHOW' : 'TOCAR SHOW'}</span>
-                  </button>
-                </div>
-              </section>
-            `;
-            heroSlot.classList.remove('view-hidden');
-            if (heroSlot.dataset.lastHeroHtml !== heroHtml) {
-              heroSlot.dataset.lastHeroHtml = heroHtml;
-              heroSlot.innerHTML = heroHtml;
-              const heroPlId = heroPl.id;
-              const openBtn = $('btn-hero-open-pl');
-              if (openBtn) {
-                openBtn.addEventListener('click', (e) => {
-                  e.stopPropagation();
-                  if (typeof QUEUE_PLAYLIST_ID !== 'undefined' && heroPlId === QUEUE_PLAYLIST_ID) {
-                    if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
-                  } else if (typeof openPlaylistModal === 'function') {
-                    openPlaylistModal(heroPlId);
-                  }
-                });
-              }
-              const playBtn = $('btn-hero-play-pl');
-              if (playBtn) {
-                playBtn.addEventListener('click', (e) => {
-                  e.stopPropagation();
-                  if (isHeroActiveSes && typeof resumeActivePlaylistSession === 'function') {
-                    resumeActivePlaylistSession(heroPlId);
-                    return;
-                  }
-                  const plObj = (typeof getPlaylistById === 'function') ? getPlaylistById(heroPlId) : state.playlists.find(p => p.id === heroPlId);
-                  if (!plObj) return;
-                  const validIds = (typeof getPlayablePlaylistSongIds === 'function')
-                    ? getPlayablePlaylistSongIds(plObj)
-                    : (plObj.songIds || []).filter(id => state.songs.some(s => s.id === id));
-                  if (!validIds.length) {
-                    showToast('Setlist vazio.');
-                    return;
-                  }
-                  state.sequenceEnabled = true;
-                  state.shuffleEnabled = false;
-                  if (typeof openPlaylistAsPlayer === 'function') {
-                    openPlaylistAsPlayer(validIds[0], plObj.id, 0);
-                  }
-                });
-              }
-              const stopBtn = $('btn-hero-stop-session');
-              if (stopBtn) {
-                stopBtn.addEventListener('click', (e) => {
-                  e.stopPropagation();
-                  if (typeof clearActivePlaylistSession === 'function') clearActivePlaylistSession();
-                  if (typeof cmHaptic === 'function') cmHaptic(8);
-                  renderHome({ skipEntryAnim: true, force: true });
-                });
-              }
-            }
-          }
-        }
-      }
 
       const forceRedraw = !!(opts && opts.force);
       const htmlKey = (isStageHome ? 'S:' : '') + (reorderMode ? 'R:' : 'N:') + html;
@@ -1779,6 +1603,7 @@
       contentEl.querySelectorAll('[data-mini-queue-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          closeAllPlMenus();
           closeAllMiniPlayPops(null);
           const pid = btn.dataset.miniQueuePl;
           if (pid && typeof openQueueBuilderModal === 'function') {
