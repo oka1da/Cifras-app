@@ -315,10 +315,23 @@
                     </button>
                   </div>
                 ` : `
-                  <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
-                    <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                    <span class="hub-pl-pill-label">Tocar</span>
-                  </button>
+                  ${!isStageHome ? `
+                    <div class="hub-pl-play-btns">
+                      <button type="button" class="hub-pl-pill-icon hub-pl-queue-btn" data-mini-queue-pl="${escapeHtml(pl.id)}" title="Montar fila para tocar" aria-label="Montar fila deste setlist">
+                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+                        <span class="hub-pl-pill-label">Fila</span>
+                      </button>
+                      <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
+                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                        <span class="hub-pl-pill-label">Tocar</span>
+                      </button>
+                    </div>
+                  ` : `
+                    <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Opções de reprodução" aria-label="Opções de reprodução">
+                      <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      <span class="hub-pl-pill-label">Tocar</span>
+                    </button>
+                  `}
                 `}
               </div>
               <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${escapeHtml(pl.id)}" data-mini-pop="play" role="group" aria-label="Modo de reprodução">
@@ -647,6 +660,76 @@
 
       blocks.styles = html;
       html = '';
+
+      // Card separado da Fila de Reprodução (quando o usuário criou/tocou uma fila a partir de um setlist)
+      if (!isStageHome && !reorderMode && (state.activeTab === 'Todas' || state.activeTab === 'Setlists')) {
+        const qPl = (typeof getPlaylistById === 'function' && typeof QUEUE_PLAYLIST_ID !== 'undefined')
+          ? getPlaylistById(QUEUE_PLAYLIST_ID)
+          : null;
+        if (qPl && qPl.songIds && qPl.songIds.length > 0) {
+          const qSongs = qPl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+          if (qSongs.length > 0) {
+            const qDurTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(qSongs) : '';
+            const qWords = qSongs.length === 1 ? 'música' : 'músicas';
+            const qActSes = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
+            const isQueueSession = !!(qActSes && qActSes.playlistId === QUEUE_PLAYLIST_ID);
+            const qPreview = qSongs.slice(0, 4).map(s => s.title).join(' · ') + (qSongs.length > 4 ? ` +${qSongs.length - 4}` : '');
+            html += `
+              <div class="home-block">
+                <section class="home-hub-section queue-home-section" aria-label="Fila de reprodução">
+                  <div class="hub-section-header">
+                    <h2>Fila de reprodução <span class="count-badge">${qSongs.length}</span></h2>
+                  </div>
+                  <div class="queue-home-card ${isQueueSession ? 'has-active-session' : ''}" id="queue-home-card">
+                    <div class="queue-home-top">
+                      <div class="queue-home-title-wrap">
+                        <div class="queue-home-title">${escapeHtml(qPl.name || 'Fila de reprodução')}</div>
+                        <div class="queue-home-preview">${escapeHtml(qPreview)}</div>
+                      </div>
+                      <button type="button" class="queue-home-close-btn" id="btn-home-queue-close" title="Fechar fila" aria-label="Fechar fila de reprodução">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                      </button>
+                    </div>
+                    <div class="queue-home-bottom">
+                      <div class="hub-pl-mini-summary queue-home-summary">
+                        <span class="stage-summary-count">${qSongs.length} ${qWords}</span>
+                        ${qDurTxt ? `<span class="stage-summary-dur">${escapeHtml(qDurTxt)}</span>` : ''}
+                      </div>
+                      <div class="queue-home-actions">
+                        ${isQueueSession ? `
+                          <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" id="btn-home-queue-resume" title="Continuar fila">
+                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                            <span class="hub-pl-resume-label">Continuar</span>
+                          </button>
+                          <button type="button" class="hub-pl-pill-icon danger hub-pl-stop-btn" id="btn-home-queue-stop" title="Cancelar sessão da fila" aria-label="Cancelar sessão">
+                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                          </button>
+                        ` : `
+                          <button type="button" class="hub-pl-pill-icon queue-home-play-btn" id="btn-home-queue-seq" title="Tocar fila em sequência">
+                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                            <span class="hub-pl-pill-label">Tocar</span>
+                          </button>
+                          <button type="button" class="hub-pl-pill-icon queue-home-shuf-btn" id="btn-home-queue-shuf" title="Tocar fila aleatória" aria-label="Tocar aleatório">
+                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+                          </button>
+                        `}
+                        <button type="button" class="hub-pl-pill-icon queue-home-edit-btn" id="btn-home-queue-edit" title="Editar fila" aria-label="Editar fila">
+                          <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                        </button>
+                        <button type="button" class="hub-pl-pill-icon queue-home-save-pl-btn" id="btn-home-queue-save-pl" title="Criar novo setlist a partir da fila">
+                          <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                          <span class="hub-pl-pill-label">Criar setlist</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            `;
+          }
+        }
+      }
+
       const order = isStageHome ? ['playlists', 'resume', 'recent'] : sanitizeHomeSectionOrder(hp.sectionOrder);
       const firstIdxWithContent = order.findIndex(k => !!blocks[k]);
       const lastIdxWithContent = order.reduce((acc, k, i) => (blocks[k] ? i : acc), -1);
@@ -1452,6 +1535,73 @@
         state.shuffleEnabled = !!shuf;
         openPlaylistAsPlayer(validIds[safeIdx], pl.id, safeIdx);
       };
+
+      contentEl.querySelectorAll('[data-mini-queue-pl]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllMiniPlayPops(null);
+          const pid = btn.dataset.miniQueuePl;
+          if (pid && typeof openQueueBuilderModal === 'function') {
+            openQueueBuilderModal(pid, false);
+          }
+        });
+      });
+
+      if ($('btn-home-queue-close')) {
+        $('btn-home-queue-close').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof clearActiveQueue === 'function') clearActiveQueue();
+          renderHome({ skipEntryAnim: true });
+        });
+      }
+      if ($('btn-home-queue-edit')) {
+        $('btn-home-queue-edit').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
+        });
+      }
+      if ($('btn-home-queue-save-pl')) {
+        $('btn-home-queue-save-pl').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof createPlaylistFromQueue === 'function') createPlaylistFromQueue();
+        });
+      }
+      if ($('btn-home-queue-resume')) {
+        $('btn-home-queue-resume').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof resumeActivePlaylistSession === 'function' && typeof QUEUE_PLAYLIST_ID !== 'undefined') {
+            resumeActivePlaylistSession(QUEUE_PLAYLIST_ID);
+          }
+        });
+      }
+      if ($('btn-home-queue-stop')) {
+        $('btn-home-queue-stop').addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof clearActivePlaylistSession === 'function') clearActivePlaylistSession();
+          renderHome({ skipEntryAnim: true });
+        });
+      }
+      if ($('btn-home-queue-seq')) {
+        $('btn-home-queue-seq').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const qPl = (typeof getPlaylistById === 'function' && typeof QUEUE_PLAYLIST_ID !== 'undefined')
+            ? getPlaylistById(QUEUE_PLAYLIST_ID)
+            : null;
+          if (qPl) launchPlaylistWithScrollMenu(qPl, 0, true, false);
+        });
+      }
+      if ($('btn-home-queue-shuf')) {
+        $('btn-home-queue-shuf').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const qPl = (typeof getPlaylistById === 'function' && typeof QUEUE_PLAYLIST_ID !== 'undefined')
+            ? getPlaylistById(QUEUE_PLAYLIST_ID)
+            : null;
+          if (qPl) {
+            const startIdx = qPl.songIds.length ? Math.floor(Math.random() * qPl.songIds.length) : 0;
+            launchPlaylistWithScrollMenu(qPl, startIdx, false, true);
+          }
+        });
+      }
 
       contentEl.querySelectorAll('[data-mini-seq-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {

@@ -956,7 +956,7 @@
             if (triggerEl.disabled) return;
             e.stopPropagation();
           } else {
-            if (e.target.closest('button, [data-pld-drag]')) return;
+            if (e.target.closest('button, [data-pld-drag], .pl-edit-row-menu')) return;
           }
           clearHold();
           startX = e.clientX;
@@ -985,6 +985,23 @@
       });
     }
 
+    function closeAllPlaylistRowMenus(exceptIdx) {
+      const selEl = $('pl-selected-list');
+      if (!selEl) return;
+      selEl.querySelectorAll('.pl-edit-row').forEach(row => {
+        const idxStr = row.dataset.pldIdx;
+        if (exceptIdx !== undefined && exceptIdx !== null && String(exceptIdx) === idxStr) return;
+        row.classList.remove('has-menu-open');
+        const btn = row.querySelector('[data-pld-menu]');
+        const menu = row.querySelector('[data-pld-dropdown]');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (menu) {
+          menu.classList.add('view-hidden');
+          menu.classList.remove('open-up');
+        }
+      });
+    }
+
     function renderPlaylistModalLists() {
       const selEl = $('pl-selected-list');
       const validDraftIds = state.plDraftSongIds.filter(id => state.songs.some(x => x.id === id));
@@ -1005,6 +1022,8 @@
       }
 
       const reorderSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7 4-4 4 4"/><line x1="6" y1="12" x2="18" y2="12"/><path d="m8 17 4 4 4-4"/></svg>';
+      const moreDotsSvg = '<svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>';
+      const playStandaloneSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
       const movePlSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12"/><path d="M3 12h8"/><path d="M3 18h8"/><path d="M14 15h7"/><path d="m18 12 3 3-3 3"/></svg>';
       const trashSvg = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>';
       const playOnSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
@@ -1028,11 +1047,25 @@
             </div>
             <div class="pl-edit-actions">
               <button type="button" class="btn-sm pl-act-btn pl-drag-btn" data-pld-drag="${idx}" ${!canReorder ? 'disabled' : ''} title="Segure e arraste para mover" aria-label="Segure e arraste para mover">${reorderSvg}</button>
-              <button type="button" class="btn-sm pl-act-btn" data-pld-move="${idx}" title="Mover para outro setlist" aria-label="Mover para outro setlist">${movePlSvg}</button>
               ${state.stageMode
                 ? `<button type="button" class="btn-sm pl-act-btn pl-play-toggle-btn ${isSkipped ? 'is-skipped' : 'is-active'}" data-pld-toggle-play="${escapeHtml(s.id)}" title="${isSkipped ? 'Música pulada — toque para tocar no setlist' : 'Será tocada — toque para pular no setlist'}" aria-label="${isSkipped ? 'Incluir na reprodução' : 'Pular na reprodução'}" aria-pressed="${isSkipped ? 'false' : 'true'}">${isSkipped ? playSkipSvg : playOnSvg}</button>`
-                : `<button type="button" class="btn-sm btn-danger pl-act-btn" data-pld-rem="${idx}" title="Remover do setlist" aria-label="Remover do setlist">${trashSvg}</button>`
+                : ''
               }
+              <button type="button" class="btn-sm pl-act-btn pl-row-more-btn" data-pld-menu="${idx}" title="Mais ações" aria-label="Mais ações para ${escapeHtml(s.title)}" aria-haspopup="menu" aria-expanded="false">${moreDotsSvg}</button>
+            </div>
+            <div class="song-card-menu pl-edit-row-menu view-hidden" data-pld-dropdown="${idx}" role="menu">
+              <button type="button" class="song-card-menu-item" data-pld-play="${escapeHtml(s.id)}" role="menuitem">
+                ${playStandaloneSvg}
+                <span>Tocar cifra</span>
+              </button>
+              <button type="button" class="song-card-menu-item" data-pld-move="${idx}" role="menuitem">
+                ${movePlSvg}
+                <span>Mover para setlist</span>
+              </button>
+              <button type="button" class="song-card-menu-item danger" data-pld-rem="${idx}" role="menuitem">
+                ${trashSvg}
+                <span>Remover do setlist</span>
+              </button>
             </div>
           </div>`;
         }).join('');
@@ -1041,30 +1074,71 @@
       const inDraftSet = new Set(validDraftIds);
       const q = ($('pl-filter-songs').value || '').toLowerCase();
       const avail = state.songs.filter(s =>
-        !q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q)
+        !inDraftSet.has(s.id) &&
+        (!q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q))
       );
       const availEl = $('pl-available-list');
       if (!avail.length) {
-        availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.82rem;padding:6px 2px;">Nenhuma cifra encontrada.</div>`;
+        const emptyAvailMsg = (!q && state.songs.length > 0)
+          ? 'Todas as cifras do repertório já estão neste setlist.'
+          : 'Nenhuma cifra encontrada.';
+        availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.82rem;padding:6px 2px;">${emptyAvailMsg}</div>`;
       } else {
-        availEl.innerHTML = avail.map(s => {
-          const alreadyIn = inDraftSet.has(s.id);
-          return `
+        availEl.innerHTML = avail.map(s => `
             <div class="pl-avail-row">
               <div class="pl-edit-text">
                 <div class="pl-edit-title">${escapeHtml(s.title)}</div>
                 <div class="pl-edit-sub">${escapeHtml(s.artist || 'Artista')}${s.key ? ` · ${escapeHtml(s.key)}` : ''}</div>
               </div>
-              <button type="button" class="btn-sm pl-avail-add-btn ${alreadyIn ? 'is-in' : ''}" data-pld-add="${escapeHtml(s.id)}">
-                ${alreadyIn ? 'Adicionada' : '+ Adicionar'}
+              <button type="button" class="btn-sm pl-avail-add-btn" data-pld-add="${escapeHtml(s.id)}">
+                + Adicionar
               </button>
             </div>
-          `;
-        }).join('');
+          `).join('');
       }
 
+      if (!window._cmPlEditMenuBound) {
+        window._cmPlEditMenuBound = true;
+        document.addEventListener('click', (ev) => {
+          if (!ev.target.closest('.pl-edit-row-menu') && !ev.target.closest('[data-pld-menu]')) {
+            closeAllPlaylistRowMenus();
+          }
+        });
+      }
+
+      selEl.querySelectorAll('[data-pld-menu]').forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = b.dataset.pldMenu;
+        const row = b.closest('.pl-edit-row');
+        const menu = row ? row.querySelector(`[data-pld-dropdown="${idx}"]`) : null;
+        if (!row || !menu) return;
+        const willOpen = menu.classList.contains('view-hidden');
+        closeAllPlaylistRowMenus(willOpen ? idx : null);
+        menu.classList.toggle('view-hidden', !willOpen);
+        row.classList.toggle('has-menu-open', willOpen);
+        b.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen) {
+          const bodyEl = $('pl-editor-body');
+          const bodyRect = bodyEl ? bodyEl.getBoundingClientRect() : null;
+          const rowRect = row.getBoundingClientRect();
+          const maxBottom = bodyRect ? bodyRect.bottom : window.innerHeight;
+          const openUp = (maxBottom - rowRect.bottom) < 155;
+          menu.classList.toggle('open-up', openUp);
+        } else {
+          menu.classList.remove('open-up');
+        }
+      }));
+      selEl.querySelectorAll('[data-pld-play]').forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const sid = b.dataset.pldPlay;
+        closeAllPlaylistRowMenus();
+        if (!sid) return;
+        if (typeof closePlaylistModal === 'function') closePlaylistModal();
+        if (typeof openSongAsPlayer === 'function') openSongAsPlayer(sid, null, 0);
+      }));
       selEl.querySelectorAll('[data-pld-move]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
+        closeAllPlaylistRowMenus();
         const i = parseInt(b.dataset.pldMove, 10);
         const sid = state.plDraftSongIds[i];
         if (sid) {
@@ -1077,6 +1151,7 @@
       }));
       selEl.querySelectorAll('[data-pld-rem]').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
+        closeAllPlaylistRowMenus();
         state.plDraftSongIds.splice(parseInt(b.dataset.pldRem, 10), 1);
         renderPlaylistModalLists();
       }));

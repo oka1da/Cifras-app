@@ -1363,7 +1363,7 @@
     }
 
     function recordRecentPlaylist(plId) {
-      if (!plId) return;
+      if (!plId || (typeof QUEUE_PLAYLIST_ID !== 'undefined' && plId === QUEUE_PLAYLIST_ID) || plId === '__custom_queue__') return;
       state.recentPlaylistIds = [plId, ...state.recentPlaylistIds.filter(id => id !== plId)].slice(0, 20);
       const prev = state.playlistUsage[plId] || { count: 0, lastUsed: 0 };
       state.playlistUsage[plId] = { count: (prev.count || 0) + 1, lastUsed: Date.now() };

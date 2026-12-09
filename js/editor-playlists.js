@@ -584,6 +584,7 @@
 
     function closePlaylistModal(skipHistory) {
       closePlaylistExportPopover();
+      if (typeof closeAllPlaylistRowMenus === 'function') closeAllPlaylistRowMenus();
       const modal = $('playlist-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       if (!wasOpen) return;
@@ -852,6 +853,210 @@
       if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
       else modal.classList.add('view-hidden');
       if (skipHistory !== true) popNav('move-pl-modal');
+    }
+
+    let queueDraftState = null;
+
+    function formatSongMinutesCompact(song) {
+      const sec = (typeof estimateSongDurationSec === 'function') ? estimateSongDurationSec(song) : 210;
+      return Math.max(1, Math.round(sec / 60)) + 'm';
+    }
+
+    function openQueueBuilderModal(sourcePlId, useExistingQueue) {
+      const existingQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
+      const targetPlId = sourcePlId || (existingQ && existingQ.sourcePlaylistId) || null;
+      const srcPl = targetPlId ? state.playlists.find(p => p.id === targetPlId) : null;
+      const srcName = (srcPl && srcPl.name) || (existingQ && existingQ.sourcePlaylistName) || 'Setlist';
+      const initialSongs = useExistingQueue && existingQ && Array.isArray(existingQ.songIds)
+        ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
+        : (existingQ && existingQ.sourcePlaylistId === targetPlId && Array.isArray(existingQ.songIds)
+            ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
+            : []);
+      queueDraftState = {
+        sourcePlaylistId: srcPl ? srcPl.id : targetPlId,
+        sourcePlaylistName: srcName,
+        songIds: initialSongs
+      };
+      if ($('queue-modal-title')) $('queue-modal-title').textContent = 'Montar Fila';
+      if ($('queue-source-pl-name')) $('queue-source-pl-name').textContent = srcName;
+      renderQueueBuilderLists();
+      const bodyEl = $('queue-editor-body');
+      if (bodyEl) bodyEl.scrollTop = 0;
+      const modal = $('queue-builder-modal');
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (modal) modal.classList.remove('view-hidden');
+      if (!wasOpen && typeof pushNav === 'function') pushNav('queue-modal');
+    }
+
+    function closeQueueBuilderModal(skipHistory) {
+      const modal = $('queue-builder-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 170);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true && typeof popNav === 'function') popNav('queue-modal');
+    }
+
+    function renderQueueBuilderLists() {
+      if (!queueDraftState) return;
+      const selEl = $('queue-selected-list');
+      const availEl = $('queue-available-list');
+      const countBadge = $('queue-modal-count-badge');
+      const playSeqBtn = $('btn-queue-play-seq');
+      const playShufBtn = $('btn-queue-play-shuf');
+      const clearBtn = $('btn-queue-clear');
+      if (!selEl || !availEl) return;
+
+      const validQueueIds = (queueDraftState.songIds || []).filter(id => state.songs.some(s => s.id === id));
+      queueDraftState.songIds = validQueueIds;
+      const queueSongs = validQueueIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      const durTxt = (queueSongs.length && typeof formatPlaylistTotalDuration === 'function')
+        ? formatPlaylistTotalDuration(queueSongs)
+        : '';
+
+      if (countBadge) {
+        const cntLabel = `${queueSongs.length} ${queueSongs.length === 1 ? 'música na fila' : 'músicas na fila'}`;
+        countBadge.textContent = durTxt ? `${cntLabel} · ${durTxt}` : cntLabel;
+      }
+      if (playSeqBtn) playSeqBtn.disabled = queueSongs.length === 0;
+      if (playShufBtn) playShufBtn.disabled = queueSongs.length === 0;
+      if (clearBtn) clearBtn.disabled = queueSongs.length === 0;
+
+      if (queueSongs.length === 0) {
+        selEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">Toque no + das músicas abaixo para montar sua fila.</div>`;
+      } else {
+        selEl.innerHTML = queueSongs.map((s, idx) => {
+          const minsTxt = formatSongMinutesCompact(s);
+          const keyTxt = s.key || (typeof detectKeyFromContent === 'function' ? detectKeyFromContent(s.content) : 'C') || 'C';
+          return `
+            <div class="pl-edit-row queue-row-item">
+              <div class="pl-edit-info">
+                <span class="track-num">${idx + 1}</span>
+                <div class="pl-edit-text">
+                  <div class="pl-edit-title">${escapeHtml(s.title)}</div>
+                </div>
+              </div>
+              <div class="queue-row-meta">
+                <span class="queue-time-lbl">${escapeHtml(minsTxt)}</span>
+                <span class="key-badge queue-key-badge">${escapeHtml(keyTxt)}</span>
+                <button type="button" class="btn-sm btn-danger pl-act-btn" data-queue-rem-idx="${idx}" title="Remover da fila" aria-label="Remover ${escapeHtml(s.title)} da fila">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const srcPl = queueDraftState.sourcePlaylistId
+        ? state.playlists.find(p => p.id === queueDraftState.sourcePlaylistId)
+        : null;
+      const sourceIds = srcPl && Array.isArray(srcPl.songIds)
+        ? srcPl.songIds.filter(id => state.songs.some(s => s.id === id))
+        : [];
+      const inQueueSet = new Set(validQueueIds);
+      const availSongs = sourceIds
+        .filter(id => !inQueueSet.has(id))
+        .map(id => state.songs.find(s => s.id === id))
+        .filter(Boolean);
+
+      if (availSongs.length === 0) {
+        availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">${sourceIds.length ? 'Todas as músicas deste setlist já foram adicionadas à fila.' : 'Este setlist não possui músicas.'}</div>`;
+      } else {
+        availEl.innerHTML = availSongs.map(s => {
+          const minsTxt = formatSongMinutesCompact(s);
+          const keyTxt = s.key || (typeof detectKeyFromContent === 'function' ? detectKeyFromContent(s.content) : 'C') || 'C';
+          return `
+            <div class="pl-avail-row queue-avail-row">
+              <div class="pl-edit-text">
+                <div class="pl-edit-title">${escapeHtml(s.title)}</div>
+              </div>
+              <div class="queue-row-meta">
+                <span class="queue-time-lbl">${escapeHtml(minsTxt)}</span>
+                <span class="key-badge queue-key-badge">${escapeHtml(keyTxt)}</span>
+                <button type="button" class="btn-sm queue-add-btn" data-queue-add="${escapeHtml(s.id)}" title="Adicionar à fila" aria-label="Adicionar ${escapeHtml(s.title)} à fila">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      selEl.querySelectorAll('[data-queue-rem-idx]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = parseInt(btn.dataset.queueRemIdx, 10);
+          if (!Number.isNaN(idx)) {
+            queueDraftState.songIds.splice(idx, 1);
+            renderQueueBuilderLists();
+          }
+        });
+      });
+
+      availEl.querySelectorAll('[data-queue-add]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sid = btn.dataset.queueAdd;
+          if (sid && !queueDraftState.songIds.includes(sid)) {
+            queueDraftState.songIds.push(sid);
+            renderQueueBuilderLists();
+          }
+        });
+      });
+    }
+
+    function launchCustomQueue(shuffle) {
+      if (!queueDraftState || !Array.isArray(queueDraftState.songIds) || !queueDraftState.songIds.length) {
+        showToast('Adicione pelo menos uma música na fila.', 'info');
+        return;
+      }
+      const saved = (typeof saveActiveQueue === 'function')
+        ? saveActiveQueue({
+            name: `Fila · ${queueDraftState.sourcePlaylistName || 'Setlist'}`,
+            sourcePlaylistId: queueDraftState.sourcePlaylistId || null,
+            sourcePlaylistName: queueDraftState.sourcePlaylistName || '',
+            songIds: [...queueDraftState.songIds]
+          })
+        : null;
+      if (!saved || !saved.songIds.length) return;
+      closeQueueBuilderModal(true);
+      if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+      const validIds = saved.songIds;
+      const startIdx = shuffle ? Math.floor(Math.random() * validIds.length) : 0;
+      state.sequenceEnabled = !shuffle;
+      state.shuffleEnabled = !!shuffle;
+      if (typeof openPlaylistAsPlayer === 'function') {
+        openPlaylistAsPlayer(validIds[startIdx], QUEUE_PLAYLIST_ID, startIdx);
+      }
+    }
+
+    async function createPlaylistFromQueue() {
+      const q = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
+      if (!q || !Array.isArray(q.songIds) || !q.songIds.length) return;
+      const validIds = q.songIds.filter(id => state.songs.some(s => s.id === id));
+      if (!validIds.length) return;
+      const defaultName = q.sourcePlaylistName ? `Fila - ${q.sourcePlaylistName}` : 'Nova Fila';
+      const chosenName = await cmPrompt('Nome do novo setlist:', defaultName, {
+        title: 'Criar setlist da fila',
+        confirmLabel: 'Criar setlist'
+      });
+      if (!chosenName) return;
+      const cleanName = String(chosenName).trim();
+      if (!cleanName) return;
+      const newPl = {
+        id: uid('pl'),
+        name: cleanName,
+        songIds: [...validIds],
+        skippedSongIds: [],
+        updatedAt: Date.now()
+      };
+      state.playlists.push(newPl);
+      if (typeof touchPlaylist === 'function') touchPlaylist(newPl);
+      saveData();
+      if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+      showToast(`Setlist "${cleanName}" criado com ${validIds.length} ${validIds.length === 1 ? 'música' : 'músicas'}!`, 'success');
     }
 
     let onlineDirectEditing = false;

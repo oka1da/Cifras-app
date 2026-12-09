@@ -2227,29 +2227,164 @@ body.stage-home-active {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle] {
+#home-view:not(.is-stage-home) .hub-pl-play-btns {
   grid-column: 2;
   grid-row: 2;
   justify-self: end;
-  width: auto;
-  min-width: 92px;
-  height: 38px;
-  padding: 0 14px;
-  border-radius: 11px;
-  background: var(--bg-elev);
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
+#home-view:not(.is-stage-home) .hub-pl-queue-btn,
+#home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle] {
+  width: auto;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--bg-elev);
+  gap: 5px;
+}
+#home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle] {
+  min-width: 84px;
+}
+#home-view:not(.is-stage-home) .hub-pl-queue-btn {
+  min-width: 70px;
+}
+#home-view:not(.is-stage-home) .hub-pl-queue-btn svg,
 #home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle] svg {
   width: 14px;
   height: 14px;
 }
+#home-view:not(.is-stage-home) .hub-pl-queue-btn .hub-pl-pill-label,
 #home-view:not(.is-stage-home) .hub-pl-pill-icon[data-mini-play-toggle] .hub-pl-pill-label {
   display: inline;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
 }
+#home-view:not(.is-stage-home) .hub-pl-mini-card.has-play-open .hub-pl-play-btns,
 #home-view:not(.is-stage-home) .hub-pl-mini-card.has-play-open [data-mini-play-toggle] {
   display: none;
+}
+
+/* CARD SEPARADO DA FILA DE REPRODUÇÃO NA TELA INICIAL */
+.queue-home-card {
+  position: relative;
+  padding: 13px 14px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.queue-home-card.has-active-session {
+  border-color: var(--accent);
+}
+.queue-home-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.queue-home-title-wrap {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.queue-home-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.queue-home-preview {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.queue-home-close-btn {
+  width: 32px;
+  height: 32px;
+  margin: -3px -4px 0 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.queue-home-close-btn:hover {
+  border-color: var(--danger);
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--danger);
+}
+.queue-home-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.queue-home-summary {
+  width: auto !important;
+  flex: 0 1 auto;
+}
+.queue-home-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.queue-home-play-btn,
+.queue-home-shuf-btn,
+.queue-home-edit-btn,
+.queue-home-save-pl-btn {
+  height: 38px;
+  border-radius: 11px;
+  background: var(--bg-elev);
+}
+.queue-home-play-btn {
+  width: auto;
+  padding: 0 12px;
+  gap: 5px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.queue-home-play-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
+}
+.queue-home-shuf-btn,
+.queue-home-edit-btn {
+  width: 38px;
+  padding: 0;
+}
+.queue-home-save-pl-btn {
+  width: auto;
+  padding: 0 11px;
+  gap: 5px;
+}
+.queue-home-play-btn .hub-pl-pill-label,
+.queue-home-save-pl-btn .hub-pl-pill-label {
+  display: inline;
+  font-size: 0.76rem;
+  font-weight: 700;
 }
 #home-view:not(.is-stage-home) .hub-pl-play-popover {
   grid-column: 2;

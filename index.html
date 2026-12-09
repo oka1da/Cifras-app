@@ -1472,6 +1472,49 @@
     </div>
   </div>
 
+  <!-- QUEUE BUILDER MODAL (FILA A PARTIR DE UM SETLIST) -->
+  <div id="queue-builder-modal" class="modal-overlay playlist-editor-fullscreen view-hidden" style="z-index:100020;" role="dialog" aria-modal="true" aria-labelledby="queue-modal-title">
+    <div class="modal-box pl-editor-shell">
+      <div class="pl-editor-header">
+        <button type="button" class="btn-icon btn-ghost pl-editor-back-btn" id="btn-close-queue-modal" title="Voltar" aria-label="Voltar">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="pl-editor-head-titles">
+          <h3 id="queue-modal-title">Montar Fila</h3>
+          <span id="queue-modal-count-badge" class="pl-editor-head-sub">0 músicas na fila</span>
+        </div>
+      </div>
+
+      <div class="pl-editor-body" id="queue-editor-body">
+        <div class="pl-editor-inner">
+          <div class="pl-editor-section">
+            <div class="pl-section-head">
+              <span class="pl-section-label">Fila selecionada</span>
+              <span id="queue-source-pl-name" class="pl-drag-hint"></span>
+            </div>
+            <div id="queue-selected-list" class="pl-selected-list"></div>
+          </div>
+
+          <div class="pl-editor-section">
+            <div class="pl-section-head">
+              <span class="pl-section-label">Músicas do setlist</span>
+            </div>
+            <div id="queue-available-list" class="pl-available-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pl-editor-footer queue-modal-footer">
+        <button type="button" class="pl-footer-cancel-btn" id="btn-queue-clear">Limpar</button>
+        <button type="button" class="btn-sm queue-shuf-btn" id="btn-queue-play-shuf" title="Tocar fila em ordem aleatória">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+          <span>Aleatório</span>
+        </button>
+        <button type="button" class="btn-primary pl-footer-save-btn" id="btn-queue-play-seq">Tocar Fila</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MOVE SONG TO PLAYLIST MODAL -->
   <div id="move-pl-modal" class="modal-overlay view-hidden" style="z-index:100030;">
     <div class="modal-box" style="max-width:440px;">

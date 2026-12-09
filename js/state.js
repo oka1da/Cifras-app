@@ -553,6 +553,80 @@ Eu já escuto os teus sinais`
         try { localStorage.removeItem(ACTIVE_PLAYLIST_SESSION_KEY); } catch (e) {}
       }
     }
+    const QUEUE_PLAYLIST_ID = '__custom_queue__';
+    const ACTIVE_PLAYLIST_QUEUE_KEY = 'ciframaster_active_queue';
+    function loadActiveQueue() {
+      try {
+        const raw = localStorage.getItem(ACTIVE_PLAYLIST_QUEUE_KEY);
+        if (!raw) return null;
+        const q = JSON.parse(raw);
+        if (!q || !Array.isArray(q.songIds) || !q.songIds.length) return null;
+        return {
+          id: QUEUE_PLAYLIST_ID,
+          name: String(q.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
+          sourcePlaylistId: q.sourcePlaylistId ? String(q.sourcePlaylistId) : null,
+          sourcePlaylistName: q.sourcePlaylistName ? String(q.sourcePlaylistName) : '',
+          songIds: q.songIds.filter(Boolean),
+          createdAt: Number(q.createdAt) || Date.now()
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+    function saveActiveQueue(queueObj) {
+      if (!queueObj || !Array.isArray(queueObj.songIds) || !queueObj.songIds.length) {
+        clearActiveQueue();
+        return null;
+      }
+      const normalized = {
+        id: QUEUE_PLAYLIST_ID,
+        name: String(queueObj.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
+        sourcePlaylistId: queueObj.sourcePlaylistId ? String(queueObj.sourcePlaylistId) : null,
+        sourcePlaylistName: queueObj.sourcePlaylistName ? String(queueObj.sourcePlaylistName) : '',
+        songIds: queueObj.songIds.filter(id => Array.isArray(state.songs) && state.songs.some(s => s.id === id)),
+        createdAt: Number(queueObj.createdAt) || Date.now()
+      };
+      if (!normalized.songIds.length) {
+        clearActiveQueue();
+        return null;
+      }
+      state.activeQueue = normalized;
+      try { localStorage.setItem(ACTIVE_PLAYLIST_QUEUE_KEY, JSON.stringify(normalized)); } catch (e) {}
+      return normalized;
+    }
+    function clearActiveQueue() {
+      state.activeQueue = null;
+      try { localStorage.removeItem(ACTIVE_PLAYLIST_QUEUE_KEY); } catch (e) {}
+      if (state.activePlaylistSession && state.activePlaylistSession.playlistId === QUEUE_PLAYLIST_ID) {
+        clearActivePlaylistSession(false);
+      }
+      if (state.stageActivePlaylistSession && state.stageActivePlaylistSession.playlistId === QUEUE_PLAYLIST_ID) {
+        clearActivePlaylistSession(true);
+      }
+    }
+    function getPlaylistById(playlistId) {
+      if (!playlistId) return null;
+      if (playlistId === QUEUE_PLAYLIST_ID) {
+        const q = (typeof state !== 'undefined' && state.activeQueue) ? state.activeQueue : loadActiveQueue();
+        if (!q || !Array.isArray(q.songIds)) return null;
+        const validIds = (typeof state !== 'undefined' && Array.isArray(state.songs))
+          ? q.songIds.filter(id => state.songs.some(s => s.id === id))
+          : q.songIds;
+        if (!validIds.length) return null;
+        return {
+          id: QUEUE_PLAYLIST_ID,
+          name: q.name || 'Fila de reprodução',
+          sourcePlaylistId: q.sourcePlaylistId || null,
+          sourcePlaylistName: q.sourcePlaylistName || '',
+          songIds: validIds,
+          isQueue: true
+        };
+      }
+      return (typeof state !== 'undefined' && Array.isArray(state.playlists))
+        ? (state.playlists.find(p => p.id === playlistId) || null)
+        : null;
+    }
+
     function getActivePlaylistSession(forStage) {
       const isStage = typeof forStage === 'boolean' ? forStage : !!(typeof state !== 'undefined' && state.stageMode);
       const storageKey = isStage ? STAGE_ACTIVE_PLAYLIST_SESSION_KEY : ACTIVE_PLAYLIST_SESSION_KEY;
@@ -567,7 +641,7 @@ Eu já escuto os teus sinais`
       }
       if (!s || !s.playlistId || !s.songId) return null;
       if (typeof state !== 'undefined') {
-        const pl = Array.isArray(state.playlists) ? state.playlists.find(p => p.id === s.playlistId) : null;
+        const pl = getPlaylistById(s.playlistId);
         const songOk = Array.isArray(state.songs) && state.songs.some(x => x.id === s.songId);
         if (!pl || !songOk) {
           clearActivePlaylistSession(isStage);
@@ -725,6 +799,7 @@ Eu já escuto os teus sinais`
       stageRecentSongIds: [],
       activePlaylistSession: null,
       stageActivePlaylistSession: null,
+      activeQueue: loadActiveQueue(),
       stageHiddenPlaylistIds: loadStageHiddenPlaylistIds(),
       stageHideEditMode: false,
       stageHiddenPopupOpen: false,
@@ -1055,6 +1130,7 @@ Eu já escuto os teus sinais`
         else if (top === 'home-search') exitRepertoireSearchMode(true, true);
         else if (top === 'song-modal') closeSongModal(true);
         else if (top === 'playlist-modal') closePlaylistModal(true);
+        else if (top === 'queue-modal') closeQueueBuilderModal(true);
         else if (top === 'playlist-view-modal') closePlaylistViewModal(true);
         else if (top === 'move-pl-modal') closeMoveToPlaylistModal(true);
         else if (top === 'online-pl-pop') closeOnlinePlaylistPopover(true);

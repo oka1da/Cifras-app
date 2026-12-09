@@ -1175,8 +1175,8 @@
       }
       function triggerPlaylistNext() {
         if (state.shuffleEnabled && state.currentPlaylistId) {
-          const pl = state.playlists.find(p => p.id === state.currentPlaylistId);
-          const validSongs = pl ? pl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean) : [];
+          const pl = (typeof getPlaylistById === 'function') ? getPlaylistById(state.currentPlaylistId) : state.playlists.find(p => p.id === state.currentPlaylistId);
+          const validSongs = pl ? getPlayablePlaylistSongs(pl) : [];
           const nextIdx = getNextShuffleIndex(validSongs.length);
           if (nextIdx !== -1 && validSongs[nextIdx]) {
             showToast(`Aleatório → ${validSongs[nextIdx].title}`);
@@ -2143,6 +2143,38 @@
         closePlaylistViewModal(true);
         if (pid) openPlaylistModal(pid);
       });
+
+      // Queue builder modal (fila a partir de um setlist)
+      if ($('btn-close-queue-modal')) {
+        $('btn-close-queue-modal').addEventListener('click', () => {
+          if (typeof closeQueueBuilderModal === 'function') closeQueueBuilderModal();
+        });
+      }
+      if ($('queue-builder-modal')) {
+        $('queue-builder-modal').addEventListener('click', (e) => {
+          if (e.target === $('queue-builder-modal') && typeof closeQueueBuilderModal === 'function') {
+            closeQueueBuilderModal();
+          }
+        });
+      }
+      if ($('btn-queue-clear')) {
+        $('btn-queue-clear').addEventListener('click', () => {
+          if (typeof queueDraftState !== 'undefined' && queueDraftState) {
+            queueDraftState.songIds = [];
+            if (typeof renderQueueBuilderLists === 'function') renderQueueBuilderLists();
+          }
+        });
+      }
+      if ($('btn-queue-play-seq')) {
+        $('btn-queue-play-seq').addEventListener('click', () => {
+          if (typeof launchCustomQueue === 'function') launchCustomQueue(false);
+        });
+      }
+      if ($('btn-queue-play-shuf')) {
+        $('btn-queue-play-shuf').addEventListener('click', () => {
+          if (typeof launchCustomQueue === 'function') launchCustomQueue(true);
+        });
+      }
 
       // Playlist modal (tela cheia)
       $('btn-close-pl-modal').addEventListener('click', () => closePlaylistModal());

@@ -1231,6 +1231,82 @@
   background: rgba(239, 68, 68, 0.14);
   color: var(--danger);
 }
+.pl-edit-row.has-menu-open {
+  z-index: 40;
+  border-color: var(--accent);
+}
+.pl-edit-row-menu {
+  top: calc(100% + 4px);
+  right: 8px;
+  z-index: 45;
+  min-width: 186px;
+}
+.pl-edit-row-menu.open-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.queue-row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.queue-time-lbl {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 26px;
+  text-align: right;
+}
+.queue-key-badge {
+  min-width: 28px;
+  text-align: center;
+}
+.queue-add-btn {
+  width: 34px;
+  height: 32px;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.queue-add-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
+}
+.queue-modal-footer {
+  gap: 8px;
+}
+.queue-shuf-btn {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.queue-shuf-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.queue-shuf-btn:disabled {
+  opacity: 0.4;
+}
 .pl-avail-row {
   display: flex;
   align-items: center;
