@@ -888,37 +888,74 @@
           </div>
         </div>
 
-        <!-- SUB-OPÇÃO: OCULTAR DA CIFRA (3 ITENS COMPACTOS) -->
+        <!-- SUB-OPÇÃO: OCULTAR/MOSTRAR NA CIFRA (LISTA VERTICAL COM SELETORES) -->
         <div id="adjust-view-hide" class="adjust-sub-pane view-hidden">
-          <div class="adjust-vis-grid" role="group" aria-label="Elementos visíveis na cifra">
-            <button type="button" class="adjust-vis-card" id="btn-adjust-vis-diagrams" data-adjust-vis="diagrams">
-              <span class="adjust-vis-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M5 4.5h14" stroke-width="2.5"/>
+          <div class="adjust-main-list" role="group" aria-label="Elementos visíveis na cifra">
+            <div class="adjust-compact-row" id="adjust-vis-row-diagrams">
+              <div class="adjust-row-lbl">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 4.5h14" stroke-width="2.4"/>
                   <path d="M6 4.5v15.5M10 4.5v15.5M14 4.5v15.5M18 4.5v15.5" stroke-width="1.35"/>
                   <path d="M6 9.6h12M6 14.8h12M6 20h12" stroke-width="1.2"/>
                   <circle cx="10" cy="7.1" r="1.75" fill="currentColor" stroke="none"/>
                   <circle cx="18" cy="12.2" r="1.75" fill="currentColor" stroke="none"/>
-                  <circle cx="14" cy="17.4" r="1.75" fill="currentColor" stroke="none"/>
                 </svg>
-              </span>
-              <span class="adjust-vis-name">Formas</span>
-              <span class="adjust-vis-status" id="adjust-status-diagrams">Visível</span>
-            </button>
-            <button type="button" class="adjust-vis-card" id="btn-adjust-vis-intro" data-adjust-vis="intro">
-              <span class="adjust-vis-ico" aria-hidden="true">
-                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-              </span>
-              <span class="adjust-vis-name">Intro/Solo</span>
-              <span class="adjust-vis-status" id="adjust-status-intro">Visível</span>
-            </button>
-            <button type="button" class="adjust-vis-card" id="btn-adjust-vis-tabs" data-adjust-vis="tabs">
-              <span class="adjust-vis-ico" aria-hidden="true">
-                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="9" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/></svg>
-              </span>
-              <span class="adjust-vis-name">Tabs</span>
-              <span class="adjust-vis-status" id="adjust-status-tabs">Visível</span>
-            </button>
+                <span>Formas</span>
+                <span class="adjust-vis-pill" id="adjust-status-diagrams">Visível</span>
+              </div>
+              <label class="cfg-switch" for="chk-adjust-vis-diagrams" aria-label="Exibir ou ocultar formas de acordes">
+                <input type="checkbox" id="chk-adjust-vis-diagrams" data-adjust-vis="diagrams" checked />
+                <span class="cfg-switch-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="adjust-compact-row" id="adjust-vis-row-intro">
+              <div class="adjust-row-lbl">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                <span>Intro/Solo</span>
+                <span class="adjust-vis-pill" id="adjust-status-intro">Visível</span>
+              </div>
+              <label class="cfg-switch" for="chk-adjust-vis-intro" aria-label="Exibir ou ocultar intro e solos">
+                <input type="checkbox" id="chk-adjust-vis-intro" data-adjust-vis="intro" checked />
+                <span class="cfg-switch-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="adjust-compact-row" id="adjust-vis-row-tabs">
+              <div class="adjust-row-lbl">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="9" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/></svg>
+                <span>Tabs</span>
+                <span class="adjust-vis-pill" id="adjust-status-tabs">Visível</span>
+              </div>
+              <label class="cfg-switch" for="chk-adjust-vis-tabs" aria-label="Exibir ou ocultar tablaturas">
+                <input type="checkbox" id="chk-adjust-vis-tabs" data-adjust-vis="tabs" checked />
+                <span class="cfg-switch-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="adjust-compact-row" id="adjust-vis-row-header">
+              <div class="adjust-row-lbl">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                <span>Cabeçalho completo</span>
+                <span class="adjust-vis-pill" id="adjust-status-header">Visível</span>
+              </div>
+              <label class="cfg-switch" for="chk-adjust-vis-header" aria-label="Exibir ou ocultar cabeçalho completo">
+                <input type="checkbox" id="chk-adjust-vis-header" data-adjust-vis="header" checked />
+                <span class="cfg-switch-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="adjust-compact-row" id="adjust-vis-row-headerScroll">
+              <div class="adjust-row-lbl">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><path d="m8 14 4 4 4-4"/></svg>
+                <span>Cabeçalho ao rolar</span>
+                <span class="adjust-vis-pill" id="adjust-status-headerScroll">Visível</span>
+              </div>
+              <label class="cfg-switch" for="chk-adjust-vis-headerScroll" aria-label="Exibir ou ocultar cabeçalho ao rolar">
+                <input type="checkbox" id="chk-adjust-vis-headerScroll" data-adjust-vis="headerScroll" checked />
+                <span class="cfg-switch-slider" aria-hidden="true"></span>
+              </label>
+            </div>
           </div>
         </div>
       </div>

@@ -2545,6 +2545,32 @@
   display: none !important;
 }
 
+/* BADGE DE STATUS NA LISTA VERTICAL DE OCULTAR/MOSTRAR + OCULTAÇÃO DE CABEÇALHO */
+.adjust-vis-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  line-height: 1.1;
+  flex-shrink: 0;
+}
+.adjust-compact-row.is-hidden-item .adjust-vis-pill {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: #f59e0b;
+}
+#reader-view:not(.is-stage-reader).hide-reader-header #floating-top-dock {
+  display: none !important;
+}
+#reader-view:not(.is-stage-reader).hide-reader-header-on-scroll.is-scrolled-down #floating-top-dock {
+  opacity: 0 !important;
+  transform: translateY(-28px) !important;
+  pointer-events: none !important;
+}
+
 /* CHIP DE BPM NA BARRA SUPERIOR DA CIFRA */
 .reader-meta-chip-bpm {
   color: var(--text);

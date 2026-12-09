@@ -42,6 +42,7 @@
       const areaRect = areaEl.getBoundingClientRect();
       const topDock = $('floating-top-dock');
       const topbarHidden = readerView.classList.contains('player-hide-topbar')
+        || readerView.classList.contains('hide-reader-header')
         || !!(state.stageMode && state.stageCleanScreen && state.zenMode);
       let dockBottomRel = 0;
       if (topDock && !topbarHidden) {
@@ -434,6 +435,8 @@
       state.sessionHideDiagrams = null;
       state.sessionHideIntro = null;
       state.sessionHideTabs = null;
+      state.sessionHideHeader = null;
+      state.sessionHideHeaderOnScroll = null;
       state.pendingAdjustHideKind = null;
       const wasReaderOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
       hidePencilPopups(true);
@@ -792,6 +795,13 @@
         if (readerViewEl) readerViewEl.classList.remove('has-fixed-chord-diagrams');
       }
 
+      if (readerViewEl) {
+        const hideHeader = (typeof getEffectiveHideHeaderForSong === 'function') ? getEffectiveHideHeaderForSong(song) : false;
+        const hideHeaderScroll = (typeof getEffectiveHideHeaderOnScrollForSong === 'function') ? getEffectiveHideHeaderOnScrollForSong(song) : false;
+        readerViewEl.classList.toggle('hide-reader-header', !!hideHeader);
+        readerViewEl.classList.toggle('hide-reader-header-on-scroll', !hideHeader && !!hideHeaderScroll);
+        if (!hideHeaderScroll) readerViewEl.classList.remove('is-scrolled-down');
+      }
       renderReaderSongMetaBar(song);
       activeInlineCommit = null;
       const cifraEl = $('cifra-content');
@@ -3017,6 +3027,8 @@ function beginScrollLoop() {
           }
         }
         lastReaderScrollTop = Math.max(0, currentTop);
+        const rv = $('reader-view');
+        if (rv) rv.classList.toggle('is-scrolled-down', currentTop > 36);
         syncReaderProgressBar();
       }, { passive: true });
 

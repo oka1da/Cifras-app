@@ -644,11 +644,13 @@
           if (typeof syncAdjustPop === 'function') syncAdjustPop();
         });
       }
-      ['diagrams', 'intro', 'tabs'].forEach(kind => {
-        const el = $('btn-adjust-vis-' + kind);
-        if (!el) return;
-        el.addEventListener('click', (e) => {
+      ['diagrams', 'intro', 'tabs', 'header', 'headerScroll'].forEach(kind => {
+        const chk = $('chk-adjust-vis-' + kind);
+        if (!chk) return;
+        chk.addEventListener('change', (e) => {
           e.stopPropagation();
+          // Reverte visualmente até o usuário confirmar no pop-up de escopo (ou toggleAdjustVisibilityItem re-sincronizar)
+          chk.checked = !chk.checked;
           if (typeof toggleAdjustVisibilityItem === 'function') toggleAdjustVisibilityItem(kind);
         });
       });

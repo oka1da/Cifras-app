@@ -659,6 +659,8 @@
             leftHandedChords: !!state.leftHandedChords,
             hideIntroAll: !!state.hideIntroAll,
             hideTabsAll: !!state.hideTabsAll,
+            hideHeaderAll: !!state.hideHeaderAll,
+            hideHeaderOnScrollAll: !!state.hideHeaderOnScrollAll,
             playlistPrefs: state.playlistPrefs,
             stagePrefs: state.stagePrefs || (typeof loadStagePrefs === 'function' ? loadStagePrefs() : undefined)
           };
@@ -968,6 +970,12 @@
             if (typeof data.prefs.hideTabsAll === 'boolean') {
               state.hideTabsAll = data.prefs.hideTabsAll;
             }
+            if (typeof data.prefs.hideHeaderAll === 'boolean') {
+              state.hideHeaderAll = data.prefs.hideHeaderAll;
+            }
+            if (typeof data.prefs.hideHeaderOnScrollAll === 'boolean') {
+              state.hideHeaderOnScrollAll = data.prefs.hideHeaderOnScrollAll;
+            }
             if (data.prefs.playlistPrefs && typeof data.prefs.playlistPrefs === 'object') {
               state.playlistPrefs = Object.assign({}, loadPlaylistPrefs(), data.prefs.playlistPrefs);
               try { localStorage.setItem(PLAYLIST_PREFS_KEY, JSON.stringify(state.playlistPrefs)); } catch (e) {}
@@ -1218,6 +1226,12 @@
           if (p && typeof p.hideTabsAll === 'boolean') {
             state.hideTabsAll = p.hideTabsAll;
           }
+          if (p && typeof p.hideHeaderAll === 'boolean') {
+            state.hideHeaderAll = p.hideHeaderAll;
+          }
+          if (p && typeof p.hideHeaderOnScrollAll === 'boolean') {
+            state.hideHeaderOnScrollAll = p.hideHeaderOnScrollAll;
+          }
         }
       } catch (e) {}
       applyFontFamily(state.fontFamily);
@@ -1241,7 +1255,9 @@
           chordDiagramsTwoRows: !!state.chordDiagramsTwoRows,
             leftHandedChords: !!state.leftHandedChords,
           hideIntroAll: !!state.hideIntroAll,
-          hideTabsAll: !!state.hideTabsAll
+          hideTabsAll: !!state.hideTabsAll,
+          hideHeaderAll: !!state.hideHeaderAll,
+          hideHeaderOnScrollAll: !!state.hideHeaderOnScrollAll
         }));
       } catch (e) {}
     }
