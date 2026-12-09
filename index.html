@@ -2558,34 +2558,40 @@
 
   <!-- CHORD DIAGRAM & REPLACE MODAL -->
   <div id="chord-modal" class="modal-overlay view-hidden" style="z-index:100040;">
-    <div class="modal-box" style="max-width:420px;">
-      <div class="modal-header">
+    <div class="modal-box chord-modal-compact" style="max-width:316px;">
+      <div class="modal-header chord-modal-head">
         <h3 id="chord-modal-title">Acorde</h3>
-        <button class="btn-icon btn-ghost" id="btn-close-chord-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        <button class="btn-icon btn-ghost" id="btn-close-chord-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
-      <div class="modal-body" style="gap:12px;">
-        <div class="chord-diagram-wrap">
+      <div class="modal-body chord-modal-body">
+        <div class="chord-diagram-wrap chord-diagram-compact">
           <div id="chord-svg-container" title="Toque no diagrama para ouvir o acorde"></div>
-          <button type="button" class="chord-play-btn view-hidden" id="btn-chord-play-sound" title="Ouvir o som deste acorde">
-            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-            <span>Ouvir acorde</span>
-          </button>
           <div class="chord-var-nav view-hidden" id="chord-var-nav">
             <button type="button" class="btn-sm" id="btn-chord-var-prev" aria-label="Forma anterior"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
             <span id="chord-var-label">Forma 1/1</span>
             <button type="button" class="btn-sm" id="btn-chord-var-next" aria-label="Próxima forma"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
-          <div id="chord-diagram-note" style="font-size:0.78rem;color:var(--text-muted);text-align:center;"></div>
+          <div class="chord-quick-actions">
+            <button type="button" class="chord-play-btn view-hidden" id="btn-chord-play-sound" title="Ouvir o som deste acorde">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <span>Ouvir</span>
+            </button>
+            <button type="button" class="chord-play-btn" id="btn-chord-toggle-replace" title="Trocar este acorde na música">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+              <span>Trocar</span>
+            </button>
+          </div>
+          <div id="chord-diagram-note" style="font-size:0.72rem;color:var(--text-muted);text-align:center;"></div>
         </div>
 
-        <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px;">
-          <div class="field">
-            <label for="chord-replace-input">Trocar acorde nesta música</label>
+        <div id="chord-replace-panel" class="chord-replace-panel view-hidden">
+          <div id="chord-replace-pills" class="chord-replace-pills" role="group" aria-label="Acordes da música e do tom"></div>
+          <div id="chord-replace-manual-wrap" class="field view-hidden">
             <input type="text" id="chord-replace-input" placeholder="Ex: G, Am7, D/F#..." autocomplete="off" spellcheck="false" />
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-primary" id="btn-chord-replace-one" style="flex:1;">Trocar só este</button>
-            <button type="button" id="btn-chord-replace-all" style="flex:1;">Trocar todos iguais</button>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-sm btn-primary" id="btn-chord-replace-one" style="flex:1;">Só este</button>
+            <button type="button" class="btn-sm" id="btn-chord-replace-all" style="flex:1;">Todos iguais</button>
           </div>
         </div>
       </div>

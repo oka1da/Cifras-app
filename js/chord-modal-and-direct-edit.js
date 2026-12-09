@@ -219,12 +219,41 @@
         else key = '';
       }
 
-      if (aMap[key] && aFret > 0) {
-        shapes.push(aMap[key].map(v => v < 0 ? -1 : v + aFret));
-      }
-      if (eMap[key] && eFret > 0) {
-        shapes.push(eMap[key].map(v => v < 0 ? -1 : v + eFret));
-      }
+      const cFret = ((rootIdx - 0) % 12 + 12) % 12;
+      const dFret = ((rootIdx - 2) % 12 + 12) % 12;
+
+      const cMap = {
+        '':       [-1,3,2,0,1,0],
+        'm':      [-1,3,1,0,1,-1],
+        '7':      [-1,3,2,3,1,0],
+        '7M':     [-1,3,2,0,0,0],
+        'add9':   [-1,3,2,0,3,0],
+        '9':      [-1,3,2,3,3,0],
+        '6':      [-1,3,2,2,1,0]
+      };
+      const dMap = {
+        '':       [-1,-1,0,2,3,2],
+        'm':      [-1,-1,0,2,3,1],
+        '7':      [-1,-1,0,2,1,2],
+        'm7':     [-1,-1,0,2,1,1],
+        '7M':     [-1,-1,0,2,2,2],
+        'sus4':   [-1,-1,0,2,3,3],
+        'add9':   [-1,-1,0,2,3,0],
+        'dim':    [-1,-1,0,1,3,1],
+        'm7(b5)': [-1,-1,0,1,1,1]
+      };
+
+      const pushShifted = (base, shift) => {
+        if (!base || shift <= 0) return;
+        const shifted = base.map(v => v < 0 ? -1 : v + shift);
+        const maxF = Math.max(...shifted.filter(v => v > 0), 0);
+        if (maxF <= 14) shapes.push(shifted);
+      };
+
+      pushShifted(aMap[key], aFret);
+      pushShifted(eMap[key], eFret);
+      pushShifted(cMap[key], cFret);
+      pushShifted(dMap[key], dFret);
       return shapes;
     }
 
@@ -585,6 +614,83 @@
       }
     }
 
+    function renderChordModalReplacePills(currentChord) {
+      const box = $('chord-replace-pills');
+      if (!box) return;
+      const isOnline = !!(activeChordModalCtx && activeChordModalCtx.isOnline);
+      const activeKey = isOnline
+        ? ((state.selectedOnlineSong && state.selectedOnlineSong.key) || 'C')
+        : (state.liveKey || 'C');
+      const activeCapo = isOnline
+        ? Number((state.selectedOnlineSong && state.selectedOnlineSong.capo) || 0)
+        : Number(state.liveCapo || 0);
+
+      const candidates = [];
+      const seen = new Set();
+      const pushChord = (c) => {
+        const clean = String(c || '').trim();
+        if (!clean || seen.has(clean)) return;
+        seen.add(clean);
+        candidates.push(clean);
+      };
+
+      // 1) Acordes já usados na música atual (já transpostos para o tom/capo atual)
+      if (!isOnline) {
+        const song = state.songs.find(s => s.id === state.currentSongId);
+        if (song) {
+          const baseKey = song.key || detectKeyFromContent(song.content);
+          const shift = ((parseKeyRoot(activeKey).idx - parseKeyRoot(baseKey).idx) % 12 + 12) % 12 - activeCapo;
+          const shapeKey = transposeKeyName(activeKey, -activeCapo);
+          const transposed = transposeContent(song.content || '', shift, shapeKey);
+          extractUniqueChordsFromContent(transposed).forEach(x => pushChord(x.chord));
+        }
+      } else if (state.selectedOnlineSong) {
+        const shapeKey = transposeKeyName(activeKey, -activeCapo);
+        const transposed = activeCapo > 0
+          ? transposeContent(String(state.selectedOnlineSong.content || ''), -activeCapo, shapeKey)
+          : String(state.selectedOnlineSong.content || '');
+        extractUniqueChordsFromContent(transposed).forEach(x => pushChord(x.chord));
+      }
+
+      // 2) Campo harmônico do tom atual (para facilitar trocas musicais)
+      if (typeof getKeyChordSuggestions === 'function') {
+        const shapeKey = transposeKeyName(activeKey, -activeCapo);
+        getKeyChordSuggestions(shapeKey).forEach(pushChord);
+      }
+
+      const curClean = String(currentChord || '').trim();
+      box.innerHTML = candidates.slice(0, 16).map(ch => (
+        `<button type="button" class="chord-replace-pill${ch === curClean ? ' is-selected' : ''}" data-chord-pick="${escapeHtml(ch)}">${escapeHtml(ch)}</button>`
+      )).join('') + `<button type="button" class="chord-replace-pill is-manual" id="btn-chord-replace-manual">+ Manual</button>`;
+
+      box.querySelectorAll('[data-chord-pick]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const ch = btn.dataset.chordPick || '';
+          if (!ch) return;
+          $('chord-replace-input').value = ch;
+          if (activeChordModalCtx) activeChordModalCtx.varIdx = 0;
+          updateChordModalDiagram(ch);
+          box.querySelectorAll('[data-chord-pick]').forEach(b => b.classList.toggle('is-selected', b === btn));
+        });
+      });
+
+      const manualBtn = $('btn-chord-replace-manual');
+      if (manualBtn) {
+        manualBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const wrap = $('chord-replace-manual-wrap');
+          if (!wrap) return;
+          const willShow = wrap.classList.contains('view-hidden');
+          wrap.classList.toggle('view-hidden', !willShow);
+          if (willShow && $('chord-replace-input')) {
+            $('chord-replace-input').focus();
+            $('chord-replace-input').select();
+          }
+        });
+      }
+    }
+
     function openChordModal(lineIdx, occIdx, displayChord, opts) {
       const isOnline = !!(opts && opts.isOnline);
       const fromDiagramBar = !!(opts && opts.fromDiagramBar);
@@ -605,7 +711,14 @@
       };
       const btnOne = $('btn-chord-replace-one');
       if (btnOne) btnOne.classList.toggle('view-hidden', fromDiagramBar);
+      const repPanel = $('chord-replace-panel');
+      if (repPanel) repPanel.classList.add('view-hidden');
+      const manWrap = $('chord-replace-manual-wrap');
+      if (manWrap) manWrap.classList.add('view-hidden');
+      const togBtn = $('btn-chord-toggle-replace');
+      if (togBtn) togBtn.classList.remove('is-active');
       $('chord-replace-input').value = displayChord;
+      renderChordModalReplacePills(displayChord);
       updateChordModalDiagram(displayChord);
       const modal = $('chord-modal');
       if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);

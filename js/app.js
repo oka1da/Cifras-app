@@ -550,6 +550,18 @@
       });
       $('btn-chord-replace-one').addEventListener('click', () => applyChordReplacement(false));
       $('btn-chord-replace-all').addEventListener('click', () => applyChordReplacement(true));
+      if ($('btn-chord-toggle-replace')) {
+        $('btn-chord-toggle-replace').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const panel = $('chord-replace-panel');
+          if (!panel) return;
+          const open = panel.classList.toggle('view-hidden') === false;
+          $('btn-chord-toggle-replace').classList.toggle('is-active', open);
+          if (open && activeChordModalCtx && typeof renderChordModalReplacePills === 'function') {
+            renderChordModalReplacePills($('chord-replace-input').value.trim() || activeChordModalCtx.originalDisplayChord);
+          }
+        });
+      }
       let pendingInlineTap = null;
 
       {

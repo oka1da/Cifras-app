@@ -48,7 +48,7 @@
       if (topDock && !topbarHidden) {
         const dr = topDock.getBoundingClientRect();
         if (dr.height > 0) {
-          dockBottomRel = Math.max(0, Math.ceil(dr.bottom - areaRect.top));
+          dockBottomRel = Math.max(0, Math.ceil(dr.bottom));
         }
       }
 
@@ -65,11 +65,11 @@
       if (hasInline) syncChordDiagramsTwoRows(inlineDiag);
 
       if (hasFixed) {
-        const fixedPadTop = dockBottomRel > 0 ? (dockBottomRel + 6) : 8;
+        const fixedPadTop = dockBottomRel > 0 ? (dockBottomRel + 8) : 8;
         readerView.style.setProperty('--fixed-diagrams-top', fixedPadTop + 'px');
         void fixedDiag.offsetHeight;
         const fr = fixedDiag.getBoundingClientRect();
-        const fixedBottomRel = Math.max(fixedPadTop + Math.round(86 * scale), Math.ceil(fr.bottom - areaRect.top));
+        const fixedBottomRel = Math.max(fixedPadTop + Math.round(86 * scale), Math.ceil(fr.bottom));
         const totalTopPad = fixedBottomRel + cifraGapPx;
         readerView.style.setProperty('--reader-scroll-top-pad', totalTopPad + 'px');
       } else if (hasInline) {
@@ -466,6 +466,11 @@
           syncReaderTopLayout({ resetScrollTop: !skipInitialScrollReset });
         }
       });
+      setTimeout(() => {
+        if (!$('reader-view').classList.contains('view-hidden')) {
+          syncReaderTopLayout();
+        }
+      }, 240);
       const bandEl = $('reader-focus-band');
       if (bandEl) bandEl.classList.add('active');
 

@@ -1487,4 +1487,81 @@
   touch-action: pan-y;
 }
 
+/* POP-UP DE ACORDE COMPACTO + PAINEL DE TROCA POR PÍLULAS */
+#chord-modal .chord-modal-compact {
+  border-radius: 16px;
+}
+#chord-modal .chord-modal-head {
+  padding: 10px 14px;
+}
+#chord-modal .chord-modal-body {
+  padding: 10px 14px 12px;
+  gap: 8px;
+}
+#chord-modal .chord-diagram-compact {
+  gap: 6px;
+}
+#chord-modal #chord-svg-container svg {
+  width: 152px;
+  height: auto;
+  display: block;
+}
+#chord-modal .chord-quick-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+#chord-modal .chord-quick-actions .chord-play-btn {
+  flex: 1;
+  justify-content: center;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 0.78rem;
+}
+#chord-modal .chord-quick-actions .chord-play-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#chord-modal .chord-replace-panel {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#chord-modal .chord-replace-panel.view-hidden {
+  display: none !important;
+}
+#chord-modal .chord-replace-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: center;
+}
+#chord-modal .chord-replace-pill {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--chord-color);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+#chord-modal .chord-replace-pill.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#chord-modal .chord-replace-pill.is-manual {
+  font-family: var(--sans);
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
 
