@@ -90,96 +90,42 @@
       <div class="header-top">
         <div class="header-brand-row">
           <div class="brand">
-            <span class="brand-pick-mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
-                <path d="M16 3C9.6 3 5 6.8 5 12.6C5 19.6 11.4 26.8 16 29.5C20.6 26.8 27 19.6 27 12.6C27 6.8 22.4 3 16 3Z" fill="var(--home-accent-soft, rgba(245,158,11,0.16))" stroke="var(--home-accent, #f59e0b)" stroke-width="1.8"/>
-                <path d="M10.5 14.5V16.5M13.2 11.5V19.5M16 9.2V21.8M18.8 12V19M21.5 14.5V16.5" stroke="var(--home-accent, #f59e0b)" stroke-width="2" stroke-linecap="round"/>
+            <span class="brand-wave-mark" aria-hidden="true">
+              <svg viewBox="0 0 28 24" width="26" height="22" fill="none">
+                <line x1="2" y1="10" x2="2" y2="14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="6" y1="7" x2="6" y2="17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="10" y1="4" x2="10" y2="20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="14" y1="2" x2="14" y2="22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="18" y1="5" x2="18" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="22" y1="8" x2="22" y2="16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="26" y1="10" x2="26" y2="14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
               </svg>
             </span>
             <span>CifraMaster</span>
           </div>
           <div class="header-right-actions">
             <span id="home-offline-badge" class="offline-badge view-hidden" role="status" aria-live="polite">Offline</span>
-            <div class="header-stage-pill" id="header-stage-pill">
-              <button type="button" class="header-stage-toggle" id="btn-header-stage-mode" aria-pressed="false" title="Ativar Modo Palco">
-                <span class="stage-status-dot" aria-hidden="true"></span>
-                <span>Modo Palco</span>
-              </button>
-              <button type="button" class="header-stage-cfg" id="btn-header-stage-settings" title="Configurações do Modo Palco" aria-label="Configurações do Modo Palco">
-                <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-              </button>
-            </div>
             <button type="button" class="btn-header-theme" id="btn-header-toggle-theme" title="Alternar modo escuro/claro" aria-label="Alternar modo escuro/claro"></button>
+            <button type="button" class="btn-header-account" id="btn-home-account" title="Conta Google" aria-label="Conta Google">
+              <span class="home-dock-avatar-slot">
+                <svg class="ico-svg" id="home-dock-account-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+                <img id="home-dock-account-avatar" class="home-dock-avatar view-hidden" alt="Foto da conta Google" referrerpolicy="no-referrer" />
+                <span id="home-dock-account-alert" class="home-dock-account-alert view-hidden" aria-hidden="true">!</span>
+              </span>
+            </button>
           </div>
         </div>
         <div class="search-dual-wrap">
-          <div class="search-box" id="home-search-wrap" title="Buscar música, artista ou tom">
-            <svg class="search-ico-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-            <input type="search" id="home-search" placeholder="Buscar música, artista ou tom..." aria-label="Buscar música, artista ou tom" aria-expanded="false" aria-controls="home-search-popup" autocomplete="off" enterkeyhint="search" />
+          <div class="search-box" id="home-search-wrap" title="Buscar cifra, artista ou tom">
+            <svg class="search-ico-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+            <input type="search" id="home-search" placeholder="Buscar cifra, artista ou tom..." aria-label="Buscar cifra, artista ou tom" aria-expanded="false" aria-controls="home-search-popup" autocomplete="off" enterkeyhint="search" />
             <div id="home-search-popup" class="repertoire-search-popup view-hidden" role="listbox" aria-label="Sugestões e resultados da busca"></div>
           </div>
           <button type="button" class="home-search-cancel view-hidden" id="home-cancel-search">Cancelar</button>
         </div>
       </div>
-    </header>
-
-    <section class="home-quick-tools-wrap" id="home-quick-tools" aria-label="Ferramentas rápidas">
-      <div class="home-quick-tools">
-        <button type="button" class="quick-tool-card" id="btn-quick-tuner" title="Abrir afinador">
-          <span class="quick-tool-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg>
-          </span>
-          <span class="quick-tool-text">
-            <span class="quick-tool-title">Afinador</span>
-            <span class="quick-tool-sub" id="quick-tuner-hz">• 440 Hz</span>
-          </span>
-          <span class="quick-tool-meter" aria-hidden="true">
-            <svg viewBox="0 0 42 20" width="42" height="20" fill="none">
-              <path d="M5 16 A18 18 0 0 1 37 16" stroke="currentColor" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="2 3" stroke-linecap="round"/>
-              <line x1="21" y1="3" x2="21" y2="17" stroke="var(--home-accent, #f59e0b)" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          </span>
-        </button>
-
-        <div class="quick-tool-card quick-tool-metro" id="home-quick-metro-card">
-          <button type="button" class="quick-tool-main-hit" id="btn-quick-metronome" title="Abrir metrônomo">
-            <span class="quick-tool-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/><circle cx="15" cy="10.5" r="1.2"/></svg>
-            </span>
-            <span class="quick-tool-text">
-              <span class="quick-tool-title">Metrônomo</span>
-              <span class="quick-tool-sub" id="quick-metro-bpm">• 100 BPM</span>
-            </span>
-          </button>
-          <button type="button" class="quick-tool-play-btn" id="btn-quick-metro-toggle" title="Iniciar ou parar metrônomo" aria-label="Iniciar metrônomo">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
-          </button>
-        </div>
-
-        <button type="button" class="quick-tool-card" id="btn-quick-autoscroll" title="Configurar auto-rolagem">
-          <span class="quick-tool-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 11v6"/><path d="m9.5 14.5 2.5 2.5 2.5-2.5"/></svg>
-          </span>
-          <span class="quick-tool-text">
-            <span class="quick-tool-title">Auto-Rolagem</span>
-            <span class="quick-tool-sub" id="quick-scroll-status">• Manual</span>
-          </span>
-        </button>
-      </div>
-    </section>
-
-    <div id="home-hero-slot" class="home-hero-slot view-hidden"></div>
-
-    <section class="home-repertoire-bar" id="home-repertoire-bar" aria-label="Meu repertório">
-      <div class="home-repertoire-head">
-        <span class="home-repertoire-kicker">Meu Repertório</span>
-        <button type="button" class="home-repertoire-add-btn" id="btn-home-add-song" title="Criar nova cifra">
-          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-          <span>Adicionar</span>
-        </button>
-      </div>
       <nav class="tabs-bar" id="style-tabs"></nav>
-    </section>
+    </header>
 
     <main class="home-main" id="home-content"></main>
 
@@ -189,13 +135,13 @@
           <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
           <span class="dock-label">Menu</span>
         </button>
-        <button type="button" class="dock-item" id="btn-home-tuner" title="Afinador" aria-label="Afinador">
-          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg>
-          <span class="dock-label">Afinador</span>
-        </button>
         <button type="button" class="dock-item" id="btn-home-search" title="Buscar cifras" aria-label="Buscar cifras">
           <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
           <span class="dock-label">Buscar</span>
+        </button>
+        <button type="button" class="dock-item" id="btn-home-tuner" title="Afinador" aria-label="Afinador">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg>
+          <span class="dock-label">Afinador</span>
         </button>
         <button type="button" class="dock-item" id="btn-home-metronome" title="Metrônomo" aria-label="Metrônomo">
           <span class="home-dock-avatar-slot">
@@ -203,14 +149,6 @@
             <span id="home-metro-live-dot" class="home-metro-live-dot view-hidden" aria-hidden="true"></span>
           </span>
           <span class="dock-label">Metrônomo</span>
-        </button>
-        <button type="button" class="dock-item" id="btn-home-account" title="Conta Google" aria-label="Conta Google">
-          <span class="home-dock-avatar-slot">
-            <svg class="ico-svg" id="home-dock-account-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
-            <img id="home-dock-account-avatar" class="home-dock-avatar view-hidden" alt="Foto da conta Google" referrerpolicy="no-referrer" />
-            <span id="home-dock-account-alert" class="home-dock-account-alert view-hidden" aria-hidden="true">!</span>
-          </span>
-          <span class="dock-label">Conta</span>
         </button>
       </nav>
     </div>

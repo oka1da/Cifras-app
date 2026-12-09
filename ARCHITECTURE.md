@@ -36,7 +36,7 @@ Há também um **backend opcional em Python** (`app.py`, FastAPI) que serve os a
 ## 1. Estrutura de HTML (`index.html`)
 
 Contém apenas a marcação HTML semântica (~2.600 linhas):
-- `#home-view` — Tela inicial (header com pílula Modo Palco e busca fixa, barra de ferramentas rápidas `#home-quick-tools`, card herói `#home-hero-slot`, barra Meu Repertório `#home-repertoire-bar` + `#style-tabs`, Últimas tocadas em lista vertical, Playlists e dock inferior `#home-dock`)
+- `#home-view` — Tela inicial (header com logo em onda sonora, alternador de tema e botão de Conta; busca full-screen acionada pelo dock; tabs de estilos; Meus Setlists em grade 2 colunas; Últimas tocadas em lista vertical unificada; dock inferior full-width com Menu, Buscar, Afinador e Metrônomo)
 - `#tuner-view` — Card do Afinador (grade de afinação, ponteiro, headstock SVG `#tuner-headstock-svg`, botões das cordas)
 - `#metronome-view` — Tela do **Metrônomo** (BPM, compasso, subdivisão, tap tempo, indicador visual de batidas)
 - `#reader-view` — Leitor de cifra (`#floating-top-dock`, pílula de zoom `#reader-zoom-pills`, `#cifra-content`, pop-ups `#capo-pop` / `#key-pop` / `#scroll-pop`, dock inferior `#reader-controls`, mini-pílulas do metrônomo `#reader-metro-open-pill` / `#reader-metro-mini-pill`)
