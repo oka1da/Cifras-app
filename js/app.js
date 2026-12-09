@@ -2164,8 +2164,30 @@
             queueDraftState.expanded = false;
             queueDraftState.linkedPlaylistId = null;
             queueDraftState.linkedPlaylistName = '';
+            if (typeof syncLiveQueueIfActive === 'function') syncLiveQueueIfActive();
             if (typeof renderQueueBuilderLists === 'function') renderQueueBuilderLists();
           }
+        });
+      }
+      document.querySelectorAll('.queue-source-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          if (typeof queueDraftState !== 'undefined' && queueDraftState) {
+            queueDraftState.sourceMode = tab.dataset.queueSrc || 'current';
+            if (typeof renderQueueBuilderLists === 'function') renderQueueBuilderLists();
+          }
+        });
+      });
+      if ($('queue-filter-songs')) {
+        $('queue-filter-songs').addEventListener('input', (e) => {
+          if (typeof queueDraftState !== 'undefined' && queueDraftState) {
+            queueDraftState.searchQuery = e.target.value || '';
+            if (typeof renderQueueBuilderLists === 'function') renderQueueBuilderLists();
+          }
+        });
+      }
+      if ($('btn-queue-open-online')) {
+        $('btn-queue-open-online').addEventListener('click', () => {
+          if (typeof openOnlineModalFromQueue === 'function') openOnlineModalFromQueue();
         });
       }
       if ($('btn-queue-toggle-more')) {
@@ -2600,8 +2622,9 @@
           }).catch(() => {});
         }
 
+        const addedToQueueMode = !!(state._onlineQueueMode && typeof addSongIdToDraftQueue === 'function');
         let msg = `"${item.title}" salva em ${folder}!`;
-        if (plChoice) {
+        if (!addedToQueueMode && plChoice) {
           const pl = state.playlists.find(p => p.id === plChoice);
           if (pl) {
             if (!Array.isArray(pl.songIds)) pl.songIds = [];
@@ -2610,13 +2633,20 @@
             try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, pl.id); } catch (err) {}
             msg = `"${item.title}" adicionada ao setlist "${pl.name}"!`;
           }
-        } else {
+        } else if (!addedToQueueMode) {
           try { localStorage.setItem(LAST_ONLINE_PLAYLIST_KEY, ''); } catch (err) {}
         }
 
         saveData();
         renderHome();
-        closeOnlinePreviewModal();
-        showToast(msg, 'success');
+        if (addedToQueueMode) {
+          addSongIdToDraftQueue(newSongId);
+          closeOnlinePreviewModal();
+          closeOnlineModal();
+          showToast(`"${item.title}" salva e adicionada à fila!`, 'success');
+        } else {
+          closeOnlinePreviewModal();
+          showToast(msg, 'success');
+        }
       });
     });

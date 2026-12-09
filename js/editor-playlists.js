@@ -872,16 +872,22 @@
         : (existingQ && existingQ.sourcePlaylistId === targetPlId && Array.isArray(existingQ.songIds)
             ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
             : []);
+      const otherPls = state.playlists.filter(p => !srcPl || p.id !== srcPl.id);
       queueDraftState = {
         sourcePlaylistId: srcPl ? srcPl.id : targetPlId,
         sourcePlaylistName: srcName,
         songIds: initialSongs,
         expanded: false,
+        editingActiveQueue: !!(useExistingQueue && existingQ),
+        sourceMode: srcPl ? 'current' : 'all',
+        otherPlaylistId: otherPls.length ? otherPls[0].id : '',
+        searchQuery: '',
         linkedPlaylistId: null,
         linkedPlaylistName: ''
       };
       if ($('queue-modal-title')) $('queue-modal-title').textContent = 'Montar Fila';
       if ($('queue-source-pl-name')) $('queue-source-pl-name').textContent = srcName;
+      if ($('queue-filter-songs')) $('queue-filter-songs').value = '';
       renderQueueBuilderLists();
       const bodyEl = $('queue-editor-body');
       if (bodyEl) bodyEl.scrollTop = 0;
@@ -890,6 +896,50 @@
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       if (modal) modal.classList.remove('view-hidden');
       if (!wasOpen && typeof pushNav === 'function') pushNav('queue-modal');
+    }
+
+    function syncLiveQueueIfActive() {
+      if (!queueDraftState || !queueDraftState.editingActiveQueue) return;
+      if (!queueDraftState.songIds.length) {
+        if (typeof clearActiveQueue === 'function') clearActiveQueue();
+      } else if (typeof saveActiveQueue === 'function') {
+        saveActiveQueue({
+          name: `Fila · ${queueDraftState.sourcePlaylistName || 'Setlist'}`,
+          sourcePlaylistId: queueDraftState.sourcePlaylistId || null,
+          sourcePlaylistName: queueDraftState.sourcePlaylistName || '',
+          songIds: [...queueDraftState.songIds]
+        });
+      }
+      if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+    }
+
+    function addSongIdToDraftQueue(sid) {
+      if (!queueDraftState || !sid || !state.songs.some(s => s.id === sid)) return false;
+      if (queueDraftState.songIds.includes(sid)) return false;
+      queueDraftState.songIds.push(sid);
+      if (queueDraftState.linkedPlaylistId) {
+        const targetPl = state.playlists.find(p => p.id === queueDraftState.linkedPlaylistId);
+        if (targetPl && !targetPl.songIds.includes(sid)) {
+          targetPl.songIds.push(sid);
+          if (typeof touchPlaylist === 'function') touchPlaylist(targetPl);
+          saveData();
+          if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+          const addedSong = state.songs.find(x => x.id === sid);
+          showToast(`"${addedSong ? addedSong.title : 'Música'}" adicionada à fila e em "${targetPl.name}"!`, 'success');
+        }
+      }
+      syncLiveQueueIfActive();
+      renderQueueBuilderLists();
+      return true;
+    }
+
+    function openOnlineModalFromQueue() {
+      state._onlineQueueMode = true;
+      const onlModal = $('online-modal');
+      const prevModal = $('online-preview-modal');
+      if (onlModal) onlModal.style.zIndex = '100030';
+      if (prevModal) prevModal.style.zIndex = '100035';
+      if (typeof openOnlineModal === 'function') openOnlineModal();
     }
 
     function closeQueuePlayModeModal(skipHistory) {
@@ -1023,17 +1073,81 @@
       const srcPl = queueDraftState.sourcePlaylistId
         ? state.playlists.find(p => p.id === queueDraftState.sourcePlaylistId)
         : null;
-      const sourceIds = srcPl && Array.isArray(srcPl.songIds)
-        ? srcPl.songIds.filter(id => state.songs.some(s => s.id === id))
-        : [];
+      const mode = queueDraftState.sourceMode || (srcPl ? 'current' : 'all');
+      const otherBar = $('queue-other-pls-bar');
+      const filterInp = $('queue-filter-songs');
+      document.querySelectorAll('.queue-source-tab').forEach(tab => {
+        const isAct = tab.dataset.queueSrc === mode;
+        tab.classList.toggle('active', isAct);
+        tab.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+
       const inQueueSet = new Set(validQueueIds);
-      const availSongs = sourceIds
-        .filter(id => !inQueueSet.has(id))
-        .map(id => state.songs.find(s => s.id === id))
-        .filter(Boolean);
+      let availSongs = [];
+      let emptyAvailMsg = 'Nenhuma música disponível.';
+
+      if (mode === 'others') {
+        if (filterInp) filterInp.classList.add('view-hidden');
+        const otherPls = state.playlists.filter(p => !srcPl || p.id !== srcPl.id);
+        if (otherBar) {
+          if (otherPls.length === 0) {
+            otherBar.classList.add('view-hidden');
+            otherBar.innerHTML = '';
+          } else {
+            if (!otherPls.some(p => p.id === queueDraftState.otherPlaylistId)) {
+              queueDraftState.otherPlaylistId = otherPls[0].id;
+            }
+            otherBar.classList.remove('view-hidden');
+            otherBar.innerHTML = otherPls.map(p => `
+              <button type="button" class="queue-other-pl-chip ${p.id === queueDraftState.otherPlaylistId ? 'active' : ''}" data-queue-other-pl="${escapeHtml(p.id)}">
+                ${escapeHtml(p.name)}
+              </button>
+            `).join('');
+            otherBar.querySelectorAll('[data-queue-other-pl]').forEach(chip => {
+              chip.addEventListener('click', () => {
+                queueDraftState.otherPlaylistId = chip.dataset.queueOtherPl;
+                renderQueueBuilderLists();
+              });
+            });
+          }
+        }
+        const chosenOther = otherPls.find(p => p.id === queueDraftState.otherPlaylistId);
+        const otherIds = chosenOther && Array.isArray(chosenOther.songIds)
+          ? chosenOther.songIds.filter(id => state.songs.some(s => s.id === id))
+          : [];
+        availSongs = otherIds
+          .filter(id => !inQueueSet.has(id))
+          .map(id => state.songs.find(s => s.id === id))
+          .filter(Boolean);
+        emptyAvailMsg = !otherPls.length
+          ? 'Você ainda não tem outros setlists.'
+          : (otherIds.length ? 'Todas as músicas deste setlist já estão na fila.' : 'Este setlist não possui músicas.');
+      } else if (mode === 'all') {
+        if (otherBar) otherBar.classList.add('view-hidden');
+        if (filterInp) filterInp.classList.remove('view-hidden');
+        const qTxt = (queueDraftState.searchQuery || (filterInp ? filterInp.value : '') || '').toLowerCase().trim();
+        availSongs = state.songs.filter(s =>
+          !inQueueSet.has(s.id) &&
+          (!qTxt || (s.title || '').toLowerCase().includes(qTxt) || (s.artist || '').toLowerCase().includes(qTxt))
+        );
+        emptyAvailMsg = qTxt ? 'Nenhuma cifra encontrada no repertório.' : 'Todas as cifras do repertório já estão na fila.';
+      } else {
+        if (otherBar) otherBar.classList.add('view-hidden');
+        if (filterInp) filterInp.classList.add('view-hidden');
+        const sourceIds = srcPl && Array.isArray(srcPl.songIds)
+          ? srcPl.songIds.filter(id => state.songs.some(s => s.id === id))
+          : [];
+        availSongs = sourceIds
+          .filter(id => !inQueueSet.has(id))
+          .map(id => state.songs.find(s => s.id === id))
+          .filter(Boolean);
+        emptyAvailMsg = sourceIds.length
+          ? 'Todas as músicas deste setlist já foram adicionadas à fila.'
+          : 'Este setlist não possui músicas.';
+      }
 
       if (availSongs.length === 0) {
-        availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">${sourceIds.length ? 'Todas as músicas deste setlist já foram adicionadas à fila.' : 'Este setlist não possui músicas.'}</div>`;
+        availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 2px;">${emptyAvailMsg}</div>`;
       } else {
         availEl.innerHTML = availSongs.map(s => {
           const minsTxt = formatSongMinutesCompact(s);
@@ -1064,6 +1178,7 @@
           const idx = parseInt(btn.dataset.queueRemIdx, 10);
           if (!Number.isNaN(idx)) {
             queueDraftState.songIds.splice(idx, 1);
+            syncLiveQueueIfActive();
             renderQueueBuilderLists();
           }
         });
@@ -1073,21 +1188,7 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const sid = btn.dataset.queueAdd;
-          if (sid && !queueDraftState.songIds.includes(sid)) {
-            queueDraftState.songIds.push(sid);
-            if (queueDraftState.linkedPlaylistId) {
-              const targetPl = state.playlists.find(p => p.id === queueDraftState.linkedPlaylistId);
-              if (targetPl && !targetPl.songIds.includes(sid)) {
-                targetPl.songIds.push(sid);
-                if (typeof touchPlaylist === 'function') touchPlaylist(targetPl);
-                saveData();
-                if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
-                const addedSong = state.songs.find(x => x.id === sid);
-                showToast(`"${addedSong ? addedSong.title : 'Música'}" adicionada à fila e em "${targetPl.name}"!`, 'success');
-              }
-            }
-            renderQueueBuilderLists();
-          }
+          if (sid) addSongIdToDraftQueue(sid);
         });
       });
 
@@ -1103,6 +1204,7 @@
               const merged = [...newOrder, ...tail];
               if (merged.length === queueDraftState.songIds.length) {
                 queueDraftState.songIds = merged;
+                syncLiveQueueIfActive();
               }
             }
             renderQueueBuilderLists();
