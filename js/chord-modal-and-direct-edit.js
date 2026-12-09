@@ -1191,9 +1191,15 @@
       const isPlayingNow = !!(state.isScrolling || state.micScrollEnabled);
       const hideAllFromOutsidePlay = !!(!fromSwitch && fromBackdrop === true && openCardKey && !state.stageMode && (isPlayingNow || state.compactControlsActive));
       if (hideAllFromOutsidePlay) {
-        state.restoreCardOnWake = openCardKey;
-        state.restoreExpandedScrollOnWake = (openCardKey === 'scroll');
-        state.restoreCompactOnWake = false;
+        if (openCardKey === 'scroll') {
+          state.restoreCardOnWake = 'scroll';
+          state.restoreExpandedScrollOnWake = true;
+          state.restoreCompactOnWake = false;
+        } else {
+          state.restoreCardOnWake = null;
+          state.restoreExpandedScrollOnWake = false;
+          state.restoreCompactOnWake = true;
+        }
       }
       const bdEl = $('ctrl-pop-backdrop');
       if (bdEl) bdEl.classList.remove('is-scroll-playing');

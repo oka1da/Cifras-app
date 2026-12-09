@@ -258,10 +258,10 @@
       if (next) {
         clearStageAutoHideTimer();
         setReaderHeaderRevealed(false);
-        if (!state.stageMode) {
+        if (!state.stageMode && !state.restoreCardOnWake && !state.restoreCompactOnWake) {
           const compactVisible = !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'))
             && !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
-          if (compactVisible || state.compactControlsActive) {
+          if (compactVisible) {
             state.restoreCompactOnWake = true;
           }
         }
@@ -2803,12 +2803,14 @@ function beginScrollLoop() {
       syncStageWakeLock();
     }
 
-    // Restaura o card de rolagem a partir do menu compacto (botão ↑ do dock).
-    // Volta exatamente ao estado de abertura: card aberto + próxima/anterior
-    // (somente quando tocando uma playlist) e mais nada na tela.
+    // Ao expandir pelos controles compactos (botão ↑), exibe somente a dock inferior
+    // (Tom, Capo, Rolagem, Ajustes) sem abrir o card de rolagem junto.
     function restoreScrollCard() {
       state.scrollPausedInDock = false;
-      showScrollCardLayout();
+      expandControlsBar();
+      syncFloatingScrollControls();
+      syncMiniExpandScrollButton();
+      syncCountdownBadgePosition();
     }
 
     // FONT SIZE & WEIGHT ENGINE
