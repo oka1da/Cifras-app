@@ -442,6 +442,7 @@
         if (chkPProg) chkPProg.checked = pp.showProgressBar !== false;
         if (chkPAwake) chkPAwake.checked = pp.keepAwakeAlways !== false;
         if (chkPTwoCol) chkPTwoCol.checked = !!pp.twoColumns;
+        if (typeof syncHomeQuickToolsUI === 'function') syncHomeQuickToolsUI();
       }
 
       let _cfgHighlightTimer = null;

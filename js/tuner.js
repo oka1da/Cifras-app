@@ -1700,6 +1700,7 @@ function initTunerListeners() {
         }
         const homeDot = $('home-metro-live-dot');
         if (homeDot) homeDot.classList.toggle('view-hidden', !running);
+        if (typeof syncHomeQuickToolsUI === 'function') syncHomeQuickToolsUI();
         if (!running) {
           document.querySelectorAll('[data-metro-led]').forEach(led => {
             led.classList.remove('is-accent', 'is-tick');

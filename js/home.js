@@ -32,6 +32,39 @@
       dl.innerHTML = getStylesList().map(st => `<option value="${escapeHtml(st)}"></option>`).join('');
     }
 
+    function syncHomeQuickToolsUI() {
+      const hzEl = $('quick-tuner-hz');
+      if (hzEl) {
+        const a4 = (state.micPrefs && Number(state.micPrefs.a4Freq)) ? Math.round(Number(state.micPrefs.a4Freq)) : 440;
+        hzEl.textContent = `• ${a4} Hz`;
+      }
+      const bpmEl = $('quick-metro-bpm');
+      const metroCard = $('home-quick-metro-card');
+      const metroBtn = $('btn-quick-metro-toggle');
+      if (typeof metronomeState !== 'undefined') {
+        const bpm = metronomeState.bpm || 100;
+        const running = !!metronomeState.running;
+        if (bpmEl) bpmEl.textContent = `• ${bpm} BPM`;
+        if (metroCard) metroCard.classList.toggle('is-running', running);
+        if (metroBtn) {
+          metroBtn.classList.toggle('is-running', running);
+          metroBtn.setAttribute('aria-label', running ? 'Parar metrônomo' : 'Iniciar metrônomo');
+          metroBtn.title = running ? 'Parar metrônomo' : 'Iniciar metrônomo';
+          metroBtn.innerHTML = running
+            ? '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
+            : '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>';
+        }
+      }
+      const scrollEl = $('quick-scroll-status');
+      const scrollBtn = $('btn-quick-autoscroll');
+      if (scrollEl) {
+        const on = !!state.autoScrollOnOpen;
+        const sec = Number.isFinite(Number(state.autoScrollDelaySec)) ? Math.max(0, Math.round(Number(state.autoScrollDelaySec))) : 5;
+        scrollEl.textContent = on ? (sec === 0 ? '• Imediata' : `• Auto ${sec}s`) : '• Manual';
+        if (scrollBtn) scrollBtn.classList.toggle('is-active', on);
+      }
+    }
+
     function renderHome(opts) {
       updateStyleDatalist();
       const songPlaylistMap = new Map();
@@ -60,13 +93,33 @@
           return a.localeCompare(b, 'pt-BR');
         });
 
+      const repBarEl = $('home-repertoire-bar');
+      if (repBarEl) repBarEl.classList.toggle('view-hidden', isStageHome || !hp.showStyleTabs);
+      const quickToolsEl = $('home-quick-tools');
+      if (quickToolsEl) quickToolsEl.classList.toggle('view-hidden', isStageHome);
+      syncHomeQuickToolsUI();
+
       const tabsEl = $('style-tabs');
       if (tabsEl) tabsEl.classList.toggle('view-hidden', isStageHome || !hp.showStyleTabs);
       const CATEGORY_TABS = ['Estilo', 'Afinação', 'Tom', 'Artista'];
       const allTabs = ['Todas', 'Setlists', ...CATEGORY_TABS];
       if (isStageHome || !hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
+      const tabIcons = {
+        'Todas': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+        'Setlists': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="14" height="14" rx="2"/><path d="M7 20h12a2 2 0 0 0 2-2V8"/></svg>',
+        'Estilo': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="8" x2="20" y2="8"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="9" cy="8" r="2"/><circle cx="15" cy="16" r="2"/></svg>',
+        'Afinação': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/></svg>',
+        'Tom': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+        'Artista': '<svg class="tab-pill-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>'
+      };
+      const formatTabLabel = (tab) => {
+        if (tab === 'Todas') return `Todas (${state.songs.length})`;
+        if (tab === 'Setlists') return `Setlists (${state.playlists.length})`;
+        if (tab === 'Estilo') return 'Por Estilo';
+        return tab;
+      };
       const tabsHtml = allTabs.map(tab => `
-        <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
+        <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${tabIcons[tab] || ''}<span>${escapeHtml(formatTabLabel(tab))}</span></button>
       `).join('');
       if (tabsEl && tabsEl.dataset.lastHtml !== tabsHtml) {
         tabsEl.dataset.lastHtml = tabsHtml;
@@ -129,20 +182,31 @@
           const isRecentExpanded = hasMoreRecent && !!state.recentSongsExpanded;
           const primaryRecent = recentSongs.slice(0, recentDefaultCount);
           const extraRecent = recentSongs.slice(recentDefaultCount);
-          const renderRecentCard = (s, isExtra, staggerIdx) => `
+          const fretMiniSvg = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="5" stroke-width="2.2"/><line x1="6" y1="5" x2="6" y2="20"/><line x1="10" y1="5" x2="10" y2="20"/><line x1="14" y1="5" x2="14" y2="20"/><line x1="18" y1="5" x2="18" y2="20"/><line x1="6" y1="10" x2="18" y2="10"/><line x1="6" y1="15" x2="18" y2="15"/><circle cx="10" cy="7.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="14" cy="12.5" r="1.5" fill="currentColor" stroke="none"/></svg>`;
+          const renderRecentCard = (s, isExtra, staggerIdx) => {
+            const songBpm = (typeof getSongBpm === 'function') ? getSongBpm(s) : (Number(s.bpm) >= 30 && Number(s.bpm) <= 240 ? Math.round(Number(s.bpm)) : 0);
+            const metaParts = [];
+            if (songBpm) metaParts.push(`${songBpm} BPM`);
+            if (s.capo) metaParts.push(`Capo ${s.capo}ª`);
+            const metaStr = metaParts.join(' · ');
+            return `
             <article class="recent-card ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent="${escapeHtml(s.id)}">
-              <div class="recent-card-top-row">
+              <div class="recent-card-fret-ico" aria-hidden="true">${fretMiniSvg}</div>
+              <div class="recent-card-main">
                 <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
+                <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist || 'Artista')}</span></div>
+                ${metaStr ? `<div class="recent-card-meta">${escapeHtml(metaStr)}</div>` : ''}
+              </div>
+              <div class="recent-card-right">
+                <span class="recent-card-key">Tom ${escapeHtml(s.key || 'C')}</span>
+                <span class="recent-card-play-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><polygon points="7 5 19 12 7 19 7 5"/></svg></span>
                 <button type="button" class="recent-card-remove" data-remove-recent="${escapeHtml(s.id)}" title="Remover de Últimas tocadas" aria-label="Remover ${escapeHtml(s.title)}">
                   <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
               </div>
-              <div class="recent-card-bottom">
-                <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist)}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
-                <span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>
-              </div>
             </article>
           `;
+          };
           html += `
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
@@ -797,6 +861,147 @@
             <div class="home-block-body">${blocks[key]}</div>
           </div>`;
       });
+
+      // HERO CARD — SETLIST ATUAL (acima de Meu Repertório, na aba Todas)
+      const heroSlot = $('home-hero-slot');
+      if (heroSlot) {
+        const showHero = !isStageHome && !reorderMode && state.activeTab === 'Todas' && !q && state.playlists.length > 0;
+        if (!showHero) {
+          heroSlot.classList.add('view-hidden');
+          if (heroSlot.dataset.lastHeroHtml !== '') {
+            heroSlot.dataset.lastHeroHtml = '';
+            heroSlot.innerHTML = '';
+          }
+        } else {
+          const activeSes = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
+          let heroPl = (activeSes && activeSes.playlistId)
+            ? (typeof getPlaylistById === 'function' ? getPlaylistById(activeSes.playlistId) : state.playlists.find(p => p.id === activeSes.playlistId))
+            : null;
+          let isHeroActiveSes = !!heroPl;
+          if (!heroPl) {
+            const pIds = Array.isArray(state.pinnedPlaylistIds) ? state.pinnedPlaylistIds : [];
+            const pMap = new Map(pIds.map((id, idx) => [id, idx]));
+            const rMap = new Map((state.recentPlaylistIds || []).map((id, idx) => [id, idx]));
+            const ranked = [...state.playlists].sort((a, b) => {
+              const ap = pMap.has(a.id), bp = pMap.has(b.id);
+              if (ap !== bp) return ap ? -1 : 1;
+              if (ap && bp) return pMap.get(a.id) - pMap.get(b.id);
+              const ua = state.playlistUsage[a.id] || { count: 0, lastUsed: 0 };
+              const ub = state.playlistUsage[b.id] || { count: 0, lastUsed: 0 };
+              if ((ub.count || 0) !== (ua.count || 0)) return (ub.count || 0) - (ua.count || 0);
+              if ((ub.lastUsed || 0) !== (ua.lastUsed || 0)) return (ub.lastUsed || 0) - (ua.lastUsed || 0);
+              const ra = rMap.has(a.id) ? rMap.get(a.id) : 9999;
+              const rb = rMap.has(b.id) ? rMap.get(b.id) : 9999;
+              return ra - rb;
+            });
+            heroPl = ranked[0] || null;
+          }
+          if (!heroPl) {
+            heroSlot.classList.add('view-hidden');
+            heroSlot.dataset.lastHeroHtml = '';
+            heroSlot.innerHTML = '';
+          } else {
+            const heroSongs = (heroPl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+            const totalCnt = heroSongs.length;
+            const durTxt = (totalCnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(heroSongs) : '';
+            let playedCnt = 0;
+            let nextSongObj = heroSongs[0] || null;
+            if (isHeroActiveSes && activeSes && totalCnt > 0) {
+              const curIdx = Math.max(0, heroSongs.findIndex(s => s.id === activeSes.songId));
+              playedCnt = Math.min(totalCnt, curIdx + 1);
+              nextSongObj = heroSongs[curIdx] || heroSongs[0];
+            }
+            const pct = totalCnt > 0 ? Math.round((playedCnt / totalCnt) * 100) : 0;
+            const songsWord = totalCnt === 1 ? 'música' : 'músicas';
+            const metaLine = [
+              `${totalCnt} ${songsWord}`,
+              durTxt || '',
+              nextSongObj ? `Próxima: ${nextSongObj.title}` : ''
+            ].filter(Boolean).join(' • ');
+            const heroHtml = `
+              <section class="home-hero-card ${isHeroActiveSes ? 'is-live-session' : ''}" data-hero-pl-id="${escapeHtml(heroPl.id)}" aria-label="Setlist atual">
+                <div class="home-hero-top">
+                  <span class="home-hero-kicker">${isHeroActiveSes ? 'SETLIST EM ANDAMENTO' : 'SETLIST ATUAL'}</span>
+                  ${isHeroActiveSes ? `
+                    <button type="button" class="home-hero-stop-btn" id="btn-hero-stop-session" title="Encerrar sessão ativa" aria-label="Encerrar sessão ativa">
+                      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                  ` : ''}
+                </div>
+                <button type="button" class="home-hero-title-btn" id="btn-hero-open-pl" title="Abrir setlist">
+                  <h2 class="home-hero-title">${escapeHtml(heroPl.name || 'Setlist')}</h2>
+                  <div class="home-hero-meta">${escapeHtml(metaLine)}</div>
+                </button>
+                <div class="home-hero-footer">
+                  <div class="home-hero-progress-wrap">
+                    <div class="home-hero-progress-labels">
+                      <span>${isHeroActiveSes ? `${playedCnt} / ${totalCnt} tocadas` : `${totalCnt} ${songsWord} no repertório`}</span>
+                      <span>${isHeroActiveSes ? `${pct}%` : (durTxt || 'Pronto')}</span>
+                    </div>
+                    <div class="home-hero-progress-track" aria-hidden="true">
+                      <div class="home-hero-progress-fill" style="width:${isHeroActiveSes ? Math.max(8, pct) : (totalCnt > 0 ? 18 : 0)}%"></div>
+                    </div>
+                  </div>
+                  <button type="button" class="home-hero-cta-btn" id="btn-hero-play-pl" ${totalCnt === 0 ? 'disabled' : ''}>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <span>${isHeroActiveSes ? 'CONTINUAR SHOW' : 'TOCAR SHOW'}</span>
+                  </button>
+                </div>
+              </section>
+            `;
+            heroSlot.classList.remove('view-hidden');
+            if (heroSlot.dataset.lastHeroHtml !== heroHtml) {
+              heroSlot.dataset.lastHeroHtml = heroHtml;
+              heroSlot.innerHTML = heroHtml;
+              const heroPlId = heroPl.id;
+              const openBtn = $('btn-hero-open-pl');
+              if (openBtn) {
+                openBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  if (typeof QUEUE_PLAYLIST_ID !== 'undefined' && heroPlId === QUEUE_PLAYLIST_ID) {
+                    if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
+                  } else if (typeof openPlaylistModal === 'function') {
+                    openPlaylistModal(heroPlId);
+                  }
+                });
+              }
+              const playBtn = $('btn-hero-play-pl');
+              if (playBtn) {
+                playBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  if (isHeroActiveSes && typeof resumeActivePlaylistSession === 'function') {
+                    resumeActivePlaylistSession(heroPlId);
+                    return;
+                  }
+                  const plObj = (typeof getPlaylistById === 'function') ? getPlaylistById(heroPlId) : state.playlists.find(p => p.id === heroPlId);
+                  if (!plObj) return;
+                  const validIds = (typeof getPlayablePlaylistSongIds === 'function')
+                    ? getPlayablePlaylistSongIds(plObj)
+                    : (plObj.songIds || []).filter(id => state.songs.some(s => s.id === id));
+                  if (!validIds.length) {
+                    showToast('Setlist vazio.');
+                    return;
+                  }
+                  state.sequenceEnabled = true;
+                  state.shuffleEnabled = false;
+                  if (typeof openPlaylistAsPlayer === 'function') {
+                    openPlaylistAsPlayer(validIds[0], plObj.id, 0);
+                  }
+                });
+              }
+              const stopBtn = $('btn-hero-stop-session');
+              if (stopBtn) {
+                stopBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  if (typeof clearActivePlaylistSession === 'function') clearActivePlaylistSession();
+                  if (typeof cmHaptic === 'function') cmHaptic(8);
+                  renderHome({ skipEntryAnim: true, force: true });
+                });
+              }
+            }
+          }
+        }
+      }
 
       const forceRedraw = !!(opts && opts.force);
       const htmlKey = (isStageHome ? 'S:' : '') + (reorderMode ? 'R:' : 'N:') + html;
