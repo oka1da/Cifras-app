@@ -2127,7 +2127,7 @@ body.stage-home-active {
 #home-view:not(.is-stage-home) .hub-pl-mini-card.has-menu-open {
   border-color: var(--accent);
 }
-#home-view:not(.is-stage-home) .hub-pl-mini-open {
+#home-view:not(.is-stage-home) .hub-pl-title-row {
   grid-column: 1 / -1;
   grid-row: 1;
   width: 100%;
@@ -2136,7 +2136,46 @@ body.stage-home-active {
   box-sizing: border-box;
   display: flex;
   align-items: center;
+  gap: 5px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-open {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
   gap: 6px;
+}
+#home-view:not(.is-stage-home) .hub-pl-rename-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0.78;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, opacity 0.14s ease, transform 0.1s ease;
+}
+#home-view:not(.is-stage-home) .hub-pl-rename-btn svg {
+  width: 13px;
+  height: 13px;
+}
+#home-view:not(.is-stage-home) .hub-pl-rename-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  opacity: 1;
+}
+#home-view:not(.is-stage-home) .hub-pl-rename-btn:active {
+  transform: scale(0.9);
 }
 #home-view:not(.is-stage-home) .hub-pl-pin-ico {
   margin-right: 0;

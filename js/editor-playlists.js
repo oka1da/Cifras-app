@@ -862,6 +862,45 @@
       return Math.max(1, Math.round(sec / 60)) + 'm';
     }
 
+    function computeAutoQueueName(songIds) {
+      const songs = (Array.isArray(songIds) ? songIds : [])
+        .map(id => state.songs.find(s => s.id === id))
+        .filter(Boolean);
+      if (!songs.length) return '';
+      const styles = [];
+      const seen = new Set();
+      for (const s of songs) {
+        const st = String(s.style || 'Outros').trim() || 'Outros';
+        const key = st.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          styles.push(st);
+        }
+      }
+      return styles.length === 1 ? styles[0] : 'Variadas';
+    }
+
+    function getResolvedDraftQueueName() {
+      if (!queueDraftState) return 'Fila de reprodução';
+      const custom = String(queueDraftState.customName || '').trim();
+      if (queueDraftState.nameEdited && custom) return custom;
+      return computeAutoQueueName(queueDraftState.songIds) || 'Fila de reprodução';
+    }
+
+    function syncQueueNameInputUI() {
+      const inp = $('queue-name-input');
+      const badge = $('queue-name-auto-badge');
+      if (!queueDraftState) return;
+      const autoName = computeAutoQueueName(queueDraftState.songIds);
+      const isCustom = !!(queueDraftState.nameEdited && String(queueDraftState.customName || '').trim());
+      if (inp && document.activeElement !== inp) {
+        inp.value = isCustom ? String(queueDraftState.customName).trim() : autoName;
+      }
+      if (badge) {
+        badge.textContent = isCustom ? 'Personalizado' : 'Automático';
+      }
+    }
+
     function openQueueBuilderModal(sourcePlId, useExistingQueue) {
       const existingQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
       const targetPlId = sourcePlId || (existingQ && existingQ.sourcePlaylistId) || null;
@@ -872,19 +911,23 @@
         : (existingQ && existingQ.sourcePlaylistId === targetPlId && Array.isArray(existingQ.songIds)
             ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
             : []);
+      const isEditingExisting = !!(useExistingQueue && existingQ);
+      const hasCustomExisting = isEditingExisting && !!existingQ.nameEdited && !!String(existingQ.name || '').trim();
       queueDraftState = {
         sourcePlaylistId: srcPl ? srcPl.id : targetPlId,
         sourcePlaylistName: srcName,
         songIds: initialSongs,
         expanded: false,
-        editingActiveQueue: !!(useExistingQueue && existingQ),
+        editingActiveQueue: isEditingExisting,
+        nameEdited: hasCustomExisting,
+        customName: hasCustomExisting ? String(existingQ.name).trim() : '',
         sourceMode: srcPl ? 'current' : 'all',
         otherPlaylistId: '',
         searchQuery: '',
         linkedPlaylistId: null,
         linkedPlaylistName: ''
       };
-      if ($('queue-modal-title')) $('queue-modal-title').textContent = 'Montar Fila';
+      if ($('queue-modal-title')) $('queue-modal-title').textContent = isEditingExisting ? 'Editar Fila' : 'Montar Fila';
       if ($('queue-source-pl-name')) $('queue-source-pl-name').textContent = srcName;
       if ($('queue-filter-songs')) $('queue-filter-songs').value = '';
       renderQueueBuilderLists();
@@ -902,8 +945,10 @@
       if (!queueDraftState.songIds.length) {
         if (typeof clearActiveQueue === 'function') clearActiveQueue();
       } else if (typeof saveActiveQueue === 'function') {
+        const isCustom = !!(queueDraftState.nameEdited && String(queueDraftState.customName || '').trim());
         saveActiveQueue({
-          name: `Fila · ${queueDraftState.sourcePlaylistName || 'Setlist'}`,
+          name: getResolvedDraftQueueName(),
+          nameEdited: isCustom,
           sourcePlaylistId: queueDraftState.sourcePlaylistId || null,
           sourcePlaylistName: queueDraftState.sourcePlaylistName || '',
           songIds: [...queueDraftState.songIds]
@@ -986,6 +1031,7 @@
 
       const validQueueIds = (queueDraftState.songIds || []).filter(id => state.songs.some(s => s.id === id));
       queueDraftState.songIds = validQueueIds;
+      syncQueueNameInputUI();
       const queueSongs = validQueueIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
       const durTxt = (queueSongs.length && typeof formatPlaylistTotalDuration === 'function')
         ? formatPlaylistTotalDuration(queueSongs)
@@ -1250,7 +1296,9 @@
       }
       const validIds = queueDraftState.songIds.filter(id => state.songs.some(s => s.id === id));
       if (!validIds.length) return;
-      const defaultName = queueDraftState.sourcePlaylistName ? `Fila - ${queueDraftState.sourcePlaylistName}` : 'Novo Setlist';
+      const defaultName = getResolvedDraftQueueName() !== 'Fila de reprodução'
+        ? getResolvedDraftQueueName()
+        : (queueDraftState.sourcePlaylistName ? `Fila - ${queueDraftState.sourcePlaylistName}` : 'Novo Setlist');
       const chosenName = await cmPrompt('Nome do novo setlist:', defaultName, {
         title: 'Criar setlist da fila',
         confirmLabel: 'Criar setlist'
@@ -1280,9 +1328,11 @@
         showToast('Adicione pelo menos uma música na fila.', 'info');
         return;
       }
+      const isCustom = !!(queueDraftState.nameEdited && String(queueDraftState.customName || '').trim());
       const saved = (typeof saveActiveQueue === 'function')
         ? saveActiveQueue({
-            name: `Fila · ${queueDraftState.sourcePlaylistName || 'Setlist'}`,
+            name: getResolvedDraftQueueName(),
+            nameEdited: isCustom,
             sourcePlaylistId: queueDraftState.sourcePlaylistId || null,
             sourcePlaylistName: queueDraftState.sourcePlaylistName || '',
             songIds: [...queueDraftState.songIds]
@@ -1305,7 +1355,9 @@
       if (!q || !Array.isArray(q.songIds) || !q.songIds.length) return;
       const validIds = q.songIds.filter(id => state.songs.some(s => s.id === id));
       if (!validIds.length) return;
-      const defaultName = q.sourcePlaylistName ? `Fila - ${q.sourcePlaylistName}` : 'Nova Fila';
+      const defaultName = (q.name && q.name !== 'Fila de reprodução')
+        ? q.name
+        : (computeAutoQueueName(validIds) || (q.sourcePlaylistName ? `Fila - ${q.sourcePlaylistName}` : 'Nova Fila'));
       const chosenName = await cmPrompt('Nome do novo setlist:', defaultName, {
         title: 'Criar setlist da fila',
         confirmLabel: 'Criar setlist'

@@ -257,10 +257,21 @@
           const isPinnedPl = pinnedSet.has(pl.id);
           return `
             <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''} ${isActivePl ? 'has-active-session' : ''} ${isPinnedPl ? 'is-pinned-pl' : ''} ${hasStageQuickAction ? 'has-stage-quick-btn' : ''} ${stageEditUnlocked ? 'is-stage-editable' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
-              <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="${isStageHome && stageEditLocked ? 'Tocar setlist' : 'Editar setlist'}${durTxt ? ' · ' + durTxt : ''}">
-                <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
-                ${!isStageHome && isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
-              </button>
+              ${!isStageHome ? `
+                <div class="hub-pl-title-row">
+                  <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar setlist${durTxt ? ' · ' + durTxt : ''}">
+                    <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
+                    ${isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
+                  </button>
+                  <button type="button" class="hub-pl-rename-btn" data-rename-pl="${escapeHtml(pl.id)}" title="Renomear setlist" aria-label="Renomear ${escapeHtml(pl.name)}">
+                    ${stagePencilMiniSvg}
+                  </button>
+                </div>
+              ` : `
+                <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="${stageEditLocked ? 'Tocar setlist' : 'Editar setlist'}${durTxt ? ' · ' + durTxt : ''}">
+                  <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
+                </button>
+              `}
               ${stageHideMode ? `
                 <button type="button" class="stage-card-quick-btn is-hide-btn" data-stage-hide-pl="${escapeHtml(pl.id)}" title="Ocultar setlist no Modo Palco" aria-label="Ocultar setlist ${escapeHtml(pl.name)}">
                   ${eyeOffSvgIcon}
@@ -680,9 +691,14 @@
                     <h2>Fila de reprodução <span class="count-badge">${qSongs.length}</span></h2>
                   </div>
                   <div class="hub-pl-mini-card queue-home-card ${isQueueSession ? 'has-active-session' : ''}" id="queue-home-card" data-mini-pl-card="${QUEUE_PLAYLIST_ID}">
-                    <button type="button" class="hub-pl-mini-open" id="btn-home-queue-open" title="Abrir fila para editar, adicionar ou remover músicas">
-                      <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(qPl.name || 'Fila de reprodução')}">${escapeHtml(qPl.name || 'Fila de reprodução')}</span>
-                    </button>
+                    <div class="hub-pl-title-row">
+                      <button type="button" class="hub-pl-mini-open" id="btn-home-queue-open" title="Abrir fila para editar, adicionar ou remover músicas">
+                        <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(qPl.name || 'Fila de reprodução')}">${escapeHtml(qPl.name || 'Fila de reprodução')}</span>
+                      </button>
+                      <button type="button" class="hub-pl-rename-btn" id="btn-home-queue-rename" title="Renomear fila" aria-label="Renomear fila">
+                        <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                      </button>
+                    </div>
                     <button type="button" class="hub-pl-more-btn" data-mini-pl-menu="${QUEUE_PLAYLIST_ID}" id="btn-home-queue-menu" title="Mais opções" aria-label="Mais opções da fila" aria-expanded="false">
                       <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
                     </button>
@@ -1540,10 +1556,52 @@
         });
       });
 
+      contentEl.querySelectorAll('[data-rename-pl]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          closeAllPlMenus();
+          const plId = btn.dataset.renamePl;
+          const pl = state.playlists.find(p => p.id === plId);
+          if (!pl) return;
+          const nextName = await cmPrompt('Novo nome do setlist:', pl.name, {
+            title: 'Renomear setlist',
+            confirmLabel: 'Salvar'
+          });
+          if (!nextName) return;
+          const clean = String(nextName).trim();
+          if (!clean || clean === pl.name) return;
+          pl.name = clean;
+          if (typeof touchPlaylist === 'function') touchPlaylist(pl);
+          saveData();
+          renderHome({ skipEntryAnim: true });
+          showToast(`Setlist renomeado para "${clean}"!`, 'success');
+        });
+      });
+
       if ($('queue-home-card')) {
         $('queue-home-card').addEventListener('click', (e) => {
           if (e.target.closest('button, .hub-pl-more-menu')) return;
           if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
+        });
+      }
+      if ($('btn-home-queue-rename')) {
+        $('btn-home-queue-rename').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          closeAllPlMenus();
+          const curQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
+          if (!curQ || !curQ.songIds || !curQ.songIds.length) return;
+          const nextName = await cmPrompt('Novo nome da fila:', curQ.name || 'Fila de reprodução', {
+            title: 'Renomear fila',
+            confirmLabel: 'Salvar'
+          });
+          if (!nextName) return;
+          const clean = String(nextName).trim();
+          if (!clean) return;
+          if (typeof saveActiveQueue === 'function') {
+            saveActiveQueue({ ...curQ, name: clean, nameEdited: true });
+          }
+          renderHome({ skipEntryAnim: true });
+          showToast(`Fila renomeada para "${clean}"!`, 'success');
         });
       }
       if ($('btn-home-queue-open')) {

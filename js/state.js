@@ -564,6 +564,7 @@ Eu já escuto os teus sinais`
         return {
           id: QUEUE_PLAYLIST_ID,
           name: String(q.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
+          nameEdited: !!q.nameEdited,
           sourcePlaylistId: q.sourcePlaylistId ? String(q.sourcePlaylistId) : null,
           sourcePlaylistName: q.sourcePlaylistName ? String(q.sourcePlaylistName) : '',
           songIds: q.songIds.filter(Boolean),
@@ -581,6 +582,7 @@ Eu já escuto os teus sinais`
       const normalized = {
         id: QUEUE_PLAYLIST_ID,
         name: String(queueObj.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
+        nameEdited: !!queueObj.nameEdited,
         sourcePlaylistId: queueObj.sourcePlaylistId ? String(queueObj.sourcePlaylistId) : null,
         sourcePlaylistName: queueObj.sourcePlaylistName ? String(queueObj.sourcePlaylistName) : '',
         songIds: queueObj.songIds.filter(id => Array.isArray(state.songs) && state.songs.some(s => s.id === id)),

@@ -2162,11 +2162,30 @@
           if (typeof queueDraftState !== 'undefined' && queueDraftState) {
             queueDraftState.songIds = [];
             queueDraftState.expanded = false;
+            queueDraftState.nameEdited = false;
+            queueDraftState.customName = '';
             queueDraftState.linkedPlaylistId = null;
             queueDraftState.linkedPlaylistName = '';
             if (typeof syncLiveQueueIfActive === 'function') syncLiveQueueIfActive();
             if (typeof renderQueueBuilderLists === 'function') renderQueueBuilderLists();
           }
+        });
+      }
+      if ($('queue-name-input')) {
+        $('queue-name-input').addEventListener('input', (e) => {
+          if (typeof queueDraftState === 'undefined' || !queueDraftState) return;
+          const raw = e.target.value || '';
+          const clean = raw.trim();
+          if (!clean) {
+            queueDraftState.nameEdited = false;
+            queueDraftState.customName = '';
+          } else {
+            queueDraftState.nameEdited = true;
+            queueDraftState.customName = clean;
+          }
+          const badge = $('queue-name-auto-badge');
+          if (badge) badge.textContent = queueDraftState.nameEdited ? 'Personalizado' : 'Automático';
+          if (typeof syncLiveQueueIfActive === 'function') syncLiveQueueIfActive();
         });
       }
       document.querySelectorAll('.queue-source-tab').forEach(tab => {
