@@ -229,6 +229,7 @@
       const driveBadge = $('acc-modal-drive-badge');
       const lastSyncEl = $('acc-modal-last-sync');
       const sessionEl = $('acc-modal-session');
+      const alertRow = $('acc-modal-alert-row');
       const repEl = $('acc-modal-repertoire');
       const iconEl = $('acc-modal-icon');
       const avatarEl = $('acc-modal-avatar');
@@ -243,7 +244,7 @@
       const plCount = Array.isArray(state.playlists) ? state.playlists.length : 0;
 
       if (lastSyncEl) {
-        lastSyncEl.textContent = formatLastSyncDateTime(gdriveState.lastSyncAt);
+        lastSyncEl.textContent = gdriveState.lastSyncAt ? formatLastSyncDateTime(gdriveState.lastSyncAt) : 'Ainda não feito';
       }
 
       if (repEl) {
@@ -264,14 +265,17 @@
 
       if (hasToken) {
         nameEl.textContent = gdriveState.userName || 'Conta Google';
-        emailEl.textContent = gdriveState.userEmail || 'Sincronização ativa no Google Drive';
+        emailEl.textContent = gdriveState.userEmail || 'Backup ativo no Google Drive';
         if (driveBadge) {
-          driveBadge.textContent = 'Ativado';
-          driveBadge.classList.add('is-on');
+          driveBadge.textContent = gdriveState.hasSyncError ? 'Atenção' : 'Ativo';
+          driveBadge.classList.toggle('is-on', !gdriveState.hasSyncError);
+          driveBadge.classList.toggle('is-warn', !!gdriveState.hasSyncError);
         }
+        if (alertRow) alertRow.classList.toggle('view-hidden', !gdriveState.hasSyncError);
         if (sessionEl) {
-          sessionEl.textContent = gdriveState.hasSyncError ? 'Falha na sincronização' : 'Conectado';
-          sessionEl.style.color = gdriveState.hasSyncError ? 'var(--danger)' : '';
+          sessionEl.textContent = gdriveState.hasSyncError
+            ? (gdriveState.lastErrorMsg || 'Falha na última sincronização. Tente novamente.')
+            : 'Conectado';
         }
         if (btnConnect) btnConnect.classList.add('view-hidden');
         if (btnSync) btnSync.classList.remove('view-hidden');
@@ -280,12 +284,13 @@
         nameEl.textContent = gdriveState.userName || 'Conta Google';
         emailEl.textContent = gdriveState.userEmail || 'Sessão expirada';
         if (driveBadge) {
-          driveBadge.textContent = 'Desativado';
+          driveBadge.textContent = 'Expirada';
           driveBadge.classList.remove('is-on');
+          driveBadge.classList.add('is-warn');
         }
+        if (alertRow) alertRow.classList.remove('view-hidden');
         if (sessionEl) {
-          sessionEl.textContent = 'Sessão expirada';
-          sessionEl.style.color = 'var(--danger)';
+          sessionEl.textContent = 'Sua sessão Google expirou. Reconecte para voltar a sincronizar.';
         }
         if (btnConnect) {
           btnConnect.textContent = 'Reconectar conta Google';
@@ -294,16 +299,14 @@
         if (btnSync) btnSync.classList.add('view-hidden');
         if (btnDisconnect) btnDisconnect.classList.remove('view-hidden');
       } else {
-        nameEl.textContent = 'Nenhuma conta conectada';
-        emailEl.textContent = 'Conecte sua conta Google para salvar e sincronizar cifras';
+        nameEl.textContent = 'Modo local';
+        emailEl.textContent = 'Conecte sua conta Google para salvar seu repertório na nuvem';
         if (driveBadge) {
-          driveBadge.textContent = 'Desativado';
-          driveBadge.classList.remove('is-on');
+          driveBadge.textContent = 'Offline';
+          driveBadge.classList.remove('is-on', 'is-warn');
         }
-        if (sessionEl) {
-          sessionEl.textContent = 'Não conectado';
-          sessionEl.style.color = '';
-        }
+        if (alertRow) alertRow.classList.add('view-hidden');
+        if (sessionEl) sessionEl.textContent = 'Não conectado';
         if (btnConnect) {
           btnConnect.textContent = 'Conectar conta Google';
           btnConnect.classList.remove('view-hidden');

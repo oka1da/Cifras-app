@@ -5,6 +5,9 @@
       let homeSearchOnlineItems = [];
       let homeSearchOnlineMessage = '';
       let homeTopExpanded = false;
+      let homeStylesExpanded = false;
+      let homeAllStylesCache = null;
+      let homeAllStylesLoading = false;
       let homeSelectedStyle = '';
       let homeStyleMode = 'top';
       let homePopupAnimDir = '';
@@ -49,6 +52,85 @@
         { name: 'Forró', sub: 'Xote e pé de serra' },
         { name: 'Reggae', sub: 'Roots e nacional' }
       ];
+
+      const HOME_ALL_STYLES_FALLBACK = [
+        'Afrobeats', 'Alternativo / Indie', 'Arrocha', 'Axé', 'Bachata', 'Blues',
+        'Bolero', 'Bossa Nova', 'Brega', 'Brega-funk', 'Cha-Cha', 'Clássico',
+        'Corridos', 'Country', 'Cuarteto', 'Cumbia', 'Dance', 'Dancehall',
+        'Dembow', 'Disco', 'Eletrônica', 'Emocore', 'Experimental', 'Fado',
+        'Flamenco', 'Folk', 'Forró', 'Funk', 'Funk Internacional', 'Gospel/Religioso',
+        'Grunge', 'Guarânia', 'Gótico', 'Hard Rock', 'Hardcore', 'Heavy Metal',
+        'Hip Hop/Rap', 'House', 'Hyperpop', 'Industrial', 'Infantil', 'Instrumental',
+        'J-Pop/J-Rock', 'Jazz', 'Jovem Guarda', 'K-Pop', 'MPB', 'Mambo',
+        'Marchas/Hinos', 'Mariachi', 'Merengue', 'Metal', 'Música andina',
+        'Música de Banda', 'Nativista', 'New Age', 'New Wave', 'Pagode', 'Piseiro',
+        'Pop', 'Pop Rock', 'Post-Rock', 'Power-Pop', 'Psicodelia', 'Punk Rock',
+        'R&B', 'Ranchera', 'Reggae', 'Reggaeton', 'Regional', 'Rock',
+        'Rock Alternativo', 'Rock Progressivo', 'Rock and Roll', 'Rockabilly',
+        'Romântico', 'Salsa', 'Samba', 'Samba Enredo', 'Sertanejo', 'Ska',
+        'Soft Rock', 'Soul', 'Surf Music', 'Tango', 'Tecnopop', 'Trap', 'Trova',
+        'Vallenato', 'Velha Guarda', 'World Music', 'Xote', 'Zamba', 'Zouk'
+      ].map(name => ({ name }));
+
+      const HOME_INVALID_SONG_TITLES = new Set([
+        'ver mais', 'ver todas', 'ver todos', 'ver tudo', 'saiba mais', 'leia mais',
+        'mais acessadas', 'mais tocadas', 'mais musicas', 'mais cifras', 'mais artistas',
+        'carregar mais', 'mostrar mais', 'opcoes', 'todas', 'todos', 'artistas populares',
+        'novas aulas', 'assine', 'assinar', 'entrar', 'criar conta', 'cifra club'
+      ]);
+
+      function filterValidOnlineSongs(items) {
+        if (!Array.isArray(items)) return [];
+        return items.filter(it => {
+          if (!it || !it.title) return false;
+          const tn = homeNorm(it.title);
+          if (!tn || tn.length < 2 || HOME_INVALID_SONG_TITLES.has(tn)) return false;
+          if (/^(ver mais|ver tod|saiba mais|como tocar |ensinando |aula de |curso de )/.test(tn)) return false;
+          const u = String(it.url || '').toLowerCase();
+          if (u && /\/(mais-acessadas|artistas|aulas|cursos|ver-mais|estilos)\/?$/.test(u)) return false;
+          return true;
+        });
+      }
+
+      function getExtraHomeStylesList() {
+        const primarySet = new Set(HOME_STYLE_CARDS.map(s => homeNorm(s.name)));
+        primarySet.add('gospel/religioso');
+        const source = Array.isArray(homeAllStylesCache) && homeAllStylesCache.length
+          ? homeAllStylesCache
+          : HOME_ALL_STYLES_FALLBACK;
+        const out = [];
+        const seen = new Set();
+        for (const item of source) {
+          const name = typeof item === 'string' ? item : (item && item.name ? String(item.name).trim() : '');
+          const norm = homeNorm(name);
+          if (!name || !norm || primarySet.has(norm) || seen.has(norm)) continue;
+          seen.add(norm);
+          out.push({ name, slug: (item && item.slug) || '' });
+        }
+        return out;
+      }
+
+      async function ensureAllHomeStylesLoaded() {
+        if (Array.isArray(homeAllStylesCache) && homeAllStylesCache.length) return;
+        if (homeAllStylesLoading) return;
+        homeAllStylesLoading = true;
+        try {
+          const resp = await fetch('/api/styles');
+          if (resp.ok) {
+            const data = await resp.json();
+            if (Array.isArray(data.styles) && data.styles.length >= 10) {
+              homeAllStylesCache = data.styles;
+              if (homeStylesExpanded && homeSearchMode === 'top') {
+                renderRepertoireSearchPopup();
+              }
+            }
+          }
+        } catch (err) {
+          // fallback embutido já está disponível
+        } finally {
+          homeAllStylesLoading = false;
+        }
+      }
 
       const HOME_STYLE_TOP_FALLBACK = {
         Sertanejo: [
@@ -227,6 +309,7 @@
         homeSearchOnlineItems = [];
         homeSearchOnlineMessage = '';
         homeTopExpanded = false;
+        homeStylesExpanded = false;
         homeSelectedStyle = '';
         homeSearchMode = 'top';
         homeSuggestApiItems = [];
@@ -468,7 +551,13 @@
               <div class="rep-styles-collapse ${isExpandedTop ? 'is-collapsed' : ''}" id="rep-styles-collapse" aria-hidden="${isExpandedTop ? 'true' : 'false'}">
                 <div class="rep-styles-inner">
                   <section class="rep-popup-styles-section" aria-label="Estilos musicais">
-                    <div class="rep-popup-section-title">Estilos musicais</div>
+                    <div class="rep-popup-section-head">
+                      <div class="rep-popup-section-title">Estilos musicais</div>
+                      <button type="button" class="rep-popup-toggle-btn rep-popup-toggle-btn-top is-expanded ${homeStylesExpanded ? 'is-visible' : ''}" id="rep-styles-toggle-top" data-act="toggle-styles-more" aria-expanded="${homeStylesExpanded ? 'true' : 'false'}">
+                        <span>Ver menos</span>
+                        <svg class="ico-svg ico-svg-sm rep-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
+                    </div>
                     <div class="rep-style-grid">
                       ${HOME_STYLE_CARDS.map((st, idx) => `
                         <button type="button" class="rep-style-card" style="--stagger-i:${Math.min(idx, 10)}" data-act="style-card" data-style="${escapeHtml(st.name)}">
@@ -482,6 +571,24 @@
                           <svg class="ico-svg ico-svg-sm rep-style-card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                         </button>
                       `).join('')}
+                    </div>
+                    <div class="rep-styles-extra-collapse ${homeStylesExpanded ? 'is-open' : ''}" id="rep-styles-extra-collapse" aria-hidden="${homeStylesExpanded ? 'false' : 'true'}">
+                      <div class="rep-styles-extra-inner">
+                        <div class="rep-style-all-grid">
+                          ${getExtraHomeStylesList().map(st => `
+                            <button type="button" class="rep-style-chip-card" data-act="style-card" data-style="${escapeHtml(st.name)}">
+                              <span class="rep-style-chip-name">${escapeHtml(st.name)}</span>
+                              <svg class="ico-svg ico-svg-sm rep-style-card-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                            </button>
+                          `).join('')}
+                        </div>
+                      </div>
+                    </div>
+                    <div class="rep-popup-more-wrap">
+                      <button type="button" class="rep-popup-toggle-btn ${homeStylesExpanded ? 'is-expanded' : ''}" id="rep-styles-toggle-bottom" data-act="toggle-styles-more" aria-expanded="${homeStylesExpanded ? 'true' : 'false'}">
+                        <span>${homeStylesExpanded ? 'Ver menos' : 'Ver mais estilos'}</span>
+                        <svg class="ico-svg ico-svg-sm rep-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
                     </div>
                   </section>
                 </div>
@@ -638,7 +745,7 @@
           if (!resp.ok) throw new Error('Falha ao carregar estilo');
           const data = await resp.json();
           if (requestId !== homeSearchRequestId) return;
-          const results = Array.isArray(data.results) ? data.results : [];
+          const results = filterValidOnlineSongs(Array.isArray(data.results) ? data.results : []);
           if (results.length) {
             homeStyleCache[cacheKey] = results;
             homeSearchOnlineItems = results;
@@ -682,7 +789,7 @@
           if (!resp.ok) throw new Error('Falha ao carregar');
           const data = await resp.json();
           if (requestId !== homeSearchRequestId) return;
-          const results = Array.isArray(data.results) ? data.results : [];
+          const results = filterValidOnlineSongs(Array.isArray(data.results) ? data.results : []);
           if (results.length) onlineTopCache = results;
           homeSearchOnlineItems = results;
           homeSearchOnlineMessage = results.length ? '' : 'Nenhuma música encontrada.';
@@ -768,6 +875,28 @@ function initHomeSearchListeners() {
               if (pop && pop.scrollTop > 40) {
                 pop.scrollTo({ top: 0, behavior: 'smooth' });
               }
+            }
+          } else {
+            renderRepertoireSearchPopup();
+          }
+        } else if (act === 'toggle-styles-more') {
+          homeStylesExpanded = !homeStylesExpanded;
+          if (homeStylesExpanded) ensureAllHomeStylesLoaded();
+          const extraWrap = $('rep-styles-extra-collapse');
+          const topBtn = $('rep-styles-toggle-top');
+          const botBtn = $('rep-styles-toggle-bottom');
+          if (extraWrap) {
+            extraWrap.classList.toggle('is-open', homeStylesExpanded);
+            extraWrap.setAttribute('aria-hidden', homeStylesExpanded ? 'false' : 'true');
+            if (topBtn) {
+              topBtn.classList.toggle('is-visible', homeStylesExpanded);
+              topBtn.setAttribute('aria-expanded', homeStylesExpanded ? 'true' : 'false');
+            }
+            if (botBtn) {
+              botBtn.classList.toggle('is-expanded', homeStylesExpanded);
+              botBtn.setAttribute('aria-expanded', homeStylesExpanded ? 'true' : 'false');
+              const sp = botBtn.querySelector('span');
+              if (sp) sp.textContent = homeStylesExpanded ? 'Ver menos' : 'Ver mais estilos';
             }
           } else {
             renderRepertoireSearchPopup();
