@@ -1131,6 +1131,7 @@ Eu já escuto os teus sinais`
         else if (top === 'song-modal') closeSongModal(true);
         else if (top === 'playlist-modal') closePlaylistModal(true);
         else if (top === 'queue-modal') closeQueueBuilderModal(true);
+        else if (top === 'queue-mode-modal') closeQueuePlayModeModal(true);
         else if (top === 'playlist-view-modal') closePlaylistViewModal(true);
         else if (top === 'move-pl-modal') closeMoveToPlaylistModal(true);
         else if (top === 'online-pl-pop') closeOnlinePlaylistPopover(true);

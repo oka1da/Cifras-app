@@ -2161,18 +2161,53 @@
         $('btn-queue-clear').addEventListener('click', () => {
           if (typeof queueDraftState !== 'undefined' && queueDraftState) {
             queueDraftState.songIds = [];
+            queueDraftState.expanded = false;
+            queueDraftState.linkedPlaylistId = null;
+            queueDraftState.linkedPlaylistName = '';
             if (typeof renderQueueBuilderLists === 'function') renderQueueBuilderLists();
           }
         });
       }
+      if ($('btn-queue-toggle-more')) {
+        $('btn-queue-toggle-more').addEventListener('click', () => {
+          if (typeof queueDraftState !== 'undefined' && queueDraftState) {
+            queueDraftState.expanded = !queueDraftState.expanded;
+            if (typeof renderQueueBuilderLists === 'function') renderQueueBuilderLists();
+          }
+        });
+      }
+      if ($('btn-queue-create-pl')) {
+        $('btn-queue-create-pl').addEventListener('click', () => {
+          if (typeof createSetlistFromDraftQueue === 'function') createSetlistFromDraftQueue();
+        });
+      }
       if ($('btn-queue-play-seq')) {
         $('btn-queue-play-seq').addEventListener('click', () => {
+          if (typeof openQueuePlayModeModal === 'function') openQueuePlayModeModal();
+        });
+      }
+      if ($('btn-queue-mode-seq')) {
+        $('btn-queue-mode-seq').addEventListener('click', () => {
+          if (typeof closeQueuePlayModeModal === 'function') closeQueuePlayModeModal(true);
           if (typeof launchCustomQueue === 'function') launchCustomQueue(false);
         });
       }
-      if ($('btn-queue-play-shuf')) {
-        $('btn-queue-play-shuf').addEventListener('click', () => {
+      if ($('btn-queue-mode-shuf')) {
+        $('btn-queue-mode-shuf').addEventListener('click', () => {
+          if (typeof closeQueuePlayModeModal === 'function') closeQueuePlayModeModal(true);
           if (typeof launchCustomQueue === 'function') launchCustomQueue(true);
+        });
+      }
+      if ($('btn-queue-mode-cancel')) {
+        $('btn-queue-mode-cancel').addEventListener('click', () => {
+          if (typeof closeQueuePlayModeModal === 'function') closeQueuePlayModeModal();
+        });
+      }
+      if ($('queue-play-mode-modal')) {
+        $('queue-play-mode-modal').addEventListener('click', (e) => {
+          if (e.target === $('queue-play-mode-modal') && typeof closeQueuePlayModeModal === 'function') {
+            closeQueuePlayModeModal();
+          }
         });
       }
 

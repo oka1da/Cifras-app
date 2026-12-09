@@ -765,9 +765,12 @@
       if (skipHistory !== true) popNav('online-modal');
     }
 
-    function bindPlaylistTrackDrag(selEl) {
+    function bindPlaylistTrackDrag(selEl, opts) {
       if (!selEl) return;
-      const scrollBody = $('pl-editor-body');
+      const scrollBody = (opts && opts.scrollBody) ? opts.scrollBody : $('pl-editor-body');
+      const handleSelector = (opts && opts.handleSelector) ? opts.handleSelector : '[data-pld-drag]';
+      const idAttr = (opts && opts.idAttr) ? opts.idAttr : 'pldSongId';
+      const onOrder = (opts && typeof opts.onOrder === 'function') ? opts.onOrder : null;
       const HOLD_MS = 280;
       const MOVE_CANCEL_PX = 8;
 
@@ -899,8 +902,12 @@
           row.style.transform = '';
 
           const newOrder = Array.from(selEl.querySelectorAll('.pl-edit-row'))
-            .map(r => r.dataset.pldSongId)
+            .map(r => r.dataset[idAttr])
             .filter(Boolean);
+          if (onOrder) {
+            onOrder(newOrder);
+            return;
+          }
           if (newOrder.length === state.plDraftSongIds.length) {
             state.plDraftSongIds = newOrder;
           }
@@ -956,7 +963,7 @@
             if (triggerEl.disabled) return;
             e.stopPropagation();
           } else {
-            if (e.target.closest('button, [data-pld-drag], .pl-edit-row-menu')) return;
+            if (e.target.closest('button, [data-pld-drag], [data-queue-drag], .pl-edit-row-menu')) return;
           }
           clearHold();
           startX = e.clientX;
@@ -979,7 +986,7 @@
       };
 
       selEl.querySelectorAll('.pl-edit-row').forEach(row => {
-        const handle = row.querySelector('[data-pld-drag]');
+        const handle = row.querySelector(handleSelector);
         if (handle) attachHoldToDrag(handle, row, true);
         attachHoldToDrag(row, row, false);
       });
