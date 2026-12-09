@@ -1538,6 +1538,31 @@
     </div>
   </div>
 
+  <!-- COMPACT PLAY MODE POP-UP FOR SETLISTS (SEQUÊNCIA · ALEATÓRIO) -->
+  <div id="pl-play-mode-modal" class="modal-overlay view-hidden" style="z-index:100040;" role="dialog" aria-modal="true" aria-labelledby="pl-play-mode-title">
+    <div class="modal-box pl-play-pop-box">
+      <div class="pl-play-pop-head">
+        <div class="pl-play-pop-titles">
+          <h3 id="pl-play-mode-title">Tocar setlist</h3>
+          <span id="pl-play-mode-sub" class="pl-play-pop-sub"></span>
+        </div>
+        <button type="button" class="pl-play-pop-close" id="btn-pl-play-mode-close" title="Fechar" aria-label="Fechar">
+          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="pl-play-pop-actions">
+        <button type="button" class="pl-play-pop-btn is-primary" id="btn-pl-play-mode-seq">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h11"/><path d="m18 15 3 3-3 3"/></svg>
+          <span>Sequência</span>
+        </button>
+        <button type="button" class="pl-play-pop-btn" id="btn-pl-play-mode-shuf">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+          <span>Aleatório</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- PLAY MODE POP-UP FOR QUEUE (SEQUÊNCIA · ALEATÓRIO) -->
   <div id="queue-play-mode-modal" class="modal-overlay view-hidden" style="z-index:100040;" role="dialog" aria-modal="true" aria-labelledby="queue-play-mode-title">
     <div class="modal-box" style="max-width:340px;">
