@@ -1869,6 +1869,11 @@
   background: var(--player-bg, var(--bg));
   border-bottom: 1px solid var(--border);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  transition: padding-top 0.2s ease;
+}
+#reader-view:not(.is-stage-reader).hide-reader-header .chord-diagrams-fixed,
+#reader-view:not(.is-stage-reader).hide-reader-header-on-scroll.is-scrolled-down .chord-diagrams-fixed {
+  padding-top: calc(8px + env(safe-area-inset-top)) !important;
 }
 #reader-view.player-hide-topbar .chord-diagrams-fixed {
   padding-top: var(--fixed-diagrams-top, calc(8px + env(safe-area-inset-top)));
@@ -3056,23 +3061,35 @@
   left: 14px;
   bottom: calc(84px + env(safe-area-inset-bottom));
   z-index: 99998;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border-radius: 999px;
+  width: 48px;
+  height: 48px;
+  padding: 4px 2px;
+  border-radius: 14px;
   background: var(--bg-elev);
   border: 1.5px solid var(--accent);
   color: var(--text);
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
   opacity: 1;
   transition: bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
 .reader-metro-fab svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.reader-metro-fab-bpm {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
   stroke-width: 2.1;
 }
 .reader-metro-fab:hover {

@@ -435,6 +435,8 @@
       state.sessionHideDiagrams = null;
       state.sessionHideIntro = null;
       state.sessionHideTabs = null;
+      state.sessionHideChords = null;
+      state.sessionHideSections = null;
       state.sessionHideHeader = null;
       state.sessionHideHeaderOnScroll = null;
       state.pendingAdjustHideKind = null;
@@ -651,11 +653,24 @@
       if (!inDirectEdit) {
         const hideIntro = (typeof getEffectiveHideIntroForSong === 'function') ? getEffectiveHideIntroForSong(song) : !!song.hideIntro;
         const hideTabs = (typeof getEffectiveHideTabsForSong === 'function') ? getEffectiveHideTabsForSong(song) : !!song.hideTabs;
+        const hideChords = (typeof getEffectiveHideChordsForSong === 'function') ? getEffectiveHideChordsForSong(song) : !!song.hideChords;
+        const hideSections = (typeof getEffectiveHideSectionsForSong === 'function') ? getEffectiveHideSectionsForSong(song) : !!song.hideSections;
         if (hideIntro && typeof getIntroSoloLineIndices === 'function') {
           getIntroSoloLineIndices(displayContent).forEach(i => hiddenLineSet.add(i));
         }
         if (hideTabs && typeof getTabLineIndices === 'function') {
           getTabLineIndices(displayContent).forEach(i => hiddenLineSet.add(i));
+        }
+        if (hideChords || hideSections) {
+          rawLines.forEach((rawLn, i) => {
+            if (hiddenLineSet.has(i)) return;
+            const cl = normalizeLineChars(rawLn);
+            if (hideSections && /^\s*\[[^\]]+\]\s*$/.test(cl)) {
+              hiddenLineSet.add(i);
+            } else if (hideChords && isChordLine(cl)) {
+              hiddenLineSet.add(i);
+            }
+          });
         }
       }
       let prevWasEmpty = false;
@@ -801,6 +816,7 @@
         readerViewEl.classList.toggle('hide-reader-header', !!hideHeader);
         readerViewEl.classList.toggle('hide-reader-header-on-scroll', !hideHeader && !!hideHeaderScroll);
         if (!hideHeaderScroll) readerViewEl.classList.remove('is-scrolled-down');
+        requestAnimationFrame(() => syncReaderTopLayout());
       }
       renderReaderSongMetaBar(song);
       activeInlineCommit = null;
@@ -1013,7 +1029,7 @@
         if (singleW > availW + 2) {
           const gap = 28;
           const loopDist = singleW + gap;
-          const dur = Math.max(3.2, Math.min(12, loopDist / 55)).toFixed(1) + 's';
+          const dur = Math.max(7.5, Math.min(24, loopDist / 24)).toFixed(1) + 's';
           track.innerHTML = `<span class="marquee-copy">${escapeHtml(safeText)}</span><span class="marquee-copy">${escapeHtml(safeText)}</span>`;
           boxEl.style.setProperty('--marquee-loop-dist', loopDist + 'px');
           boxEl.style.setProperty('--marquee-dur', dur);

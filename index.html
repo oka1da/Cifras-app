@@ -479,8 +479,9 @@
       <span>Topo</span>
     </button>
 
-    <button type="button" id="btn-reader-metro-fab" class="reader-metro-fab view-hidden" title="Abrir metrônomo" aria-label="Abrir metrônomo">
+    <button type="button" id="btn-reader-metro-fab" class="reader-metro-fab is-compact view-hidden" title="Abrir metrônomo" aria-label="Abrir metrônomo">
       <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/><circle cx="15" cy="10.5" r="1.2"/></svg>
+      <span class="reader-metro-fab-bpm" data-metro-bpm-text>100</span>
     </button>
 
     <div id="scroll-countdown-badge" aria-live="polite">
@@ -929,6 +930,30 @@
               </div>
               <label class="cfg-switch" for="chk-adjust-vis-tabs" aria-label="Exibir ou ocultar tablaturas">
                 <input type="checkbox" id="chk-adjust-vis-tabs" data-adjust-vis="tabs" checked />
+                <span class="cfg-switch-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="adjust-compact-row" id="adjust-vis-row-chords">
+              <div class="adjust-row-lbl">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                <span>Acordes</span>
+                <span class="adjust-vis-pill" id="adjust-status-chords">Visível</span>
+              </div>
+              <label class="cfg-switch" for="chk-adjust-vis-chords" aria-label="Exibir ou ocultar acordes">
+                <input type="checkbox" id="chk-adjust-vis-chords" data-adjust-vis="chords" checked />
+                <span class="cfg-switch-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="adjust-compact-row" id="adjust-vis-row-sections">
+              <div class="adjust-row-lbl">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h14"/></svg>
+                <span>Indicativos</span>
+                <span class="adjust-vis-pill" id="adjust-status-sections">Visível</span>
+              </div>
+              <label class="cfg-switch" for="chk-adjust-vis-sections" aria-label="Exibir ou ocultar indicativos de seção">
+                <input type="checkbox" id="chk-adjust-vis-sections" data-adjust-vis="sections" checked />
                 <span class="cfg-switch-slider" aria-hidden="true"></span>
               </label>
             </div>

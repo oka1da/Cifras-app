@@ -659,6 +659,8 @@
             leftHandedChords: !!state.leftHandedChords,
             hideIntroAll: !!state.hideIntroAll,
             hideTabsAll: !!state.hideTabsAll,
+            hideChordsAll: !!state.hideChordsAll,
+            hideSectionsAll: !!state.hideSectionsAll,
             hideHeaderAll: !!state.hideHeaderAll,
             hideHeaderOnScrollAll: !!state.hideHeaderOnScrollAll,
             playlistPrefs: state.playlistPrefs,
@@ -970,6 +972,12 @@
             if (typeof data.prefs.hideTabsAll === 'boolean') {
               state.hideTabsAll = data.prefs.hideTabsAll;
             }
+            if (typeof data.prefs.hideChordsAll === 'boolean') {
+              state.hideChordsAll = data.prefs.hideChordsAll;
+            }
+            if (typeof data.prefs.hideSectionsAll === 'boolean') {
+              state.hideSectionsAll = data.prefs.hideSectionsAll;
+            }
             if (typeof data.prefs.hideHeaderAll === 'boolean') {
               state.hideHeaderAll = data.prefs.hideHeaderAll;
             }
@@ -1226,6 +1234,12 @@
           if (p && typeof p.hideTabsAll === 'boolean') {
             state.hideTabsAll = p.hideTabsAll;
           }
+          if (p && typeof p.hideChordsAll === 'boolean') {
+            state.hideChordsAll = p.hideChordsAll;
+          }
+          if (p && typeof p.hideSectionsAll === 'boolean') {
+            state.hideSectionsAll = p.hideSectionsAll;
+          }
           if (p && typeof p.hideHeaderAll === 'boolean') {
             state.hideHeaderAll = p.hideHeaderAll;
           }
@@ -1256,6 +1270,8 @@
             leftHandedChords: !!state.leftHandedChords,
           hideIntroAll: !!state.hideIntroAll,
           hideTabsAll: !!state.hideTabsAll,
+          hideChordsAll: !!state.hideChordsAll,
+          hideSectionsAll: !!state.hideSectionsAll,
           hideHeaderAll: !!state.hideHeaderAll,
           hideHeaderOnScrollAll: !!state.hideHeaderOnScrollAll
         }));

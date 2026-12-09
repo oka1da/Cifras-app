@@ -644,7 +644,7 @@
           if (typeof syncAdjustPop === 'function') syncAdjustPop();
         });
       }
-      ['diagrams', 'intro', 'tabs', 'header', 'headerScroll'].forEach(kind => {
+      ['diagrams', 'intro', 'tabs', 'chords', 'sections', 'header', 'headerScroll'].forEach(kind => {
         const chk = $('chk-adjust-vis-' + kind);
         if (!chk) return;
         chk.addEventListener('change', (e) => {

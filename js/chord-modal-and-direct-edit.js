@@ -1265,6 +1265,24 @@
       return !!state.hideTabsAll;
     }
 
+    function getEffectiveHideChordsForSong(song) {
+      if (!song) return false;
+      if (state.sessionHideChords === true) return true;
+      if (state.sessionHideChords === false) return false;
+      if (song.hideChords === true) return true;
+      if (song.hideChords === false) return false;
+      return !!state.hideChordsAll;
+    }
+
+    function getEffectiveHideSectionsForSong(song) {
+      if (!song) return false;
+      if (state.sessionHideSections === true) return true;
+      if (state.sessionHideSections === false) return false;
+      if (song.hideSections === true) return true;
+      if (song.hideSections === false) return false;
+      return !!state.hideSectionsAll;
+    }
+
     function getEffectiveHideHeaderForSong(song) {
       if (!song) return false;
       if (state.sessionHideHeader === true) return true;
@@ -1295,10 +1313,13 @@
       const hasIntro = (typeof getIntroSoloLineIndices === 'function') ? getIntroSoloLineIndices(sourceContent).size > 0 : false;
       const hasTabs = (typeof getTabLineIndices === 'function') ? getTabLineIndices(sourceContent).size > 0 : false;
       const hasChords = (typeof extractUniqueChordsFromContent === 'function') ? extractUniqueChordsFromContent(sourceContent).length > 0 : true;
+      const hasSections = /^\s*\[[^\]]+\]\s*$/m.test(sourceContent);
 
       const diagVisible = getEffectiveDiagramsEnabledForSong(song);
       const introHidden = getEffectiveHideIntroForSong(song);
       const tabsHidden = getEffectiveHideTabsForSong(song);
+      const chordsHidden = getEffectiveHideChordsForSong(song);
+      const sectionsHidden = getEffectiveHideSectionsForSong(song);
       const headerHidden = getEffectiveHideHeaderForSong(song);
       const headerScrollHidden = getEffectiveHideHeaderOnScrollForSong(song);
       const globalDiagHidden = state.stageMode ? (state.stageShowChordDiagrams === false) : (state.showChordDiagrams === false);
@@ -1332,6 +1353,8 @@
       syncVisRow('diagrams', !diagVisible, !hasChords, state.sessionHideDiagrams, song.showChordDiagrams === false, globalDiagHidden);
       syncVisRow('intro', introHidden, !hasIntro, state.sessionHideIntro, song.hideIntro === true, !!state.hideIntroAll);
       syncVisRow('tabs', tabsHidden, !hasTabs, state.sessionHideTabs, song.hideTabs === true, !!state.hideTabsAll);
+      syncVisRow('chords', chordsHidden, !hasChords, state.sessionHideChords, song.hideChords === true, !!state.hideChordsAll);
+      syncVisRow('sections', sectionsHidden, !hasSections, state.sessionHideSections, song.hideSections === true, !!state.hideSectionsAll);
       syncVisRow('header', headerHidden, false, state.sessionHideHeader, song.hideHeader === true, !!state.hideHeaderAll);
       syncVisRow('headerScroll', headerScrollHidden, headerHidden, state.sessionHideHeaderOnScroll, song.hideHeaderOnScroll === true, !!state.hideHeaderOnScrollAll);
 
@@ -1342,6 +1365,8 @@
         if (hasChords && !diagVisible) hiddenNames.push('Formas');
         if (hasIntro && introHidden) hiddenNames.push('Intro');
         if (hasTabs && tabsHidden) hiddenNames.push('Tabs');
+        if (hasChords && chordsHidden) hiddenNames.push('Acordes');
+        if (hasSections && sectionsHidden) hiddenNames.push('Indicativos');
         if (headerHidden) hiddenNames.push('Cabeçalho');
         else if (headerScrollHidden) hiddenNames.push('Cab. rolar');
         sumEl.classList.toggle('has-hidden', hiddenNames.length > 0);
@@ -1384,6 +1409,8 @@
         diagrams: 'Formas',
         intro: 'Intro/Solo',
         tabs: 'Tabs',
+        chords: 'Acordes',
+        sections: 'Indicativos',
         header: 'Cabeçalho completo',
         headerScroll: 'Cabeçalho ao rolar'
       };
@@ -1455,6 +1482,40 @@
         }
         renderReader();
         syncAdjustPop();
+      } else if (kind === 'chords') {
+        const hidden = getEffectiveHideChordsForSong(song);
+        if (!hidden) {
+          openAdjustScopePop('chords', 'hide');
+          return;
+        }
+        if (state.hideChordsAll && state.sessionHideChords !== true && song.hideChords !== true) {
+          openAdjustScopePop('chords', 'show');
+          return;
+        }
+        state.sessionHideChords = null;
+        if (song.hideChords === true) {
+          delete song.hideChords;
+          saveData();
+        }
+        renderReader();
+        syncAdjustPop();
+      } else if (kind === 'sections') {
+        const hidden = getEffectiveHideSectionsForSong(song);
+        if (!hidden) {
+          openAdjustScopePop('sections', 'hide');
+          return;
+        }
+        if (state.hideSectionsAll && state.sessionHideSections !== true && song.hideSections !== true) {
+          openAdjustScopePop('sections', 'show');
+          return;
+        }
+        state.sessionHideSections = null;
+        if (song.hideSections === true) {
+          delete song.hideSections;
+          saveData();
+        }
+        renderReader();
+        syncAdjustPop();
       } else if (kind === 'header') {
         const hidden = getEffectiveHideHeaderForSong(song);
         if (!hidden) {
@@ -1508,6 +1569,8 @@
         diagrams: 'Formas',
         intro: 'Intro/Solo',
         tabs: 'Tabs',
+        chords: 'Acordes',
+        sections: 'Indicativos',
         header: 'Cabeçalho completo',
         headerScroll: 'Cabeçalho ao rolar'
       };
@@ -1568,6 +1631,34 @@
           state.sessionHideTabs = null;
           state.hideTabsAll = !isShow;
           state.songs.forEach(s => { delete s.hideTabs; });
+          saveFontPrefs();
+          saveData();
+        }
+      } else if (kind === 'chords') {
+        if (scope === 'once') {
+          state.sessionHideChords = !isShow;
+        } else if (scope === 'always') {
+          state.sessionHideChords = null;
+          song.hideChords = !isShow;
+          saveData();
+        } else if (scope === 'all') {
+          state.sessionHideChords = null;
+          state.hideChordsAll = !isShow;
+          state.songs.forEach(s => { delete s.hideChords; });
+          saveFontPrefs();
+          saveData();
+        }
+      } else if (kind === 'sections') {
+        if (scope === 'once') {
+          state.sessionHideSections = !isShow;
+        } else if (scope === 'always') {
+          state.sessionHideSections = null;
+          song.hideSections = !isShow;
+          saveData();
+        } else if (scope === 'all') {
+          state.sessionHideSections = null;
+          state.hideSectionsAll = !isShow;
+          state.songs.forEach(s => { delete s.hideSections; });
           saveFontPrefs();
           saveData();
         }
