@@ -625,7 +625,150 @@ _CC_NON_SONG_PREFIXES = {
     "app", "enviar-cifra", "musicos", "listas", "busca", "academy", "pro",
     "palco", "letras", "videos", "partituras", "tabs", "contato", "sobre",
     "termos", "privacidade", "ajuda", "entrar", "cadastro", "conta",
+    "artistas", "cursos", "videoaulas", "noticias", "forum", "forme-sua-banda",
+    "cifra-club-pro", "treino", "treino-rapido", "institucional", "suporte",
+    "politica", "assinatura", "planos", "loja", "instrumentos",
 }
+
+_CC_NON_SONG_SECOND_SEGMENTS = {
+    "mais-acessadas", "mais-tocadas", "artistas", "musicas", "cifras", "letras",
+    "albuns", "discografia", "videos", "videoaulas", "aulas", "fotos", "biografia",
+    "listas", "estilos", "top", "ver-mais", "ver-todas", "todas", "todos", "ultimas",
+    "populares", "cursos", "enviar", "perfil", "playlists", "noticias", "blog",
+    "dicionario", "afinador", "simplificada", "imprimir", "letra", "video",
+    "partitura", "tablatura", "pro", "academy", "em-alta", "novidades", "lancamentos",
+}
+
+_CC_NON_SONG_TITLES = {
+    "ver mais", "ver todas", "ver todos", "ver tudo", "saiba mais", "leia mais",
+    "mais acessadas", "mais tocadas", "mais musicas", "mais cifras", "mais artistas",
+    "carregar mais", "mostrar mais", "opcoes", "todas", "todos", "artistas populares",
+    "novas aulas", "assine", "assinar", "entrar", "criar conta", "cifra club",
+    "cifra club pro", "academy", "forum", "blog", "cursos", "treino rapido",
+    "musicas em alta", "estilos musicais", "enviar cifra", "inicio", "home",
+}
+
+_CIFRACLUB_ALL_STYLES = [
+    {"name": "Afrobeats", "slug": "afrobeats"},
+    {"name": "Alternativo / Indie", "slug": "alternativo"},
+    {"name": "Arrocha", "slug": "arrocha"},
+    {"name": "Axé", "slug": "axe"},
+    {"name": "Bachata", "slug": "bachata"},
+    {"name": "Blues", "slug": "blues"},
+    {"name": "Bolero", "slug": "bolero"},
+    {"name": "Bossa Nova", "slug": "bossa-nova"},
+    {"name": "Brega", "slug": "brega"},
+    {"name": "Brega-funk", "slug": "brega-funk"},
+    {"name": "Cha-Cha", "slug": "cha-cha"},
+    {"name": "Clássico", "slug": "classico"},
+    {"name": "Corridos", "slug": "corridos"},
+    {"name": "Country", "slug": "country"},
+    {"name": "Cuarteto", "slug": "cuarteto"},
+    {"name": "Cumbia", "slug": "cumbia"},
+    {"name": "Dance", "slug": "dance"},
+    {"name": "Dancehall", "slug": "dancehall"},
+    {"name": "Dembow", "slug": "dembow"},
+    {"name": "Disco", "slug": "disco"},
+    {"name": "Eletrônica", "slug": "eletronica"},
+    {"name": "Emocore", "slug": "emocore"},
+    {"name": "Experimental", "slug": "experimental"},
+    {"name": "Fado", "slug": "fado"},
+    {"name": "Flamenco", "slug": "flamenco"},
+    {"name": "Folk", "slug": "folk"},
+    {"name": "Forró", "slug": "forro"},
+    {"name": "Funk", "slug": "funk"},
+    {"name": "Funk Internacional", "slug": "funk-internacional"},
+    {"name": "Gospel/Religioso", "slug": "gospelreligioso"},
+    {"name": "Grunge", "slug": "grunge"},
+    {"name": "Guarânia", "slug": "guarania"},
+    {"name": "Gótico", "slug": "gotico"},
+    {"name": "Hard Rock", "slug": "hard-rock"},
+    {"name": "Hardcore", "slug": "hardcore"},
+    {"name": "Heavy Metal", "slug": "heavy-metal"},
+    {"name": "Hip Hop/Rap", "slug": "hip-hop-rap"},
+    {"name": "House", "slug": "house"},
+    {"name": "Hyperpop", "slug": "hyperpop"},
+    {"name": "Industrial", "slug": "industrial"},
+    {"name": "Infantil", "slug": "infantil"},
+    {"name": "Instrumental", "slug": "instrumental"},
+    {"name": "J-Pop/J-Rock", "slug": "j-popj-rock"},
+    {"name": "Jazz", "slug": "jazz"},
+    {"name": "Jovem Guarda", "slug": "jovem-guarda"},
+    {"name": "K-Pop", "slug": "k-pop"},
+    {"name": "MPB", "slug": "mpb"},
+    {"name": "Mambo", "slug": "mambo"},
+    {"name": "Marchas/Hinos", "slug": "marchashinos"},
+    {"name": "Mariachi", "slug": "mariachi"},
+    {"name": "Merengue", "slug": "merengue"},
+    {"name": "Metal", "slug": "metal"},
+    {"name": "Música andina", "slug": "musica-andina"},
+    {"name": "Música de Banda", "slug": "musica-de-banda"},
+    {"name": "Nativista", "slug": "nativista"},
+    {"name": "New Age", "slug": "new-age"},
+    {"name": "New Wave", "slug": "new-wave"},
+    {"name": "Pagode", "slug": "pagode"},
+    {"name": "Piseiro", "slug": "piseiro"},
+    {"name": "Pop", "slug": "pop"},
+    {"name": "Pop Rock", "slug": "pop-rock"},
+    {"name": "Post-Rock", "slug": "post-rock"},
+    {"name": "Power-Pop", "slug": "power-pop"},
+    {"name": "Psicodelia", "slug": "psicodelia"},
+    {"name": "Punk Rock", "slug": "punk-rock"},
+    {"name": "R&B", "slug": "rb"},
+    {"name": "Ranchera", "slug": "ranchera"},
+    {"name": "Reggae", "slug": "reggae"},
+    {"name": "Reggaeton", "slug": "reggaeton"},
+    {"name": "Regional", "slug": "regional"},
+    {"name": "Rock", "slug": "rock"},
+    {"name": "Rock Alternativo", "slug": "rock-alternativo"},
+    {"name": "Rock Progressivo", "slug": "rock-progressivo"},
+    {"name": "Rock and Roll", "slug": "rock-and-roll"},
+    {"name": "Rockabilly", "slug": "rockabilly"},
+    {"name": "Romântico", "slug": "romantico"},
+    {"name": "Salsa", "slug": "salsa"},
+    {"name": "Samba", "slug": "samba"},
+    {"name": "Samba Enredo", "slug": "samba-enredo"},
+    {"name": "Sertanejo", "slug": "sertanejo"},
+    {"name": "Ska", "slug": "ska"},
+    {"name": "Soft Rock", "slug": "soft-rock"},
+    {"name": "Soul", "slug": "soul"},
+    {"name": "Surf Music", "slug": "surf-music"},
+    {"name": "Tango", "slug": "tango"},
+    {"name": "Tecnopop", "slug": "tecnopop"},
+    {"name": "Trap", "slug": "trap"},
+    {"name": "Trova", "slug": "trova"},
+    {"name": "Vallenato", "slug": "vallenato"},
+    {"name": "Velha Guarda", "slug": "velha-guarda"},
+    {"name": "World Music", "slug": "world-music"},
+    {"name": "Xote", "slug": "xote"},
+    {"name": "Zamba", "slug": "zamba"},
+    {"name": "Zouk", "slug": "zouk"},
+]
+
+_ALL_STYLE_SLUGS = {s["slug"] for s in _CIFRACLUB_ALL_STYLES}
+
+
+def _norm_ascii_lower(text: str) -> str:
+    n = unicodedata.normalize("NFD", (text or "").strip().lower())
+    n = "".join(ch for ch in n if unicodedata.category(ch) != "Mn")
+    return re.sub(r"\s+", " ", n).strip()
+
+
+def _is_valid_cc_song_entry(artist_slug: str, song_slug: str, title: str) -> bool:
+    if not artist_slug or not song_slug or not title or len(title) < 2:
+        return False
+    a_low = artist_slug.lower()
+    s_low = song_slug.lower()
+    if a_low in _CC_NON_SONG_PREFIXES or a_low in _ALL_STYLE_SLUGS:
+        return False
+    if s_low in _CC_NON_SONG_SECOND_SEGMENTS or s_low.endswith(".html"):
+        return False
+    t_norm = _norm_ascii_lower(title)
+    if not t_norm or t_norm in _CC_NON_SONG_TITLES:
+        return False
+    if any(t_norm.startswith(p) for p in ("ver mais", "ver tod", "saiba mais", "como tocar ", "ensinando ", "aula de ", "curso de ")):
+        return False
+    return True
 
 
 async def fetch_cifraclub_top():
@@ -641,7 +784,9 @@ async def fetch_cifraclub_top():
             if status != 200 or not html_text:
                 continue
             soup = BeautifulSoup(html_text, "html.parser")
-            containers = soup.select("ol li a[href], .top-list a[href], .list-links a[href], a[href]")
+            for noisy in soup.select("header, footer, nav, aside, [class*='course'], [class*='curso'], [class*='banner'], [class*='footer']"):
+                noisy.decompose()
+            containers = soup.select("ol li a[href], .top-list a[href], .list-links a[href], main a[href], a[href]")
             for a in containers:
                 href = (a.get("href") or "").strip()
                 if not href or href.startswith("#") or href.startswith("javascript"):
@@ -686,7 +831,7 @@ async def fetch_cifraclub_top():
                         elif raw_txt and len(raw_txt) <= 80:
                             title = raw_txt
 
-                if not title or len(title) < 2:
+                if not _is_valid_cc_song_entry(artist_slug, song_slug, title):
                     continue
                 if not artist:
                     artist = artist_slug.replace("-", " ").title()
@@ -789,7 +934,77 @@ _STYLE_SLUG_MAP = {
     "punk": "punk-rock",
     "rap": "hip-hop-rap",
     "hip hop": "hip-hop-rap",
+    "hip hop/rap": "hip-hop-rap",
+    "gospel/religioso": "gospelreligioso",
+    "alternativo / indie": "alternativo",
+    "r&b": "rb",
+    "j-pop/j-rock": "j-popj-rock",
+    "marchas/hinos": "marchashinos",
 }
+for _st_item in _CIFRACLUB_ALL_STYLES:
+    _st_k = _norm_ascii_lower(_st_item["name"])
+    _STYLE_SLUG_MAP.setdefault(_st_k, _st_item["slug"])
+
+_ALL_STYLES_CACHE = {"ts": 0.0, "styles": []}
+
+
+async def fetch_cifraclub_all_styles():
+    """Fetch full list of musical styles directly from Cifra Club /estilos/, with built-in fallback."""
+    now = time.monotonic()
+    if _ALL_STYLES_CACHE["styles"] and (now - _ALL_STYLES_CACHE["ts"]) < _TOP_CACHE_TTL:
+        return _ALL_STYLES_CACHE["styles"]
+
+    scraped = []
+    seen = set()
+    for target_url in (
+        "https://www.cifraclub.com.br/estilos/",
+        "https://m.cifraclub.com.br/estilos/",
+    ):
+        try:
+            status, html_text = await fetch_html(target_url)
+            if status != 200 or not html_text:
+                continue
+            soup = BeautifulSoup(html_text, "html.parser")
+            for a in soup.select("a[href*='/estilos/']"):
+                href = (a.get("href") or "").strip()
+                if not href:
+                    continue
+                path = urlparse(href).path if href.startswith("http") else href
+                parts = [p for p in path.split("?")[0].split("#")[0].strip("/").split("/") if p]
+                if len(parts) != 2 or parts[0].lower() != "estilos":
+                    continue
+                slug = parts[1].lower()
+                if not slug or slug in ("todos", "todas", "index") or slug.endswith(".html"):
+                    continue
+                name = _clean_text(a.get_text(" ", strip=True))
+                if not name or len(name) < 2 or len(name) > 40:
+                    continue
+                if _norm_ascii_lower(name) in _CC_NON_SONG_TITLES:
+                    continue
+                if slug in seen:
+                    continue
+                seen.add(slug)
+                scraped.append({"name": name, "slug": slug})
+                _STYLE_SLUG_MAP.setdefault(_norm_ascii_lower(name), slug)
+                _ALL_STYLE_SLUGS.add(slug)
+            if len(scraped) >= 15:
+                break
+        except Exception:
+            continue
+
+    if len(scraped) >= 15:
+        scraped.sort(key=lambda x: _norm_ascii_lower(x["name"]))
+        _ALL_STYLES_CACHE["ts"] = now
+        _ALL_STYLES_CACHE["styles"] = scraped
+        return scraped
+
+    return list(_CIFRACLUB_ALL_STYLES)
+
+
+@app.get("/api/styles")
+async def api_styles():
+    styles = await fetch_cifraclub_all_styles()
+    return JSONResponse({"styles": styles})
 
 
 async def fetch_cifraclub_style_top(style_name: str, mode: str = "top"):
@@ -864,7 +1079,7 @@ async def fetch_cifraclub_style_top(style_name: str, mode: str = "top"):
                             artist = artist or _clean_text(a_part)
                         elif raw_txt and len(raw_txt) <= 80:
                             title = raw_txt
-                if not title or len(title) < 2:
+                if not _is_valid_cc_song_entry(artist_slug, song_slug, title):
                     continue
                 if not artist:
                     artist = artist_slug.replace("-", " ").title()
@@ -904,7 +1119,7 @@ async def fetch_cifraclub_style_top(style_name: str, mode: str = "top"):
                         song_slug = (d.get("url") or "").strip("/").lower()
                         title = _clean_text(d.get("txt") or "")
                         artist = _clean_text(d.get("art") or "")
-                        if not dns or not song_slug or not title:
+                        if not _is_valid_cc_song_entry(dns, song_slug, title):
                             continue
                         key = (dns, song_slug)
                         if key in seen:
