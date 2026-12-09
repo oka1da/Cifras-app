@@ -458,6 +458,8 @@
     }
 
     function openSongAsPlayer(songId, playlistId, playlistIdx) {
+      state.sequenceEnabled = false;
+      state.shuffleEnabled = false;
       const stageMode = !!state.stageMode;
       const sMode = stageMode ? (state.stageScrollMode || 'padrao') : 'padrao';
       const cleanStage = !!(stageMode && state.stageCleanScreen);
@@ -636,7 +638,7 @@
       const readerVisibleNow = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
       const scrollArea = $('reader-scroll-area');
       const curScrollTop = scrollArea ? Math.round(scrollArea.scrollTop) : 0;
-      if (activeSong && readerVisibleNow && state.currentPlaylistId && (state.sequenceEnabled || state.shuffleEnabled || state.stageMode)) {
+      if (activeSong && readerVisibleNow && state.currentPlaylistId && (state.sequenceEnabled || state.shuffleEnabled)) {
         if (typeof saveActivePlaylistSession === 'function') {
           saveActivePlaylistSession({
             playlistId: state.currentPlaylistId,

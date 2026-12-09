@@ -642,6 +642,10 @@ Eu já escuto os teus sinais`
         } catch (e) { s = null; }
       }
       if (!s || !s.playlistId || !s.songId) return null;
+      if (!s.sequenceEnabled && !s.shuffleEnabled) {
+        clearActivePlaylistSession(isStage);
+        return null;
+      }
       if (typeof state !== 'undefined') {
         const pl = getPlaylistById(s.playlistId);
         const songOk = Array.isArray(state.songs) && state.songs.some(x => x.id === s.songId);

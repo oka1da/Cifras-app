@@ -2070,6 +2070,62 @@
         });
       });
 
+      const positionPicker = () => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        // Reset left/top before measuring so previous placement near edge never squeezes width
+        picker.style.visibility = 'hidden';
+        picker.style.left = '12px';
+        picker.style.top = '0px';
+        picker.classList.remove('view-hidden');
+
+        const pw = picker.offsetWidth || 280;
+        const ph = picker.offsetHeight || 80;
+        let anchorX = typeof tap.clientX === 'number' ? tap.clientX : vw / 2;
+        let avoidTop = typeof tap.clientY === 'number' ? tap.clientY : vh / 2;
+        let avoidBottom = avoidTop + 26;
+        let safeTop = 54;
+
+        if (isOnline) {
+          const tb = document.querySelector('#online-preview-modal .online-preview-toolbar');
+          if (tb) {
+            const tbr = tb.getBoundingClientRect();
+            if (tbr.bottom > 0) safeTop = Math.max(safeTop, Math.ceil(tbr.bottom) + 6);
+          }
+        }
+
+        if (tap.mode === 'replace') {
+          const selEl = isOnline
+            ? ($('online-prev-content') && $('online-prev-content').querySelector('.chord-clickable.direct-chord-selected'))
+            : ($('cifra-content') && $('cifra-content').querySelector('.chord-clickable.direct-chord-selected'));
+          const mover = $('direct-chord-mover');
+          const moverVisible = !!(mover && !mover.classList.contains('view-hidden'));
+          const selRect = selEl ? selEl.getBoundingClientRect() : null;
+          const moverRect = moverVisible ? mover.getBoundingClientRect() : null;
+          if (selRect) {
+            anchorX = selRect.left + selRect.width / 2;
+            avoidTop = selRect.top;
+            avoidBottom = selRect.bottom;
+          }
+          if (moverRect && moverRect.height > 0) {
+            avoidTop = Math.min(avoidTop, moverRect.top);
+            avoidBottom = Math.max(avoidBottom, moverRect.bottom);
+          }
+        }
+
+        const gap = 10;
+        const left = Math.max(12, Math.min(vw - pw - 12, anchorX - pw / 2));
+        let top = avoidTop - ph - gap;
+        if (top < safeTop) {
+          top = avoidBottom + gap;
+        }
+        top = Math.max(12, Math.min(vh - ph - 12, top));
+
+        picker.style.left = Math.round(left) + 'px';
+        picker.style.top = Math.round(top) + 'px';
+        picker.style.visibility = '';
+      };
+
       const manualBtn = $('btn-chord-picker-manual');
       if (manualBtn) {
         manualBtn.addEventListener('click', (ev) => {
@@ -2078,6 +2134,7 @@
           const willShow = manualRow.classList.contains('view-hidden');
           manualRow.classList.toggle('view-hidden', !willShow);
           manualBtn.classList.toggle('active', willShow);
+          positionPicker();
           if (willShow) {
             manualInp.value = '';
             manualInp.focus();
@@ -2094,23 +2151,7 @@
         });
       }
 
-      // Position pill box cleanly inside viewport near the tapped spot
-      picker.style.visibility = 'hidden';
-      picker.classList.remove('view-hidden');
-      const pw = picker.offsetWidth || 280;
-      const ph = picker.offsetHeight || 80;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const anchorX = typeof tap.clientX === 'number' ? tap.clientX : vw / 2;
-      const anchorY = typeof tap.clientY === 'number' ? tap.clientY : vh / 2;
-
-      const left = Math.max(12, Math.min(vw - pw - 12, anchorX - pw / 2));
-      let top = anchorY - ph - 14;
-      if (top < 56) top = Math.min(vh - ph - 16, anchorY + 22);
-
-      picker.style.left = left + 'px';
-      picker.style.top = Math.max(54, top) + 'px';
-      picker.style.visibility = '';
+      positionPicker();
     }
 
     function addInlineChordAtClick(rawLineIdx, clientX, sliceOffset, chosenChord) {

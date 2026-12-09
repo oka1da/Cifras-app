@@ -315,10 +315,6 @@
                   <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
                 </button>
                 <div class="hub-pl-more-menu" data-mini-pl-dropdown="${escapeHtml(pl.id)}" role="menu" aria-label="Opções do setlist" aria-hidden="true">
-                  <button type="button" class="hub-pl-more-item" data-mini-queue-pl="${escapeHtml(pl.id)}" role="menuitem">
-                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
-                    <span>Montar fila</span>
-                  </button>
                   <button type="button" class="hub-pl-more-item ${isPinnedPl ? 'is-active' : ''}" data-pl-menu-pin="${escapeHtml(pl.id)}" role="menuitem">
                     ${pinSvgIcon}
                     <span>${isPinnedPl ? 'Desafixar' : 'Fixar'}</span>
@@ -362,6 +358,10 @@
                 ` : `
                   ${!isStageHome ? `
                     <div class="hub-pl-play-btns">
+                      <button type="button" class="hub-pl-pill-icon hub-pl-queue-btn" data-mini-queue-pl="${escapeHtml(pl.id)}" title="Montar fila para tocar" aria-label="Montar fila deste setlist">
+                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+                        <span class="hub-pl-pill-label">Fila</span>
+                      </button>
                       <button type="button" class="hub-pl-pill-icon hub-pl-circle-play" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Tocar setlist" aria-label="Tocar setlist ${escapeHtml(pl.name)}">
                         <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg>
                       </button>
