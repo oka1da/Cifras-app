@@ -907,6 +907,9 @@
       background: rgba(0, 0, 0, 0.25);
       animation: backdropFadeIn 0.18s ease-out;
     }
+    #ctrl-pop-backdrop.is-scroll-playing {
+      background: transparent;
+    }
     .ctrl-pop {
       position: fixed;
       left: 50%;
@@ -2881,37 +2884,45 @@
   text-decoration: none;
 }
 
-/* BOTÃO DISCRETO "VOLTAR AO TOPO" NO LEITOR */
+/* BOTÃO DISCRETO "VOLTAR AO TOPO" NO LEITOR (REDONDO NA DIREITA, SÓBEO COM LAYOUTS) */
 .reader-scroll-top-btn {
   position: fixed;
-  left: 14px;
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  right: 14px;
+  left: auto;
+  bottom: calc(14px + env(safe-area-inset-bottom));
   z-index: 99998;
-  height: 34px;
-  padding: 0 12px 0 9px;
-  border-radius: 999px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
   background: var(--bg-elev);
   border: 1px solid var(--border);
   color: var(--text);
-  font-size: 0.76rem;
-  font-weight: 700;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
   box-shadow: var(--shadow);
-  opacity: 0.94;
+  opacity: 0.96;
   animation: fadeIn 0.18s ease;
-  transition: border-color 0.15s ease, color 0.15s ease, bottom 0.2s ease, transform 0.12s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.12s ease;
+}
+.reader-scroll-top-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.reader-scroll-top-btn.is-above-pop {
+  z-index: 100002;
 }
 .reader-scroll-top-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--border);
+  background: var(--bg-card);
+  color: var(--text);
 }
 .reader-scroll-top-btn:active {
   transform: scale(0.94);
 }
 #reader-view.is-zen-mode .reader-scroll-top-btn {
-  bottom: calc(18px + env(safe-area-inset-bottom));
+  bottom: calc(14px + env(safe-area-inset-bottom)) !important;
 }
 #reader-view.is-direct-edit-mode .reader-scroll-top-btn {
   display: none !important;
@@ -3279,7 +3290,7 @@
   padding: 4px 2px;
   border-radius: 14px;
   background: var(--bg-elev);
-  border: 1.5px solid var(--accent);
+  border: 1px solid var(--border);
   color: var(--text);
   display: inline-flex;
   flex-direction: column;
@@ -3288,6 +3299,7 @@
   gap: 2px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
   opacity: 1;
+  outline: none;
   transition: bottom 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
 .reader-metro-fab svg {
@@ -3295,6 +3307,7 @@
   height: 18px;
   color: var(--accent);
   flex-shrink: 0;
+  stroke-width: 2.1;
 }
 .reader-metro-fab-bpm {
   font-family: var(--mono);
@@ -3303,12 +3316,10 @@
   line-height: 1;
   color: var(--text);
 }
-  stroke-width: 2.1;
-}
 .reader-metro-fab:hover {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text);
 }
 .reader-metro-fab:active {
   transform: scale(0.92);
@@ -3324,9 +3335,6 @@
 .reader-metro-fab.is-above-scroll {
   bottom: calc(136px + env(safe-area-inset-bottom));
   z-index: 100002;
-}
-#reader-view.has-metro-fab .reader-scroll-top-btn {
-  bottom: calc(134px + env(safe-area-inset-bottom));
 }
 #reader-view.is-zen-mode .reader-metro-fab {
   opacity: 0;

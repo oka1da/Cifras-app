@@ -1012,6 +1012,7 @@
       const song = state.songs.find(s => s.id === state.currentSongId);
       const isBlockingPopOpen = ($('key-pop') && !$('key-pop').classList.contains('view-hidden')) ||
                                 ($('capo-pop') && !$('capo-pop').classList.contains('view-hidden')) ||
+                                ($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden')) ||
                                 ($('adjust-pop') && !$('adjust-pop').classList.contains('view-hidden')) ||
                                 ($('adjust-scope-pop') && !$('adjust-scope-pop').classList.contains('view-hidden')) ||
                                 ($('font-pop') && !$('font-pop').classList.contains('view-hidden')) ||
@@ -1129,7 +1130,7 @@
       if (drawer) drawer.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
     }
 
-    function closeCtrlPops(skipHistory, instant) {
+    function closeCtrlPops(skipHistory, instant, fromBackdrop) {
       clearAdjustFontFocus();
       setAdjustSimplifyExpanded(false);
       const anyPopOpen = Object.values(CTRL_POPS).some(id => {
@@ -1137,6 +1138,13 @@
         return !!(el && !el.classList.contains('view-hidden') && !el.classList.contains('is-closing'));
       }) || !!($('ctrl-pop-backdrop') && !$('ctrl-pop-backdrop').classList.contains('view-hidden') && !$('ctrl-pop-backdrop').classList.contains('is-closing'));
       const scrollCardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
+      const isPlayingNow = !!(state.isScrolling || state.micScrollEnabled);
+      const hideAllFromOutsidePlay = !!(fromBackdrop === true && scrollCardWasOpen && isPlayingNow);
+      if (hideAllFromOutsidePlay) {
+        state.restoreExpandedScrollOnWake = true;
+      }
+      const bdEl = $('ctrl-pop-backdrop');
+      if (bdEl) bdEl.classList.remove('is-scroll-playing');
       const idsToClose = ['ctrl-pop-backdrop'].concat(Object.values(CTRL_POPS));
       idsToClose.forEach(id => {
         const el = $(id);
@@ -1148,6 +1156,7 @@
           hideWithAnim(el, 160, () => {
             syncCountdownBadgePosition();
             updateFloatingActionRowVisibility();
+            if (typeof syncReaderScrollTopButton === 'function') syncReaderScrollTopButton();
             if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
           });
         }
@@ -1156,20 +1165,25 @@
         const el = $(id);
         if (el) el.classList.remove('active');
       });
-      // Card fechado durante a rolagem: o menu compacto assume, com o botão de restaurar
-      const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
-      const controlsCollapsed = !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
-      if (scrollCardWasOpen && readerOpen && controlsCollapsed) {
-        if (state.isScrolling || state.micScrollEnabled) {
-          $('floating-controls-dock').classList.add('visible');
-          syncFloatingScrollControls();
-          syncMiniExpandScrollButton();
-        } else {
-          expandControlsBar();
+      if (hideAllFromOutsidePlay && typeof setReaderZenMode === 'function') {
+        setReaderZenMode(true);
+      } else {
+        // Card fechado durante a rolagem: o menu compacto assume, com o botão de restaurar
+        const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
+        const controlsCollapsed = !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
+        if (scrollCardWasOpen && readerOpen && controlsCollapsed) {
+          if (state.isScrolling || state.micScrollEnabled) {
+            $('floating-controls-dock').classList.add('visible');
+            syncFloatingScrollControls();
+            syncMiniExpandScrollButton();
+          } else {
+            expandControlsBar();
+          }
         }
       }
       syncCountdownBadgePosition();
       updateFloatingActionRowVisibility();
+      if (typeof syncReaderScrollTopButton === 'function') syncReaderScrollTopButton();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
       if (anyPopOpen && skipHistory !== true && typeof popNav === 'function') {
         popNav('ctrl-pop');
@@ -1179,15 +1193,24 @@
     function openCtrlPop(which) {
       if (typeof setReaderZenMode === 'function' && state.zenMode) setReaderZenMode(false);
       closeCtrlPops(true, true);
+      if (which === 'scroll') state.restoreExpandedScrollOnWake = false;
       const bd = $('ctrl-pop-backdrop');
       if (typeof cancelHideAnim === 'function') cancelHideAnim(bd);
-      if (bd) bd.classList.remove('view-hidden');
+      if (bd) {
+        bd.classList.remove('view-hidden');
+        bd.classList.toggle('is-scroll-playing', which === 'scroll' && !!(state.isScrolling || state.micScrollEnabled));
+      }
       const pop = $(CTRL_POPS[which]);
       if (!pop) return;
       if (typeof cancelHideAnim === 'function') cancelHideAnim(pop);
       if (which === 'font') syncFontPop();
       if (which === 'adjust') { if (typeof setAdjustSubView === 'function') setAdjustSubView(state._adjustReturnSubView || 'main'); state._adjustReturnSubView = null; syncAdjustPop(); }
-      if (which === 'scroll') { syncScrollPopPlaylistNav(); syncStageModeUI(); }
+      if (which === 'scroll') {
+        $('reader-controls').classList.remove('collapsed');
+        $('floating-controls-dock').classList.remove('visible');
+        syncScrollPopPlaylistNav();
+        syncStageModeUI();
+      }
       pop.classList.remove('view-hidden');
       const btn = $(CTRL_POP_BTNS[which]);
       if (btn) btn.classList.add('active');
@@ -1197,12 +1220,17 @@
       const anchorEl = stageHud || ((dockEl && dockEl.offsetParent !== null) ? dockEl : ($('save-live-key-row') || $('reader-controls')));
       if (anchorEl) {
         const top = anchorEl.getBoundingClientRect().top;
-        const bottomPx = top > 40 ? Math.max(12, Math.round(window.innerHeight - top + 10)) : 78;
+        const bottomPx = top > 40 ? Math.max(12, Math.round(window.innerHeight - top + 10)) : (typeof getDockAnchorBottomPx === 'function' ? getDockAnchorBottomPx() : 78);
         pop.style.bottom = bottomPx + 'px';
       } else {
-        pop.style.bottom = '78px';
+        pop.style.bottom = (typeof getDockAnchorBottomPx === 'function' ? getDockAnchorBottomPx() : 78) + 'px';
       }
       updateFloatingActionRowVisibility();
+      if (which === 'scroll') {
+        syncCountdownBadgePosition();
+        requestAnimationFrame(() => syncCountdownBadgePosition());
+      }
+      if (typeof syncReaderScrollTopButton === 'function') syncReaderScrollTopButton();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
       if (typeof pushNav === 'function') pushNav('ctrl-pop');
     }

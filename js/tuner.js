@@ -1529,33 +1529,54 @@ function initTunerListeners() {
         if (fab) {
           fab.classList.toggle('view-hidden', !showFab);
           const dockCollapsed = !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
-          const scrollPop = $('scroll-pop');
-          const scrollPopOpen = !!(scrollPop && !scrollPop.classList.contains('view-hidden') && !scrollPop.classList.contains('is-closing'));
+          const activePopIds = ['scroll-pop', 'key-pop', 'capo-pop', 'adjust-pop', 'adjust-scope-pop', 'font-pop', 'restore-confirm-pop'];
+          let activePop = null;
+          for (const pid of activePopIds) {
+            const pEl = $(pid);
+            if (pEl && !pEl.classList.contains('view-hidden') && !pEl.classList.contains('is-closing')) {
+              activePop = pEl;
+              break;
+            }
+          }
+          const anyPopOpen = !!activePop;
           const floatingDock = $('floating-controls-dock');
           const floatingDockVisible = !!(floatingDock && floatingDock.classList.contains('visible'));
 
-          fab.classList.toggle('is-above-scroll', scrollPopOpen);
-          fab.classList.toggle('is-above-compact', !scrollPopOpen && floatingDockVisible);
-          fab.classList.toggle('is-low', dockCollapsed && !scrollPopOpen && !floatingDockVisible);
+          fab.classList.toggle('is-above-scroll', anyPopOpen);
+          fab.classList.toggle('is-above-compact', !anyPopOpen && floatingDockVisible);
+          fab.classList.toggle('is-low', dockCollapsed && !anyPopOpen && !floatingDockVisible);
 
-          if (showFab && scrollPopOpen && scrollPop) {
-            const updateAboveScrollPos = () => {
-              const sp = $('scroll-pop');
+          if (showFab && anyPopOpen && activePop) {
+            const activePopId = activePop.id;
+            const updateAbovePopPos = () => {
+              const ap = $(activePopId);
               const f = $('btn-reader-metro-fab');
-              if (!sp || !f || sp.classList.contains('view-hidden') || sp.classList.contains('is-closing')) return;
-              const popBottom = parseFloat(sp.style.bottom) || parseFloat(window.getComputedStyle(sp).bottom) || 18;
-              const popH = sp.offsetHeight || Math.round(sp.getBoundingClientRect().height) || 110;
-              f.style.bottom = Math.max(96, Math.round(popBottom + popH + 10)) + 'px';
+              if (!ap || !f || ap.classList.contains('view-hidden') || ap.classList.contains('is-closing')) return;
+              const rect = ap.getBoundingClientRect();
+              const hasTopAnchor = !!ap.style.top;
+              let desiredBottom;
+              if (hasTopAnchor && rect.height > 0) {
+                desiredBottom = Math.round(window.innerHeight - rect.top + 10);
+              } else {
+                const popBottom = parseFloat(ap.style.bottom) || parseFloat(window.getComputedStyle(ap).bottom) || 18;
+                const popH = ap.offsetHeight || Math.round(rect.height) || 110;
+                desiredBottom = Math.round(popBottom + popH + 10);
+              }
+              const maxBottom = Math.max(96, window.innerHeight - 90);
+              f.style.bottom = Math.min(maxBottom, Math.max(96, desiredBottom)) + 'px';
             };
-            updateAboveScrollPos();
-            requestAnimationFrame(updateAboveScrollPos);
-          } else if (showFab && !scrollPopOpen && floatingDockVisible && floatingDock) {
+            updateAbovePopPos();
+            requestAnimationFrame(updateAbovePopPos);
+          } else if (showFab && !anyPopOpen && floatingDockVisible && floatingDock) {
             const updateAboveCompactPos = () => {
               const fd = $('floating-controls-dock');
-              const sp = $('scroll-pop');
               const f = $('btn-reader-metro-fab');
               if (!fd || !f || !fd.classList.contains('visible')) return;
-              if (sp && !sp.classList.contains('view-hidden') && !sp.classList.contains('is-closing')) return;
+              const hasOpenPop = activePopIds.some(pid => {
+                const pEl = $(pid);
+                return !!(pEl && !pEl.classList.contains('view-hidden') && !pEl.classList.contains('is-closing'));
+              });
+              if (hasOpenPop) return;
               const mainRow = fd.querySelector('.floating-dock-main-row') || fd;
               const items = Array.from(mainRow.children).filter(el => el.offsetParent !== null && !el.classList.contains('view-hidden'));
               let overlapTop = Infinity;

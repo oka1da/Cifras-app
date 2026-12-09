@@ -98,19 +98,97 @@
       const areaEl = $('reader-scroll-area');
       if (!btn || !areaEl) return;
       const readerHidden = !$('reader-view') || $('reader-view').classList.contains('view-hidden');
-      if (readerHidden || state.directEditMode) {
+      if (readerHidden || state.directEditMode || state.stageMode) {
         btn.classList.add('view-hidden');
+        btn.classList.remove('is-above-pop');
+        btn.style.bottom = '';
         return;
       }
       const maxScroll = Math.max(0, areaEl.scrollHeight - areaEl.clientHeight);
       if (maxScroll < 180) {
         btn.classList.add('view-hidden');
+        btn.classList.remove('is-above-pop');
+        btn.style.bottom = '';
         return;
       }
       const top = areaEl.scrollTop;
       const nearEnd = top >= maxScroll - 160 || (top / maxScroll) >= 0.78;
       const pausedFar = !state.isScrolling && !state.micScrollEnabled && top > 380;
-      btn.classList.toggle('view-hidden', !(nearEnd || pausedFar));
+      const showBtn = nearEnd || pausedFar;
+      btn.classList.toggle('view-hidden', !showBtn);
+      if (!showBtn) {
+        btn.classList.remove('is-above-pop');
+        btn.style.bottom = '';
+        return;
+      }
+
+      const updateScrollTopPos = () => {
+        const b = $('btn-reader-scroll-top');
+        if (!b || b.classList.contains('view-hidden')) return;
+        if (state.zenMode) {
+          b.classList.remove('is-above-pop');
+          b.style.bottom = '';
+          return;
+        }
+        const popIds = ['scroll-pop', 'key-pop', 'capo-pop', 'adjust-pop', 'adjust-scope-pop', 'font-pop', 'restore-confirm-pop'];
+        let activePop = null;
+        for (const pid of popIds) {
+          const pEl = $(pid);
+          if (pEl && !pEl.classList.contains('view-hidden') && !pEl.classList.contains('is-closing')) {
+            activePop = pEl;
+            break;
+          }
+        }
+        if (activePop) {
+          b.classList.add('is-above-pop');
+          const rect = activePop.getBoundingClientRect();
+          let desiredBottom;
+          if (activePop.style.top && rect.height > 0) {
+            desiredBottom = Math.round(window.innerHeight - rect.top + 10);
+          } else {
+            const popBottom = parseFloat(activePop.style.bottom) || parseFloat(window.getComputedStyle(activePop).bottom) || 18;
+            const popH = activePop.offsetHeight || Math.round(rect.height) || 110;
+            desiredBottom = Math.round(popBottom + popH + 10);
+          }
+          const maxBottom = Math.max(84, window.innerHeight - 90);
+          b.style.bottom = Math.min(maxBottom, Math.max(14, desiredBottom)) + 'px';
+          return;
+        }
+        b.classList.remove('is-above-pop');
+
+        const fd = $('floating-controls-dock');
+        if (fd && fd.classList.contains('visible')) {
+          let minTop = Infinity;
+          fd.querySelectorAll('.floating-dock-main-row > *, .floating-dock-extras-row > *').forEach(el => {
+            if (el.offsetParent === null || el.classList.contains('view-hidden')) return;
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0 && r.top < minTop) minTop = r.top;
+          });
+          if (minTop < Infinity) {
+            b.style.bottom = Math.max(14, Math.round(window.innerHeight - minTop + 10)) + 'px';
+            return;
+          }
+        }
+
+        const rc = $('reader-controls');
+        if (rc && !rc.classList.contains('collapsed')) {
+          let minTop = Infinity;
+          rc.querySelectorAll('.ctrl-row').forEach(row => {
+            if (row.offsetParent === null || row.classList.contains('view-hidden')) return;
+            const r = row.getBoundingClientRect();
+            if (r.height > 0 && r.top < minTop) minTop = r.top;
+          });
+          if (minTop < Infinity) {
+            b.style.bottom = Math.max(14, Math.round(window.innerHeight - minTop + 10)) + 'px';
+            return;
+          }
+        }
+
+        b.style.bottom = '';
+      };
+
+      updateScrollTopPos();
+      requestAnimationFrame(updateScrollTopPos);
     }
 
     let stageAutoHideTimer = null;
@@ -425,6 +503,7 @@
       state.liveCapo = song.capo || 0;
       state.liveModified = false;
       state.readerDidScroll = false;
+      state.restoreExpandedScrollOnWake = false;
       setReaderZenMode(false);
       if (Number.isFinite(Number(song.scrollSpeed))) {
         setScrollSpeed(Number(song.scrollSpeed), true);
@@ -532,6 +611,7 @@
         }
       }
       state.readerDidScroll = false;
+      state.restoreExpandedScrollOnWake = false;
       setReaderZenMode(false);
       if (typeof closeMetronomeView === 'function') {
         closeMetronomeView(true, true);
@@ -1101,6 +1181,14 @@
       topBarCollapsed = false;
       syncFloatingTopTitle();
     }
+    function getDockAnchorBottomPx() {
+      const dockEl = document.querySelector('.reader-dock');
+      const rc = $('reader-controls');
+      const rcBottom = rc ? (parseFloat(window.getComputedStyle(rc).bottom) || 10) : 10;
+      const dockH = (dockEl && dockEl.offsetHeight > 0) ? dockEl.offsetHeight : 56;
+      return Math.max(76, Math.round(rcBottom + dockH + 10));
+    }
+
     function collapseControlsBar(hideFloatingDock, skipPopHistory) {
       // Fecha pop-ups de forma imediata (sem timer de 160ms) para nunca esconder o card de rolagem recém-aberto
       closeCtrlPops(skipPopHistory === true, true);
@@ -1110,41 +1198,50 @@
       } else {
         $('floating-controls-dock').classList.add('visible');
       }
+      syncReaderScrollTopButton();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
     function expandControlsBar() {
       $('reader-controls').classList.remove('collapsed');
       $('floating-controls-dock').classList.remove('visible');
+      syncReaderScrollTopButton();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
 
-    // Layout único do "reprodutor": só o card de rolagem na tela.
-    // Usado na abertura da cifra E ao restaurar o card a partir do menu compacto,
-    // para que os dois estados sejam exatamente iguais.
+    // Layout único do "reprodutor": card grande de rolagem ancorado acima da dock sempre visível.
+    // Permite tocar nos botões da dock e clicar fora para ocultar os menus quando tocando.
     function showScrollCardLayout() {
       if (state.zenMode) setReaderZenMode(false);
       collapseTopBar();
+      const pop = $('scroll-pop');
+      const wasPopOpen = !!(pop && !pop.classList.contains('view-hidden') && !pop.classList.contains('is-closing'));
+      $('reader-controls').classList.remove('collapsed');
+      $('floating-controls-dock').classList.remove('visible');
       const bd = $('ctrl-pop-backdrop');
       if (bd) {
         if (typeof cancelHideAnim === 'function') cancelHideAnim(bd);
-        bd.classList.add('view-hidden');
+        bd.classList.remove('view-hidden');
+        bd.classList.toggle('is-scroll-playing', !!(state.isScrolling || state.micScrollEnabled));
       }
-      const pop = $('scroll-pop');
       if (pop) {
         if (typeof cancelHideAnim === 'function') cancelHideAnim(pop);
         pop.classList.remove('view-hidden');
-        pop.style.bottom = '18px';
-        if (typeof pushNav === 'function') pushNav('ctrl-pop');
+        pop.style.bottom = getDockAnchorBottomPx() + 'px';
+        if (!wasPopOpen && typeof pushNav === 'function') pushNav('ctrl-pop');
       }
-      $('reader-controls').classList.add('collapsed');
-      $('floating-controls-dock').classList.remove('visible');
+      const scrollBtn = $('btn-open-scroll-pop');
+      if (scrollBtn) scrollBtn.classList.add('active');
       state.scrollPausedInDock = false;
+      state.restoreExpandedScrollOnWake = false;
       syncStageModeUI();
       syncScrollPopPlaylistNav();
+      if (typeof updateFloatingActionRowVisibility === 'function') updateFloatingActionRowVisibility();
       syncCountdownBadgePosition();
+      requestAnimationFrame(() => syncCountdownBadgePosition());
       setPlayButtonIcon(!!(state.isScrolling || state.micScrollEnabled));
       syncFloatingScrollControls();
       syncMiniExpandScrollButton();
+      syncReaderScrollTopButton();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
 
@@ -2298,7 +2395,7 @@
       micTargetScrollTop = null;
     }
 
-    function stopMicAutoScroll(silent) {
+    function stopMicAutoScroll(silent, keepMode) {
       const wasOn = state.micScrollEnabled;
       state.micScrollEnabled = false;
       state.detectedBpm = 0;
@@ -2315,11 +2412,16 @@
       clearActiveNoteHighlights();
       const badge = $('mic-cadence-badge');
       if (badge) { badge.classList.remove('hearing'); }
-      setScrollModeUI(false);
-      if (!state.isScrolling) setPlayButtonIcon(false);
+      if (!keepMode) setScrollModeUI(false);
+      if (!state.isScrolling) {
+        state.restoreExpandedScrollOnWake = false;
+        setPlayButtonIcon(false);
+      }
       syncScrollPopPlaylistNav();
       const dot = $('scroll-pulse-dot');
       if (dot && !state.isScrolling) dot.classList.remove('active');
+      const bd = $('ctrl-pop-backdrop');
+      if (bd && !state.isScrolling) bd.classList.remove('is-scroll-playing');
     }
 
     async function toggleMicAutoScroll(keepDockOpen) {
@@ -2372,9 +2474,8 @@
         collapseTopBar();
         const cardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
         if (cardWasOpen) {
-          // card aberto: só recolhe a barra do topo, o card continua na tela
-          $('reader-controls').classList.add('collapsed');
-          $('floating-controls-dock').classList.remove('visible');
+          // card aberto: mantém a dock visível e o card ancorado acima dela
+          showScrollCardLayout();
         } else {
           collapseControlsBar(!keepDockOpen);
           if (keepDockOpen) {
@@ -2560,8 +2661,10 @@ function beginScrollLoop() {
         $('scroll-pulse-dot').classList.add('active');
         syncStageWakeLock();
         collapseTopBar();
-        // keepDockOpen: retomar pelo menu compacto NÃO pode esconder o menu
-        collapseControlsBar(!keepScrollMenuOpen && !keepDockOpen, !!keepScrollMenuOpen);
+        // keepDockOpen: retomar pelo menu compacto NÃO pode esconder o menu; card grande mantém a dock visível
+        if (!keepScrollMenuOpen) {
+          collapseControlsBar(!keepDockOpen, false);
+        }
 
         clearInterval(scrollCountdownTimer);
         scrollCountdownTimer = null;
@@ -2620,6 +2723,11 @@ function beginScrollLoop() {
     function stopAutoScroll() {
       state.isScrolling = false;
       state.scrollAccumulator = 0;
+      if (!state.micScrollEnabled) {
+        state.restoreExpandedScrollOnWake = false;
+        const bd = $('ctrl-pop-backdrop');
+        if (bd) bd.classList.remove('is-scroll-playing');
+      }
       if (scrollCountdownTimer) {
         clearInterval(scrollCountdownTimer);
         scrollCountdownTimer = null;
@@ -3156,6 +3264,12 @@ function beginScrollLoop() {
             closeCtrlPops(true, true);
             setReaderZenMode(true);
           }
+          return;
+        }
+        if (state.zenMode && state.restoreExpandedScrollOnWake && (state.isScrolling || state.micScrollEnabled)) {
+          state.restoreExpandedScrollOnWake = false;
+          setReaderZenMode(false);
+          showScrollCardLayout();
           return;
         }
         const dockHidden = $('reader-controls') && $('reader-controls').classList.contains('collapsed');

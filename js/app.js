@@ -570,7 +570,7 @@
         $('btn-open-scroll-pop').addEventListener('click', (e) => { e.stopPropagation(); toggleCtrlPop('scroll'); });
         $('btn-close-capo-pop').addEventListener('click', closeCtrlPops);
         $('btn-close-key-pop').addEventListener('click', closeCtrlPops);
-        $('ctrl-pop-backdrop').addEventListener('click', closeCtrlPops);
+        $('ctrl-pop-backdrop').addEventListener('click', () => closeCtrlPops(false, false, true));
         $('btn-key-cancel').addEventListener('click', cancelCtrlPopChanges);
         $('btn-key-reset-icon').addEventListener('click', restoreLiveKey);
         $('btn-capo-cancel').addEventListener('click', cancelCtrlPopChanges);
@@ -1276,7 +1276,7 @@
       $('btn-toggle-scroll').addEventListener('click', () => {
         const isAutoMode = $('btn-mode-auto') && $('btn-mode-auto').classList.contains('active');
         if (isAutoMode) {
-          if (state.micScrollEnabled) stopMicAutoScroll(false);
+          if (state.micScrollEnabled) stopMicAutoScroll(false, true);
           else toggleMicAutoScroll();
           return;
         }
@@ -1905,17 +1905,20 @@
 
       if ($('btn-minimize-scroll')) {
         $('btn-minimize-scroll').addEventListener('click', () => {
+          state.restoreExpandedScrollOnWake = false;
           closeCtrlPops();
           syncCountdownBadgePosition();
           $('reader-controls').classList.add('collapsed');
           $('floating-controls-dock').classList.add('visible');
           syncFloatingScrollControls();
           syncMiniExpandScrollButton();
+          if (typeof syncReaderScrollTopButton === 'function') syncReaderScrollTopButton();
           if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
         });
       }
       $('btn-collapse-controls').addEventListener('click', () => {
         state.scrollPausedInDock = false;
+        state.restoreExpandedScrollOnWake = false;
         stopStageNextCountdown();
         if (state.micScrollEnabled) stopMicAutoScroll(true);
         if (state.isScrolling) stopAutoScroll();
@@ -1948,8 +1951,7 @@
       $('btn-mini-pause-scroll').addEventListener('click', () => {
         if (state.micScrollEnabled) {
           state.scrollPausedInDock = true;
-          stopMicAutoScroll(false);
-          setScrollModeUI(true);
+          stopMicAutoScroll(false, true);
           syncFloatingScrollControls();
         } else if (state.isScrolling) {
           state.scrollPausedInDock = true;

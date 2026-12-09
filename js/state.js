@@ -774,6 +774,7 @@ Eu já escuto os teus sinais`
         return Number.isFinite(n) ? Math.max(0, Math.min(30, n)) : 5;
       })(),
       scrollPausedInDock: false,
+      restoreExpandedScrollOnWake: false,
       micScrollEnabled: false,
       micSkipIntroSolos: localStorage.getItem('ciframaster_mic_skip_intro') === '1',
       micStrictSeq: localStorage.getItem('ciframaster_mic_strict_seq') !== '0',
