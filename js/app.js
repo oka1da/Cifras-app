@@ -1923,19 +1923,29 @@
       if ($('btn-minimize-scroll')) {
         $('btn-minimize-scroll').addEventListener('click', () => {
           state.restoreExpandedScrollOnWake = false;
+          state.restoreCardOnWake = null;
+          state.restoreCompactOnWake = false;
+          state.compactControlsActive = true;
           closeCtrlPops();
-          syncCountdownBadgePosition();
-          $('reader-controls').classList.add('collapsed');
-          $('floating-controls-dock').classList.add('visible');
-          syncFloatingScrollControls();
-          syncMiniExpandScrollButton();
-          if (typeof syncReaderScrollTopButton === 'function') syncReaderScrollTopButton();
-          if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
+          if (typeof showCompactControlsBar === 'function') {
+            showCompactControlsBar();
+          } else {
+            syncCountdownBadgePosition();
+            $('reader-controls').classList.add('collapsed');
+            $('floating-controls-dock').classList.add('visible');
+            syncFloatingScrollControls();
+            syncMiniExpandScrollButton();
+            if (typeof syncReaderScrollTopButton === 'function') syncReaderScrollTopButton();
+            if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
+          }
         });
       }
       $('btn-collapse-controls').addEventListener('click', () => {
         state.scrollPausedInDock = false;
         state.restoreExpandedScrollOnWake = false;
+        state.restoreCardOnWake = null;
+        state.restoreCompactOnWake = false;
+        state.compactControlsActive = false;
         stopStageNextCountdown();
         if (state.micScrollEnabled) stopMicAutoScroll(true);
         if (state.isScrolling) stopAutoScroll();
@@ -1988,6 +1998,10 @@
       });
       $('btn-expand-controls').addEventListener('click', () => {
         state.scrollPausedInDock = false;
+        state.restoreExpandedScrollOnWake = false;
+        state.restoreCardOnWake = null;
+        state.restoreCompactOnWake = false;
+        state.compactControlsActive = false;
         stopStageNextCountdown();
         if (state.micScrollEnabled) stopMicAutoScroll(true);
         if (state.isScrolling) stopAutoScroll();

@@ -1176,7 +1176,7 @@
       state.pendingAdjustHideAction = 'hide';
     }
 
-    function closeCtrlPops(skipHistory, instant, fromBackdrop) {
+    function closeCtrlPops(skipHistory, instant, fromBackdrop, fromSwitch) {
       clearAdjustFontFocus();
       setAdjustSimplifyExpanded(false);
       closeInlineAdjustScope();
@@ -1184,11 +1184,16 @@
         const el = $(id);
         return !!(el && !el.classList.contains('view-hidden') && !el.classList.contains('is-closing'));
       }) || !!($('ctrl-pop-backdrop') && !$('ctrl-pop-backdrop').classList.contains('view-hidden') && !$('ctrl-pop-backdrop').classList.contains('is-closing'));
-      const scrollCardWasOpen = !!($('scroll-pop') && !$('scroll-pop').classList.contains('view-hidden'));
+      const openCardKey = ['scroll', 'key', 'capo', 'adjust'].find(k => {
+        const el = $(CTRL_POPS[k]);
+        return !!(el && !el.classList.contains('view-hidden') && !el.classList.contains('is-closing'));
+      }) || null;
       const isPlayingNow = !!(state.isScrolling || state.micScrollEnabled);
-      const hideAllFromOutsidePlay = !!(fromBackdrop === true && scrollCardWasOpen && isPlayingNow);
+      const hideAllFromOutsidePlay = !!(!fromSwitch && fromBackdrop === true && openCardKey && !state.stageMode && (isPlayingNow || state.compactControlsActive));
       if (hideAllFromOutsidePlay) {
-        state.restoreExpandedScrollOnWake = true;
+        state.restoreCardOnWake = openCardKey;
+        state.restoreExpandedScrollOnWake = (openCardKey === 'scroll');
+        state.restoreCompactOnWake = false;
       }
       const bdEl = $('ctrl-pop-backdrop');
       if (bdEl) bdEl.classList.remove('is-scroll-playing');
@@ -1214,18 +1219,11 @@
       });
       if (hideAllFromOutsidePlay && typeof setReaderZenMode === 'function') {
         setReaderZenMode(true);
-      } else {
-        // Card fechado durante a rolagem: o menu compacto assume, com o botão de restaurar
+      } else if (!fromSwitch) {
         const readerOpen = !!($('reader-view') && !$('reader-view').classList.contains('view-hidden'));
         const controlsCollapsed = !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
-        if (scrollCardWasOpen && readerOpen && controlsCollapsed) {
-          if (state.isScrolling || state.micScrollEnabled) {
-            $('floating-controls-dock').classList.add('visible');
-            syncFloatingScrollControls();
-            syncMiniExpandScrollButton();
-          } else {
-            expandControlsBar();
-          }
+        if (readerOpen && !state.stageMode && (state.compactControlsActive || (openCardKey === 'scroll' && controlsCollapsed))) {
+          if (typeof showCompactControlsBar === 'function') showCompactControlsBar();
         }
       }
       syncCountdownBadgePosition();
@@ -1239,13 +1237,15 @@
 
     function openCtrlPop(which) {
       if (typeof setReaderZenMode === 'function' && state.zenMode) setReaderZenMode(false);
-      closeCtrlPops(true, true);
-      if (which === 'scroll') state.restoreExpandedScrollOnWake = false;
+      closeCtrlPops(true, true, false, true);
+      state.restoreExpandedScrollOnWake = false;
+      state.restoreCardOnWake = null;
+      state.restoreCompactOnWake = false;
       const bd = $('ctrl-pop-backdrop');
       if (typeof cancelHideAnim === 'function') cancelHideAnim(bd);
       if (bd) {
         bd.classList.remove('view-hidden');
-        bd.classList.toggle('is-scroll-playing', which === 'scroll' && !!(state.isScrolling || state.micScrollEnabled));
+        bd.classList.toggle('is-scroll-playing', !!(state.isScrolling || state.micScrollEnabled));
       }
       const pop = $(CTRL_POPS[which]);
       if (!pop) return;

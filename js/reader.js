@@ -217,10 +217,57 @@
       }, delayMs);
     }
 
+    let headerRevealedScrollTop = 0;
+
+    function setReaderHeaderRevealed(revealed) {
+      const rv = $('reader-view');
+      if (!rv) return;
+      const canReveal = !state.stageMode
+        && rv.classList.contains('hide-reader-header-on-scroll')
+        && rv.classList.contains('is-scrolled-down')
+        && !state.isScrolling
+        && !state.micScrollEnabled;
+      const next = !!revealed && canReveal;
+      if (rv.classList.contains('is-header-revealed') === next) return;
+      rv.classList.toggle('is-header-revealed', next);
+      if (next) {
+        const sa = $('reader-scroll-area');
+        headerRevealedScrollTop = sa ? sa.scrollTop : 0;
+      }
+      if (typeof syncReaderTopLayout === 'function') syncReaderTopLayout();
+    }
+
+    function showCompactControlsBar() {
+      state.compactControlsActive = true;
+      state.restoreCompactOnWake = false;
+      state.restoreCardOnWake = null;
+      state.restoreExpandedScrollOnWake = false;
+      if ($('reader-controls')) $('reader-controls').classList.add('collapsed');
+      if ($('floating-controls-dock')) $('floating-controls-dock').classList.add('visible');
+      syncFloatingScrollControls();
+      syncMiniExpandScrollButton();
+      syncCountdownBadgePosition();
+      syncReaderScrollTopButton();
+      if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
+    }
+
     function setReaderZenMode(enabled) {
       const next = !!enabled && !state.directEditMode;
+      const wasZen = !!state.zenMode;
       state.zenMode = next;
-      if (next) clearStageAutoHideTimer();
+      if (next) {
+        clearStageAutoHideTimer();
+        setReaderHeaderRevealed(false);
+        if (!state.stageMode) {
+          const compactVisible = !!($('floating-controls-dock') && $('floating-controls-dock').classList.contains('visible'))
+            && !!($('reader-controls') && $('reader-controls').classList.contains('collapsed'));
+          if (compactVisible || state.compactControlsActive) {
+            state.restoreCompactOnWake = true;
+          }
+        }
+      } else if (wasZen && !state.stageMode && !state.isScrolling && !state.micScrollEnabled) {
+        setReaderHeaderRevealed(true);
+      }
       const rv = $('reader-view');
       if (rv) {
         rv.classList.toggle('is-zen-mode', next);
@@ -501,6 +548,10 @@
       state.liveModified = false;
       state.readerDidScroll = false;
       state.restoreExpandedScrollOnWake = false;
+      state.restoreCardOnWake = null;
+      state.restoreCompactOnWake = false;
+      state.compactControlsActive = keepMinimized;
+      if ($('reader-view')) $('reader-view').classList.remove('is-header-revealed');
       setReaderZenMode(false);
       if (Number.isFinite(Number(song.scrollSpeed))) {
         setScrollSpeed(Number(song.scrollSpeed), true);
@@ -574,11 +625,7 @@
           showScrollCardLayout();
         } else if (keepMinimized) {
           collapseControlsBar(false);
-          $('reader-controls').classList.add('collapsed');
-          $('floating-controls-dock').classList.add('visible');
-          syncFloatingScrollControls();
-          syncMiniExpandScrollButton();
-          syncCountdownBadgePosition();
+          showCompactControlsBar();
         }
       }
     }
@@ -609,6 +656,10 @@
       }
       state.readerDidScroll = false;
       state.restoreExpandedScrollOnWake = false;
+      state.restoreCardOnWake = null;
+      state.restoreCompactOnWake = false;
+      state.compactControlsActive = false;
+      if ($('reader-view')) $('reader-view').classList.remove('is-header-revealed');
       setReaderZenMode(false);
       if (typeof closeMetronomeView === 'function') {
         closeMetronomeView(true, true);
@@ -933,7 +984,7 @@
         const hideHeaderScroll = (typeof getEffectiveHideHeaderOnScrollForSong === 'function') ? getEffectiveHideHeaderOnScrollForSong(song) : false;
         readerViewEl.classList.toggle('hide-reader-header', !!hideHeader);
         readerViewEl.classList.toggle('hide-reader-header-on-scroll', !hideHeader && !!hideHeaderScroll);
-        if (!hideHeaderScroll) readerViewEl.classList.remove('is-scrolled-down');
+        if (!hideHeaderScroll) readerViewEl.classList.remove('is-scrolled-down', 'is-header-revealed');
         requestAnimationFrame(() => syncReaderTopLayout());
       }
       renderReaderSongMetaBar(song);
@@ -1199,6 +1250,10 @@
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
     function expandControlsBar() {
+      state.compactControlsActive = false;
+      state.restoreCompactOnWake = false;
+      state.restoreCardOnWake = null;
+      state.restoreExpandedScrollOnWake = false;
       $('reader-controls').classList.remove('collapsed');
       $('floating-controls-dock').classList.remove('visible');
       syncReaderScrollTopButton();
@@ -1230,6 +1285,8 @@
       if (scrollBtn) scrollBtn.classList.add('active');
       state.scrollPausedInDock = false;
       state.restoreExpandedScrollOnWake = false;
+      state.restoreCardOnWake = null;
+      state.restoreCompactOnWake = false;
       syncStageModeUI();
       syncScrollPopPlaylistNav();
       if (typeof updateFloatingActionRowVisibility === 'function') updateFloatingActionRowVisibility();
@@ -2411,7 +2468,10 @@
       if (badge) { badge.classList.remove('hearing'); }
       if (!keepMode) setScrollModeUI(false);
       if (!state.isScrolling) {
-        state.restoreExpandedScrollOnWake = false;
+        if (!state.zenMode) {
+          state.restoreExpandedScrollOnWake = false;
+          state.restoreCardOnWake = null;
+        }
         setPlayButtonIcon(false);
       }
       syncScrollPopPlaylistNav();
@@ -2453,6 +2513,7 @@
         hp.connect(micAnalyser);
 
         state.micScrollEnabled = true;
+        setReaderHeaderRevealed(false);
         micStartedAt = performance.now();
         micLastAnalysis = 0;
         micNoiseFloor = 0.004;
@@ -2655,6 +2716,7 @@ function beginScrollLoop() {
       if (!wasRunning) {
         state.scrollPausedInDock = false;
         state.isScrolling = true;
+        setReaderHeaderRevealed(false);
         $('scroll-pulse-dot').classList.add('active');
         syncStageWakeLock();
         collapseTopBar();
@@ -2721,7 +2783,10 @@ function beginScrollLoop() {
       state.isScrolling = false;
       state.scrollAccumulator = 0;
       if (!state.micScrollEnabled) {
-        state.restoreExpandedScrollOnWake = false;
+        if (!state.zenMode) {
+          state.restoreExpandedScrollOnWake = false;
+          state.restoreCardOnWake = null;
+        }
         const bd = $('ctrl-pop-backdrop');
         if (bd) bd.classList.remove('is-scroll-playing');
       }
@@ -3200,7 +3265,15 @@ function beginScrollLoop() {
         }
         lastReaderScrollTop = Math.max(0, currentTop);
         const rv = $('reader-view');
-        if (rv) rv.classList.toggle('is-scrolled-down', currentTop > 36);
+        if (rv) {
+          const isDown = currentTop > 36;
+          rv.classList.toggle('is-scrolled-down', isDown);
+          if (!isDown) {
+            if (rv.classList.contains('is-header-revealed')) setReaderHeaderRevealed(false);
+          } else if (rv.classList.contains('is-header-revealed') && Math.abs(currentTop - headerRevealedScrollTop) > 20) {
+            setReaderHeaderRevealed(false);
+          }
+        }
         syncReaderProgressBar();
       }, { passive: true });
 
@@ -3263,18 +3336,35 @@ function beginScrollLoop() {
           }
           return;
         }
-        if (state.zenMode && state.restoreExpandedScrollOnWake && (state.isScrolling || state.micScrollEnabled)) {
+        const wakeCard = state.restoreCardOnWake || (state.restoreExpandedScrollOnWake ? 'scroll' : null);
+        if (state.zenMode && wakeCard) {
+          state.restoreCardOnWake = null;
           state.restoreExpandedScrollOnWake = false;
+          state.restoreCompactOnWake = false;
           setReaderZenMode(false);
-          showScrollCardLayout();
+          if (wakeCard === 'scroll') {
+            showScrollCardLayout();
+          } else if (typeof openCtrlPop === 'function') {
+            openCtrlPop(wakeCard);
+          }
+          return;
+        }
+        if (state.zenMode && state.restoreCompactOnWake) {
+          setReaderZenMode(false);
+          showCompactControlsBar();
           return;
         }
         const dockHidden = $('reader-controls') && $('reader-controls').classList.contains('collapsed');
         const miniHidden = !$('floating-controls-dock') || !$('floating-controls-dock').classList.contains('visible');
         const scrollHidden = !$('scroll-pop') || $('scroll-pop').classList.contains('view-hidden');
         if (!state.zenMode && dockHidden && miniHidden && scrollHidden) {
-          if (state.isScrolling || state.micScrollEnabled) showScrollCardLayout();
-          else expandControlsBar();
+          if (state.compactControlsActive) {
+            showCompactControlsBar();
+          } else if (state.isScrolling || state.micScrollEnabled) {
+            showScrollCardLayout();
+          } else {
+            expandControlsBar();
+          }
           return;
         }
         toggleReaderZenMode();
