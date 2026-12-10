@@ -173,6 +173,7 @@
           closeAccountModal();
           if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
           if (typeof closePlaylistPlayModePopup === 'function') closePlaylistPlayModePopup();
+          if (typeof closePlaylistRenamePopup === 'function') closePlaylistRenamePopup();
           if (typeof metronomeState !== 'undefined' && metronomeState.open) closeMetronomeView();
           if (tunerState.open) closeTunerView();
           if (state.zenMode && typeof setReaderZenMode === 'function') {
@@ -2308,22 +2309,29 @@
         if (!name) { showToast('Digite o nome do setlist.'); return; }
         const cleanSkipped = (Array.isArray(state.plDraftSkippedIds) ? state.plDraftSkippedIds : [])
           .filter(id => state.plDraftSongIds.includes(id));
+        let savedPlRef = null;
         if (state.editingPlaylistId) {
           const pl = state.playlists.find(p => p.id === state.editingPlaylistId);
           if (pl) {
             pl.name = name;
             pl.songIds = [...state.plDraftSongIds];
             pl.skippedSongIds = cleanSkipped;
+            delete pl.coverArtsSig;
             if (typeof touchPlaylist === 'function') touchPlaylist(pl);
+            savedPlRef = pl;
           }
         } else {
-          state.playlists.push({ id: uid('pl'), name, songIds: [...state.plDraftSongIds], skippedSongIds: cleanSkipped, updatedAt: Date.now() });
+          savedPlRef = { id: uid('pl'), name, songIds: [...state.plDraftSongIds], skippedSongIds: cleanSkipped, updatedAt: Date.now() };
+          state.playlists.push(savedPlRef);
         }
         if (state.stageMode) {
           state.stageEditLocked = true;
         }
         saveData();
         renderHome();
+        if (savedPlRef && typeof fetchSetlistCoverArt === 'function') {
+          fetchSetlistCoverArt(savedPlRef, true);
+        }
         closePlaylistModal();
         showToast('Setlist salvo!');
       });

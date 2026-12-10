@@ -348,7 +348,7 @@
                     : `<span class="hub-pl-meta-inline"><span class="hub-pl-meta-count">${cnt} ${songsWord}</span>${durClean ? `<span class="hub-pl-meta-sep" aria-hidden="true"> • </span><span class="hub-pl-meta-dur">${escapeHtml(durClean)}</span>` : ''}</span>`
                   }
                 </span>
-                ${!isStageHome ? plDecoGuitarWaveSvg : ''}
+                ${!isStageHome ? (typeof renderSetlistArtThumbHtml === 'function' ? renderSetlistArtThumbHtml(pl, plDecoGuitarWaveSvg) : plDecoGuitarWaveSvg) : ''}
                 ${isActivePl ? `
                   <div class="hub-pl-resume-group" role="group" aria-label="Continuar ou cancelar setlist">
                     <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" data-mini-resume-pl="${escapeHtml(pl.id)}" title="Continuar setlist" aria-label="Continuar setlist">
@@ -838,6 +838,9 @@
       contentEl.innerHTML = html;
       bindHomeEvents();
       if (reorderMode) bindHomeReorderEvents();
+      if (!isStageHome && typeof hydrateSetlistsArtInBackground === 'function') {
+        hydrateSetlistsArtInBackground();
+      }
     }
 
     function enterHomeReorderMode() {
@@ -1619,81 +1622,6 @@
         });
       });
 
-      const startInlineCardRename = (card, currentName, onSave) => {
-        if (!card) return false;
-        const titleRow = card.querySelector('.hub-pl-title-row');
-        if (!titleRow || card.classList.contains('is-renaming')) return false;
-
-        card.classList.add('is-renaming');
-        const originalChildren = Array.from(titleRow.childNodes);
-        const wrap = document.createElement('div');
-        wrap.className = 'hub-pl-inline-rename-wrap';
-
-        const inp = document.createElement('input');
-        inp.type = 'text';
-        inp.className = 'hub-pl-inline-rename-input';
-        inp.value = String(currentName || '');
-        inp.maxLength = 80;
-        inp.autocomplete = 'off';
-        inp.setAttribute('enterkeyhint', 'done');
-        inp.setAttribute('aria-label', 'Novo nome');
-
-        const okBtn = document.createElement('button');
-        okBtn.type = 'button';
-        okBtn.className = 'hub-pl-inline-rename-ok';
-        okBtn.title = 'Salvar nome';
-        okBtn.setAttribute('aria-label', 'Salvar nome');
-        okBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
-
-        wrap.appendChild(inp);
-        wrap.appendChild(okBtn);
-        titleRow.innerHTML = '';
-        titleRow.appendChild(wrap);
-
-        let finished = false;
-        const finish = (commit) => {
-          if (finished) return;
-          finished = true;
-          card.classList.remove('is-renaming');
-          const clean = String(inp.value || '').trim();
-          if (commit && clean && clean !== String(currentName || '').trim()) {
-            onSave(clean);
-            return;
-          }
-          titleRow.innerHTML = '';
-          originalChildren.forEach(node => titleRow.appendChild(node));
-          syncPlaylistNameMarquees(card);
-        };
-
-        wrap.addEventListener('click', (ev) => ev.stopPropagation());
-        okBtn.addEventListener('pointerdown', (ev) => ev.preventDefault());
-        okBtn.addEventListener('mousedown', (ev) => ev.preventDefault());
-        okBtn.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          finish(true);
-        });
-        inp.addEventListener('keydown', (ev) => {
-          if (ev.key === 'Enter') {
-            ev.preventDefault();
-            finish(true);
-          } else if (ev.key === 'Escape') {
-            ev.preventDefault();
-            finish(false);
-          }
-        });
-        inp.addEventListener('blur', () => {
-          setTimeout(() => finish(true), 40);
-        });
-
-        // Foco síncrono dentro do gesto de clique para abrir o teclado imediatamente no celular
-        inp.focus();
-        try {
-          const endPos = inp.value.length;
-          inp.setSelectionRange(endPos, endPos);
-        } catch (err) {}
-        return true;
-      };
-
       contentEl.querySelectorAll('[data-rename-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1702,12 +1630,13 @@
           const plId = btn.dataset.renamePl;
           const pl = state.playlists.find(p => p.id === plId);
           if (!pl) return;
-          const card = contentEl.querySelector(`[data-mini-pl-card="${CSS.escape(plId)}"]`);
-          startInlineCardRename(card, pl.name, (clean) => {
+          openPlaylistRenamePopup(pl.name, 'Nome do setlist...', (clean) => {
             pl.name = clean;
+            delete pl.coverArtsSig;
             if (typeof touchPlaylist === 'function') touchPlaylist(pl);
             saveData();
             renderHome({ skipEntryAnim: true, force: true });
+            if (typeof fetchSetlistCoverArt === 'function') fetchSetlistCoverArt(pl, true);
             showToast(`Setlist renomeado para "${clean}"!`, 'success');
           });
         });
@@ -1715,8 +1644,7 @@
 
       if ($('queue-home-card')) {
         $('queue-home-card').addEventListener('click', (e) => {
-          if ($('queue-home-card').classList.contains('is-renaming')) return;
-          if (e.target.closest('button, .hub-pl-more-menu, .hub-pl-inline-rename-wrap, [data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl]')) return;
+          if (e.target.closest('button, .hub-pl-more-menu, [data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl]')) return;
           if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
         });
       }
@@ -1726,8 +1654,7 @@
           plMenuCtl.close(true);
           const curQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
           if (!curQ || !curQ.songIds || !curQ.songIds.length) return;
-          const qCard = $('queue-home-card');
-          startInlineCardRename(qCard, curQ.name || 'Fila de reprodução', (clean) => {
+          openPlaylistRenamePopup(curQ.name || 'Fila de reprodução', 'Nome da fila...', (clean) => {
             if (typeof saveActiveQueue === 'function') {
               saveActiveQueue({ ...curQ, name: clean, nameEdited: true });
             }
@@ -2205,4 +2132,253 @@
       const wasOpen = !modal.classList.contains('view-hidden');
       modal.classList.remove('view-hidden');
       if (!wasOpen && typeof pushNav === 'function') pushNav('pl-play-mode-modal');
+    }
+
+
+    // POP-UP COMPACTO DE RENOMEAR (APENAS CAIXA + CONFIRMAR, TECLADO ABRE NA HORA)
+    let _renamePopupCallback = null;
+    let _renamePopupInitial = '';
+
+    function closePlaylistRenamePopup(skipHistory) {
+      const modal = $('pl-rename-modal');
+      const inp = $('pl-rename-input');
+      _renamePopupCallback = null;
+      _renamePopupInitial = '';
+      if (inp && document.activeElement === inp) inp.blur();
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 140);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true && typeof popNav === 'function') popNav('pl-rename-modal');
+    }
+
+    function openPlaylistRenamePopup(currentName, placeholder, onConfirm) {
+      const modal = $('pl-rename-modal');
+      const inp = $('pl-rename-input');
+      if (!modal || !inp) return;
+
+      _renamePopupInitial = String(currentName || '').trim();
+      _renamePopupCallback = typeof onConfirm === 'function' ? onConfirm : null;
+
+      if (!window._cmPlRenamePopBound) {
+        window._cmPlRenamePopBound = true;
+        const submitRename = () => {
+          const val = String((inp && inp.value) || '').trim();
+          const cb = _renamePopupCallback;
+          const prev = _renamePopupInitial;
+          closePlaylistRenamePopup();
+          if (val && val !== prev && typeof cb === 'function') {
+            cb(val);
+          }
+        };
+        if ($('btn-pl-rename-confirm')) {
+          $('btn-pl-rename-confirm').addEventListener('pointerdown', (ev) => ev.preventDefault());
+          $('btn-pl-rename-confirm').addEventListener('mousedown', (ev) => ev.preventDefault());
+          $('btn-pl-rename-confirm').addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            submitRename();
+          });
+        }
+        inp.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            submitRename();
+          } else if (ev.key === 'Escape') {
+            ev.preventDefault();
+            closePlaylistRenamePopup();
+          }
+        });
+        modal.addEventListener('click', (ev) => {
+          if (ev.target === modal) closePlaylistRenamePopup();
+        });
+      }
+
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
+      const wasOpen = !modal.classList.contains('view-hidden');
+      inp.placeholder = placeholder || 'Nome do setlist...';
+      inp.value = String(currentName || '');
+      modal.classList.remove('view-hidden');
+
+      // Foco síncrono dentro do clique para abrir o teclado e posicionar o cursor imediatamente
+      inp.focus();
+      try {
+        const endPos = inp.value.length;
+        inp.setSelectionRange(endPos, endPos);
+      } catch (err) {}
+
+      if (!wasOpen && typeof pushNav === 'function') pushNav('pl-rename-modal');
+    }
+
+    // ARTE AUTOMÁTICA DOS SETLISTS (MINI CARD COM CANTORES DO SETLIST/ESTILO)
+    const _setlistArtInFlight = new Set();
+    const _setlistArtTriedSig = new Map();
+
+    const _CLIENT_STYLE_ARTISTS = [
+      [['sertanejo', 'modao', 'viola', 'caipira', 'sofr'], ['Chitãozinho & Xororó', 'Bruno & Marrone', 'Jorge & Mateus']],
+      [['rock nacional', 'rock', 'pop rock', 'indie', 'alternativo'], ['Legião Urbana', 'Skank', 'Capital Inicial']],
+      [['mpb', 'bossa', 'brasil'], ['Djavan', 'Alceu Valença', 'Marisa Monte']],
+      [['gospel', 'louvor', 'worship', 'igreja', 'religioso', 'harpa', 'adoracao'], ['Gabriela Rocha', 'Fernandinho', 'Aline Barros']],
+      [['pagode', 'samba'], ['Grupo Revelação', 'Raça Negra', 'Zeca Pagodinho']],
+      [['forro', 'xote', 'piseiro', 'arrocha'], ['Falamansa', 'Luiz Gonzaga', 'João Gomes']],
+      [['reggae', 'roots', 'luau', 'praia'], ['Natiruts', 'Armandinho', 'Bob Marley']],
+      [['pop', 'hits'], ['ANAVITÓRIA', 'Melim', 'Jota Quest']],
+      [['acustico', 'barzinho', 'voz e violao', 'violao', 'ensaio'], ['Seu Jorge', 'Nando Reis', 'Tiago Iorc']],
+      [['metal', 'heavy', 'hard rock', 'grunge', 'punk'], ['Metallica', 'Nirvana', 'Iron Maiden']],
+      [['blues', 'jazz', 'soul'], ['B.B. King', 'John Mayer', 'Frank Sinatra']],
+      [['country', 'folk'], ['Johnny Cash', 'Ed Sheeran', 'Bob Dylan']],
+      [['internacional', 'classic', 'anos 80', '80s', '90s'], ['Coldplay', 'Queen', 'The Beatles']],
+      [['axe', 'carnaval'], ['Ivete Sangalo', 'Chiclete com Banana', 'Banda Eva']],
+      [['rap', 'hip hop', 'trap', 'funk'], ['Charlie Brown Jr.', 'Emicida', "Racionais MC's"]]
+    ];
+
+    function _normArtStr(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function computeSetlistArtMeta(pl) {
+      if (!pl) return { artists: [], style: '', name: '', sig: '' };
+      const songs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      const artistCounts = new Map();
+      const artistDisplay = new Map();
+      const styleCounts = new Map();
+      const genericSet = new Set(['', 'artista', 'importado', 'online', 'desconhecido', 'sem artista', 'outros']);
+
+      for (const s of songs) {
+        const aRaw = String(s.artist || '').trim();
+        const aKey = _normArtStr(aRaw);
+        if (aKey && !genericSet.has(aKey)) {
+          artistCounts.set(aKey, (artistCounts.get(aKey) || 0) + 1);
+          if (!artistDisplay.has(aKey)) artistDisplay.set(aKey, aRaw);
+        }
+        const stRaw = String(s.style || '').trim();
+        const stKey = _normArtStr(stRaw);
+        if (stKey && !genericSet.has(stKey)) {
+          styleCounts.set(stRaw, (styleCounts.get(stRaw) || 0) + 1);
+        }
+      }
+
+      const topArtists = Array.from(artistCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 3)
+        .map(([k]) => artistDisplay.get(k));
+
+      const topStyle = Array.from(styleCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([st]) => st)[0] || '';
+
+      const name = String(pl.name || '').trim();
+      const sig = `${topArtists.map(_normArtStr).join(',')}|${_normArtStr(topStyle)}|${_normArtStr(name)}`;
+      return { artists: topArtists, style: topStyle, name, sig };
+    }
+
+    function _pickFallbackClientArtists(style, name) {
+      const hay = `${_normArtStr(style)} ${_normArtStr(name)}`.trim();
+      for (const [keys, list] of _CLIENT_STYLE_ARTISTS) {
+        if (keys.some(k => hay.includes(k))) return list.slice();
+      }
+      return ['Legião Urbana', 'Djavan', 'Jorge & Mateus'];
+    }
+
+    async function _fetchSetlistArtClientFallback(meta) {
+      const targets = [...meta.artists];
+      if (targets.length < 3) {
+        for (const a of _pickFallbackClientArtists(meta.style, meta.name)) {
+          if (!targets.some(x => _normArtStr(x) === _normArtStr(a))) targets.push(a);
+          if (targets.length >= 3) break;
+        }
+      }
+      const out = [];
+      const seen = new Set();
+      await Promise.all(targets.slice(0, 3).map(async (artistName) => {
+        try {
+          const resp = await fetch(
+            `https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=album&country=BR&limit=1`
+          );
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const first = data && Array.isArray(data.results) ? data.results[0] : null;
+          const url = first && (first.artworkUrl100 || first.artworkUrl60);
+          if (url && !seen.has(url)) {
+            seen.add(url);
+            out.push({ name: artistName, url: url.replace('100x100bb', '200x200bb') });
+          }
+        } catch (err) {}
+      }));
+      return out.slice(0, 3);
+    }
+
+    async function fetchSetlistCoverArt(pl, persistRemote) {
+      if (!pl || !pl.id) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const meta = computeSetlistArtMeta(pl);
+      if (!meta.sig) return;
+      if (pl.coverArtsSig === meta.sig && Array.isArray(pl.coverArts) && pl.coverArts.length > 0) return;
+      if (_setlistArtInFlight.has(pl.id)) return;
+      if (_setlistArtTriedSig.get(pl.id) === meta.sig) return;
+
+      _setlistArtInFlight.add(pl.id);
+      _setlistArtTriedSig.set(pl.id, meta.sig);
+
+      try {
+        let images = [];
+        try {
+          const qs = new URLSearchParams({
+            artists: meta.artists.join(','),
+            style: meta.style,
+            name: meta.name
+          });
+          const resp = await fetch(`/api/setlist-art?${qs.toString()}`);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (Array.isArray(data.images) && data.images.length > 0) {
+              images = data.images.filter(x => x && x.url).slice(0, 3);
+            }
+          }
+        } catch (err) {}
+
+        if (!images.length) {
+          images = await _fetchSetlistArtClientFallback(meta);
+        }
+
+        if (images.length > 0) {
+          const livePl = state.playlists.find(p => p.id === pl.id);
+          if (livePl) {
+            livePl.coverArts = images;
+            livePl.coverArtsSig = meta.sig;
+            saveData(!persistRemote);
+            if ($('home-view') && !$('home-view').classList.contains('view-hidden')) {
+              renderHome({ skipEntryAnim: true });
+            }
+          }
+        }
+      } finally {
+        _setlistArtInFlight.delete(pl.id);
+      }
+    }
+
+    function hydrateSetlistsArtInBackground() {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (!Array.isArray(state.playlists) || !state.playlists.length) return;
+      let started = 0;
+      for (const pl of state.playlists) {
+        if (started >= 6) break;
+        const meta = computeSetlistArtMeta(pl);
+        const hasValid = pl.coverArtsSig === meta.sig && Array.isArray(pl.coverArts) && pl.coverArts.length > 0;
+        if (!hasValid && !_setlistArtInFlight.has(pl.id) && _setlistArtTriedSig.get(pl.id) !== meta.sig) {
+          started++;
+          fetchSetlistCoverArt(pl, false);
+        }
+      }
+    }
+
+    function renderSetlistArtThumbHtml(pl, fallbackHtml) {
+      const arts = (pl && Array.isArray(pl.coverArts)) ? pl.coverArts.filter(a => a && a.url).slice(0, 3) : [];
+      if (!arts.length) return fallbackHtml;
+      const countCls = arts.length === 1 ? 'is-single' : (arts.length === 2 ? 'is-double' : 'is-triple');
+      const imgsHtml = arts.map(a => `
+        <span class="hub-pl-art-tile">
+          <img src="${escapeHtml(a.url)}" alt="${escapeHtml(a.name || pl.name || 'Arte do setlist')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" />
+        </span>
+      `).join('');
+      return `<div class="hub-pl-art-card ${countCls}" aria-hidden="true">${imgsHtml}</div>`;
     }
