@@ -1801,7 +1801,8 @@ async def api_cifra(
     )
 
 
-# ---- SETLIST COVER ART (DEEZER ARTIST PORTRAITS) ----
+# ---- SETLIST COVER ART (SONG/ALBUM COVERS + ARTIST FALLBACK) ----
+_SONG_COVER_CACHE = {}
 _ARTIST_PHOTO_CACHE = {}
 _SETLIST_ART_CACHE = {}
 _STYLE_ICONIC_ARTISTS = [
@@ -1822,7 +1823,7 @@ _STYLE_ICONIC_ARTISTS = [
     (("rap", "hip hop", "trap", "funk"), ["Charlie Brown Jr.", "Emicida", "Racionais MC's"]),
 ]
 _DEFAULT_ART_ARTISTS = ["Legião Urbana", "Djavan", "Jorge & Mateus"]
-_GENERIC_ARTIST_NAMES = {"", "artista", "importado", "online", "desconhecido", "sem artista", "varios", "vários", "cifra club", "cifras.com.br"}
+_GENERIC_ARTIST_NAMES = {"", "artista", "importado", "online", "desconhecido", "sem artista", "varios", "vários", "cifra club", "cifras.com.br", "outros"}
 
 
 def _pick_style_artists(style: str, name: str):
@@ -1832,6 +1833,73 @@ def _pick_style_artists(style: str, name: str):
             if any(k in hay for k in keys):
                 return list(artists)
     return list(_DEFAULT_ART_ARTISTS)
+
+
+def _clean_song_title_for_art(title: str) -> str:
+    t = re.sub(r"\s*[\(\[].*?[\)\]]", "", title or "")
+    t = re.sub(r"\s*[-–]\s*(?:cifra.*|simplificada.*|ao vivo.*|ac[uú]stic[oa].*)$", "", t, flags=re.IGNORECASE)
+    return _clean_text(t) or _clean_text(title)
+
+
+def _is_valid_deezer_img(url: str) -> bool:
+    u = (url or "").strip()
+    if not u or not u.startswith("http"):
+        return False
+    low = u.lower()
+    if "/artist//" in low or "/cover//" in low or "images/artist//" in low or "images/cover//" in low:
+        return False
+    return True
+
+
+async def _fetch_deezer_song_cover(client: httpx.AsyncClient, title: str, artist: str):
+    clean_t = _clean_song_title_for_art(title)
+    clean_a = _clean_text(artist)
+    if _norm_ascii_lower(clean_a) in _GENERIC_ARTIST_NAMES:
+        clean_a = ""
+    if not clean_t:
+        return None
+    key = f"{_norm_ascii_lower(clean_t)}::{_norm_ascii_lower(clean_a)}"
+    cached = _SONG_COVER_CACHE.get(key)
+    if cached is not None:
+        return cached or None
+
+    queries = []
+    if clean_a:
+        queries.append(f"{clean_a} {clean_t}")
+    queries.append(clean_t)
+
+    for q_str in queries:
+        try:
+            resp = await client.get(
+                f"https://api.deezer.com/search/track?q={quote_plus(q_str)}&limit=3",
+                headers=HEADERS,
+                timeout=5.0,
+            )
+            if resp.status_code != 200:
+                continue
+            for item in resp.json().get("data", []):
+                alb = item.get("album") or {}
+                art = item.get("artist") or {}
+                pic = (
+                    alb.get("cover_medium")
+                    or alb.get("cover_big")
+                    or alb.get("cover")
+                    or art.get("picture_medium")
+                    or ""
+                ).strip()
+                if _is_valid_deezer_img(pic):
+                    res = {
+                        "name": (item.get("title_short") or clean_t).strip(),
+                        "artist": (art.get("name") or clean_a).strip(),
+                        "url": pic,
+                    }
+                    _SONG_COVER_CACHE[key] = res
+                    return res
+        except Exception:
+            continue
+
+    _SONG_COVER_CACHE[key] = False
+    return None
 
 
 async def _fetch_deezer_artist_photo(client: httpx.AsyncClient, artist_name: str):
@@ -1858,7 +1926,7 @@ async def _fetch_deezer_artist_photo(client: httpx.AsyncClient, artist_name: str
                 or item.get("picture_small")
                 or ""
             ).strip()
-            if not pic or "/artist//" in pic or "images/artist//" in pic:
+            if not _is_valid_deezer_img(pic):
                 continue
             res = {"name": (item.get("name") or clean).strip(), "url": pic}
             _ARTIST_PHOTO_CACHE[key] = res
@@ -1871,31 +1939,31 @@ async def _fetch_deezer_artist_photo(client: httpx.AsyncClient, artist_name: str
 
 @app.get("/api/setlist-art")
 async def api_setlist_art(
+    songs: str = Query("", description="Pares titulo::artista separados por ||"),
     artists: str = Query("", description="Nomes dos artistas separados por vírgula"),
     style: str = Query("", description="Estilo predominante do setlist"),
     name: str = Query("", description="Nome do setlist"),
 ):
-    raw_artists = [_clean_text(a) for a in (artists or "").split(",") if _clean_text(a)]
-    candidates = []
-    seen = set()
-    for a in raw_artists:
-        nk = _norm_ascii_lower(a)
-        if nk and nk not in _GENERIC_ARTIST_NAMES and nk not in seen:
-            seen.add(nk)
-            candidates.append(a)
-        if len(candidates) >= 3:
+    song_pairs = []
+    seen_songs = set()
+    for raw_pair in (songs or "").split("||"):
+        raw_pair = raw_pair.strip()
+        if not raw_pair:
+            continue
+        if "::" in raw_pair:
+            t_part, a_part = raw_pair.split("::", 1)
+        else:
+            t_part, a_part = raw_pair, ""
+        t_clean = _clean_song_title_for_art(t_part)
+        a_clean = _clean_text(a_part)
+        sk = f"{_norm_ascii_lower(t_clean)}::{_norm_ascii_lower(a_clean)}"
+        if t_clean and sk not in seen_songs:
+            seen_songs.add(sk)
+            song_pairs.append((t_clean, a_clean))
+        if len(song_pairs) >= 8:
             break
 
-    if len(candidates) < 3:
-        for fallback_art in _pick_style_artists(style, name):
-            nk = _norm_ascii_lower(fallback_art)
-            if nk not in seen:
-                seen.add(nk)
-                candidates.append(fallback_art)
-            if len(candidates) >= 3:
-                break
-
-    cache_key = "|".join(_norm_ascii_lower(c) for c in candidates[:3])
+    cache_key = "v2:" + "|".join(f"{_norm_ascii_lower(t)}:{_norm_ascii_lower(a)}" for t, a in song_pairs) + f"#{_norm_ascii_lower(style)}#{_norm_ascii_lower(name)}"
     now = time.monotonic()
     cached_res = _SETLIST_ART_CACHE.get(cache_key)
     if cached_res and (now - cached_res["ts"]) < 3600.0:
@@ -1904,41 +1972,46 @@ async def api_setlist_art(
     images = []
     used_urls = set()
     async with httpx.AsyncClient(follow_redirects=True) as client:
-        fetched = await asyncio.gather(
-            *[_fetch_deezer_artist_photo(client, a) for a in candidates[:3]],
-            return_exceptions=True,
-        )
-        for item in fetched:
-            if isinstance(item, dict) and item.get("url") and item["url"] not in used_urls:
-                used_urls.add(item["url"])
-                images.append(item)
+        # 1) Prioritize covers of the actual songs added to the setlist
+        if song_pairs:
+            fetched_songs = await asyncio.gather(
+                *[_fetch_deezer_song_cover(client, t, a) for t, a in song_pairs],
+                return_exceptions=True,
+            )
+            for item in fetched_songs:
+                if isinstance(item, dict) and item.get("url") and item["url"] not in used_urls:
+                    used_urls.add(item["url"])
+                    images.append(item)
 
-        # Fallback: try searching tracks by setlist name/style to get album/artist artwork
+        # 2) Fallback when setlist is empty or songs didn't yield enough covers
         if not images:
-            q_term = _clean_text(style) or _clean_text(name) or "violao acustico"
-            try:
-                tr_resp = await client.get(
-                    f"https://api.deezer.com/search?q={quote_plus(q_term)}&limit=6&order=RANKING",
-                    headers=HEADERS,
-                    timeout=5.0,
-                )
-                if tr_resp.status_code == 200:
-                    for tr in tr_resp.json().get("data", []):
-                        art_obj = tr.get("artist") or {}
-                        alb_obj = tr.get("album") or {}
-                        pic = (
-                            art_obj.get("picture_medium")
-                            or alb_obj.get("cover_medium")
-                            or ""
-                        ).strip()
-                        if pic and "/artist//" not in pic and pic not in used_urls:
-                            used_urls.add(pic)
-                            images.append({"name": (art_obj.get("name") or q_term).strip(), "url": pic})
-                        if len(images) >= 3:
-                            break
-            except Exception:
-                pass
+            raw_artists = [_clean_text(a) for a in (artists or "").split(",") if _clean_text(a)]
+            candidates = []
+            seen_a = set()
+            for a in raw_artists:
+                nk = _norm_ascii_lower(a)
+                if nk and nk not in _GENERIC_ARTIST_NAMES and nk not in seen_a:
+                    seen_a.add(nk)
+                    candidates.append(a)
+                if len(candidates) >= 4:
+                    break
+            if len(candidates) < 3:
+                for fallback_art in _pick_style_artists(style, name):
+                    nk = _norm_ascii_lower(fallback_art)
+                    if nk not in seen_a:
+                        seen_a.add(nk)
+                        candidates.append(fallback_art)
+                    if len(candidates) >= 4:
+                        break
+            fetched_arts = await asyncio.gather(
+                *[_fetch_deezer_artist_photo(client, a) for a in candidates[:4]],
+                return_exceptions=True,
+            )
+            for item in fetched_arts:
+                if isinstance(item, dict) and item.get("url") and item["url"] not in used_urls:
+                    used_urls.add(item["url"])
+                    images.append(item)
 
     if images:
-        _SETLIST_ART_CACHE[cache_key] = {"ts": now, "images": images[:3]}
-    return JSONResponse({"images": images[:3], "cached": False})
+        _SETLIST_ART_CACHE[cache_key] = {"ts": now, "images": images[:8]}
+    return JSONResponse({"images": images[:8], "cached": False})
