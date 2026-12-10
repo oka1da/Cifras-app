@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>CifraMaster — Organizador de Cifras</title>
   <meta name="description" content="Organizador e leitor de cifras musicais com auto-rolagem, transposição em tempo real, capotraste inteligente e setlists." />
-  <meta name="theme-color" content="#212226" />
+  <meta name="theme-color" content="#09090b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -22,20 +22,25 @@
       try {
         var mode = localStorage.getItem('ciframaster_theme') === 'light' ? 'light' : 'dark';
         var vKey = mode === 'light' ? 'ciframaster_theme_light_variant' : 'ciframaster_theme_dark_variant';
-        var defV = mode === 'light' ? 'classico' : 'grafite';
-        var variant = localStorage.getItem(vKey) || defV;
+        var defV = mode === 'light' ? 'claro' : 'obsidian';
+        var rawV = localStorage.getItem(vKey) || '';
+        var legacyDark = { grafite: 'obsidian', ardosia: 'noturno', carvao: 'suave', altocontraste: 'amoled' };
+        var legacyLight = { classico: 'claro', papel: 'areia', suave: 'nuvem', gelo: 'nuvem' };
+        var variant = mode === 'light' ? (legacyLight[rawV] || rawV || defV) : (legacyDark[rawV] || rawV || defV);
         var bgMap = {
-          grafite: '#212226', amoled: '#000000', ardosia: '#161b22', carvao: '#1f1d1b', altocontraste: '#000000',
-          classico: '#f2f3f5', papel: '#f4efe6', suave: '#e5e7eb', gelo: '#eef2f7'
+          obsidian: '#09090b', amoled: '#000000', suave: '#14151a', noturno: '#0e131b',
+          claro: '#f5f5f7', areia: '#f5f1ea', nuvem: '#ebedf2'
         };
         if (!bgMap[variant]) variant = defV;
         var docEl = document.documentElement;
         docEl.setAttribute('data-theme', mode);
         docEl.setAttribute('data-theme-variant', variant);
-        var accent = localStorage.getItem('ciframaster_accent') || 'mono';
-        if (['amber', 'cyan', 'green', 'coral', 'violet'].indexOf(accent) !== -1) {
-          docEl.setAttribute('data-accent', accent);
-        }
+        var rawAcc = localStorage.getItem('ciframaster_accent') || '';
+        var legacyAcc = { cyan: 'sky', green: 'teal', coral: 'rose' };
+        var accent = legacyAcc[rawAcc] || rawAcc || 'amber';
+        var validAcc = ['amber', 'amber-soft', 'amber-mist', 'sky', 'teal', 'rose', 'violet', 'slate', 'mono'];
+        if (validAcc.indexOf(accent) === -1) accent = 'amber';
+        docEl.setAttribute('data-accent', accent);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', bgMap[variant]);
       } catch (e) {}
@@ -2180,7 +2185,7 @@
           <div class="cfg-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px;">
             <div class="cfg-row-text">
               <div class="cfg-row-title">Modo de exibição</div>
-              <div class="cfg-row-sub">Alterna entre o seu tema escuro e o seu tema claro favoritos</div>
+              <div class="cfg-row-sub">Altera apenas o visual do app — cifras, acordes, intro e solo permanecem intactos</div>
             </div>
             <div class="cfg-seg-group" style="width:100%;" role="group" aria-label="Modo do tema">
               <button type="button" class="cfg-seg-btn" style="flex:1;" id="btn-cfg-theme-dark" data-theme-mode-btn="dark">Escuro</button>
@@ -2192,35 +2197,89 @@
         <div class="cfg-group">
           <div class="cfg-row" style="cursor:default;padding-bottom:8px;">
             <div class="cfg-row-text">
-              <div class="cfg-row-title">Modo escuro</div>
-              <div class="cfg-row-sub">Escolha um dos 5 modelos para o tema escuro</div>
+              <div class="cfg-row-title">Cor de destaque do app</div>
+              <div class="cfg-row-sub">Escolha o laranja atual, versões mais suaves ou outra cor para botões e menus</div>
+            </div>
+          </div>
+          <div class="cfg-accent-subgroup-label">Tons de laranja</div>
+          <div class="cfg-accent-grid is-amber-trio" id="cfg-accent-grid-amber" role="group" aria-label="Tons de laranja">
+            <button type="button" class="cfg-accent-chip" data-accent-pick="amber" aria-pressed="true">
+              <span class="cfg-accent-dot" style="background:#f59e0b;"></span>
+              <span class="cfg-accent-chip-name">Laranja Palco</span>
+              <span class="cfg-accent-chip-sub">Intenso</span>
+            </button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="amber-soft" aria-pressed="false">
+              <span class="cfg-accent-dot" style="background:#e0a458;"></span>
+              <span class="cfg-accent-chip-name">Âmbar Suave</span>
+              <span class="cfg-accent-chip-sub">Suave</span>
+            </button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="amber-mist" aria-pressed="false">
+              <span class="cfg-accent-dot" style="background:#c9a97c;"></span>
+              <span class="cfg-accent-chip-name">Mel Fosco</span>
+              <span class="cfg-accent-chip-sub">Bem suave</span>
+            </button>
+          </div>
+          <div class="cfg-accent-subgroup-label">Outras cores</div>
+          <div class="cfg-accent-grid" id="cfg-accent-grid" role="group" aria-label="Outras cores de destaque">
+            <button type="button" class="cfg-accent-chip" data-accent-pick="sky" aria-pressed="false">
+              <span class="cfg-accent-dot" style="background:#60a5fa;"></span>
+              <span class="cfg-accent-chip-name">Azul Celeste</span>
+            </button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="teal" aria-pressed="false">
+              <span class="cfg-accent-dot" style="background:#4fb89b;"></span>
+              <span class="cfg-accent-chip-name">Verde Menta</span>
+            </button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="rose" aria-pressed="false">
+              <span class="cfg-accent-dot" style="background:#e08282;"></span>
+              <span class="cfg-accent-chip-name">Terracota</span>
+            </button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="violet" aria-pressed="false">
+              <span class="cfg-accent-dot" style="background:#a78bfa;"></span>
+              <span class="cfg-accent-chip-name">Lavanda</span>
+            </button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="slate" aria-pressed="false">
+              <span class="cfg-accent-dot" style="background:#cbd5e1;"></span>
+              <span class="cfg-accent-chip-name">Prata Gelo</span>
+            </button>
+            <button type="button" class="cfg-accent-chip" data-accent-pick="mono" aria-pressed="false">
+              <span class="cfg-accent-dot" style="background:linear-gradient(135deg,#f4f4f5 50%,#18181b 50%);"></span>
+              <span class="cfg-accent-chip-name">Neutro</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <div class="cfg-row" style="cursor:default;padding-bottom:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title">Fundos escuros</div>
+              <div class="cfg-row-sub">Do preto puro ao cinza confortável, no padrão do novo visual</div>
             </div>
           </div>
           <div class="cfg-theme-grid" id="cfg-theme-grid-dark" role="group" aria-label="Modelos de tema escuro">
-            <button type="button" class="cfg-theme-card" data-theme-pick="dark:grafite" data-theme-mode="dark" data-theme-variant="grafite" aria-pressed="false">
-              <div class="cfg-theme-preview" style="--tp-bg:#212226;--tp-card:#2a2b30;--tp-elev:#32343a;--tp-border:#42444d;--tp-text:#f3f4f6;--tp-muted:#a8abb5;--tp-chord:#ffffff;" aria-hidden="true">
+            <button type="button" class="cfg-theme-card" data-theme-pick="dark:obsidian" data-theme-mode="dark" data-theme-variant="obsidian" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#09090b;--tp-card:#131315;--tp-elev:#1a1a1e;--tp-border:rgba(255,255,255,0.12);--tp-text:#f4f4f5;--tp-muted:#9ca3af;" aria-hidden="true">
                 <div class="cfg-theme-prev-card">
                   <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
-                  <span class="cfg-theme-prev-pill">G</span>
+                  <span class="cfg-theme-prev-play"><svg viewBox="0 0 24 24" width="7" height="7" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg></span>
                 </div>
-                <div class="cfg-theme-prev-dock"></div>
+                <div class="cfg-theme-prev-dock"><span></span><span></span><span></span><span></span></div>
               </div>
               <div class="cfg-theme-meta">
                 <div class="cfg-theme-text">
-                  <div class="cfg-theme-name">Grafite</div>
-                  <div class="cfg-theme-sub">Cinza moderno</div>
+                  <div class="cfg-theme-name">Obsidiana</div>
+                  <div class="cfg-theme-sub">Padrão do app</div>
                 </div>
                 <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
             </button>
 
             <button type="button" class="cfg-theme-card" data-theme-pick="dark:amoled" data-theme-mode="dark" data-theme-variant="amoled" aria-pressed="false">
-              <div class="cfg-theme-preview" style="--tp-bg:#000000;--tp-card:#111114;--tp-elev:#1a1a1f;--tp-border:#2a2a32;--tp-text:#ffffff;--tp-muted:#9ca3af;--tp-chord:#ffffff;" aria-hidden="true">
+              <div class="cfg-theme-preview" style="--tp-bg:#000000;--tp-card:#0e0e11;--tp-elev:#17171b;--tp-border:rgba(255,255,255,0.13);--tp-text:#ffffff;--tp-muted:#9ca3af;" aria-hidden="true">
                 <div class="cfg-theme-prev-card">
                   <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
-                  <span class="cfg-theme-prev-pill">G</span>
+                  <span class="cfg-theme-prev-play"><svg viewBox="0 0 24 24" width="7" height="7" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg></span>
                 </div>
-                <div class="cfg-theme-prev-dock"></div>
+                <div class="cfg-theme-prev-dock"><span></span><span></span><span></span><span></span></div>
               </div>
               <div class="cfg-theme-meta">
                 <div class="cfg-theme-text">
@@ -2231,52 +2290,35 @@
               </div>
             </button>
 
-            <button type="button" class="cfg-theme-card" data-theme-pick="dark:ardosia" data-theme-mode="dark" data-theme-variant="ardosia" aria-pressed="false">
-              <div class="cfg-theme-preview" style="--tp-bg:#161b22;--tp-card:#1f2630;--tp-elev:#28313e;--tp-border:#374252;--tp-text:#f0f6fc;--tp-muted:#8b9bb0;--tp-chord:#7dd3fc;" aria-hidden="true">
+            <button type="button" class="cfg-theme-card" data-theme-pick="dark:suave" data-theme-mode="dark" data-theme-variant="suave" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#14151a;--tp-card:#1c1e25;--tp-elev:#252832;--tp-border:rgba(255,255,255,0.11);--tp-text:#f1f2f6;--tp-muted:#a1a6b4;" aria-hidden="true">
                 <div class="cfg-theme-prev-card">
                   <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
-                  <span class="cfg-theme-prev-pill">G</span>
+                  <span class="cfg-theme-prev-play"><svg viewBox="0 0 24 24" width="7" height="7" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg></span>
                 </div>
-                <div class="cfg-theme-prev-dock"></div>
+                <div class="cfg-theme-prev-dock"><span></span><span></span><span></span><span></span></div>
               </div>
               <div class="cfg-theme-meta">
                 <div class="cfg-theme-text">
-                  <div class="cfg-theme-name">Ardósia</div>
-                  <div class="cfg-theme-sub">Azul noturno</div>
+                  <div class="cfg-theme-name">Escuro Suave</div>
+                  <div class="cfg-theme-sub">Cinza confortável</div>
                 </div>
                 <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
             </button>
 
-            <button type="button" class="cfg-theme-card" data-theme-pick="dark:carvao" data-theme-mode="dark" data-theme-variant="carvao" aria-pressed="false">
-              <div class="cfg-theme-preview" style="--tp-bg:#1f1d1b;--tp-card:#292623;--tp-elev:#34302c;--tp-border:#46403a;--tp-text:#f5f2ed;--tp-muted:#aca49a;--tp-chord:#fbbf24;" aria-hidden="true">
+            <button type="button" class="cfg-theme-card" data-theme-pick="dark:noturno" data-theme-mode="dark" data-theme-variant="noturno" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#0e131b;--tp-card:#151c27;--tp-elev:#1d2635;--tp-border:rgba(226,232,240,0.12);--tp-text:#f0f4f8;--tp-muted:#94a3b8;" aria-hidden="true">
                 <div class="cfg-theme-prev-card">
                   <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
-                  <span class="cfg-theme-prev-pill">G</span>
+                  <span class="cfg-theme-prev-play"><svg viewBox="0 0 24 24" width="7" height="7" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg></span>
                 </div>
-                <div class="cfg-theme-prev-dock"></div>
+                <div class="cfg-theme-prev-dock"><span></span><span></span><span></span><span></span></div>
               </div>
               <div class="cfg-theme-meta">
                 <div class="cfg-theme-text">
-                  <div class="cfg-theme-name">Carvão</div>
-                  <div class="cfg-theme-sub">Quente estúdio</div>
-                </div>
-                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
-              </div>
-            </button>
-
-            <button type="button" class="cfg-theme-card" data-theme-pick="dark:altocontraste" data-theme-mode="dark" data-theme-variant="altocontraste" aria-pressed="false" style="grid-column:span 2;">
-              <div class="cfg-theme-preview" style="--tp-bg:#000000;--tp-card:#0b0b0e;--tp-elev:#141418;--tp-border:#34343f;--tp-text:#ffffff;--tp-muted:#b4b4c0;--tp-chord:#facc15;" aria-hidden="true">
-                <div class="cfg-theme-prev-card">
-                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
-                  <span class="cfg-theme-prev-pill">G</span>
-                </div>
-                <div class="cfg-theme-prev-dock"></div>
-              </div>
-              <div class="cfg-theme-meta">
-                <div class="cfg-theme-text">
-                  <div class="cfg-theme-name">Alto Contraste (Palco)</div>
-                  <div class="cfg-theme-sub">Preto absoluto com acordes em amarelo vibrante</div>
+                  <div class="cfg-theme-name">Noturno</div>
+                  <div class="cfg-theme-sub">Azul grafite</div>
                 </div>
                 <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
@@ -2287,95 +2329,61 @@
         <div class="cfg-group">
           <div class="cfg-row" style="cursor:default;padding-bottom:8px;">
             <div class="cfg-row-text">
-              <div class="cfg-row-title">Modo claro</div>
-              <div class="cfg-row-sub">Escolha um dos 4 modelos para o tema claro</div>
+              <div class="cfg-row-title">Fundos claros</div>
+              <div class="cfg-row-sub">Opções suaves e limpas para uso de dia</div>
             </div>
           </div>
-          <div class="cfg-theme-grid" id="cfg-theme-grid-light" role="group" aria-label="Modelos de tema claro">
-            <button type="button" class="cfg-theme-card" data-theme-pick="light:classico" data-theme-mode="light" data-theme-variant="classico" aria-pressed="false">
-              <div class="cfg-theme-preview" style="--tp-bg:#f2f3f5;--tp-card:#ffffff;--tp-elev:#e6e8ec;--tp-border:#d4d7de;--tp-text:#14151a;--tp-muted:#525663;--tp-chord:#111113;" aria-hidden="true">
+          <div class="cfg-theme-grid is-three-col" id="cfg-theme-grid-light" role="group" aria-label="Modelos de tema claro">
+            <button type="button" class="cfg-theme-card" data-theme-pick="light:claro" data-theme-mode="light" data-theme-variant="claro" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#f5f5f7;--tp-card:#ffffff;--tp-elev:#ebebef;--tp-border:rgba(15,23,42,0.11);--tp-text:#14151a;--tp-muted:#5b606e;" aria-hidden="true">
                 <div class="cfg-theme-prev-card">
                   <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
-                  <span class="cfg-theme-prev-pill">G</span>
+                  <span class="cfg-theme-prev-play"><svg viewBox="0 0 24 24" width="7" height="7" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg></span>
                 </div>
-                <div class="cfg-theme-prev-dock"></div>
+                <div class="cfg-theme-prev-dock"><span></span><span></span><span></span><span></span></div>
               </div>
               <div class="cfg-theme-meta">
                 <div class="cfg-theme-text">
-                  <div class="cfg-theme-name">Clássico</div>
+                  <div class="cfg-theme-name">Claro</div>
                   <div class="cfg-theme-sub">Branco limpo</div>
                 </div>
                 <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
             </button>
 
-            <button type="button" class="cfg-theme-card" data-theme-pick="light:papel" data-theme-mode="light" data-theme-variant="papel" aria-pressed="false">
-              <div class="cfg-theme-preview" style="--tp-bg:#f4efe6;--tp-card:#fbf8f2;--tp-elev:#eae2d3;--tp-border:#d9cebc;--tp-text:#231f1a;--tp-muted:#6b6257;--tp-chord:#9a3412;" aria-hidden="true">
+            <button type="button" class="cfg-theme-card" data-theme-pick="light:areia" data-theme-mode="light" data-theme-variant="areia" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#f5f1ea;--tp-card:#fcfaf6;--tp-elev:#ebe4d8;--tp-border:rgba(44,37,29,0.12);--tp-text:#231f1a;--tp-muted:#6b6257;" aria-hidden="true">
                 <div class="cfg-theme-prev-card">
                   <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
-                  <span class="cfg-theme-prev-pill">G</span>
+                  <span class="cfg-theme-prev-play"><svg viewBox="0 0 24 24" width="7" height="7" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg></span>
                 </div>
-                <div class="cfg-theme-prev-dock"></div>
+                <div class="cfg-theme-prev-dock"><span></span><span></span><span></span><span></span></div>
               </div>
               <div class="cfg-theme-meta">
                 <div class="cfg-theme-text">
-                  <div class="cfg-theme-name">Papel</div>
-                  <div class="cfg-theme-sub">Sépia suave</div>
+                  <div class="cfg-theme-name">Areia</div>
+                  <div class="cfg-theme-sub">Quente suave</div>
                 </div>
                 <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
             </button>
 
-            <button type="button" class="cfg-theme-card" data-theme-pick="light:suave" data-theme-mode="light" data-theme-variant="suave" aria-pressed="false">
-              <div class="cfg-theme-preview" style="--tp-bg:#e5e7eb;--tp-card:#f3f4f6;--tp-elev:#dcdfe5;--tp-border:#c5cad3;--tp-text:#111827;--tp-muted:#4b5563;--tp-chord:#0f172a;" aria-hidden="true">
+            <button type="button" class="cfg-theme-card" data-theme-pick="light:nuvem" data-theme-mode="light" data-theme-variant="nuvem" aria-pressed="false">
+              <div class="cfg-theme-preview" style="--tp-bg:#ebedf2;--tp-card:#f7f8fa;--tp-elev:#e0e3eb;--tp-border:rgba(15,23,42,0.12);--tp-text:#111827;--tp-muted:#4b5563;" aria-hidden="true">
                 <div class="cfg-theme-prev-card">
                   <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
-                  <span class="cfg-theme-prev-pill">G</span>
+                  <span class="cfg-theme-prev-play"><svg viewBox="0 0 24 24" width="7" height="7" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg></span>
                 </div>
-                <div class="cfg-theme-prev-dock"></div>
+                <div class="cfg-theme-prev-dock"><span></span><span></span><span></span><span></span></div>
               </div>
               <div class="cfg-theme-meta">
                 <div class="cfg-theme-text">
-                  <div class="cfg-theme-name">Cinza Suave</div>
-                  <div class="cfg-theme-sub">Prata fosco</div>
+                  <div class="cfg-theme-name">Nuvem</div>
+                  <div class="cfg-theme-sub">Cinza suave</div>
                 </div>
                 <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
               </div>
             </button>
-
-            <button type="button" class="cfg-theme-card" data-theme-pick="light:gelo" data-theme-mode="light" data-theme-variant="gelo" aria-pressed="false">
-              <div class="cfg-theme-preview" style="--tp-bg:#eef2f7;--tp-card:#ffffff;--tp-elev:#e2e8f0;--tp-border:#cbd5e1;--tp-text:#0f172a;--tp-muted:#475569;--tp-chord:#1d4ed8;" aria-hidden="true">
-                <div class="cfg-theme-prev-card">
-                  <div class="cfg-theme-prev-lines"><span class="cfg-theme-prev-line"></span><span class="cfg-theme-prev-line sub"></span></div>
-                  <span class="cfg-theme-prev-pill">G</span>
-                </div>
-                <div class="cfg-theme-prev-dock"></div>
-              </div>
-              <div class="cfg-theme-meta">
-                <div class="cfg-theme-text">
-                  <div class="cfg-theme-name">Gelo</div>
-                  <div class="cfg-theme-sub">Azul claro</div>
-                </div>
-                <span class="cfg-theme-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <div class="cfg-group">
-          <div class="cfg-row" style="cursor:default;padding-bottom:8px;">
-            <div class="cfg-row-text">
-              <div class="cfg-row-title">Cor de destaque</div>
-              <div class="cfg-row-sub">Destaca botões ativos e controles do app (não altera as cores da cifra)</div>
-            </div>
-          </div>
-          <div class="cfg-accent-grid" id="cfg-accent-grid" role="group" aria-label="Cor de destaque">
-            <button type="button" class="cfg-accent-chip" data-accent-pick="mono" aria-pressed="true"><span class="cfg-accent-dot" style="background:linear-gradient(135deg,#ffffff 50%,#18181b 50%);"></span><span>Padrão</span></button>
-            <button type="button" class="cfg-accent-chip" data-accent-pick="amber" aria-pressed="false"><span class="cfg-accent-dot" style="background:#facc15;"></span><span>Âmbar</span></button>
-            <button type="button" class="cfg-accent-chip" data-accent-pick="cyan" aria-pressed="false"><span class="cfg-accent-dot" style="background:#38bdf8;"></span><span>Ciano</span></button>
-            <button type="button" class="cfg-accent-chip" data-accent-pick="green" aria-pressed="false"><span class="cfg-accent-dot" style="background:#34d399;"></span><span>Verde</span></button>
-            <button type="button" class="cfg-accent-chip" data-accent-pick="coral" aria-pressed="false"><span class="cfg-accent-dot" style="background:#fb7185;"></span><span>Coral</span></button>
-            <button type="button" class="cfg-accent-chip" data-accent-pick="violet" aria-pressed="false"><span class="cfg-accent-dot" style="background:#a78bfa;"></span><span>Violeta</span></button>
           </div>
         </div>
 
