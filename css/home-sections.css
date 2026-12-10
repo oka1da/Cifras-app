@@ -1898,3 +1898,61 @@ body.pl-menu-active .hub-pl-mini-name-track {
   border-color: #48485c;
   color: #f4f4f8;
 }
+
+
+/* ==========================================================================
+   ETAPA 20: MENU ⋮ EM FILAS (ÚLTIMAS TOCADAS E FAVORITAS)
+   ========================================================================== */
+#home-view:not(.is-stage-home) .recent-list-card {
+  overflow: visible;
+}
+#home-view:not(.is-stage-home) .recent-card {
+  position: relative;
+}
+#home-view:not(.is-stage-home) .recent-card:first-child {
+  border-radius: 18px 18px 0 0;
+}
+#home-view:not(.is-stage-home) .recent-card:last-child {
+  border-radius: 0 0 18px 18px;
+}
+#home-view:not(.is-stage-home) .recent-card:only-child {
+  border-radius: 18px;
+}
+#home-view:not(.is-stage-home) .recent-card.has-menu-open {
+  z-index: 40;
+}
+.recent-queue-menu-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.recent-queue-menu-btn .song-menu-ico {
+  width: 19px;
+  height: 19px;
+}
+.recent-queue-menu-btn:hover,
+.recent-card.has-menu-open .recent-queue-menu-btn {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.recent-queue-dropdown {
+  top: calc(100% - 4px);
+  right: 12px;
+  min-width: 196px;
+  z-index: 45;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+}
+.recent-queue-dropdown.open-up {
+  top: auto;
+  bottom: calc(100% - 4px);
+}

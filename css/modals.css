@@ -3033,3 +3033,69 @@
     animation: none;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 20: ESTRELA FAVORITA NA VISUALIZAÇÃO + BOTÃO "+" LIMPO EM #move-pl-modal
+   ========================================================================== */
+.pl-view-fav-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  color: var(--text-muted);
+}
+.pl-view-fav-btn.is-fav {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.pl-view-fav-btn.is-fav .ico-svg {
+  fill: var(--accent);
+}
+
+#move-pl-modal .modal-box {
+  background: var(--bg-card);
+  border-color: var(--border);
+  border-radius: 20px;
+}
+.move-pl-pick-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  padding: 9px 10px 9px 12px;
+  border-radius: 13px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+}
+.move-pl-pick-title {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.move-pl-pick-title.is-overflowing {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8px, #000 calc(100% - 10px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 8px, #000 calc(100% - 10px), transparent 100%);
+}
+.move-pl-pick-title.is-overflowing .hub-pl-mini-name-track {
+  display: inline-flex;
+  gap: 28px;
+  padding-left: 8px;
+  animation: pl-name-marquee var(--pl-marquee-dur, 12s) linear infinite;
+}
+.move-pl-plus-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}

@@ -4593,3 +4593,118 @@ body.stage-home-active {
     line-height: 1.2;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 20: FAVORITAS + BOTÃO "+" COMPACTO E MARQUEE NAS ABAS DO TOPO
+   ========================================================================== */
+.home-fav-empty {
+  padding: 36px 20px;
+  border-radius: 18px;
+  background: var(--bg-card);
+  border: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.home-fav-empty-ico {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.home-fav-empty-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.home-fav-empty-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  max-width: 270px;
+  line-height: 1.45;
+}
+.home-fav-section + .home-fav-section {
+  margin-top: 18px;
+}
+
+/* Botão "+" circular limpo nas abas de categoria (Tom, Artista, Afinação, Estilo) */
+.home-cat-addpl-btn.is-icon-only {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+}
+.song-quick-add-pl-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+.song-quick-add-pl-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.song-quick-add-pl-btn:active {
+  transform: scale(0.92);
+}
+
+/* Marquee suave com fade nas bordas para nomes extensos em cards de músicas e categorias */
+.song-title,
+.home-cat-card-name:not(.is-tuning-name) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.song-title.is-overflowing,
+.home-cat-card-name.is-overflowing {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10px, #000 calc(100% - 12px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 10px, #000 calc(100% - 12px), transparent 100%);
+}
+.song-title.is-overflowing .hub-pl-mini-name-track,
+.home-cat-card-name.is-overflowing .hub-pl-mini-name-track {
+  display: inline-flex;
+  gap: 32px;
+  padding-left: 10px;
+  animation: pl-name-marquee var(--pl-marquee-dur, 12s) linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .song-title.is-overflowing .hub-pl-mini-name-track,
+  .home-cat-card-name.is-overflowing .hub-pl-mini-name-track {
+    animation: none;
+  }
+}
+
+/* Destaque de estrela favorita nos menus ⋮ */
+.song-card-menu-item.is-fav-active {
+  color: var(--accent);
+}
+.song-card-menu-item.is-fav-active .ico-svg {
+  color: var(--accent);
+  fill: var(--accent);
+}
+.hub-pl-more-menu.is-portal .hub-pl-more-item[data-pl-menu-fav].is-active .ico-svg {
+  fill: var(--accent);
+}
