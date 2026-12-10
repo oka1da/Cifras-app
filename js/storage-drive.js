@@ -1569,25 +1569,39 @@
     const THEME_DARK_VARIANT_KEY = 'ciframaster_theme_dark_variant';
     const THEME_LIGHT_VARIANT_KEY = 'ciframaster_theme_light_variant';
     const THEME_ACCENT_KEY = 'ciframaster_accent';
-    const THEME_ACCENTS = ['mono', 'amber', 'cyan', 'green', 'coral', 'violet'];
+    const THEME_ACCENTS = ['amber', 'amber-soft', 'amber-mist', 'sky', 'teal', 'rose', 'violet', 'slate', 'mono'];
+    const THEME_LEGACY_ACCENTS = { cyan: 'sky', green: 'teal', coral: 'rose' };
+    const THEME_LEGACY_VARIANTS = {
+      dark: { grafite: 'obsidian', ardosia: 'noturno', carvao: 'suave', altocontraste: 'amoled' },
+      light: { classico: 'claro', papel: 'areia', suave: 'nuvem', gelo: 'nuvem' }
+    };
     const THEME_VARIANTS = {
       dark: {
-        grafite:       { label: 'Grafite',        bg: '#212226' },
-        amoled:        { label: 'AMOLED',         bg: '#000000' },
-        ardosia:       { label: 'Ardósia',        bg: '#161b22' },
-        carvao:        { label: 'Carvão',         bg: '#1f1d1b' },
-        altocontraste: { label: 'Alto Contraste', bg: '#000000' }
+        obsidian: { label: 'Obsidiana',    bg: '#09090b' },
+        amoled:   { label: 'AMOLED',       bg: '#000000' },
+        suave:    { label: 'Escuro Suave', bg: '#14151a' },
+        noturno:  { label: 'Noturno',      bg: '#0e131b' }
       },
       light: {
-        classico: { label: 'Clássico',    bg: '#f2f3f5' },
-        papel:    { label: 'Papel',       bg: '#f4efe6' },
-        suave:    { label: 'Cinza Suave', bg: '#e5e7eb' },
-        gelo:     { label: 'Gelo',        bg: '#eef2f7' }
+        claro: { label: 'Claro', bg: '#f5f5f7' },
+        areia: { label: 'Areia', bg: '#f5f1ea' },
+        nuvem: { label: 'Nuvem', bg: '#ebedf2' }
       }
     };
 
     function getDefaultThemeVariant(mode) {
-      return mode === 'light' ? 'classico' : 'grafite';
+      return mode === 'light' ? 'claro' : 'obsidian';
+    }
+
+    function normalizeThemeVariant(mode, rawVariant) {
+      const m = mode === 'light' ? 'light' : 'dark';
+      const mapped = (THEME_LEGACY_VARIANTS[m] && THEME_LEGACY_VARIANTS[m][rawVariant]) || rawVariant;
+      return (THEME_VARIANTS[m] && THEME_VARIANTS[m][mapped]) ? mapped : getDefaultThemeVariant(m);
+    }
+
+    function normalizeThemeAccent(rawAccent) {
+      const mapped = THEME_LEGACY_ACCENTS[rawAccent] || rawAccent;
+      return THEME_ACCENTS.includes(mapped) ? mapped : 'amber';
     }
 
     function getThemeVariant(mode) {
@@ -1595,13 +1609,13 @@
       const key = m === 'light' ? THEME_LIGHT_VARIANT_KEY : THEME_DARK_VARIANT_KEY;
       let saved = '';
       try { saved = localStorage.getItem(key) || ''; } catch (e) {}
-      return (THEME_VARIANTS[m] && THEME_VARIANTS[m][saved]) ? saved : getDefaultThemeVariant(m);
+      return normalizeThemeVariant(m, saved);
     }
 
     function updateThemeColorMeta(theme, variant) {
       const m = theme === 'light' ? 'light' : 'dark';
-      const v = (THEME_VARIANTS[m] && THEME_VARIANTS[m][variant]) ? variant : getThemeVariant(m);
-      const bg = (THEME_VARIANTS[m] && THEME_VARIANTS[m][v] && THEME_VARIANTS[m][v].bg) || (m === 'light' ? '#f2f3f5' : '#212226');
+      const v = normalizeThemeVariant(m, variant || getThemeVariant(m));
+      const bg = (THEME_VARIANTS[m] && THEME_VARIANTS[m][v] && THEME_VARIANTS[m][v].bg) || (m === 'light' ? '#f5f5f7' : '#09090b');
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute('content', bg);
     }
@@ -1623,7 +1637,7 @@
 
     function applyTheme(mode, variant, silent) {
       const m = mode === 'light' ? 'light' : 'dark';
-      const v = (variant && THEME_VARIANTS[m] && THEME_VARIANTS[m][variant]) ? variant : getThemeVariant(m);
+      const v = variant ? normalizeThemeVariant(m, variant) : getThemeVariant(m);
       document.documentElement.setAttribute('data-theme', m);
       document.documentElement.setAttribute('data-theme-variant', v);
       updateThemeColorMeta(m, v);
@@ -1633,22 +1647,17 @@
         localStorage.setItem(m === 'light' ? THEME_LIGHT_VARIANT_KEY : THEME_DARK_VARIANT_KEY, v);
       } catch (e) {}
       if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
-
     }
 
     function getThemeAccent() {
-      let saved = 'mono';
-      try { saved = localStorage.getItem(THEME_ACCENT_KEY) || 'mono'; } catch (e) {}
-      return THEME_ACCENTS.includes(saved) ? saved : 'mono';
+      let saved = '';
+      try { saved = localStorage.getItem(THEME_ACCENT_KEY) || ''; } catch (e) {}
+      return normalizeThemeAccent(saved);
     }
 
     function applyThemeAccent(accentId, skipSave) {
-      const clean = THEME_ACCENTS.includes(accentId) ? accentId : 'mono';
-      if (clean === 'mono') {
-        document.documentElement.removeAttribute('data-accent');
-      } else {
-        document.documentElement.setAttribute('data-accent', clean);
-      }
+      const clean = normalizeThemeAccent(accentId);
+      document.documentElement.setAttribute('data-accent', clean);
       if (!skipSave) {
         try { localStorage.setItem(THEME_ACCENT_KEY, clean); } catch (e) {}
       }

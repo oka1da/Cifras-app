@@ -237,7 +237,7 @@
         // Tema (modo + variante)
         const curThemeMode = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light' ? 'light' : 'dark';
         const curThemeVariant = document.documentElement.getAttribute('data-theme-variant')
-          || (typeof getThemeVariant === 'function' ? getThemeVariant(curThemeMode) : (curThemeMode === 'light' ? 'classico' : 'grafite'));
+          || (typeof getThemeVariant === 'function' ? getThemeVariant(curThemeMode) : (curThemeMode === 'light' ? 'claro' : 'obsidian'));
         const btnThemeDark = $('btn-cfg-theme-dark');
         const btnThemeLight = $('btn-cfg-theme-light');
         if (btnThemeDark) btnThemeDark.classList.toggle('active', curThemeMode === 'dark');
@@ -247,8 +247,8 @@
           btn.classList.toggle('is-active', isMatch);
           btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
         });
-        const curAccent = typeof getThemeAccent === 'function' ? getThemeAccent() : 'mono';
-        document.querySelectorAll('#cfg-accent-grid [data-accent-pick]').forEach(btn => {
+        const curAccent = typeof getThemeAccent === 'function' ? getThemeAccent() : 'amber';
+        document.querySelectorAll('#cfg-view-theme [data-accent-pick]').forEach(btn => {
           const isAct = btn.dataset.accentPick === curAccent;
           btn.classList.toggle('is-active', isAct);
           btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
@@ -442,7 +442,6 @@
         if (chkPProg) chkPProg.checked = pp.showProgressBar !== false;
         if (chkPAwake) chkPAwake.checked = pp.keepAwakeAlways !== false;
         if (chkPTwoCol) chkPTwoCol.checked = !!pp.twoColumns;
-        if (typeof syncHomeQuickToolsUI === 'function') syncHomeQuickToolsUI();
       }
 
       let _cfgHighlightTimer = null;
@@ -540,12 +539,13 @@ function initSettingsListeners() {
           if (typeof applyTheme === 'function') {
             applyTheme(btn.dataset.themeMode, btn.dataset.themeVariant);
           }
+          if (typeof scheduleGoogleDriveSave === 'function') scheduleGoogleDriveSave();
         });
       });
-      document.querySelectorAll('#cfg-accent-grid [data-accent-pick]').forEach(btn => {
+      document.querySelectorAll('#cfg-view-theme [data-accent-pick]').forEach(btn => {
         btn.addEventListener('click', () => {
           if (typeof applyThemeAccent === 'function') {
-            applyThemeAccent(btn.dataset.accentPick || 'mono', false);
+            applyThemeAccent(btn.dataset.accentPick || 'amber', false);
           }
           if (typeof scheduleGoogleDriveSave === 'function') scheduleGoogleDriveSave();
         });
@@ -553,11 +553,12 @@ function initSettingsListeners() {
       if ($('btn-cfg-theme-reset')) {
         $('btn-cfg-theme-reset').addEventListener('click', () => {
           try {
-            localStorage.setItem('ciframaster_theme_dark_variant', 'grafite');
-            localStorage.setItem('ciframaster_theme_light_variant', 'classico');
+            localStorage.setItem('ciframaster_theme_dark_variant', 'obsidian');
+            localStorage.setItem('ciframaster_theme_light_variant', 'claro');
           } catch (err) {}
-          if (typeof applyThemeAccent === 'function') applyThemeAccent('mono', false);
-          if (typeof applyTheme === 'function') applyTheme('dark', 'grafite', true);
+          if (typeof applyThemeAccent === 'function') applyThemeAccent('amber', false);
+          if (typeof applyTheme === 'function') applyTheme('dark', 'obsidian', true);
+          if (typeof scheduleGoogleDriveSave === 'function') scheduleGoogleDriveSave();
         });
       }
       if ($('btn-cfg-cat-appearance')) {
