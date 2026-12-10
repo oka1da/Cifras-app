@@ -2305,3 +2305,119 @@ body.pl-menu-active .hub-pl-mini-name-track {
   height: 24px;
   margin-right: -4px;
 }
+
+
+/* ==========================================================================
+   ETAPA 23: COVERS NO MODO LISTA DE ÚLTIMAS TOCADAS + BOTÃO "+" EM FILAS
+   ========================================================================== */
+
+/* Cover quadrado no lugar dos ícones no modo Lista de Últimas tocadas */
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .recent-card {
+  padding: 9px 12px;
+  gap: 11px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .hub-pl-art-card.recent-art-card {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 10px;
+  overflow: hidden;
+  display: block;
+  flex-shrink: 0;
+  position: relative;
+  background: var(--home-oled-elev, var(--bg-elev));
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+}
+[data-theme="light"] #home-view:not(.is-stage-home) .recent-section.recent-layout-list .hub-pl-art-card.recent-art-card {
+  border-color: var(--border);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .hub-pl-art-card.recent-art-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(0, 0, 0, 0.20) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .hub-pl-art-card.recent-art-card.is-fallback .hub-pl-art-fallback-ico {
+  display: flex;
+  color: var(--home-amber, var(--accent));
+  opacity: 0.78;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .hub-pl-art-card.recent-art-card.is-fallback .hub-pl-art-fallback-ico svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Estado vazio discreto quando o filtro (ex: apenas filas) não tem itens ainda */
+.recent-filter-empty {
+  padding: 16px 14px;
+  border-radius: 16px;
+  background: var(--home-oled-card, var(--bg-card));
+  border: 1px dashed var(--home-oled-border, var(--border));
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+/* Botão "+" no card de Fila em TODOS os modos (Lista, Grade, Compacto e Favoritas) */
+.recent-queue-menu-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin-right: 0;
+  border: 1px solid var(--home-oled-border, var(--border));
+  border-radius: 999px;
+  background: var(--home-oled-elev, var(--bg-elev));
+  color: var(--home-amber, var(--accent));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+.recent-queue-menu-btn .queue-plus-ico {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.5;
+  transition: transform 0.18s ease;
+}
+.recent-queue-menu-btn:hover,
+.recent-card.has-menu-open .recent-queue-menu-btn {
+  background: var(--home-amber-soft, var(--accent-soft));
+  border-color: var(--home-amber-border, var(--accent));
+  color: var(--home-amber, var(--accent));
+}
+.recent-card.has-menu-open .recent-queue-menu-btn .queue-plus-ico {
+  transform: rotate(45deg);
+}
+.recent-queue-menu-btn:active {
+  transform: scale(0.92);
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-queue-menu-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-queue-menu-btn {
+  width: 24px;
+  height: 24px;
+  margin-right: 0;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-queue-menu-btn .queue-plus-ico {
+  width: 13px;
+  height: 13px;
+}
+@media (hover: none), (pointer: coarse) {
+  .recent-queue-menu-btn:not([aria-expanded="true"]):hover {
+    background: var(--home-oled-elev, var(--bg-elev)) !important;
+    border-color: var(--home-oled-border, var(--border)) !important;
+    color: var(--home-amber, var(--accent)) !important;
+  }
+}

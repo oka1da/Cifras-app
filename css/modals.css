@@ -3203,3 +3203,21 @@
   background: var(--bg-card);
   border-top: 1px solid var(--border);
 }
+
+
+/* ==========================================================================
+   ETAPA 23: FILTRO DE 4 OPÇÕES E ESTADO DESABILITADO EM #recent-settings-modal
+   ========================================================================== */
+.pl-layout-seg-group.is-four-col {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.pl-layout-seg-group.is-four-col .pl-layout-seg-btn {
+  height: 34px;
+  padding: 0 4px;
+  font-size: 0.72rem;
+}
+#recent-settings-modal .stage-group.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
