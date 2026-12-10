@@ -1459,7 +1459,8 @@
       const cacheKey = String(url || '').trim();
       const applyLoadedData = (data) => {
         const detectedKey = data.key || detectKeyFromContent(data.content);
-        const finalTitle = data.title || (fallbackMeta && fallbackMeta.title) || 'Cifra Online';
+        const rawFinalTitle = data.title || (fallbackMeta && fallbackMeta.title) || 'Cifra Online';
+        const finalTitle = (typeof cleanSongTitleText === 'function' ? cleanSongTitleText(rawFinalTitle) : rawFinalTitle) || rawFinalTitle;
         const finalArtist = data.artist || (fallbackMeta && fallbackMeta.artist) || data.source;
         const resolvedStyle = resolveSongStyle(
           data.style || (fallbackMeta && fallbackMeta.style) || '',

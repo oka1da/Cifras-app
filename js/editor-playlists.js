@@ -692,7 +692,7 @@
                 }
               </div>
               <div class="pl-view-song-info">
-                <div class="pl-view-song-title">${escapeHtml(s.title)}</div>
+                <div class="pl-view-song-title" data-pl-name-marquee="${escapeHtml(s.title)}">${escapeHtml(s.title)}</div>
                 <div class="pl-view-song-sub">
                   <span class="pl-view-song-artist">${escapeHtml(s.artist || 'Artista')}</span>
                   <span class="pl-view-song-key-inline">${escapeHtml(s.key || 'C')}</span>
@@ -745,8 +745,7 @@
 
       const bodyEl = $('pl-view-modal-body');
       bodyEl.innerHTML = `
-        <section class="pl-view-hero ${viewingPlaylistEditMode ? 'is-editing' : ''}">
-          <div class="pl-view-cover" aria-hidden="true">${coverHtml}</div>
+        <section class="pl-view-hero pl-view-hero-clean ${viewingPlaylistEditMode ? 'is-editing' : ''}">
           <div class="pl-view-hero-info">
             ${viewingPlaylistEditMode ? `
               <input type="text" id="pl-view-name-input" class="pl-view-name-input" value="${escapeHtml(pl.name)}" placeholder="Nome do setlist..." maxlength="80" autocomplete="off" aria-label="Nome do setlist" />
@@ -931,6 +930,9 @@
           if (listBox) {
             listBox.innerHTML = renderTrackRows(filtered);
             bindSongRowEvents();
+            if (typeof syncPlaylistNameMarquees === 'function') {
+              requestAnimationFrame(() => syncPlaylistNameMarquees(listBox));
+            }
           }
         });
       }
@@ -1065,6 +1067,9 @@
       if (typeof cancelHideAnim === 'function') cancelHideAnim(pvModal);
       const pvWasOpen = !!(pvModal && !pvModal.classList.contains('view-hidden'));
       if (pvModal) pvModal.classList.remove('view-hidden');
+      if (typeof syncPlaylistNameMarquees === 'function') {
+        requestAnimationFrame(() => syncPlaylistNameMarquees($('pl-view-tracks-list')));
+      }
       if (!pvWasOpen) pushNav('playlist-view-modal');
     }
 

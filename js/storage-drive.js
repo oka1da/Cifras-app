@@ -1,6 +1,19 @@
     // PERSISTENCE
+    function cleanSongTitleText(title) {
+      return String(title || '')
+        .replace(/\s*[\(\[]\s*cifra\s+verificada\s*[\)\]]/gi, '')
+        .replace(/\s*[-–|]\s*cifra\s+verificada\b/gi, '')
+        .replace(/\bcifra\s+verificada\b/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
     function ensureSongOriginals(song) {
       if (!song) return song;
+      if (typeof song.title === 'string' && /cifra\s+verificada/i.test(song.title)) {
+        const cleanedTitle = cleanSongTitleText(song.title);
+        if (cleanedTitle) song.title = cleanedTitle;
+      }
       if (!song.originalKey) {
         song.originalKey = song.key || detectKeyFromContent(song.content);
       }
