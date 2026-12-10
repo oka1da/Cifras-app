@@ -4856,3 +4856,195 @@ body.stage-home-active {
     color: var(--text-muted) !important;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 26: ABAS EXPANDIDAS SEM CAIXA AO REDOR + "VER MENOS" SEM PÍLULA +
+   BOTÃO "+" PARA PÍLULA CUSTOM + SEGURAR E ARRASTAR PARA REORDENAR
+   ========================================================================== */
+
+/* Botão Ver mais / Ver menos limpo (sem pílula ao redor para nunca cortar) */
+#home-view:not(.is-stage-home) .tab-more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 2px;
+  margin-left: 2px;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.14s ease;
+}
+#home-view:not(.is-stage-home) .tab-more-link .tab-more-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#home-view:not(.is-stage-home) .tab-more-link.is-open .tab-more-chevron {
+  transform: rotate(180deg);
+}
+#home-view:not(.is-stage-home) .tab-more-link.is-open,
+#home-view:not(.is-stage-home) .tab-more-link.has-active-child,
+#home-view:not(.is-stage-home) .tab-more-link:hover {
+  color: var(--home-amber, var(--accent));
+}
+
+/* Remove o contêiner/borda ao redor das pílulas expandidas — alinhado com "Todas" */
+#home-view:not(.is-stage-home) .tabs-extra-collapse.is-open {
+  margin-top: 7px;
+}
+#home-view:not(.is-stage-home) .tabs-extra-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+}
+#home-view:not(.is-stage-home) .tabs-extra-row .tab-pill {
+  background: var(--home-oled-card);
+  border: 1px solid var(--home-oled-border);
+}
+#home-view:not(.is-stage-home) .tabs-extra-row .tab-pill.active {
+  background: var(--home-amber-soft);
+  border-color: var(--home-amber-border);
+  color: var(--home-amber);
+}
+
+/* Botão "+" após a última pílula para adicionar pílula custom */
+#home-view:not(.is-stage-home) .tab-pill-add-custom {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--home-oled-card);
+  border: 1px dashed var(--home-amber-border);
+  color: var(--home-amber);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+#home-view:not(.is-stage-home) .tab-pill-add-custom:hover {
+  background: var(--home-amber-soft);
+  border-style: solid;
+  border-color: var(--home-amber);
+}
+#home-view:not(.is-stage-home) .tab-pill-add-custom:active {
+  transform: scale(0.92);
+}
+
+/* Segurar e arrastar para reordenar pílulas */
+#home-view:not(.is-stage-home) .tab-pill[data-tab] {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y;
+}
+#home-view:not(.is-stage-home) .tab-pill.is-holding {
+  transform: scale(0.95);
+  border-color: var(--home-amber-border);
+}
+#home-view:not(.is-stage-home) .tab-pill.is-dragging {
+  box-sizing: border-box;
+  border-color: var(--home-amber) !important;
+  background: var(--home-oled-elev) !important;
+  color: var(--home-amber) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  opacity: 0.96;
+  transition: none !important;
+  will-change: transform;
+}
+.tab-pill-placeholder {
+  display: inline-block;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1.5px dashed var(--home-amber, var(--accent));
+  background: var(--home-amber-soft, var(--accent-soft));
+  opacity: 0.6;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* Cabeçalho da visualização de pílula personalizada */
+.home-custom-tab-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.home-custom-tab-titles {
+  min-width: 0;
+  flex: 1;
+}
+.home-custom-tab-titles h2 {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-custom-tab-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.home-custom-tab-act-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--home-oled-card);
+  border: 1px solid var(--home-oled-border);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.home-custom-tab-act-btn:hover {
+  border-color: var(--home-amber-border);
+  background: var(--home-amber-soft);
+  color: var(--home-amber);
+}
+.home-custom-tab-act-btn.is-danger {
+  width: 32px;
+  padding: 0;
+  color: var(--danger);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+.home-custom-tab-act-btn.is-danger:hover {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.home-custom-tab-empty-btn {
+  margin-top: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+}
+
+@media (hover: none), (pointer: coarse) {
+  #home-view:not(.is-stage-home) .tab-more-link:not(.is-open):not(.has-active-child):hover {
+    color: var(--text-muted) !important;
+  }
+  #home-view:not(.is-stage-home) .tab-pill-add-custom:hover {
+    background: var(--home-oled-card) !important;
+    border-style: dashed !important;
+    border-color: var(--home-amber-border) !important;
+  }
+}
