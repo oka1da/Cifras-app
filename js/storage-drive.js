@@ -658,6 +658,7 @@
             themeDarkVariant: getThemeVariant('dark'),
             themeLightVariant: getThemeVariant('light'),
             themeAccent: getThemeAccent(),
+            favorites: state.favorites || (typeof loadFavorites === 'function' ? loadFavorites() : { songIds: [], playlistIds: [], queues: [] }),
             fontSize: state.fontSize,
             showChordDiagrams: state.showChordDiagrams !== false,
             chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
@@ -956,7 +957,19 @@
                 applyTheme(data.prefs.theme, nextThemeVar, true);
               }
             }
-            if (data.prefs.themeAccent && THEME_ACCENTS.includes(data.prefs.themeAccent) && data.prefs.themeAccent !== getThemeAccent()) {
+            if (data.prefs.favorites && typeof data.prefs.favorites === 'object') {
+              const remFav = typeof normalizeFavoritesObj === 'function' ? normalizeFavoritesObj(data.prefs.favorites) : data.prefs.favorites;
+              const locFav = state.favorites || (typeof loadFavorites === 'function' ? loadFavorites() : { songIds: [], playlistIds: [], queues: [] });
+              const mergedSongs = Array.from(new Set([...(locFav.songIds || []), ...(remFav.songIds || [])]));
+              const mergedPls = Array.from(new Set([...(locFav.playlistIds || []), ...(remFav.playlistIds || [])]));
+              const qMap = new Map();
+              [...(remFav.queues || []), ...(locFav.queues || [])].forEach(q => {
+                if (q && q.id) qMap.set(q.id, q);
+              });
+              state.favorites = { songIds: mergedSongs, playlistIds: mergedPls, queues: Array.from(qMap.values()) };
+              if (typeof saveFavorites === 'function') saveFavorites(true);
+            }
+                        if (data.prefs.themeAccent && THEME_ACCENTS.includes(data.prefs.themeAccent) && data.prefs.themeAccent !== getThemeAccent()) {
               applyThemeAccent(data.prefs.themeAccent, false);
             }
             if (typeof data.prefs.showChordDiagrams === 'boolean') {
@@ -1304,6 +1317,23 @@
     const MAX_RECENT_SONGS = 20;
     const QUEUE_RECENT_MIGRATED_KEY = 'ciframaster_queue_recent_migrated_v1';
 
+    function normalizeRecentResume(rs) {
+      if (!rs || typeof rs !== 'object' || !rs.songId) return null;
+      return {
+        songId: String(rs.songId),
+        playlistIdx: Math.max(0, Number(rs.playlistIdx) || 0),
+        sequenceEnabled: !!rs.sequenceEnabled,
+        shuffleEnabled: !!rs.shuffleEnabled,
+        shuffleOrder: Array.isArray(rs.shuffleOrder) ? rs.shuffleOrder.map(Number).filter(Number.isFinite) : [],
+        shufflePos: Math.max(0, Number(rs.shufflePos) || 0),
+        liveKey: rs.liveKey ? String(rs.liveKey) : '',
+        liveCapo: Math.max(0, Math.min(11, Number(rs.liveCapo) || 0)),
+        scrollSpeed: Number.isFinite(Number(rs.scrollSpeed)) ? Number(rs.scrollSpeed) : 3,
+        scrollTop: Math.max(0, Number(rs.scrollTop) || 0),
+        savedAt: Number(rs.savedAt) || Date.now()
+      };
+    }
+
     function normalizeRecentEntry(raw) {
       if (!raw) return null;
       if (typeof raw === 'string') {
@@ -1315,16 +1345,19 @@
         return { type: 'song', id: String(raw.id) };
       }
       if (raw.type === 'playlist' && raw.id) {
-        return {
+        const out = {
           type: 'playlist',
           id: String(raw.id),
           mode: raw.mode === 'shuf' ? 'shuf' : (raw.mode === 'seq' ? 'seq' : '')
         };
+        const rs = normalizeRecentResume(raw.resumeState);
+        if (rs) out.resumeState = rs;
+        return out;
       }
       if (raw.type === 'queue' && Array.isArray(raw.songIds) && raw.songIds.length) {
         const cleanIds = raw.songIds.filter(Boolean).map(String);
         if (!cleanIds.length) return null;
-        return {
+        const out = {
           type: 'queue',
           id: String(raw.id || raw.queueId || ('q-' + Date.now().toString(36))),
           name: String(raw.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
@@ -1334,6 +1367,9 @@
           songIds: cleanIds,
           mode: raw.mode === 'shuf' ? 'shuf' : (raw.mode === 'seq' ? 'seq' : '')
         };
+        const rs = normalizeRecentResume(raw.resumeState);
+        if (rs) out.resumeState = rs;
+        return out;
       }
       return null;
     }
@@ -1362,16 +1398,22 @@
       const queueSig = norm.type === 'queue'
         ? `${norm.name.toLowerCase()}::${norm.songIds.join(',')}`
         : '';
+      let prevResume = null;
       const filtered = (Array.isArray(list) ? list : [])
         .map(normalizeRecentEntry)
         .filter(item => {
           if (!item) return false;
-          if (getRecentEntryKey(item) === key) return false;
-          if (queueSig && item.type === 'queue' && `${item.name.toLowerCase()}::${item.songIds.join(',')}` === queueSig) {
+          const sameKey = getRecentEntryKey(item) === key;
+          const sameSig = !!(queueSig && item.type === 'queue' && `${item.name.toLowerCase()}::${item.songIds.join(',')}` === queueSig);
+          if (sameKey || sameSig) {
+            if (!prevResume && item.resumeState) prevResume = item.resumeState;
             return false;
           }
           return true;
         });
+      if (!norm.resumeState && prevResume) {
+        norm.resumeState = prevResume;
+      }
       return [norm, ...filtered].slice(0, MAX_RECENT_SONGS);
     }
 
@@ -1553,6 +1595,153 @@
       state.recentSongIds = cleanList(state.recentSongIds);
       state.stageRecentSongIds = cleanList(state.stageRecentSongIds);
       _persistRecentLists();
+      if (typeof pruneDeletedFromFavorites === 'function') pruneDeletedFromFavorites(opts);
+    }
+
+    function saveRecentEntryResumeState(type, id, resumeObj) {
+      if (!type || !id) return;
+      const cleanResume = normalizeRecentResume(resumeObj);
+      if (!cleanResume) return;
+      const targetKey = `${type}:${id}`;
+      const patch = (list) => (Array.isArray(list) ? list : []).map(raw => {
+        const item = normalizeRecentEntry(raw);
+        if (!item) return null;
+        if (getRecentEntryKey(item) === targetKey) {
+          return {
+            ...item,
+            mode: cleanResume.shuffleEnabled ? 'shuf' : (cleanResume.sequenceEnabled ? 'seq' : (item.mode || '')),
+            resumeState: cleanResume
+          };
+        }
+        return item;
+      }).filter(Boolean);
+      state.recentSongIds = patch(state.recentSongIds);
+      if (state.stageMode) state.stageRecentSongIds = patch(state.stageRecentSongIds);
+      _persistRecentLists();
+    }
+
+    // FAVORITAS (SETLISTS, FILAS E MÚSICAS)
+    function saveFavorites(skipRemote) {
+      state.favorites = typeof normalizeFavoritesObj === 'function'
+        ? normalizeFavoritesObj(state.favorites)
+        : (state.favorites || { songIds: [], playlistIds: [], queues: [] });
+      try {
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites));
+      } catch (e) {}
+      if (!skipRemote && typeof scheduleGoogleDriveSave === 'function') {
+        scheduleGoogleDriveSave();
+      }
+    }
+
+    function isFavoriteSong(songId) {
+      const f = state.favorites || { songIds: [] };
+      return !!(songId && Array.isArray(f.songIds) && f.songIds.includes(String(songId)));
+    }
+
+    function toggleFavoriteSong(songId) {
+      if (!songId) return false;
+      const id = String(songId);
+      const f = state.favorites || (state.favorites = loadFavorites());
+      const had = f.songIds.includes(id);
+      if (had) f.songIds = f.songIds.filter(x => x !== id);
+      else f.songIds = [id, ...f.songIds];
+      saveFavorites(false);
+      return !had;
+    }
+
+    function isFavoritePlaylist(plId) {
+      const f = state.favorites || { playlistIds: [] };
+      return !!(plId && Array.isArray(f.playlistIds) && f.playlistIds.includes(String(plId)));
+    }
+
+    function toggleFavoritePlaylist(plId) {
+      if (!plId) return false;
+      const id = String(plId);
+      const f = state.favorites || (state.favorites = loadFavorites());
+      const had = f.playlistIds.includes(id);
+      if (had) f.playlistIds = f.playlistIds.filter(x => x !== id);
+      else f.playlistIds = [id, ...f.playlistIds];
+      saveFavorites(false);
+      return !had;
+    }
+
+    function isFavoriteQueue(queueId) {
+      const f = state.favorites || { queues: [] };
+      return !!(queueId && Array.isArray(f.queues) && f.queues.some(q => q && q.id === String(queueId)));
+    }
+
+    function toggleFavoriteQueue(queueObj) {
+      if (!queueObj) return false;
+      const qId = String(queueObj.id || queueObj.queueId || '');
+      if (!qId) return false;
+      const f = state.favorites || (state.favorites = loadFavorites());
+      const had = f.queues.some(q => q && q.id === qId);
+      if (had) {
+        f.queues = f.queues.filter(q => q && q.id !== qId);
+      } else {
+        const cleanIds = Array.isArray(queueObj.songIds)
+          ? queueObj.songIds.filter(id => state.songs.some(s => s.id === id))
+          : [];
+        if (!cleanIds.length) return false;
+        f.queues = [{
+          id: qId,
+          name: String(queueObj.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
+          nameEdited: !!queueObj.nameEdited,
+          sourcePlaylistId: queueObj.sourcePlaylistId ? String(queueObj.sourcePlaylistId) : null,
+          sourcePlaylistName: queueObj.sourcePlaylistName ? String(queueObj.sourcePlaylistName) : '',
+          songIds: cleanIds,
+          createdAt: Number(queueObj.createdAt) || Date.now()
+        }, ...f.queues];
+      }
+      saveFavorites(false);
+      return !had;
+    }
+
+    function updateFavoriteQueueEntry(queueObj) {
+      if (!queueObj || !queueObj.queueId) return;
+      const qId = String(queueObj.queueId);
+      const f = state.favorites;
+      if (!f || !Array.isArray(f.queues) || !f.queues.some(q => q && q.id === qId)) return;
+      const cleanIds = Array.isArray(queueObj.songIds) ? [...queueObj.songIds] : [];
+      if (!cleanIds.length) {
+        f.queues = f.queues.filter(q => q && q.id !== qId);
+      } else {
+        f.queues = f.queues.map(q => (q && q.id === qId) ? {
+          ...q,
+          name: String(queueObj.name || q.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
+          nameEdited: !!queueObj.nameEdited,
+          sourcePlaylistId: queueObj.sourcePlaylistId || q.sourcePlaylistId || null,
+          sourcePlaylistName: queueObj.sourcePlaylistName || q.sourcePlaylistName || '',
+          songIds: cleanIds
+        } : q);
+      }
+      saveFavorites(false);
+    }
+
+    function pruneDeletedFromFavorites(opts) {
+      const f = state.favorites;
+      if (!f) return;
+      const delSongId = opts && opts.songId ? String(opts.songId) : '';
+      const delPlId = opts && opts.playlistId ? String(opts.playlistId) : '';
+      let changed = false;
+      if (delSongId && Array.isArray(f.songIds) && f.songIds.includes(delSongId)) {
+        f.songIds = f.songIds.filter(id => id !== delSongId);
+        changed = true;
+      }
+      if (delPlId && Array.isArray(f.playlistIds) && f.playlistIds.includes(delPlId)) {
+        f.playlistIds = f.playlistIds.filter(id => id !== delPlId);
+        changed = true;
+      }
+      if (delSongId && Array.isArray(f.queues)) {
+        const nextQ = f.queues.map(q => {
+          if (!q || !Array.isArray(q.songIds)) return null;
+          const kept = q.songIds.filter(id => id !== delSongId);
+          if (kept.length !== q.songIds.length) changed = true;
+          return kept.length ? { ...q, songIds: kept } : null;
+        }).filter(Boolean);
+        f.queues = nextQ;
+      }
+      if (changed) saveFavorites(true);
     }
 
     function recordRecentPlaylist(plId) {

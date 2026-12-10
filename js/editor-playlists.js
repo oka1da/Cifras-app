@@ -382,6 +382,11 @@
 
     // PLAYLIST MODAL
     let viewingPlaylistId = null;
+    let viewingPlaylistIsQueue = false;
+    let viewingQueueRef = null;
+    let viewingPlaylistFromRecent = false;
+    let viewingPlaylistResumeSnap = null;
+    let viewingPlaylistRecentMode = '';
     let viewingPlaylistEditMode = false;
     let viewingPlaylistAddQuery = '';
 
@@ -390,27 +395,64 @@
     }
 
     function _findSongCoverInPlaylist(song, pl) {
-      if (!song || !pl || !Array.isArray(pl.coverArts) || !pl.coverArts.length) return '';
+      if (!song) return '';
       const cleanT = (typeof _cleanSongTitleForArt === 'function') ? _cleanSongTitleForArt(song.title) : String(song.title || '');
       const tNorm = _normPvStr(cleanT);
       const aNorm = _normPvStr(song.artist || '');
-      for (const art of pl.coverArts) {
-        if (!art || !art.url) continue;
-        const an = _normPvStr(art.name || '');
-        if (tNorm && an && (an === tNorm || an.includes(tNorm) || tNorm.includes(an))) {
-          return art.url;
+      const pools = [];
+      if (pl && Array.isArray(pl.coverArts) && pl.coverArts.length) pools.push(pl.coverArts);
+      else if (Array.isArray(state.playlists)) {
+        for (const p of state.playlists) {
+          if (p && Array.isArray(p.coverArts) && p.coverArts.length) pools.push(p.coverArts);
         }
       }
-      if (aNorm) {
-        for (const art of pl.coverArts) {
+      for (const arts of pools) {
+        for (const art of arts) {
           if (!art || !art.url) continue;
-          const aa = _normPvStr(art.artist || art.name || '');
-          if (aa && (aa === aNorm || aa.includes(aNorm) || aNorm.includes(aa))) {
+          const an = _normPvStr(art.name || '');
+          if (tNorm && an && (an === tNorm || an.includes(tNorm) || tNorm.includes(an))) {
             return art.url;
           }
         }
       }
+      if (aNorm) {
+        for (const arts of pools) {
+          for (const art of arts) {
+            if (!art || !art.url) continue;
+            const aa = _normPvStr(art.artist || art.name || '');
+            if (aa && (aa === aNorm || aa.includes(aNorm) || aNorm.includes(aa))) {
+              return art.url;
+            }
+          }
+        }
+      }
       return '';
+    }
+
+    function _persistViewingQueueChanges(qObj) {
+      if (!qObj) return;
+      const validIds = (qObj.songIds || []).filter(id => state.songs.some(s => s.id === id));
+      qObj.songIds = validIds;
+      const normPayload = {
+        queueId: qObj.id || qObj.queueId,
+        name: qObj.name || 'Fila de reprodução',
+        nameEdited: !!qObj.nameEdited,
+        sourcePlaylistId: qObj.sourcePlaylistId || null,
+        sourcePlaylistName: qObj.sourcePlaylistName || '',
+        songIds: [...validIds],
+        createdAt: Number(qObj.createdAt) || Date.now()
+      };
+      if (typeof saveActiveQueue === 'function') {
+        if (validIds.length) saveActiveQueue(normPayload);
+        else {
+          if (normPayload.queueId && typeof removeRecentEntryByKey === 'function') {
+            removeRecentEntryByKey(`queue:${normPayload.queueId}`, false);
+          }
+          if (typeof clearActiveQueue === 'function') clearActiveQueue();
+        }
+      }
+      if (typeof updateRecentQueueEntry === 'function') updateRecentQueueEntry(normPayload);
+      if (typeof updateFavoriteQueueEntry === 'function') updateFavoriteQueueEntry(normPayload);
     }
 
     function closeAllPlViewRowMenus(exceptIdx) {
@@ -430,8 +472,8 @@
       });
     }
 
-    function bindPlViewTrackDrag(listBox, pl) {
-      if (!listBox || !pl) return;
+    function bindPlViewTrackDrag(listBox, targetObj, isQueueView) {
+      if (!listBox || !targetObj) return;
       const scrollBody = $('pl-view-modal-scroll');
       const HOLD_MS = 260;
       const MOVE_CANCEL_PX = 8;
@@ -548,13 +590,32 @@
           const newOrder = Array.from(listBox.querySelectorAll('.pl-view-song-row'))
             .map(r => r.dataset.pvSongId)
             .filter(Boolean);
-          const validCount = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+          const validCount = (targetObj.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
           if (newOrder.length === validCount) {
-            pl.songIds = newOrder;
-            if (typeof touchPlaylist === 'function') touchPlaylist(pl);
-            saveData();
-            if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
-            openPlaylistViewModal(pl.id, { editMode: viewingPlaylistEditMode, preserveScroll: true });
+            targetObj.songIds = newOrder;
+            if (isQueueView) {
+              _persistViewingQueueChanges(targetObj);
+              if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+              openPlaylistViewModal(QUEUE_PLAYLIST_ID, {
+                queueItem: targetObj,
+                editMode: viewingPlaylistEditMode,
+                fromRecent: viewingPlaylistFromRecent,
+                resumeState: viewingPlaylistResumeSnap,
+                recentMode: viewingPlaylistRecentMode,
+                preserveScroll: true
+              });
+            } else {
+              if (typeof touchPlaylist === 'function') touchPlaylist(targetObj);
+              saveData();
+              if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+              openPlaylistViewModal(targetObj.id, {
+                editMode: viewingPlaylistEditMode,
+                fromRecent: viewingPlaylistFromRecent,
+                resumeState: viewingPlaylistResumeSnap,
+                recentMode: viewingPlaylistRecentMode,
+                preserveScroll: true
+              });
+            }
           }
         };
 
@@ -614,14 +675,60 @@
       });
     }
 
+    function syncPlViewHeaderFavBtn() {
+      const btn = $('btn-pl-view-fav');
+      if (!btn) return;
+      const isFav = viewingPlaylistIsQueue
+        ? (viewingQueueRef && typeof isFavoriteQueue === 'function' ? isFavoriteQueue(viewingQueueRef.id) : false)
+        : (viewingPlaylistId && typeof isFavoritePlaylist === 'function' ? isFavoritePlaylist(viewingPlaylistId) : false);
+      btn.classList.toggle('is-fav', !!isFav);
+      btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+      btn.title = isFav ? 'Remover das favoritas' : 'Adicionar às favoritas';
+      btn.setAttribute('aria-label', isFav ? 'Remover das favoritas' : 'Adicionar às favoritas');
+    }
+
+    function toggleCurrentPlaylistViewFavorite() {
+      if (viewingPlaylistIsQueue) {
+        if (!viewingQueueRef || typeof toggleFavoriteQueue !== 'function') return;
+        const added = toggleFavoriteQueue(viewingQueueRef);
+        syncPlViewHeaderFavBtn();
+        if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+        showToast(added ? 'Fila adicionada às favoritas!' : 'Fila removida das favoritas.', 'success');
+      } else if (viewingPlaylistId && typeof toggleFavoritePlaylist === 'function') {
+        const added = toggleFavoritePlaylist(viewingPlaylistId);
+        syncPlViewHeaderFavBtn();
+        if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+        showToast(added ? 'Setlist adicionado às favoritas!' : 'Setlist removido das favoritas.', 'success');
+      }
+    }
+
     function togglePlaylistViewEditMode() {
-      if (!viewingPlaylistId) return;
+      if (!viewingPlaylistId && !viewingQueueRef) return;
       viewingPlaylistEditMode = !viewingPlaylistEditMode;
-      openPlaylistViewModal(viewingPlaylistId, { editMode: viewingPlaylistEditMode, preserveScroll: true });
+      if (viewingPlaylistIsQueue && viewingQueueRef) {
+        openPlaylistViewModal(QUEUE_PLAYLIST_ID, {
+          queueItem: viewingQueueRef,
+          editMode: viewingPlaylistEditMode,
+          fromRecent: viewingPlaylistFromRecent,
+          resumeState: viewingPlaylistResumeSnap,
+          recentMode: viewingPlaylistRecentMode,
+          preserveScroll: true
+        });
+      } else if (viewingPlaylistId) {
+        openPlaylistViewModal(viewingPlaylistId, {
+          editMode: viewingPlaylistEditMode,
+          fromRecent: viewingPlaylistFromRecent,
+          resumeState: viewingPlaylistResumeSnap,
+          recentMode: viewingPlaylistRecentMode,
+          preserveScroll: true
+        });
+      }
     }
 
     function syncPlViewHeaderEditBtn() {
       const btn = $('btn-pl-view-edit');
+      const kicker = $('pl-view-top-kicker');
+      if (kicker) kicker.textContent = viewingPlaylistIsQueue ? 'Fila' : 'Setlist';
       if (!btn) return;
       btn.classList.toggle('is-editing', !!viewingPlaylistEditMode);
       if (viewingPlaylistEditMode) {
@@ -629,44 +736,98 @@
         btn.title = 'Concluir edição';
       } else {
         btn.innerHTML = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="15" y2="6"/><line x1="3" y1="12" x2="11" y2="12"/><line x1="3" y1="18" x2="11" y2="18"/><path d="M18.5 11.5a2.12 2.12 0 1 1 3 3L16 20l-4 1 1-4 5.5-5.5Z"/></svg><span>Editar</span>`;
-        btn.title = 'Editar setlist';
+        btn.title = viewingPlaylistIsQueue ? 'Editar fila' : 'Editar setlist';
       }
     }
 
     function openPlaylistViewModal(plId, opts) {
-      const pl = state.playlists.find(p => p.id === plId);
-      if (!pl) return;
-      const prevId = viewingPlaylistId;
-      viewingPlaylistId = pl.id;
+      const isQueueView = !!(
+        (opts && opts.queueItem) ||
+        (typeof QUEUE_PLAYLIST_ID !== 'undefined' && plId === QUEUE_PLAYLIST_ID)
+      );
+
+      let targetObj = null;
+      if (isQueueView) {
+        if (opts && opts.queueItem) {
+          targetObj = { ...opts.queueItem, songIds: [...(opts.queueItem.songIds || [])] };
+        } else {
+          const curQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
+          if (!curQ) return;
+          targetObj = {
+            id: curQ.queueId || ('q-' + (Number(curQ.createdAt) || Date.now()).toString(36)),
+            name: curQ.name || 'Fila de reprodução',
+            nameEdited: !!curQ.nameEdited,
+            sourcePlaylistId: curQ.sourcePlaylistId || null,
+            sourcePlaylistName: curQ.sourcePlaylistName || '',
+            songIds: [...(curQ.songIds || [])],
+            createdAt: Number(curQ.createdAt) || Date.now()
+          };
+        }
+      } else {
+        targetObj = state.playlists.find(p => p.id === plId);
+      }
+      if (!targetObj) return;
+
+      const prevKey = viewingPlaylistIsQueue ? ('q:' + (viewingQueueRef && viewingQueueRef.id)) : ('p:' + viewingPlaylistId);
+      const nextKey = isQueueView ? ('q:' + targetObj.id) : ('p:' + targetObj.id);
+
+      viewingPlaylistIsQueue = isQueueView;
+      viewingQueueRef = isQueueView ? targetObj : null;
+      viewingPlaylistId = isQueueView ? QUEUE_PLAYLIST_ID : targetObj.id;
+
+      if (opts && typeof opts.fromRecent === 'boolean') {
+        viewingPlaylistFromRecent = opts.fromRecent;
+      } else if (prevKey !== nextKey) {
+        viewingPlaylistFromRecent = false;
+      }
+      if (opts && opts.resumeState !== undefined) {
+        viewingPlaylistResumeSnap = opts.resumeState || null;
+      } else if (prevKey !== nextKey) {
+        viewingPlaylistResumeSnap = null;
+      }
+      if (opts && typeof opts.recentMode === 'string') {
+        viewingPlaylistRecentMode = opts.recentMode;
+      } else if (prevKey !== nextKey) {
+        viewingPlaylistRecentMode = '';
+      }
+
       if (opts && typeof opts.editMode === 'boolean') {
         viewingPlaylistEditMode = opts.editMode;
-      } else if (prevId !== pl.id) {
+      } else if (prevKey !== nextKey) {
         viewingPlaylistEditMode = false;
         viewingPlaylistAddQuery = '';
       }
+
       syncPlViewHeaderEditBtn();
-      recordRecentPlaylist(pl.id);
+      syncPlViewHeaderFavBtn();
+      if (!isQueueView) recordRecentPlaylist(targetObj.id);
 
       const scroller = $('pl-view-modal-scroll');
       const savedScrollTop = (opts && opts.preserveScroll && scroller) ? scroller.scrollTop : 0;
 
-      const validSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      const validSongs = (targetObj.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
       const cnt = validSongs.length;
       const songsWord = cnt === 1 ? 'música' : 'músicas';
       const pvDur = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(validSongs) : '';
       const durClean = pvDur ? pvDur.replace(/^~\s*/, '') : '';
-      const metaSummary = cnt > 0 ? (durClean ? `${cnt} ${songsWord} • ${durClean}` : `${cnt} ${songsWord}`) : 'Nenhuma música ainda';
+      const srcLabel = isQueueView && targetObj.sourcePlaylistName && targetObj.sourcePlaylistName.toLowerCase() !== (targetObj.name || '').toLowerCase() && targetObj.sourcePlaylistName.toLowerCase() !== 'setlist'
+        ? `de ${targetObj.sourcePlaylistName}`
+        : '';
+      const metaSummary = cnt > 0
+        ? [`${cnt} ${songsWord}`, durClean, srcLabel].filter(Boolean).join(' • ')
+        : 'Nenhuma música ainda';
 
       const activeSes = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
-      const isActiveSes = !!(activeSes && activeSes.playlistId === pl.id);
+      const isLiveActiveSes = isQueueView
+        ? !!(activeSes && activeSes.playlistId === QUEUE_PLAYLIST_ID && state.activeQueue && state.activeQueue.queueId === targetObj.id)
+        : !!(activeSes && activeSes.playlistId === targetObj.id);
 
-      const coverUrl = (Array.isArray(pl.coverArts) && pl.coverArts[0] && pl.coverArts[0].url) ? pl.coverArts[0].url : '';
-      const coverHtml = coverUrl
-        ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(pl.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />`
-        : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg>`;
+      const effectiveResumeSnap = isLiveActiveSes ? activeSes : viewingPlaylistResumeSnap;
+      const showContinueBtn = !!(cnt > 0 && (isLiveActiveSes || viewingPlaylistFromRecent || effectiveResumeSnap));
 
       const noteFallbackSvg = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>`;
       const moreDotsSvg = `<svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>`;
+      const starSvg = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
       const renameSongSvg = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1"/><path d="M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M9 7v10"/></svg>`;
       const editCifraSvg = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/><path d="m15 5 3 3"/></svg>`;
       const movePlSvg = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12"/><path d="M3 12h8"/><path d="M3 18h8"/><path d="M14 15h7"/><path d="m18 12 3 3-3 3"/></svg>`;
@@ -677,7 +838,7 @@
           return `<div class="pl-view-empty-filter">Nenhuma música encontrada com esse filtro.</div>`;
         }
         return songsList.map(({ song: s, origIdx }) => {
-          const songCover = _findSongCoverInPlaylist(s, pl);
+          const songCover = _findSongCoverInPlaylist(s, isQueueView ? null : targetObj);
           const bpm = (typeof getSongBpm === 'function') ? getSongBpm(s) : (Number(s.bpm) >= 30 && Number(s.bpm) <= 240 ? Math.round(Number(s.bpm)) : 0);
           const tunMeta = (s.tuning && typeof getSongTuningMeta === 'function') ? getSongTuningMeta(s.tuning) : null;
           const extras = [];
@@ -685,6 +846,7 @@
           if (bpm) extras.push(`${bpm} BPM`);
           if (tunMeta && s.tuning) extras.push(tunMeta.shortLabel);
           const extrasHtml = extras.length ? `<span class="pl-view-song-extras">• ${escapeHtml(extras.join(' • '))}</span>` : '';
+          const isSongFav = typeof isFavoriteSong === 'function' ? isFavoriteSong(s.id) : false;
           return `
             <article class="pl-view-song-row" data-pop-pl-idx="${origIdx}" data-pv-song-id="${escapeHtml(s.id)}" role="button" tabindex="0">
               <div class="pl-view-song-cover" aria-hidden="true">
@@ -705,6 +867,10 @@
                 ${moreDotsSvg}
               </button>
               <div class="song-card-menu pl-view-row-menu view-hidden" data-pv-song-dropdown="${origIdx}" role="menu">
+                <button type="button" class="song-card-menu-item ${isSongFav ? 'is-fav-active' : ''}" data-pv-song-fav="${origIdx}" role="menuitem">
+                  ${starSvg}
+                  <span>${isSongFav ? 'Remover das favoritas' : 'Adicionar às favoritas'}</span>
+                </button>
                 <button type="button" class="song-card-menu-item" data-pv-song-rename="${origIdx}" role="menuitem">
                   ${renameSongSvg}
                   <span>Renomear</span>
@@ -719,7 +885,7 @@
                 </button>
                 <button type="button" class="song-card-menu-item danger" data-pv-song-rem="${origIdx}" role="menuitem">
                   ${trashSvg}
-                  <span>Deletar do setlist</span>
+                  <span>${isQueueView ? 'Remover da fila' : 'Deletar do setlist'}</span>
                 </button>
               </div>
             </article>
@@ -728,7 +894,7 @@
       };
 
       const renderEditAddList = () => {
-        const inSet = new Set(pl.songIds || []);
+        const inSet = new Set(targetObj.songIds || []);
         const q = (viewingPlaylistAddQuery || '').toLowerCase().trim();
         const avail = state.songs.filter(s =>
           !inSet.has(s.id) &&
@@ -736,7 +902,7 @@
         );
         if (!avail.length) {
           const msg = (!q && state.songs.length > 0)
-            ? 'Todas as cifras do repertório já estão neste setlist.'
+            ? `Todas as cifras do repertório já estão ${isQueueView ? 'nesta fila' : 'neste setlist'}.`
             : 'Nenhuma cifra encontrada.';
           return `<div class="pl-view-empty-filter">${msg}</div>`;
         }
@@ -746,7 +912,7 @@
               <div class="pl-edit-title">${escapeHtml(s.title)}</div>
               <div class="pl-edit-sub">${escapeHtml(s.artist || 'Artista')}${s.key ? ` · ${escapeHtml(s.key)}` : ''}</div>
             </div>
-            <button type="button" class="btn-sm pl-avail-add-btn pl-view-add-song-btn" data-pv-add-song="${escapeHtml(s.id)}" title="Adicionar ao setlist" aria-label="Adicionar ${escapeHtml(s.title)} ao setlist">
+            <button type="button" class="btn-sm pl-avail-add-btn pl-view-add-song-btn" data-pv-add-song="${escapeHtml(s.id)}" title="Adicionar" aria-label="Adicionar ${escapeHtml(s.title)}">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
             </button>
           </div>
@@ -758,54 +924,72 @@
         <section class="pl-view-hero pl-view-hero-clean ${viewingPlaylistEditMode ? 'is-editing' : ''}">
           <div class="pl-view-hero-info">
             ${viewingPlaylistEditMode ? `
-              <input type="text" id="pl-view-name-input" class="pl-view-name-input" value="${escapeHtml(pl.name)}" placeholder="Nome do setlist..." maxlength="80" autocomplete="off" aria-label="Nome do setlist" />
+              <input type="text" id="pl-view-name-input" class="pl-view-name-input" value="${escapeHtml(targetObj.name)}" placeholder="${isQueueView ? 'Nome da fila...' : 'Nome do setlist...'}" maxlength="80" autocomplete="off" aria-label="${isQueueView ? 'Nome da fila' : 'Nome do setlist'}" />
             ` : `
-              <h2 class="pl-view-title" id="pl-view-modal-title">${escapeHtml(pl.name)}</h2>
+              <h2 class="pl-view-title" id="pl-view-modal-title">${escapeHtml(targetObj.name)}</h2>
             `}
             <div class="pl-view-meta" id="pl-view-modal-sub">${escapeHtml(metaSummary)}</div>
-            ${!viewingPlaylistEditMode && isActiveSes ? `<span class="pl-view-live-badge">Em andamento</span>` : ''}
+            ${!viewingPlaylistEditMode && isLiveActiveSes ? `<span class="pl-view-live-badge">Em andamento</span>` : ''}
           </div>
         </section>
 
         ${!viewingPlaylistEditMode ? `
-          <div class="pl-view-actions" role="group" aria-label="Ações do setlist">
+          <div class="pl-view-actions" role="group" aria-label="Ações">
             <button type="button" class="pl-view-act-btn is-primary" id="pl-pop-play-seq" ${cnt === 0 ? 'disabled' : ''}>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
-              <span>${isActiveSes ? 'Continuar' : 'Tocar'}</span>
+              <span>${showContinueBtn ? 'Continuar' : 'Tocar'}</span>
             </button>
             <button type="button" class="pl-view-act-btn" id="pl-pop-play-shuf" ${cnt === 0 ? 'disabled' : ''}>
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
               <span>Aleatório</span>
             </button>
-            <button type="button" class="pl-view-act-btn" id="pl-pop-open-queue" ${cnt === 0 ? 'disabled' : ''}>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
-              <span>Fila</span>
-            </button>
+            ${isQueueView ? `
+              <button type="button" class="pl-view-act-btn" id="pl-pop-save-as-setlist" ${cnt === 0 ? 'disabled' : ''}>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                <span>Setlist</span>
+              </button>
+            ` : `
+              <button type="button" class="pl-view-act-btn" id="pl-pop-open-queue" ${cnt === 0 ? 'disabled' : ''}>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+                <span>Fila</span>
+              </button>
+            `}
           </div>
         ` : `
           <div class="pl-view-edit-tools">
-            <button type="button" class="pl-view-act-btn" id="btn-pv-export-json">
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              <span>Exportar</span>
-            </button>
-            <button type="button" class="pl-view-act-btn is-danger" id="btn-pv-delete-pl">
-              ${trashSvg}
-              <span>Excluir setlist</span>
-            </button>
+            ${isQueueView ? `
+              <button type="button" class="pl-view-act-btn" id="pl-pop-save-as-setlist" ${cnt === 0 ? 'disabled' : ''}>
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                <span>Salvar setlist</span>
+              </button>
+              <button type="button" class="pl-view-act-btn is-danger" id="btn-pv-delete-pl">
+                ${trashSvg}
+                <span>Excluir fila</span>
+              </button>
+            ` : `
+              <button type="button" class="pl-view-act-btn" id="btn-pv-export-json">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Exportar</span>
+              </button>
+              <button type="button" class="pl-view-act-btn is-danger" id="btn-pv-delete-pl">
+                ${trashSvg}
+                <span>Excluir setlist</span>
+              </button>
+            `}
           </div>
         `}
 
         ${!viewingPlaylistEditMode && cnt >= 6 ? `
           <div class="pl-view-search-wrap">
             <svg class="pl-view-search-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-            <input type="search" id="pl-view-filter-input" class="pl-view-search-input" placeholder="Filtrar músicas neste setlist..." autocomplete="off" />
+            <input type="search" id="pl-view-filter-input" class="pl-view-search-input" placeholder="Filtrar músicas..." autocomplete="off" />
           </div>
         ` : ''}
 
         ${cnt === 0 ? `
           <div class="pl-view-empty-card">
-            <div class="pl-view-empty-title">Setlist vazio</div>
-            <p class="pl-view-empty-desc">Adicione cifras do seu repertório para montar este setlist.</p>
+            <div class="pl-view-empty-title">${isQueueView ? 'Fila vazia' : 'Setlist vazio'}</div>
+            <p class="pl-view-empty-desc">Adicione cifras do seu repertório para montar ${isQueueView ? 'esta fila' : 'este setlist'}.</p>
             ${!viewingPlaylistEditMode ? `
               <button type="button" class="btn-primary pl-view-empty-btn" id="btn-pl-view-empty-edit">
                 <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
@@ -836,6 +1020,33 @@
         ` : ''}
       `;
 
+      const reopenSelf = (extraOpts) => {
+        if (isQueueView) {
+          openPlaylistViewModal(QUEUE_PLAYLIST_ID, Object.assign({
+            queueItem: targetObj,
+            editMode: viewingPlaylistEditMode,
+            fromRecent: viewingPlaylistFromRecent,
+            resumeState: viewingPlaylistResumeSnap,
+            recentMode: viewingPlaylistRecentMode,
+            preserveScroll: true
+          }, extraOpts || {}));
+        } else {
+          openPlaylistViewModal(targetObj.id, Object.assign({
+            editMode: viewingPlaylistEditMode,
+            fromRecent: viewingPlaylistFromRecent,
+            resumeState: viewingPlaylistResumeSnap,
+            recentMode: viewingPlaylistRecentMode,
+            preserveScroll: true
+          }, extraOpts || {}));
+        }
+      };
+
+      const activateQueueBeforePlay = () => {
+        if (!isQueueView) return targetObj.id;
+        _persistViewingQueueChanges(targetObj);
+        return QUEUE_PLAYLIST_ID;
+      };
+
       if (!window._cmPlViewMenuBound) {
         window._cmPlViewMenuBound = true;
         document.addEventListener('click', (ev) => {
@@ -856,10 +1067,11 @@
             const idx = parseInt(el.dataset.popPlIdx, 10) || 0;
             if (validSongs[idx]) {
               closeAllPlViewRowMenus();
+              const playPlId = activateQueueBeforePlay();
               closePlaylistViewModal(true);
               state.sequenceEnabled = false;
               state.shuffleEnabled = false;
-              openSongAsPlayer(validSongs[idx].id, pl.id, idx);
+              openSongAsPlayer(validSongs[idx].id, playPlId, idx);
             }
           };
           el.addEventListener('click', openRow);
@@ -887,10 +1099,24 @@
               const bodyRect = scroller ? scroller.getBoundingClientRect() : null;
               const rowRect = row.getBoundingClientRect();
               const maxBottom = bodyRect ? bodyRect.bottom : window.innerHeight;
-              menu.classList.toggle('open-up', (maxBottom - rowRect.bottom) < 195);
+              menu.classList.toggle('open-up', (maxBottom - rowRect.bottom) < 235);
             } else {
               menu.classList.remove('open-up');
             }
+          });
+        });
+
+        listBox.querySelectorAll('[data-pv-song-fav]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeAllPlViewRowMenus();
+            const idx = parseInt(btn.dataset.pvSongFav, 10);
+            const song = validSongs[idx];
+            if (!song || typeof toggleFavoriteSong !== 'function') return;
+            const added = toggleFavoriteSong(song.id);
+            if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+            reopenSelf();
+            showToast(added ? `"${song.title}" adicionada às favoritas!` : `"${song.title}" removida das favoritas.`, 'success');
           });
         });
 
@@ -905,10 +1131,10 @@
               openPlaylistRenamePopup(song.title, 'Nome da música...', (clean) => {
                 song.title = clean;
                 if (typeof touchSong === 'function') touchSong(song);
-                delete pl.coverArtsSig;
+                if (!isQueueView) delete targetObj.coverArtsSig;
                 saveData();
                 if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
-                openPlaylistViewModal(pl.id, { editMode: viewingPlaylistEditMode, preserveScroll: true });
+                reopenSelf();
                 showToast(`Música renomeada para "${clean}"!`, 'success');
               });
             }
@@ -936,8 +1162,8 @@
             const song = validSongs[idx];
             if (!song) return;
             openMoveToPlaylistModal(song.id, {
-              sourcePlaylistId: pl.id,
-              onMoved: () => openPlaylistViewModal(pl.id, { editMode: viewingPlaylistEditMode, preserveScroll: true })
+              sourcePlaylistId: isQueueView ? null : targetObj.id,
+              onMoved: () => reopenSelf()
             });
           });
         });
@@ -949,17 +1175,24 @@
             const idx = parseInt(btn.dataset.pvSongRem, 10);
             const song = validSongs[idx];
             if (!song) return;
-            pl.songIds = (pl.songIds || []).filter(id => id !== song.id);
-            delete pl.coverArtsSig;
-            if (typeof touchPlaylist === 'function') touchPlaylist(pl);
-            saveData();
-            if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
-            openPlaylistViewModal(pl.id, { editMode: viewingPlaylistEditMode, preserveScroll: true });
-            showToast(`"${song.title}" removida do setlist.`);
+            targetObj.songIds = (targetObj.songIds || []).filter(id => id !== song.id);
+            if (isQueueView) {
+              _persistViewingQueueChanges(targetObj);
+              if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+              reopenSelf();
+              showToast(`"${song.title}" removida da fila.`);
+            } else {
+              delete targetObj.coverArtsSig;
+              if (typeof touchPlaylist === 'function') touchPlaylist(targetObj);
+              saveData();
+              if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+              reopenSelf();
+              showToast(`"${song.title}" removida do setlist.`);
+            }
           });
         });
 
-        bindPlViewTrackDrag(listBox, pl);
+        bindPlViewTrackDrag(listBox, targetObj, isQueueView);
       };
       bindSongRowEvents();
 
@@ -981,18 +1214,23 @@
         });
       }
 
-      // Edit-mode bindings inside #playlist-view-modal
       const nameInp = $('pl-view-name-input');
       if (nameInp) {
         const commitName = () => {
           const clean = String(nameInp.value || '').trim();
-          if (!clean || clean === pl.name) return;
-          pl.name = clean;
-          delete pl.coverArtsSig;
-          if (typeof touchPlaylist === 'function') touchPlaylist(pl);
-          saveData();
-          if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
-          if (typeof fetchSetlistCoverArt === 'function') fetchSetlistCoverArt(pl, true);
+          if (!clean || clean === targetObj.name) return;
+          targetObj.name = clean;
+          if (isQueueView) {
+            targetObj.nameEdited = true;
+            _persistViewingQueueChanges(targetObj);
+            if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+          } else {
+            delete targetObj.coverArtsSig;
+            if (typeof touchPlaylist === 'function') touchPlaylist(targetObj);
+            saveData();
+            if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+            if (typeof fetchSetlistCoverArt === 'function') fetchSetlistCoverArt(targetObj, true);
+          }
         };
         nameInp.addEventListener('blur', commitName);
         nameInp.addEventListener('keydown', (ev) => {
@@ -1011,15 +1249,21 @@
             e.stopPropagation();
             const sid = btn.dataset.pvAddSong;
             if (!sid) return;
-            if (!Array.isArray(pl.songIds)) pl.songIds = [];
-            if (!pl.songIds.includes(sid)) {
-              pl.songIds.push(sid);
-              delete pl.coverArtsSig;
-              if (typeof touchPlaylist === 'function') touchPlaylist(pl);
-              saveData();
-              if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
-              if (typeof fetchSetlistCoverArt === 'function') fetchSetlistCoverArt(pl, true);
-              openPlaylistViewModal(pl.id, { editMode: true, preserveScroll: true });
+            if (!Array.isArray(targetObj.songIds)) targetObj.songIds = [];
+            if (!targetObj.songIds.includes(sid)) {
+              targetObj.songIds.push(sid);
+              if (isQueueView) {
+                _persistViewingQueueChanges(targetObj);
+                if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+                reopenSelf({ editMode: true });
+              } else {
+                delete targetObj.coverArtsSig;
+                if (typeof touchPlaylist === 'function') touchPlaylist(targetObj);
+                saveData();
+                if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+                if (typeof fetchSetlistCoverArt === 'function') fetchSetlistCoverArt(targetObj, true);
+                reopenSelf({ editMode: true });
+              }
             }
           });
         });
@@ -1038,29 +1282,64 @@
         });
       }
 
-      if ($('btn-pv-export-json')) {
+      if ($('btn-pv-export-json') && !isQueueView) {
         $('btn-pv-export-json').addEventListener('click', () => {
-          state.editingPlaylistId = pl.id;
-          state.plDraftSongIds = [...(pl.songIds || [])];
-          if ($('pl-name-input')) $('pl-name-input').value = pl.name || 'setlist';
+          state.editingPlaylistId = targetObj.id;
+          state.plDraftSongIds = [...(targetObj.songIds || [])];
+          if ($('pl-name-input')) $('pl-name-input').value = targetObj.name || 'setlist';
           if (typeof exportCurrentPlaylist === 'function') exportCurrentPlaylist('json');
         });
       }
+
+      if ($('pl-pop-save-as-setlist') && isQueueView) {
+        $('pl-pop-save-as-setlist').addEventListener('click', async () => {
+          if (!validSongs.length) return;
+          const nextName = await cmPrompt('Nome do novo setlist:', targetObj.name || 'Nova Fila', {
+            title: 'Salvar fila como setlist',
+            confirmLabel: 'Salvar'
+          });
+          if (!nextName) return;
+          const clean = String(nextName).trim();
+          if (!clean) return;
+          const newPl = { id: uid('pl'), name: clean, songIds: validSongs.map(s => s.id), updatedAt: Date.now() };
+          state.playlists.push(newPl);
+          saveData();
+          if (typeof fetchSetlistCoverArt === 'function') fetchSetlistCoverArt(newPl, true);
+          if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+          showToast(`Setlist "${clean}" criado!`, 'success');
+        });
+      }
+
       if ($('btn-pv-delete-pl')) {
         $('btn-pv-delete-pl').addEventListener('click', async () => {
-          const ok = await cmConfirm(`Deseja excluir o setlist "${pl.name}"?`, { title: 'Excluir setlist', confirmLabel: 'Excluir', danger: true });
+          if (isQueueView) {
+            const ok = await cmConfirm(`Deseja excluir a fila "${targetObj.name}"?`, { title: 'Excluir fila', confirmLabel: 'Excluir', danger: true });
+            if (!ok) return;
+            if (typeof removeRecentEntryByKey === 'function') removeRecentEntryByKey(`queue:${targetObj.id}`, false);
+            if (typeof isFavoriteQueue === 'function' && isFavoriteQueue(targetObj.id) && typeof toggleFavoriteQueue === 'function') {
+              toggleFavoriteQueue(targetObj);
+            }
+            if (state.activeQueue && state.activeQueue.queueId === targetObj.id && typeof clearActiveQueue === 'function') {
+              clearActiveQueue();
+            }
+            closePlaylistViewModal();
+            if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+            showToast('Fila excluída.', 'success');
+            return;
+          }
+          const ok = await cmConfirm(`Deseja excluir o setlist "${targetObj.name}"?`, { title: 'Excluir setlist', confirmLabel: 'Excluir', danger: true });
           if (!ok) return;
-          if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(pl.id);
-          if (typeof pruneDeletedFromRecent === 'function') pruneDeletedFromRecent({ playlistId: pl.id });
-          state.playlists = state.playlists.filter(p => p.id !== pl.id);
-          state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== pl.id);
-          state.pinnedPlaylistIds = (state.pinnedPlaylistIds || []).filter(pid => pid !== pl.id);
+          if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(targetObj.id);
+          if (typeof pruneDeletedFromRecent === 'function') pruneDeletedFromRecent({ playlistId: targetObj.id });
+          state.playlists = state.playlists.filter(p => p.id !== targetObj.id);
+          state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== targetObj.id);
+          state.pinnedPlaylistIds = (state.pinnedPlaylistIds || []).filter(pid => pid !== targetObj.id);
           try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
           if (typeof savePinnedPlaylistIds === 'function') savePinnedPlaylistIds();
           saveData();
           closePlaylistViewModal();
           if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
-          showToast(`Setlist "${pl.name}" excluído.`, 'success');
+          showToast(`Setlist "${targetObj.name}" excluído.`, 'success');
         });
       }
 
@@ -1068,40 +1347,44 @@
       if (seqBtn) {
         seqBtn.addEventListener('click', () => {
           if (!validSongs.length) return;
+          const playPlId = activateQueueBeforePlay();
+          const snapToResume = effectiveResumeSnap;
+          const useRecentShuf = viewingPlaylistRecentMode === 'shuf';
           closePlaylistViewModal(true);
-          if (isActiveSes && typeof resumeActivePlaylistSession === 'function') {
-            resumeActivePlaylistSession(pl.id);
-            return;
+          if (snapToResume && typeof resumePlaylistFromSnapshot === 'function') {
+            if (resumePlaylistFromSnapshot(playPlId, snapToResume)) return;
           }
-          state.sequenceEnabled = true;
-          state.shuffleEnabled = false;
-          openPlaylistAsPlayer(validSongs[0].id, pl.id, 0);
+          const startIdx = useRecentShuf ? Math.floor(Math.random() * validSongs.length) : 0;
+          state.sequenceEnabled = !useRecentShuf;
+          state.shuffleEnabled = useRecentShuf;
+          openPlaylistAsPlayer(validSongs[startIdx].id, playPlId, startIdx);
         });
       }
       const shufBtn = $('pl-pop-play-shuf');
       if (shufBtn) {
         shufBtn.addEventListener('click', () => {
           if (!validSongs.length) return;
+          const playPlId = activateQueueBeforePlay();
           closePlaylistViewModal(true);
           state.sequenceEnabled = false;
           state.shuffleEnabled = true;
           const startIdx = Math.floor(Math.random() * validSongs.length);
-          openPlaylistAsPlayer(validSongs[startIdx].id, pl.id, startIdx);
+          openPlaylistAsPlayer(validSongs[startIdx].id, playPlId, startIdx);
         });
       }
       const queueBtn = $('pl-pop-open-queue');
-      if (queueBtn) {
+      if (queueBtn && !isQueueView) {
         queueBtn.addEventListener('click', () => {
           if (typeof markNavReplace === 'function') markNavReplace('playlist-view-modal');
           closePlaylistViewModal(true);
-          if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(pl.id, false);
+          if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(targetObj.id, false);
         });
       }
       const emptyEditBtn = $('btn-pl-view-empty-edit');
       if (emptyEditBtn) {
         emptyEditBtn.addEventListener('click', () => {
           viewingPlaylistEditMode = true;
-          openPlaylistViewModal(pl.id, { editMode: true });
+          reopenSelf({ editMode: true });
         });
       }
 
@@ -1122,6 +1405,11 @@
       const modal = $('playlist-view-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       viewingPlaylistId = null;
+      viewingPlaylistIsQueue = false;
+      viewingQueueRef = null;
+      viewingPlaylistFromRecent = false;
+      viewingPlaylistResumeSnap = null;
+      viewingPlaylistRecentMode = '';
       viewingPlaylistEditMode = false;
       viewingPlaylistAddQuery = '';
       if (!wasOpen) return;
@@ -1416,9 +1704,9 @@
         listEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.84rem;padding:8px 0;">${excludePlId ? 'Nenhum outro setlist disponível. Crie um novo abaixo.' : 'Nenhum setlist criado ainda. Crie um abaixo.'}</div>`;
       } else {
         listEl.innerHTML = targetPls.map(pl => `
-          <button type="button" class="playlist-track-row" data-pick-move-pl="${escapeHtml(pl.id)}" style="width:100%;justify-content:space-between;text-align:left;">
-            <span class="track-title">${escapeHtml(pl.name)}</span>
-            <span style="font-size:0.78rem;color:var(--accent);font-weight:700;">Mover</span>
+          <button type="button" class="playlist-track-row move-pl-pick-row" data-pick-move-pl="${escapeHtml(pl.id)}">
+            <span class="track-title move-pl-pick-title" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
+            <span class="move-pl-plus-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
           </button>
         `).join('');
         listEl.querySelectorAll('[data-pick-move-pl]').forEach(btn => {
@@ -1432,6 +1720,7 @@
       if (typeof cancelHideAnim === 'function') cancelHideAnim(mvModal);
       const mvWasOpen = !!(mvModal && !mvModal.classList.contains('view-hidden'));
       if (mvModal) mvModal.classList.remove('view-hidden');
+      if (typeof syncPlaylistNameMarquees === 'function') requestAnimationFrame(() => syncPlaylistNameMarquees($('move-pl-list')));
       if (!mvWasOpen) pushNav('move-pl-modal');
     }
 
@@ -1457,9 +1746,9 @@
         listEl.innerHTML = state.playlists.map(pl => {
           const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
           return `
-            <button type="button" class="playlist-track-row" data-pick-move-pl="${escapeHtml(pl.id)}" style="width:100%;justify-content:space-between;text-align:left;">
-              <span class="track-title">${escapeHtml(pl.name)} <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">(${cnt})</span></span>
-              <span style="font-size:0.78rem;color:var(--accent);font-weight:700;">+ Adicionar</span>
+            <button type="button" class="playlist-track-row move-pl-pick-row" data-pick-move-pl="${escapeHtml(pl.id)}">
+              <span class="track-title move-pl-pick-title" data-pl-name-marquee="${escapeHtml(pl.name)} (${cnt})">${escapeHtml(pl.name)} <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">(${cnt})</span></span>
+              <span class="move-pl-plus-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg></span>
             </button>
           `;
         }).join('');
@@ -1474,6 +1763,7 @@
       if (typeof cancelHideAnim === 'function') cancelHideAnim(mvModal);
       const mvWasOpen = !!(mvModal && !mvModal.classList.contains('view-hidden'));
       if (mvModal) mvModal.classList.remove('view-hidden');
+      if (typeof syncPlaylistNameMarquees === 'function') requestAnimationFrame(() => syncPlaylistNameMarquees($('move-pl-list')));
       if (!mvWasOpen) pushNav('move-pl-modal');
     }
 

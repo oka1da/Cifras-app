@@ -63,7 +63,7 @@
       const tabsEl = $('style-tabs');
       if (tabsEl) tabsEl.classList.toggle('view-hidden', isStageHome || !hp.showStyleTabs);
       const CATEGORY_TABS = ['Estilo', 'Afinação', 'Tom', 'Artista'];
-      const allTabs = ['Todas', 'Setlists', ...CATEGORY_TABS];
+      const allTabs = ['Todas', 'Setlists', 'Favoritas', ...CATEGORY_TABS];
       if (isStageHome || !hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
       const tabsHtml = allTabs.map(tab => `
         <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
@@ -137,12 +137,12 @@
             const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
             if (!plSongs.length) continue;
             seenRecentKeys.add(rKey);
-            recentItems.push({ type: 'playlist', key: rKey, id: pl.id, playlist: pl, songs: plSongs, mode: item.mode || '' });
+            recentItems.push({ type: 'playlist', key: rKey, id: pl.id, playlist: pl, songs: plSongs, mode: item.mode || '', resumeState: item.resumeState || null });
           } else if (item.type === 'queue') {
             const qSongs = (item.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
             if (!qSongs.length) continue;
             seenRecentKeys.add(rKey);
-            recentItems.push({ type: 'queue', key: rKey, id: item.id, queue: item, songs: qSongs, mode: item.mode || '' });
+            recentItems.push({ type: 'queue', key: rKey, id: item.id, queue: item, songs: qSongs, mode: item.mode || '', resumeState: item.resumeState || null });
           }
           if (recentItems.length >= recentExpandedLimit) break;
         }
@@ -237,10 +237,24 @@
                   </div>
                   ${!isStageHome ? `
                     <div class="recent-card-right-group">
-                      <button type="button" class="recent-queue-edit-btn" data-edit-recent-queue="${escapeHtml(qObj.id)}" title="Editar fila" aria-label="Editar fila ${escapeHtml(qObj.name || '')}">
-                        ${recentQueueEditIcon}
-                      </button>
                       <span class="recent-card-type-badge is-queue">Fila</span>
+                      <button type="button" class="recent-queue-menu-btn" data-queue-row-menu-toggle="${escapeHtml(qObj.id)}" title="Opções da fila" aria-label="Opções da fila ${escapeHtml(qObj.name || '')}" aria-haspopup="menu" aria-expanded="false">
+                        <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
+                      </button>
+                      <div class="song-card-menu recent-queue-dropdown view-hidden" data-queue-row-menu="${escapeHtml(qObj.id)}" role="menu">
+                        <button type="button" class="song-card-menu-item ${typeof isFavoriteQueue === 'function' && isFavoriteQueue(qObj.id) ? 'is-fav-active' : ''}" data-fav-queue="${escapeHtml(qObj.id)}" role="menuitem">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                          <span>${typeof isFavoriteQueue === 'function' && isFavoriteQueue(qObj.id) ? 'Remover das favoritas' : 'Adicionar às favoritas'}</span>
+                        </button>
+                        <button type="button" class="song-card-menu-item" data-edit-recent-queue="${escapeHtml(qObj.id)}" role="menuitem">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="15" y2="6"/><line x1="3" y1="12" x2="11" y2="12"/><line x1="3" y1="18" x2="11" y2="18"/><path d="M18.5 11.5a2.12 2.12 0 1 1 3 3L16 20l-4 1 1-4 5.5-5.5Z"/></svg>
+                          <span>Editar fila</span>
+                        </button>
+                        <button type="button" class="song-card-menu-item danger" data-remove-recent="${escapeHtml(item.key)}" role="menuitem">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                          <span>Remover</span>
+                        </button>
+                      </div>
                     </div>
                   ` : ''}
                 </article>
@@ -448,6 +462,10 @@
                       <span>Montar fila</span>
                     </button>
                   ` : ''}
+                  <button type="button" class="hub-pl-more-item ${typeof isFavoritePlaylist === 'function' && isFavoritePlaylist(pl.id) ? 'is-active' : ''}" data-pl-menu-fav="${escapeHtml(pl.id)}" role="menuitem">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    <span>${typeof isFavoritePlaylist === 'function' && isFavoritePlaylist(pl.id) ? 'Remover das favoritas' : 'Adicionar às favoritas'}</span>
+                  </button>
                   <button type="button" class="hub-pl-more-item ${isPinnedPl ? 'is-active' : ''}" data-pl-menu-pin="${escapeHtml(pl.id)}" role="menuitem">
                     ${pinSvgIcon}
                     <span>${isPinnedPl ? 'Desafixar' : 'Fixar'}</span>
@@ -638,15 +656,17 @@
       blocks.playlists = html;
       html = '';
       if (!isStageHome && state.activeTab !== 'Setlists') {
-        const renderSongCardItem = (s, extraIdx) => {
+        const renderSongCardItem = (s, extraIdx, cardOpts) => {
           const tunMeta = s.tuning && typeof getSongTuningMeta === 'function' ? getSongTuningMeta(s.tuning) : null;
           const extraCls = typeof extraIdx === 'number' ? ' loose-song-extra' : '';
           const extraStyle = typeof extraIdx === 'number' ? ` style="--stagger-i:${extraIdx}"` : '';
+          const showQuickPlus = !!(cardOpts && cardOpts.showQuickPlus);
+          const isFavSong = typeof isFavoriteSong === 'function' ? isFavoriteSong(s.id) : false;
           return `
             <article class="song-card${extraCls}"${extraStyle} data-open-song="${escapeHtml(s.id)}">
               <div class="song-card-top">
                 <div class="song-card-info">
-                  <div class="song-title">${escapeHtml(s.title)}</div>
+                  <div class="song-title" data-pl-name-marquee="${escapeHtml(s.title)}">${escapeHtml(s.title)}</div>
                   <div class="song-card-subline">
                     <span class="song-artist">${escapeHtml(s.artist)}</span>
                     ${tunMeta && s.tuning ? `<span class="song-card-tuning-dot">· ${escapeHtml(tunMeta.shortLabel)}</span>` : ''}
@@ -655,12 +675,21 @@
                 <div class="song-badges-right">
                   ${s.capo ? `<span class="capo-pill">Capo ${s.capo}ª</span>` : ''}
                   <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
+                  ${showQuickPlus ? `
+                    <button type="button" class="song-quick-add-pl-btn" data-move-song-pl="${escapeHtml(s.id)}" title="Adicionar ao setlist" aria-label="Adicionar ${escapeHtml(s.title)} ao setlist">
+                      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    </button>
+                  ` : ''}
                   <button type="button" class="song-menu-btn" data-song-menu-toggle="${escapeHtml(s.id)}" title="Mais opções" aria-label="Mais opções de ${escapeHtml(s.title)}" aria-haspopup="menu" aria-expanded="false">
                     <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
                   </button>
                 </div>
               </div>
               <div class="song-card-menu view-hidden" data-song-menu="${escapeHtml(s.id)}" role="menu">
+                <button type="button" class="song-card-menu-item ${isFavSong ? 'is-fav-active' : ''}" data-fav-song="${escapeHtml(s.id)}" role="menuitem">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  <span>${isFavSong ? 'Remover das favoritas' : 'Adicionar às favoritas'}</span>
+                </button>
                 <button type="button" class="song-card-menu-item" data-edit-song="${escapeHtml(s.id)}" role="menuitem">
                   <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                   <span>Editar cifra</span>
@@ -685,7 +714,191 @@
             </article>`;
         };
 
-        if (CATEGORY_TABS.includes(state.activeTab)) {
+        if (state.activeTab === 'Favoritas') {
+          const favObj = state.favorites || (typeof loadFavorites === 'function' ? loadFavorites() : { songIds: [], playlistIds: [], queues: [] });
+          const favPls = (favObj.playlistIds || [])
+            .map(id => state.playlists.find(p => p.id === id))
+            .filter(pl => pl && (!q || (pl.name || '').toLowerCase().includes(q)));
+          const favQueues = (favObj.queues || [])
+            .map(qItem => {
+              const qSongs = (qItem.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+              return qSongs.length ? { queue: qItem, songs: qSongs } : null;
+            })
+            .filter(item => item && (!q || (item.queue.name || '').toLowerCase().includes(q)));
+          const favSongs = (favObj.songIds || [])
+            .map(id => state.songs.find(s => s.id === id))
+            .filter(s => s && (!q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q)));
+
+          if (favPls.length === 0 && favQueues.length === 0 && favSongs.length === 0) {
+            html += `
+              <section class="home-fav-empty" aria-label="Favoritas">
+                <div class="home-fav-empty-ico" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
+                <div class="home-fav-empty-title">Nenhuma favorita ainda</div>
+                <p class="home-fav-empty-desc">Use os 3 pontinhos (⋮) em qualquer Setlist, Fila ou Música para adicionar aqui.</p>
+              </section>`;
+          } else {
+            const plPrefsFav = state.playlistPrefs || (typeof loadPlaylistPrefs === 'function' ? loadPlaylistPrefs() : {});
+            const plLayoutFav = (plPrefsFav.cardLayout === 'list' || plPrefsFav.cardLayout === 'compact') ? plPrefsFav.cardLayout : 'grid';
+            const plShowCoverFav = plLayoutFav !== 'compact' && plPrefsFav.showCover !== false;
+            const plShowDurFav = plPrefsFav.showDuration !== false;
+            const plShowQueueFav = (plLayoutFav === 'list' || plLayoutFav === 'compact') && plPrefsFav.showQueueBtn !== false;
+            const activePlSesFav = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
+            const pinnedSetFav = new Set(Array.isArray(state.pinnedPlaylistIds) ? state.pinnedPlaylistIds : []);
+            const pinSvgFav = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+            const decoFavSvg = `<span class="hub-pl-deco" aria-hidden="true"><svg class="hub-pl-deco-guitar" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg></span>`;
+            const listFallbackFav = `<div class="hub-pl-art-card is-fallback" aria-hidden="true"><span class="hub-pl-art-fallback-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg></span></div>`;
+
+            if (favPls.length > 0) {
+              const favPlCardsHtml = favPls.map(pl => {
+                const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+                const cnt = plSongs.length;
+                const durTxt = (plShowDurFav && cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
+                const durClean = durTxt ? durTxt.replace(/^~\s*/, '') : '';
+                const songsWord = cnt === 1 ? 'música' : 'músicas';
+                const summaryTxt = cnt > 0 ? (durClean ? `${cnt} ${songsWord} • ${durClean}` : `${cnt} ${songsWord}`) : '0 músicas';
+                const isActivePl = !!(activePlSesFav && activePlSesFav.playlistId === pl.id);
+                const isPinnedPl = pinnedSetFav.has(pl.id);
+                return `
+                  <div class="hub-pl-mini-card ${isActivePl ? 'has-active-session' : ''} ${isPinnedPl ? 'is-pinned-pl' : ''}" data-mini-pl-card="${escapeHtml(pl.id)}">
+                    <div class="hub-pl-title-row">
+                      <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Abrir setlist">
+                        <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
+                        ${isPinnedPl ? `<span class="hub-pl-pin-ico" aria-hidden="true">${pinSvgFav}</span>` : ''}
+                      </button>
+                    </div>
+                    <button type="button" class="hub-pl-more-btn" data-mini-pl-menu="${escapeHtml(pl.id)}" title="Mais opções" aria-label="Mais opções do setlist" aria-expanded="false">
+                      <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
+                    </button>
+                    <div class="hub-pl-more-menu" data-mini-pl-dropdown="${escapeHtml(pl.id)}" role="menu" aria-label="Opções do setlist" aria-hidden="true">
+                      ${!plShowQueueFav ? `
+                        <button type="button" class="hub-pl-more-item" data-mini-queue-pl="${escapeHtml(pl.id)}" role="menuitem">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+                          <span>Montar fila</span>
+                        </button>
+                      ` : ''}
+                      <button type="button" class="hub-pl-more-item is-active" data-pl-menu-fav="${escapeHtml(pl.id)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        <span>Remover das favoritas</span>
+                      </button>
+                      <button type="button" class="hub-pl-more-item" data-rename-pl="${escapeHtml(pl.id)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1"/><path d="M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M9 7v10"/></svg>
+                        <span>Renomear</span>
+                      </button>
+                      <button type="button" class="hub-pl-more-item" data-pl-menu-edit="${escapeHtml(pl.id)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="15" y2="6"/><line x1="3" y1="12" x2="11" y2="12"/><line x1="3" y1="18" x2="11" y2="18"/><path d="M18.5 11.5a2.12 2.12 0 1 1 3 3L16 20l-4 1 1-4 5.5-5.5Z"/></svg>
+                        <span>Editar setlist</span>
+                      </button>
+                    </div>
+                    <div class="hub-pl-mini-actions">
+                      <span class="hub-pl-mini-summary" title="${escapeHtml(summaryTxt)}">
+                        <span class="hub-pl-meta-inline"><span class="hub-pl-meta-count">${cnt} ${songsWord}</span>${durClean ? `<span class="hub-pl-meta-sep" aria-hidden="true"> • </span><span class="hub-pl-meta-dur">${escapeHtml(durClean)}</span>` : ''}</span>
+                      </span>
+                      ${plShowCoverFav
+                        ? (typeof renderSetlistArtThumbHtml === 'function' ? renderSetlistArtThumbHtml(pl, plLayoutFav === 'list' ? listFallbackFav : decoFavSvg) : decoFavSvg)
+                        : (plLayoutFav === 'grid' ? decoFavSvg : '')
+                      }
+                      ${isActivePl ? `
+                        <div class="hub-pl-resume-group" role="group">
+                          <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" data-mini-resume-pl="${escapeHtml(pl.id)}" title="Continuar setlist">
+                            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+                            <span class="hub-pl-resume-label">Continuar</span>
+                          </button>
+                          <button type="button" class="hub-pl-pill-icon danger hub-pl-stop-btn" data-mini-stop-pl="${escapeHtml(pl.id)}" title="Cancelar setlist">
+                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                          </button>
+                        </div>
+                      ` : `
+                        <div class="hub-pl-play-btns">
+                          ${plShowQueueFav ? `
+                            <button type="button" class="hub-pl-pill-icon hub-pl-rect-queue" data-mini-queue-pl="${escapeHtml(pl.id)}" title="Montar fila">
+                              <svg viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                              <span class="hub-pl-pill-label">Fila</span>
+                            </button>
+                          ` : ''}
+                          <button type="button" class="hub-pl-pill-icon ${plLayoutFav === 'grid' ? 'hub-pl-circle-play' : 'hub-pl-rect-play'}" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Tocar setlist">
+                            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg>
+                          </button>
+                        </div>
+                      `}
+                    </div>
+                  </div>`;
+              }).join('');
+              html += `
+                <section class="home-hub-section home-fav-section" aria-label="Setlists favoritos">
+                  <div class="hub-section-header">
+                    <h2>Setlists favoritos <span class="count-badge">${favPls.length}</span></h2>
+                  </div>
+                  <div class="playlists-hub-card pl-layout-${plLayoutFav} ${!plShowCoverFav ? 'pl-no-cover' : ''}">
+                    <div class="playlists-hub-main">
+                      <div class="playlists-hub-right">
+                        <div class="hub-pl-cards">${favPlCardsHtml}</div>
+                      </div>
+                    </div>
+                  </div>
+                </section>`;
+            }
+
+            if (favQueues.length > 0) {
+              const favQueueIcon = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>`;
+              const favQueuesHtml = favQueues.map(({ queue: qObj, songs: qSongs }) => {
+                const cnt = qSongs.length;
+                const songsWord = cnt === 1 ? 'música' : 'músicas';
+                const durTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(qSongs) : '';
+                const durClean = durTxt ? durTxt.replace(/^~\s*/, '') : '';
+                const metaSub = [`${cnt} ${songsWord}`, durClean].filter(Boolean).join(' • ');
+                return `
+                  <article class="recent-card is-recent-queue" data-open-fav-queue="${escapeHtml(qObj.id)}">
+                    <span class="recent-row-ico is-recent-q-ico" aria-hidden="true">${favQueueIcon}</span>
+                    <div class="recent-card-body">
+                      <div class="recent-card-top-row">
+                        <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(qObj.name || 'Fila de reprodução')}</span></div>
+                      </div>
+                      <div class="recent-card-bottom">
+                        <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(metaSub)}</span></div>
+                      </div>
+                    </div>
+                    <div class="recent-card-right-group">
+                      <span class="recent-card-type-badge is-queue">Fila</span>
+                      <button type="button" class="recent-queue-menu-btn" data-queue-row-menu-toggle="${escapeHtml(qObj.id)}" title="Opções da fila" aria-label="Opções da fila" aria-haspopup="menu" aria-expanded="false">
+                        <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
+                      </button>
+                      <div class="song-card-menu recent-queue-dropdown view-hidden" data-queue-row-menu="${escapeHtml(qObj.id)}" role="menu">
+                        <button type="button" class="song-card-menu-item is-fav-active" data-fav-queue="${escapeHtml(qObj.id)}" role="menuitem">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                          <span>Remover das favoritas</span>
+                        </button>
+                        <button type="button" class="song-card-menu-item" data-edit-recent-queue="${escapeHtml(qObj.id)}" role="menuitem">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="15" y2="6"/><line x1="3" y1="12" x2="11" y2="12"/><line x1="3" y1="18" x2="11" y2="18"/><path d="M18.5 11.5a2.12 2.12 0 1 1 3 3L16 20l-4 1 1-4 5.5-5.5Z"/></svg>
+                          <span>Editar fila</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>`;
+              }).join('');
+              html += `
+                <section class="home-hub-section home-fav-section" aria-label="Filas favoritas">
+                  <div class="hub-section-header">
+                    <h2>Filas favoritas <span class="count-badge">${favQueues.length}</span></h2>
+                  </div>
+                  <div class="recent-list-card">
+                    <div class="recent-strip">${favQueuesHtml}</div>
+                  </div>
+                </section>`;
+            }
+
+            if (favSongs.length > 0) {
+              html += `
+                <section class="home-hub-section home-fav-section" aria-label="Músicas favoritas">
+                  <div class="hub-section-header">
+                    <h2>Músicas favoritas <span class="count-badge">${favSongs.length}</span></h2>
+                  </div>
+                  <div class="songs-grid">${favSongs.map(s => renderSongCardItem(s)).join('')}</div>
+                </section>`;
+            }
+          }
+        } else if (CATEGORY_TABS.includes(state.activeTab)) {
           const allMatchedSongs = state.songs.filter(s => {
             if (!q) return true;
             return (s.title || '').toLowerCase().includes(q) ||
@@ -749,15 +962,14 @@
                     <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                     <span>${escapeHtml(state.activeTab)}</span>
                   </button>
-                  <button type="button" class="home-cat-addpl-btn" data-bulk-add-pl-ids="${escapeHtml(selIdsCsv)}" data-bulk-add-pl-label="${escapeHtml(selTitle)}" data-bulk-add-pl-suggest="${escapeHtml(selSuggest)}" title="Adicionar estas cifras a um setlist ou criar novo">
+                  <button type="button" class="home-cat-addpl-btn is-icon-only" data-bulk-add-pl-ids="${escapeHtml(selIdsCsv)}" data-bulk-add-pl-label="${escapeHtml(selTitle)}" data-bulk-add-pl-suggest="${escapeHtml(selSuggest)}" title="Adicionar todas ao setlist" aria-label="Adicionar todas ao setlist">
                     <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                    <span>Setlist</span>
                   </button>
                 </div>
                 <div class="section-title" style="margin-top:4px;">
                   <h2>${escapeHtml(selTitle)} <span class="count-badge">${selSongs.length}</span></h2>
                 </div>
-                <div class="songs-grid">${selSongs.map(s => renderSongCardItem(s)).join('')}</div>
+                <div class="songs-grid">${selSongs.map(s => renderSongCardItem(s, undefined, { showQuickPlus: true })).join('')}</div>
               </section>`;
           } else {
             const isTuningTab = state.activeTab === 'Afinação';
@@ -773,7 +985,7 @@
                     const suggestName = buildSuggestedPlName(state.activeTab, grp);
                     const durTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(list) : '';
                     const idsCsv = list.map(x => x.id).join(',');
-                    let titleHtml = `<span class="home-cat-card-name">${escapeHtml(label)}</span>`;
+                    let titleHtml = `<span class="home-cat-card-name" data-pl-name-marquee="${escapeHtml(label)}">${escapeHtml(label)}</span>`;
                     if (isTuningTab) {
                       const m = grp.match(/^(.+?)\s*(\([^)]+\))$/);
                       if (m) {
@@ -1371,6 +1583,17 @@
           plMenuCtl.open(btn, card, menu);
         });
       });
+      contentEl.querySelectorAll('[data-pl-menu-fav]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllPlMenus();
+          const plId = btn.dataset.plMenuFav;
+          if (!plId || typeof toggleFavoritePlaylist !== 'function') return;
+          const added = toggleFavoritePlaylist(plId);
+          renderHome({ skipEntryAnim: true });
+          showToast(added ? 'Setlist adicionado às favoritas!' : 'Setlist removido das favoritas.', 'success');
+        });
+      });
       contentEl.querySelectorAll('[data-pl-menu-pin]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1783,32 +2006,89 @@
         });
       }
 
-      const findRecentQueueById = (qid) => {
+      const findRecentEntryByTypeId = (type, id) => {
         const src = state.stageMode
           ? (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [])
           : (Array.isArray(state.recentSongIds) ? state.recentSongIds : []);
         for (const raw of src) {
           const item = typeof normalizeRecentEntry === 'function' ? normalizeRecentEntry(raw) : raw;
-          if (item && item.type === 'queue' && item.id === qid) return item;
+          if (item && item.type === type && item.id === id) return item;
         }
         return null;
       };
 
-      const activateRecentQueueObj = (qItem) => {
-        if (!qItem || !Array.isArray(qItem.songIds)) return null;
-        const validIds = qItem.songIds.filter(id => state.songs.some(s => s.id === id));
-        if (!validIds.length) return null;
-        return typeof saveActiveQueue === 'function'
-          ? saveActiveQueue({
-              queueId: qItem.id,
-              name: qItem.name || 'Fila de reprodução',
-              nameEdited: !!qItem.nameEdited,
-              sourcePlaylistId: qItem.sourcePlaylistId || null,
-              sourcePlaylistName: qItem.sourcePlaylistName || '',
-              songIds: validIds
-            })
-          : null;
+      const findAnyQueueById = (qid) => {
+        const fromRec = findRecentEntryByTypeId('queue', qid);
+        if (fromRec) return fromRec;
+        const favs = state.favorites && Array.isArray(state.favorites.queues) ? state.favorites.queues : [];
+        const fromFav = favs.find(q => q && q.id === qid);
+        if (fromFav) return fromFav;
+        return null;
       };
+
+      const closeAllQueueRowMenus = (exceptId) => {
+        contentEl.querySelectorAll('[data-queue-row-menu]').forEach(m => {
+          if (!exceptId || m.dataset.queueRowMenu !== exceptId) {
+            m.classList.add('view-hidden');
+            m.classList.remove('open-up');
+          }
+        });
+        contentEl.querySelectorAll('.recent-card.has-menu-open').forEach(c => {
+          const qid = c.dataset.openRecentQueue || c.dataset.openFavQueue;
+          if (!exceptId || qid !== exceptId) c.classList.remove('has-menu-open');
+        });
+        contentEl.querySelectorAll('[data-queue-row-menu-toggle]').forEach(b => {
+          if (!exceptId || b.dataset.queueRowMenuToggle !== exceptId) b.setAttribute('aria-expanded', 'false');
+        });
+      };
+
+      if (!window._cmQueueRowMenuOutsideBound) {
+        window._cmQueueRowMenuOutsideBound = true;
+        document.addEventListener('click', (ev) => {
+          if (!ev.target.closest('[data-queue-row-menu], [data-queue-row-menu-toggle]')) {
+            document.querySelectorAll('[data-queue-row-menu]').forEach(m => {
+              m.classList.add('view-hidden');
+              m.classList.remove('open-up');
+            });
+            document.querySelectorAll('.recent-card.has-menu-open').forEach(c => c.classList.remove('has-menu-open'));
+            document.querySelectorAll('[data-queue-row-menu-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+          }
+        });
+      }
+
+      contentEl.querySelectorAll('[data-queue-row-menu-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const qid = btn.dataset.queueRowMenuToggle;
+          const card = btn.closest('.recent-card');
+          const menu = card && card.querySelector('[data-queue-row-menu]');
+          if (!card || !menu) return;
+          const willOpen = menu.classList.contains('view-hidden');
+          closeAllQueueRowMenus(willOpen ? qid : null);
+          menu.classList.toggle('view-hidden', !willOpen);
+          card.classList.toggle('has-menu-open', willOpen);
+          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          if (willOpen) {
+            const rect = card.getBoundingClientRect();
+            menu.classList.toggle('open-up', (window.innerHeight - rect.bottom) < 190);
+          } else {
+            menu.classList.remove('open-up');
+          }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-fav-queue]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllQueueRowMenus();
+          const qid = btn.dataset.favQueue;
+          const qItem = findAnyQueueById(qid);
+          if (!qItem || typeof toggleFavoriteQueue !== 'function') return;
+          const added = toggleFavoriteQueue(qItem);
+          renderHome({ skipEntryAnim: true });
+          showToast(added ? 'Fila adicionada às favoritas!' : 'Fila removida das favoritas.', 'success');
+        });
+      });
 
       contentEl.querySelectorAll('[data-open-recent]').forEach(el => {
         el.addEventListener('click', (e) => {
@@ -1831,8 +2111,13 @@
           const pid = el.dataset.openRecentPl;
           const pl = state.playlists.find(p => p.id === pid);
           if (!pl) return;
+          const recEntry = findRecentEntryByTypeId('playlist', pid);
           if (!state.stageMode && typeof openPlaylistViewModal === 'function') {
-            openPlaylistViewModal(pl.id);
+            openPlaylistViewModal(pl.id, {
+              fromRecent: true,
+              resumeState: (recEntry && recEntry.resumeState) || null,
+              recentMode: (recEntry && recEntry.mode) || el.dataset.recentMode || ''
+            });
             return;
           }
           const isShuf = el.dataset.recentMode === 'shuf';
@@ -1847,33 +2132,62 @@
       contentEl.querySelectorAll('[data-edit-recent-queue]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const qItem = findRecentQueueById(btn.dataset.editRecentQueue);
+          closeAllQueueRowMenus();
+          const qItem = findAnyQueueById(btn.dataset.editRecentQueue);
           if (!qItem) return;
-          const saved = activateRecentQueueObj(qItem);
-          if (saved && typeof openQueueBuilderModal === 'function') {
-            openQueueBuilderModal(saved.sourcePlaylistId || null, true);
+          if (typeof openPlaylistViewModal === 'function') {
+            openPlaylistViewModal(QUEUE_PLAYLIST_ID, {
+              queueItem: qItem,
+              editMode: true,
+              fromRecent: !!findRecentEntryByTypeId('queue', qItem.id),
+              resumeState: qItem.resumeState || null,
+              recentMode: qItem.mode || ''
+            });
           }
         });
       });
 
       contentEl.querySelectorAll('[data-open-recent-queue]').forEach(el => {
         el.addEventListener('click', (e) => {
-          if (e.target.closest('[data-remove-recent], [data-edit-recent-queue]')) return;
-          const qItem = findRecentQueueById(el.dataset.openRecentQueue);
+          if (e.target.closest('button, [data-remove-recent], [data-edit-recent-queue], [data-queue-row-menu], [data-queue-row-menu-toggle]')) return;
+          const qItem = findAnyQueueById(el.dataset.openRecentQueue);
           if (!qItem) return;
-          const saved = activateRecentQueueObj(qItem);
-          if (!saved) {
+          if (!state.stageMode && typeof openPlaylistViewModal === 'function') {
+            openPlaylistViewModal(QUEUE_PLAYLIST_ID, {
+              queueItem: qItem,
+              fromRecent: true,
+              resumeState: qItem.resumeState || null,
+              recentMode: qItem.mode || el.dataset.recentMode || ''
+            });
+            return;
+          }
+          const validIds = (qItem.songIds || []).filter(id => state.songs.some(s => s.id === id));
+          if (!validIds.length) {
             showToast('As músicas desta fila não estão mais no repertório.', 'info');
             return;
           }
-          if (!state.stageMode && typeof openPlaylistPlayModePopup === 'function') {
-            openPlaylistPlayModePopup(QUEUE_PLAYLIST_ID);
-            return;
+          if (typeof saveActiveQueue === 'function') {
+            saveActiveQueue({ ...qItem, queueId: qItem.id, songIds: validIds });
           }
           const isShuf = el.dataset.recentMode === 'shuf';
-          const startIdx = isShuf && saved.songIds.length ? Math.floor(Math.random() * saved.songIds.length) : 0;
+          const startIdx = isShuf && validIds.length ? Math.floor(Math.random() * validIds.length) : 0;
           const qPl = typeof getPlaylistById === 'function' ? getPlaylistById(QUEUE_PLAYLIST_ID) : null;
           if (qPl) launchPlaylistWithScrollMenu(qPl, startIdx, !isShuf, isShuf);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-open-fav-queue]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('button, [data-queue-row-menu], [data-queue-row-menu-toggle]')) return;
+          const qItem = findAnyQueueById(el.dataset.openFavQueue);
+          if (!qItem || typeof openPlaylistViewModal !== 'function') return;
+          const recMatch = findRecentEntryByTypeId('queue', qItem.id);
+          openPlaylistViewModal(QUEUE_PLAYLIST_ID, {
+            queueItem: qItem,
+            fromRecent: !!recMatch,
+            resumeState: (recMatch && recMatch.resumeState) || null,
+            recentMode: (recMatch && recMatch.mode) || ''
+          });
         });
       });
 
@@ -1964,6 +2278,18 @@
         });
       });
 
+      contentEl.querySelectorAll('[data-fav-song]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllSongMenus();
+          const sid = btn.dataset.favSong;
+          const s = state.songs.find(x => x.id === sid);
+          if (!sid || typeof toggleFavoriteSong !== 'function') return;
+          const added = toggleFavoriteSong(sid);
+          renderHome({ skipEntryAnim: true });
+          showToast(added ? `"${s ? s.title : 'Música'}" adicionada às favoritas!` : `"${s ? s.title : 'Música'}" removida das favoritas.`, 'success');
+        });
+      });
       contentEl.querySelectorAll('[data-edit-song]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();

@@ -5,6 +5,7 @@
     const FONT_PREFS_KEY = 'ciframaster_font_prefs';
     const LAST_ONLINE_PLAYLIST_KEY = 'ciframaster_last_online_playlist';
     const RECENT_SONGS_KEY = 'ciframaster_recent_songs';
+    const FAVORITES_KEY = 'ciframaster_favorites_v1';
     const STAGE_RECENT_SONGS_KEY = 'ciframaster_stage_recent_songs';
     const RECENT_PLAYLISTS_KEY = 'ciframaster_recent_playlists';
     const STYLE_USAGE_KEY = 'ciframaster_style_usage';
@@ -553,6 +554,50 @@ Eu já escuto os teus sinais`
         try { localStorage.removeItem(ACTIVE_PLAYLIST_SESSION_KEY); } catch (e) {}
       }
     }
+    function normalizeFavoritesObj(raw) {
+      const base = { songIds: [], playlistIds: [], queues: [] };
+      if (!raw || typeof raw !== 'object') return base;
+      if (Array.isArray(raw.songIds)) {
+        base.songIds = Array.from(new Set(raw.songIds.filter(Boolean).map(String)));
+      }
+      if (Array.isArray(raw.playlistIds)) {
+        base.playlistIds = Array.from(new Set(raw.playlistIds.filter(Boolean).map(String)));
+      }
+      if (Array.isArray(raw.queues)) {
+        const seenQ = new Set();
+        base.queues = raw.queues
+          .map(q => {
+            if (!q || typeof q !== 'object' || !Array.isArray(q.songIds)) return null;
+            const cleanIds = q.songIds.filter(Boolean).map(String);
+            if (!cleanIds.length) return null;
+            const id = String(q.id || q.queueId || ('q-' + Date.now().toString(36)));
+            if (seenQ.has(id)) return null;
+            seenQ.add(id);
+            return {
+              id,
+              name: String(q.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
+              nameEdited: !!q.nameEdited,
+              sourcePlaylistId: q.sourcePlaylistId ? String(q.sourcePlaylistId) : null,
+              sourcePlaylistName: q.sourcePlaylistName ? String(q.sourcePlaylistName) : '',
+              songIds: cleanIds,
+              createdAt: Number(q.createdAt) || Date.now()
+            };
+          })
+          .filter(Boolean);
+      }
+      return base;
+    }
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(FAVORITES_KEY);
+        if (!raw) return { songIds: [], playlistIds: [], queues: [] };
+        return normalizeFavoritesObj(JSON.parse(raw));
+      } catch (e) {
+        return { songIds: [], playlistIds: [], queues: [] };
+      }
+    }
+
     const QUEUE_PLAYLIST_ID = '__custom_queue__';
     const ACTIVE_PLAYLIST_QUEUE_KEY = 'ciframaster_active_queue';
     function loadActiveQueue() {
@@ -597,6 +642,7 @@ Eu já escuto os teus sinais`
       state.activeQueue = normalized;
       try { localStorage.setItem(ACTIVE_PLAYLIST_QUEUE_KEY, JSON.stringify(normalized)); } catch (e) {}
       if (typeof updateRecentQueueEntry === 'function') updateRecentQueueEntry(normalized);
+      if (typeof updateFavoriteQueueEntry === 'function') updateFavoriteQueueEntry(normalized);
       return normalized;
     }
     function clearActiveQueue() {
@@ -816,6 +862,7 @@ Eu já escuto os teus sinais`
       recentSongsExpanded: false,
       looseSongsExpanded: false,
       recentSongIds: [],
+      favorites: loadFavorites(),
       stageRecentSongIds: [],
       activePlaylistSession: null,
       stageActivePlaylistSession: null,

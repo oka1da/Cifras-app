@@ -421,39 +421,49 @@
 
     }
 
+    function resumePlaylistFromSnapshot(plId, ses) {
+      const targetPlId = plId || (ses && ses.playlistId);
+      const pl = (typeof getPlaylistById === 'function') ? getPlaylistById(targetPlId) : state.playlists.find(p => p.id === targetPlId);
+      if (!pl) return false;
+      const validIds = getPlayablePlaylistSongIds(pl);
+      if (!validIds.length) return false;
+      const idx = (ses && ses.songId && validIds.includes(ses.songId))
+        ? validIds.indexOf(ses.songId)
+        : Math.max(0, Math.min(validIds.length - 1, Number(ses && ses.playlistIdx) || 0));
+      const targetSongId = validIds[idx] || validIds[0];
+      const useShuf = !!(ses && ses.shuffleEnabled);
+      state.sequenceEnabled = !useShuf;
+      state.shuffleEnabled = useShuf;
+      openPlaylistAsPlayer(targetSongId, pl.id, idx);
+      if (useShuf && ses && Array.isArray(ses.shuffleOrder) && ses.shuffleOrder.length === validIds.length) {
+        state.shuffleOrder = [...ses.shuffleOrder];
+        const pos = state.shuffleOrder.indexOf(idx);
+        state.shufflePos = pos >= 0 ? pos : Math.max(0, Math.min(validIds.length - 1, Number(ses.shufflePos) || 0));
+      }
+      if (ses && ses.liveKey) state.liveKey = ses.liveKey;
+      if (ses && Number.isFinite(Number(ses.liveCapo))) state.liveCapo = Number(ses.liveCapo);
+      if (ses && Number.isFinite(Number(ses.scrollSpeed))) {
+        setScrollSpeed(Number(ses.scrollSpeed), true);
+      }
+      renderReader();
+      if (ses && Number.isFinite(Number(ses.scrollTop)) && Number(ses.scrollTop) > 0) {
+        requestAnimationFrame(() => {
+          const areaEl = $('reader-scroll-area');
+          if (areaEl) areaEl.scrollTop = Number(ses.scrollTop);
+        });
+      }
+      return true;
+    }
+
     function resumeActivePlaylistSession(plId) {
       const ses = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
       if (!ses || (plId && ses.playlistId !== plId)) {
         if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
         return;
       }
-      const pl = (typeof getPlaylistById === 'function') ? getPlaylistById(ses.playlistId) : state.playlists.find(p => p.id === ses.playlistId);
-      if (!pl) {
+      if (!resumePlaylistFromSnapshot(ses.playlistId, ses)) {
         if (typeof clearActivePlaylistSession === 'function') clearActivePlaylistSession();
         if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
-        return;
-      }
-      const validIds = getPlayablePlaylistSongIds(pl);
-      const idx = Math.max(0, validIds.indexOf(ses.songId));
-      const targetSongId = validIds[idx] || ses.songId;
-      state.sequenceEnabled = !!ses.sequenceEnabled;
-      state.shuffleEnabled = !!ses.shuffleEnabled;
-      openPlaylistAsPlayer(targetSongId, pl.id, idx);
-      if (ses.shuffleEnabled && Array.isArray(ses.shuffleOrder) && ses.shuffleOrder.length === validIds.length) {
-        state.shuffleOrder = [...ses.shuffleOrder];
-        state.shufflePos = Math.max(0, Math.min(validIds.length - 1, Number(ses.shufflePos) || 0));
-      }
-      if (ses.liveKey) state.liveKey = ses.liveKey;
-      state.liveCapo = Number.isFinite(Number(ses.liveCapo)) ? Number(ses.liveCapo) : 0;
-      if (Number.isFinite(Number(ses.scrollSpeed))) {
-        setScrollSpeed(Number(ses.scrollSpeed), true);
-      }
-      renderReader();
-      if (Number.isFinite(Number(ses.scrollTop)) && Number(ses.scrollTop) > 0) {
-        requestAnimationFrame(() => {
-          const areaEl = $('reader-scroll-area');
-          if (areaEl) areaEl.scrollTop = Number(ses.scrollTop);
-        });
       }
     }
 
@@ -655,21 +665,33 @@
       const scrollArea = $('reader-scroll-area');
       const curScrollTop = scrollArea ? Math.round(scrollArea.scrollTop) : 0;
       if (activeSong && readerVisibleNow && state.currentPlaylistId && (state.sequenceEnabled || state.shuffleEnabled)) {
+        const sesSnap = {
+          playlistId: state.currentPlaylistId,
+          songId: activeSong.id,
+          playlistIdx: Number(state.currentPlaylistIndex) || 0,
+          sequenceEnabled: !!state.sequenceEnabled,
+          shuffleEnabled: !!state.shuffleEnabled,
+          shuffleOrder: Array.isArray(state.shuffleOrder) ? [...state.shuffleOrder] : [],
+          shufflePos: Number(state.shufflePos) || 0,
+          liveKey: state.liveKey || activeSong.key || 'C',
+          liveCapo: Number(state.liveCapo) || 0,
+          scrollSpeed: Number(state.scrollSpeed) || 3,
+          scrollTop: curScrollTop,
+          savedAt: Date.now()
+        };
         if (typeof saveActivePlaylistSession === 'function') {
-          saveActivePlaylistSession({
-            playlistId: state.currentPlaylistId,
-            songId: activeSong.id,
-            playlistIdx: Number(state.currentPlaylistIndex) || 0,
-            sequenceEnabled: !!state.sequenceEnabled,
-            shuffleEnabled: !!state.shuffleEnabled,
-            shuffleOrder: Array.isArray(state.shuffleOrder) ? [...state.shuffleOrder] : [],
-            shufflePos: Number(state.shufflePos) || 0,
-            liveKey: state.liveKey || activeSong.key || 'C',
-            liveCapo: Number(state.liveCapo) || 0,
-            scrollSpeed: Number(state.scrollSpeed) || 3,
-            scrollTop: curScrollTop,
-            savedAt: Date.now()
-          });
+          saveActivePlaylistSession(sesSnap);
+        }
+        if (typeof saveRecentEntryResumeState === 'function') {
+          const isQ = (typeof QUEUE_PLAYLIST_ID !== 'undefined' && state.currentPlaylistId === QUEUE_PLAYLIST_ID);
+          if (isQ) {
+            const curQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
+            if (curQ && curQ.queueId) {
+              saveRecentEntryResumeState('queue', curQ.queueId, sesSnap);
+            }
+          } else {
+            saveRecentEntryResumeState('playlist', state.currentPlaylistId, sesSnap);
+          }
         }
       }
       state.readerDidScroll = false;

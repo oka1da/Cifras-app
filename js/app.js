@@ -2198,6 +2198,13 @@
           if (e.target === $('playlist-view-modal')) closePlaylistViewModal();
         });
       }
+      if ($('btn-pl-view-fav')) {
+        $('btn-pl-view-fav').addEventListener('click', () => {
+          if (typeof toggleCurrentPlaylistViewFavorite === 'function') {
+            toggleCurrentPlaylistViewFavorite();
+          }
+        });
+      }
       if ($('btn-pl-view-edit')) {
         $('btn-pl-view-edit').addEventListener('click', () => {
           if (typeof togglePlaylistViewEditMode === 'function') {
