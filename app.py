@@ -1394,6 +1394,16 @@ def _clean_text(s: str) -> str:
     return re.sub(r"\s+", " ", (s or "")).strip()
 
 
+def _strip_verified_tag(title: str) -> str:
+    t = _clean_text(title)
+    if not t:
+        return ""
+    t = re.sub(r"\s*[\(\[]\s*cifra\s+verificada\s*[\)\]]", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"\s*[-–|]\s*cifra\s+verificada\b", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bcifra\s+verificada\b", "", t, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", t).strip(" -–|")
+
+
 _STYLE_NORMALIZE_MAP = {
     "gospelreligioso": "Gospel",
     "gospel/religioso": "Gospel",
@@ -1715,6 +1725,7 @@ async def fetch_and_parse_url(url: str):
     content = re.sub(r"[\u200b-\u200f\u2060\ufeff\u00ad]", "", content)
     content = re.sub(r"[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]", " ", content)
     bpm = _extract_bpm_from_soup(soup, html_text, content)
+    title = _strip_verified_tag(title)
     return {
         "title": title or "Cifra Online",
         "artist": artist or source,
