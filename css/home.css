@@ -3938,3 +3938,48 @@ body.stage-home-active {
     transition: none;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 9: COVER QUADRADO (58x58px) COM TRANSIÇÃO LATERAL SUAVE A CADA 5s
+   ========================================================================== */
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card {
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: 12px;
+}
+#home-view:not(.is-stage-home) .hub-pl-art-slide {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(100%, 0, 0);
+  opacity: 0;
+  transition: none;
+  z-index: 1;
+}
+#home-view:not(.is-stage-home) .hub-pl-art-slide.is-active {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  z-index: 2;
+}
+#home-view:not(.is-stage-home) .hub-pl-art-slide.is-leaving {
+  transform: translate3d(-100%, 0, 0);
+  opacity: 0.25;
+  z-index: 1;
+}
+#home-view:not(.is-stage-home) .hub-pl-art-slide.is-sliding {
+  will-change: transform, opacity;
+  transition:
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.65s ease;
+}
+@media (max-width: 360px) {
+  #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card {
+    width: 52px !important;
+    height: 52px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #home-view:not(.is-stage-home) .hub-pl-art-slide.is-sliding {
+    transition: none;
+  }
+}
