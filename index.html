@@ -1676,13 +1676,71 @@
     <div class="modal-box pl-settings-box" style="max-width:440px;">
       <div class="modal-header pl-settings-header">
         <div class="pl-settings-head-titles">
-          <h3 id="pl-settings-modal-title">Reprodução dos Setlists</h3>
-          <span class="pl-settings-head-sub">Como as cifras rolam e trocam durante o show</span>
+          <h3 id="pl-settings-modal-title">Configurações dos Setlists</h3>
+          <span class="pl-settings-head-sub">Layout dos cards e comportamento ao tocar</span>
         </div>
         <button type="button" class="btn-icon btn-ghost" id="btn-close-pl-settings-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
       <div class="modal-body pl-settings-body">
         <div class="pl-settings-groups" id="pl-settings-opt-list">
+          <div class="stage-group">
+            <div class="stage-group-label">Layout dos cards</div>
+            <div class="stage-opt-list">
+              <div class="stage-opt-row stage-opt-row-col" id="pl-cfg-layout-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Modelo de exibição</span>
+                  <span class="stage-opt-sub" id="pl-cfg-layout-sub">2 cards por linha com capa e botão Play circular</span>
+                </div>
+                <div class="pl-layout-seg-group" id="pl-cfg-layout-group" role="group" aria-label="Modelo de exibição dos setlists">
+                  <button type="button" class="pl-layout-seg-btn active" data-pl-layout="grid" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    <span>Grade</span>
+                  </button>
+                  <button type="button" class="pl-layout-seg-btn" data-pl-layout="list" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="6" height="6" rx="1.2"/><line x1="12" y1="6" x2="21" y2="6"/><line x1="12" y1="9" x2="18" y2="9"/><rect x="3" y="14" width="6" height="6" rx="1.2"/><line x1="12" y1="16" x2="21" y2="16"/><line x1="12" y1="19" x2="18" y2="19"/></svg>
+                    <span>Lista</span>
+                  </button>
+                  <button type="button" class="pl-layout-seg-btn" data-pl-layout="compact" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+                    <span>Compacto</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="stage-opt-row" id="pl-cfg-show-cover-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Capa das músicas</span>
+                  <span class="stage-opt-sub">Exibe a arte das músicas do setlist no card</span>
+                </div>
+                <button type="button" class="stage-switch-btn" id="btn-pl-cfg-show-cover" role="switch" aria-checked="true" aria-label="Capa das músicas"></button>
+              </div>
+
+              <div class="stage-opt-row" id="pl-cfg-rotate-cover-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Alternar capas automaticamente</span>
+                  <span class="stage-opt-sub">Passa suavemente entre as capas a cada 5 segundos</span>
+                </div>
+                <button type="button" class="stage-switch-btn" id="btn-pl-cfg-rotate-cover" role="switch" aria-checked="true" aria-label="Alternar capas automaticamente"></button>
+              </div>
+
+              <div class="stage-opt-row" id="pl-cfg-show-queue-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Atalho "+ Fila" no card</span>
+                  <span class="stage-opt-sub">Mostra o botão + Fila ao lado do Play (modos Lista e Compacto)</span>
+                </div>
+                <button type="button" class="stage-switch-btn" id="btn-pl-cfg-show-queue" role="switch" aria-checked="true" aria-label="Atalho + Fila no card"></button>
+              </div>
+
+              <div class="stage-opt-row" id="pl-cfg-show-duration-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Duração estimada</span>
+                  <span class="stage-opt-sub">Mostra o tempo total do setlist ao lado das músicas</span>
+                </div>
+                <button type="button" class="stage-switch-btn" id="btn-pl-cfg-show-duration" role="switch" aria-checked="true" aria-label="Duração estimada"></button>
+              </div>
+            </div>
+          </div>
+
           <div class="stage-group">
             <div class="stage-group-label">Rolagem automática</div>
             <div class="stage-opt-list">
