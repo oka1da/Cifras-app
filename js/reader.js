@@ -1700,6 +1700,11 @@
 
     function syncPlaylistSettingsModalUI() {
       const plp = state.playlistPrefs || loadPlaylistPrefs();
+      const cardLayout = (plp.cardLayout === 'list' || plp.cardLayout === 'compact') ? plp.cardLayout : 'grid';
+      const showCover = plp.showCover !== false;
+      const rotateCover = plp.rotateCover !== false;
+      const showQueueBtn = plp.showQueueBtn !== false;
+      const showDuration = plp.showDuration !== false;
       const autoScroll = plp.autoScroll !== false;
       const startDelay = plp.startDelayEnabled !== false;
       const startDelaySec = Math.max(1, Math.min(30, Math.round(Number(plp.startDelaySec) || 5)));
@@ -1715,6 +1720,28 @@
         el.classList.toggle('is-on', !!on);
         el.setAttribute('aria-checked', on ? 'true' : 'false');
       };
+
+      document.querySelectorAll('#pl-cfg-layout-group [data-pl-layout]').forEach(btn => {
+        const isAct = btn.dataset.plLayout === cardLayout;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      });
+      const layoutSub = $('pl-cfg-layout-sub');
+      if (layoutSub) {
+        if (cardLayout === 'list') layoutSub.textContent = '1 por linha com capa à esquerda, + Fila e Play retangular';
+        else if (cardLayout === 'compact') layoutSub.textContent = '1 por linha sem capa para ver mais setlists de uma vez';
+        else layoutSub.textContent = '2 cards por linha com capa quadrada e Play circular';
+      }
+      setSw('btn-pl-cfg-show-cover', showCover);
+      setSw('btn-pl-cfg-rotate-cover', rotateCover);
+      setSw('btn-pl-cfg-show-queue', showQueueBtn);
+      setSw('btn-pl-cfg-show-duration', showDuration);
+
+      const isCompact = cardLayout === 'compact';
+      const isGrid = cardLayout === 'grid';
+      if ($('pl-cfg-show-cover-row')) $('pl-cfg-show-cover-row').classList.toggle('is-disabled', isCompact);
+      if ($('pl-cfg-rotate-cover-row')) $('pl-cfg-rotate-cover-row').classList.toggle('is-disabled', isCompact || !showCover);
+      if ($('pl-cfg-show-queue-row')) $('pl-cfg-show-queue-row').classList.toggle('is-disabled', isGrid);
 
       setSw('btn-pl-cfg-autoscroll', autoScroll);
       setSw('btn-pl-cfg-start-delay', startDelay);

@@ -700,6 +700,11 @@ Eu já escuto os teus sinais`
     const PLAYLIST_PREFS_KEY = 'ciframaster_playlist_prefs';
     function loadPlaylistPrefs() {
       const defaults = {
+        cardLayout: 'grid',
+        showCover: true,
+        rotateCover: true,
+        showDuration: true,
+        showQueueBtn: true,
         autoScroll: true,
         startDelayEnabled: true,
         startDelaySec: 5,
@@ -712,7 +717,13 @@ Eu já escuto os teus sinais`
         if (!raw) return defaults;
         const p = JSON.parse(raw);
         if (!p || typeof p !== 'object') return defaults;
+        const cardLayout = (p.cardLayout === 'list' || p.cardLayout === 'compact') ? p.cardLayout : 'grid';
         return {
+          cardLayout,
+          showCover: p.showCover !== false,
+          rotateCover: p.rotateCover !== false,
+          showDuration: p.showDuration !== false,
+          showQueueBtn: p.showQueueBtn !== false,
           autoScroll: p.autoScroll !== false,
           startDelayEnabled: p.startDelayEnabled !== false,
           startDelaySec: Number.isFinite(Number(p.startDelaySec)) ? Math.max(1, Math.min(30, Math.round(Number(p.startDelaySec)))) : 5,

@@ -1371,11 +1371,44 @@
           if (e.target === $('playlist-settings-modal')) closePlaylistSettingsModal();
         });
       }
-      const updatePlaylistPref = (patch, msg) => {
+      const updatePlaylistPref = (patch, msg, rerenderHome) => {
         state.playlistPrefs = Object.assign({}, state.playlistPrefs || loadPlaylistPrefs(), patch);
         savePlaylistPrefs();
         syncPlaylistSettingsModalUI();
+        if (rerenderHome && typeof renderHome === 'function') {
+          renderHome({ skipEntryAnim: true, force: true });
+        }
       };
+      document.querySelectorAll('#pl-cfg-layout-group [data-pl-layout]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextLayout = btn.dataset.plLayout || 'grid';
+          updatePlaylistPref({ cardLayout: nextLayout }, '', true);
+        });
+      });
+      if ($('btn-pl-cfg-show-cover')) {
+        $('btn-pl-cfg-show-cover').addEventListener('click', () => {
+          const cur = (state.playlistPrefs || loadPlaylistPrefs()).showCover !== false;
+          updatePlaylistPref({ showCover: !cur }, '', true);
+        });
+      }
+      if ($('btn-pl-cfg-rotate-cover')) {
+        $('btn-pl-cfg-rotate-cover').addEventListener('click', () => {
+          const cur = (state.playlistPrefs || loadPlaylistPrefs()).rotateCover !== false;
+          updatePlaylistPref({ rotateCover: !cur }, '', false);
+        });
+      }
+      if ($('btn-pl-cfg-show-queue')) {
+        $('btn-pl-cfg-show-queue').addEventListener('click', () => {
+          const cur = (state.playlistPrefs || loadPlaylistPrefs()).showQueueBtn !== false;
+          updatePlaylistPref({ showQueueBtn: !cur }, '', true);
+        });
+      }
+      if ($('btn-pl-cfg-show-duration')) {
+        $('btn-pl-cfg-show-duration').addEventListener('click', () => {
+          const cur = (state.playlistPrefs || loadPlaylistPrefs()).showDuration !== false;
+          updatePlaylistPref({ showDuration: !cur }, '', true);
+        });
+      }
       if ($('btn-pl-cfg-autoscroll')) {
         $('btn-pl-cfg-autoscroll').addEventListener('click', () => {
           const cur = (state.playlistPrefs || loadPlaylistPrefs()).autoScroll !== false;

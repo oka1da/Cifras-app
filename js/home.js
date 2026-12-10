@@ -387,12 +387,24 @@
             </svg>
           </span>
         `;
+        const plPrefs = state.playlistPrefs || (typeof loadPlaylistPrefs === 'function' ? loadPlaylistPrefs() : {});
+        const plLayout = (!isStageHome && (plPrefs.cardLayout === 'list' || plPrefs.cardLayout === 'compact')) ? plPrefs.cardLayout : 'grid';
+        const plShowCover = !isStageHome && plLayout !== 'compact' && plPrefs.showCover !== false;
+        const plShowDuration = isStageHome || plPrefs.showDuration !== false;
+        const plShowQueueOnCard = !isStageHome && (plLayout === 'list' || plLayout === 'compact') && plPrefs.showQueueBtn !== false;
+        const plListFallbackCoverHtml = `
+          <div class="hub-pl-art-card is-fallback" aria-hidden="true">
+            <span class="hub-pl-art-fallback-ico">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg>
+            </span>
+          </div>
+        `;
         const renderHubMiniCard = (pl, extraIdx) => {
           const plSongs = (isStageHome && typeof getPlayablePlaylistSongs === 'function')
             ? getPlayablePlaylistSongs(pl)
             : (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
           const cnt = plSongs.length;
-          const durTxt = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
+          const durTxt = (plShowDuration && cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
           const durClean = durTxt ? durTxt.replace(/^~\s*/, '') : '';
           const songsWord = cnt === 1 ? 'música' : 'músicas';
           const summaryTxt = cnt > 0 ? (durClean ? `${cnt} ${songsWord} • ${durClean}` : `${cnt} ${songsWord}`) : '0 músicas';
@@ -430,10 +442,12 @@
                   <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
                 </button>
                 <div class="hub-pl-more-menu" data-mini-pl-dropdown="${escapeHtml(pl.id)}" role="menu" aria-label="Opções do setlist" aria-hidden="true">
-                  <button type="button" class="hub-pl-more-item" data-mini-queue-pl="${escapeHtml(pl.id)}" role="menuitem">
-                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
-                    <span>Montar fila</span>
-                  </button>
+                  ${!plShowQueueOnCard ? `
+                    <button type="button" class="hub-pl-more-item" data-mini-queue-pl="${escapeHtml(pl.id)}" role="menuitem">
+                      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+                      <span>Montar fila</span>
+                    </button>
+                  ` : ''}
                   <button type="button" class="hub-pl-more-item ${isPinnedPl ? 'is-active' : ''}" data-pl-menu-pin="${escapeHtml(pl.id)}" role="menuitem">
                     ${pinSvgIcon}
                     <span>${isPinnedPl ? 'Desafixar' : 'Fixar'}</span>
@@ -463,7 +477,13 @@
                     : `<span class="hub-pl-meta-inline"><span class="hub-pl-meta-count">${cnt} ${songsWord}</span>${durClean ? `<span class="hub-pl-meta-sep" aria-hidden="true"> • </span><span class="hub-pl-meta-dur">${escapeHtml(durClean)}</span>` : ''}</span>`
                   }
                 </span>
-                ${!isStageHome ? (typeof renderSetlistArtThumbHtml === 'function' ? renderSetlistArtThumbHtml(pl, plDecoGuitarWaveSvg) : plDecoGuitarWaveSvg) : ''}
+                ${!isStageHome
+                  ? (plShowCover
+                      ? (typeof renderSetlistArtThumbHtml === 'function'
+                          ? renderSetlistArtThumbHtml(pl, plLayout === 'list' ? plListFallbackCoverHtml : plDecoGuitarWaveSvg)
+                          : (plLayout === 'list' ? plListFallbackCoverHtml : plDecoGuitarWaveSvg))
+                      : (plLayout === 'grid' ? plDecoGuitarWaveSvg : ''))
+                  : ''}
                 ${isActivePl ? `
                   <div class="hub-pl-resume-group" role="group" aria-label="Continuar ou cancelar setlist">
                     <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" data-mini-resume-pl="${escapeHtml(pl.id)}" title="Continuar setlist" aria-label="Continuar setlist">
@@ -477,7 +497,13 @@
                 ` : `
                   ${!isStageHome ? `
                     <div class="hub-pl-play-btns">
-                      <button type="button" class="hub-pl-pill-icon hub-pl-circle-play" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Tocar setlist" aria-label="Tocar setlist ${escapeHtml(pl.name)}">
+                      ${plShowQueueOnCard ? `
+                        <button type="button" class="hub-pl-pill-icon hub-pl-rect-queue" data-mini-queue-pl="${escapeHtml(pl.id)}" title="Montar fila com este setlist" aria-label="Montar fila de ${escapeHtml(pl.name)}">
+                          <svg viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                          <span class="hub-pl-pill-label">Fila</span>
+                        </button>
+                      ` : ''}
+                      <button type="button" class="hub-pl-pill-icon ${plLayout === 'grid' ? 'hub-pl-circle-play' : 'hub-pl-rect-play'}" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Tocar setlist" aria-label="Tocar setlist ${escapeHtml(pl.name)}">
                         <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg>
                       </button>
                     </div>
@@ -579,7 +605,7 @@
                 </div>
               </div>
             ` : ''}
-            <div class="playlists-hub-card ${isPanelOpen ? 'open' : ''}" id="playlists-hub-card">
+            <div class="playlists-hub-card pl-layout-${plLayout} ${!plShowCover ? 'pl-no-cover' : ''} ${isPanelOpen ? 'open' : ''}" id="playlists-hub-card">
               ${isStageHome ? `
                 <div class="stage-hub-card-title">
                   <h2>Setlists <span class="count-badge">${filteredPls.length}</span></h2>
@@ -2501,6 +2527,8 @@
         const homeEl = $('home-view');
         if (!homeEl || homeEl.classList.contains('view-hidden') || homeEl.classList.contains('is-stage-home')) return;
         if (document.body && document.body.classList.contains('pl-menu-active')) return;
+        const _plp = state.playlistPrefs || {};
+        if (_plp.rotateCover === false || _plp.showCover === false || _plp.cardLayout === 'compact') return;
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
         const cards = homeEl.querySelectorAll('.hub-pl-art-card[data-art-pl]');
