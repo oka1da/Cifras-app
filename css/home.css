@@ -2517,45 +2517,17 @@ body.stage-home-active {
    LAYOUT HOME OLED + ÂMBAR (FIEL À REFERÊNCIA — SEM CARDS NO TOPO, BUSCA NO DOCK)
    ========================================================================== */
 #home-view:not(.is-stage-home) {
-  --home-amber: #f59e0b;
-  --home-amber-hover: #fbbf24;
-  --home-amber-fg: #09090b;
-  --home-amber-soft: rgba(245, 158, 11, 0.14);
-  --home-amber-border: rgba(245, 158, 11, 0.48);
-  --home-oled-bg: #09090b;
-  --home-oled-card: #131315;
-  --home-oled-elev: #1a1a1e;
-  --home-oled-border: rgba(255, 255, 255, 0.10);
-  --home-oled-divider: rgba(255, 255, 255, 0.08);
-  background: var(--home-oled-bg);
-}
-[data-theme="dark"][data-theme-variant="amoled"] #home-view:not(.is-stage-home),
-[data-theme="dark"][data-theme-variant="altocontraste"] #home-view:not(.is-stage-home) {
-  --home-oled-bg: #000000;
-  --home-oled-card: #101012;
-  --home-oled-elev: #18181b;
-}
-[data-theme="light"] #home-view:not(.is-stage-home) {
-  --home-amber: #d97706;
-  --home-amber-hover: #b45309;
-  --home-amber-fg: #ffffff;
-  --home-amber-soft: rgba(217, 119, 6, 0.12);
-  --home-amber-border: rgba(217, 119, 6, 0.45);
-  --home-oled-bg: var(--bg);
-  --home-oled-card: var(--bg-card);
-  --home-oled-elev: var(--bg-elev);
-  --home-oled-border: var(--border);
-  --home-oled-divider: var(--border);
-}
-[data-accent="cyan"] #home-view:not(.is-stage-home),
-[data-accent="green"] #home-view:not(.is-stage-home),
-[data-accent="coral"] #home-view:not(.is-stage-home),
-[data-accent="violet"] #home-view:not(.is-stage-home) {
   --home-amber: var(--accent);
   --home-amber-hover: var(--accent-hover);
   --home-amber-fg: var(--accent-fg);
   --home-amber-soft: var(--accent-soft);
-  --home-amber-border: var(--accent);
+  --home-amber-border: var(--accent-border);
+  --home-oled-bg: var(--bg);
+  --home-oled-card: var(--bg-card);
+  --home-oled-elev: var(--bg-elev);
+  --home-oled-border: var(--border);
+  --home-oled-divider: var(--divider, var(--border));
+  background: var(--home-oled-bg);
 }
 
 /* Cabeçalho limpo: onda sonora âmbar + CifraMaster | Tema + Conta com anel âmbar */
@@ -2610,7 +2582,7 @@ body.stage-home-active {
 }
 .btn-header-account:hover {
   border-color: var(--home-amber, #f59e0b);
-  background: rgba(245, 158, 11, 0.22);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .btn-header-account:active {
   transform: scale(0.95);
@@ -2709,7 +2681,7 @@ body.stage-home-active {
   border-radius: 18px;
   border: 1px solid var(--home-oled-border);
   background:
-    radial-gradient(circle at 86% 84%, rgba(245, 158, 11, 0.17) 0%, rgba(245, 158, 11, 0.04) 44%, transparent 72%),
+    radial-gradient(circle at 86% 84%, var(--accent-glow) 0%, color-mix(in srgb, var(--accent) 4%, transparent) 44%, transparent 72%),
     var(--home-oled-card);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -2721,7 +2693,7 @@ body.stage-home-active {
 }
 [data-theme="light"] #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) {
   background:
-    radial-gradient(circle at 86% 84%, rgba(217, 119, 6, 0.12) 0%, rgba(217, 119, 6, 0.02) 44%, transparent 72%),
+    radial-gradient(circle at 86% 84%, var(--accent-glow) 0%, color-mix(in srgb, var(--accent) 2%, transparent) 44%, transparent 72%),
     var(--home-oled-card);
 }
 #home-view:not(.is-stage-home) .hub-pl-mini-card.has-active-session {
@@ -2803,7 +2775,7 @@ body.stage-home-active {
   border: 0 !important;
   background: var(--home-amber) !important;
   color: var(--home-amber-fg) !important;
-  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.34);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 32%, transparent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3124,7 +3096,7 @@ body.stage-home-active {
   min-height: 0;
   border-radius: 16px;
   background:
-    radial-gradient(ellipse 68% 120% at 94% 92%, rgba(245, 158, 11, 0.16) 0%, rgba(245, 158, 11, 0.03) 48%, transparent 74%),
+    radial-gradient(ellipse 68% 120% at 94% 92%, var(--accent-glow) 0%, color-mix(in srgb, var(--accent) 3%, transparent) 48%, transparent 74%),
     var(--home-oled-card);
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto;
@@ -3134,7 +3106,7 @@ body.stage-home-active {
 }
 [data-theme="light"] #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) {
   background:
-    radial-gradient(ellipse 68% 120% at 94% 92%, rgba(217, 119, 6, 0.11) 0%, rgba(217, 119, 6, 0.02) 48%, transparent 74%),
+    radial-gradient(ellipse 68% 120% at 94% 92%, var(--accent-glow) 0%, color-mix(in srgb, var(--accent) 2%, transparent) 48%, transparent 74%),
     var(--home-oled-card);
 }
 #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-title-row {
@@ -3656,7 +3628,7 @@ body.stage-home-active {
   border-radius: 18px;
   border: 1px solid var(--home-oled-border);
   background:
-    radial-gradient(circle at 86% 84%, rgba(245, 158, 11, 0.17) 0%, rgba(245, 158, 11, 0.04) 44%, transparent 72%),
+    radial-gradient(circle at 86% 84%, var(--accent-glow) 0%, color-mix(in srgb, var(--accent) 4%, transparent) 44%, transparent 72%),
     var(--home-oled-card);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -3668,7 +3640,7 @@ body.stage-home-active {
 }
 [data-theme="light"] #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) {
   background:
-    radial-gradient(circle at 86% 84%, rgba(217, 119, 6, 0.12) 0%, rgba(217, 119, 6, 0.02) 44%, transparent 72%),
+    radial-gradient(circle at 86% 84%, var(--accent-glow) 0%, color-mix(in srgb, var(--accent) 2%, transparent) 44%, transparent 72%),
     var(--home-oled-card);
 }
 #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-title-row {
@@ -4003,7 +3975,7 @@ body.stage-home-active {
   padding: 10px 12px 10px 10px;
   border-radius: 16px;
   background:
-    radial-gradient(ellipse 64% 125% at 96% 92%, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.03) 48%, transparent 74%),
+    radial-gradient(ellipse 64% 125% at 96% 92%, var(--accent-glow) 0%, color-mix(in srgb, var(--accent) 3%, transparent) 48%, transparent 74%),
     var(--home-oled-card);
   grid-template-columns: 58px minmax(0, 1fr) auto;
   grid-template-rows: auto 1fr;
@@ -4013,7 +3985,7 @@ body.stage-home-active {
 }
 [data-theme="light"] #home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) {
   background:
-    radial-gradient(ellipse 64% 125% at 96% 92%, rgba(217, 119, 6, 0.10) 0%, rgba(217, 119, 6, 0.02) 48%, transparent 74%),
+    radial-gradient(ellipse 64% 125% at 96% 92%, var(--accent-glow) 0%, color-mix(in srgb, var(--accent) 2%, transparent) 48%, transparent 74%),
     var(--home-oled-card);
 }
 
@@ -4137,7 +4109,7 @@ body.stage-home-active {
   border: 0 !important;
   background: var(--home-amber) !important;
   color: var(--home-amber-fg) !important;
-  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.30);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--accent) 28%, transparent);
   display: inline-flex;
   align-items: center;
   justify-content: center;

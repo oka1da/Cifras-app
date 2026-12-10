@@ -1785,58 +1785,6 @@
    ETAPA 2: BUSCA ONLINE, ADICIONAR SETLIST (+NOVO) E CONFIGURAÇÕES DE SETLIST
    Paleta OLED + Âmbar alinhada à Tela Inicial (com suporte a AMOLED, Claro e Accent).
    ========================================================================== */
-:root:not([data-theme="light"]) #online-modal,
-:root:not([data-theme="light"]) #online-preview-modal,
-:root:not([data-theme="light"]) #playlist-modal,
-:root:not([data-theme="light"]) #playlist-settings-modal {
-  --bg: #09090b;
-  --bg-card: #131315;
-  --bg-elev: #1a1a1e;
-  --border: rgba(255, 255, 255, 0.10);
-  --text: #f4f4f5;
-  --text-muted: #9ca3af;
-  --hover-tint: rgba(245, 158, 11, 0.08);
-  --shadow: 0 18px 44px rgba(0, 0, 0, 0.7);
-}
-[data-theme="dark"][data-theme-variant="amoled"] #online-modal,
-[data-theme="dark"][data-theme-variant="amoled"] #online-preview-modal,
-[data-theme="dark"][data-theme-variant="amoled"] #playlist-modal,
-[data-theme="dark"][data-theme-variant="amoled"] #playlist-settings-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #online-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #online-preview-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #playlist-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #playlist-settings-modal {
-  --bg: #000000;
-  --bg-card: #101012;
-  --bg-elev: #18181b;
-  --border: rgba(255, 255, 255, 0.12);
-}
-:root:not([data-theme="light"]):not([data-accent]) #online-modal,
-:root:not([data-theme="light"]):not([data-accent]) #online-preview-modal,
-:root:not([data-theme="light"]):not([data-accent]) #playlist-modal,
-:root:not([data-theme="light"]):not([data-accent]) #playlist-settings-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #online-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #online-preview-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #playlist-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #playlist-settings-modal {
-  --accent: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-fg: #09090b;
-  --accent-soft: rgba(245, 158, 11, 0.14);
-}
-[data-theme="light"]:not([data-accent]) #online-modal,
-[data-theme="light"]:not([data-accent]) #online-preview-modal,
-[data-theme="light"]:not([data-accent]) #playlist-modal,
-[data-theme="light"]:not([data-accent]) #playlist-settings-modal,
-[data-theme="light"][data-accent="amber"] #online-modal,
-[data-theme="light"][data-accent="amber"] #online-preview-modal,
-[data-theme="light"][data-accent="amber"] #playlist-modal,
-[data-theme="light"][data-accent="amber"] #playlist-settings-modal {
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(217, 119, 6, 0.12);
-}
 
 /* --- MODAL E PRÉVIA DE BUSCA ONLINE --- */
 #online-modal {
@@ -2103,44 +2051,6 @@
 /* ==========================================================================
    ETAPA 4: MENU DE FILA (#queue-builder-modal / #queue-play-mode-modal) EM OLED + ÂMBAR
    ========================================================================== */
-:root:not([data-theme="light"]) #queue-builder-modal,
-:root:not([data-theme="light"]) #queue-play-mode-modal {
-  --bg: #09090b;
-  --bg-card: #131315;
-  --bg-elev: #1a1a1e;
-  --border: rgba(255, 255, 255, 0.10);
-  --text: #f4f4f5;
-  --text-muted: #9ca3af;
-  --hover-tint: rgba(245, 158, 11, 0.08);
-  --shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
-}
-[data-theme="dark"][data-theme-variant="amoled"] #queue-builder-modal,
-[data-theme="dark"][data-theme-variant="amoled"] #queue-play-mode-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #queue-builder-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #queue-play-mode-modal {
-  --bg: #000000;
-  --bg-card: #101012;
-  --bg-elev: #18181b;
-  --border: rgba(255, 255, 255, 0.12);
-}
-:root:not([data-theme="light"]):not([data-accent]) #queue-builder-modal,
-:root:not([data-theme="light"]):not([data-accent]) #queue-play-mode-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #queue-builder-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #queue-play-mode-modal {
-  --accent: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-fg: #09090b;
-  --accent-soft: rgba(245, 158, 11, 0.14);
-}
-[data-theme="light"]:not([data-accent]) #queue-builder-modal,
-[data-theme="light"]:not([data-accent]) #queue-play-mode-modal,
-[data-theme="light"][data-accent="amber"] #queue-builder-modal,
-[data-theme="light"][data-accent="amber"] #queue-play-mode-modal {
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(217, 119, 6, 0.12);
-}
 #queue-builder-modal .pl-editor-header {
   background:
     radial-gradient(ellipse 80% 130% at 92% 0%, var(--accent-soft) 0%, transparent 66%),
@@ -2296,35 +2206,6 @@
 [data-theme="light"] #pl-play-mode-modal {
   background: rgba(9, 9, 11, 0.38);
 }
-:root:not([data-theme="light"]) #pl-play-mode-modal {
-  --bg: #09090b;
-  --bg-card: #131315;
-  --bg-elev: #1b1b20;
-  --border: rgba(255, 255, 255, 0.11);
-  --text: #f4f4f5;
-  --text-muted: #9ca3af;
-  --shadow: 0 18px 46px rgba(0, 0, 0, 0.76);
-}
-[data-theme="dark"][data-theme-variant="amoled"] #pl-play-mode-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #pl-play-mode-modal {
-  --bg-card: #101012;
-  --bg-elev: #18181c;
-  --border: rgba(255, 255, 255, 0.13);
-}
-:root:not([data-theme="light"]):not([data-accent]) #pl-play-mode-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #pl-play-mode-modal {
-  --accent: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-fg: #09090b;
-  --accent-soft: rgba(245, 158, 11, 0.14);
-}
-[data-theme="light"]:not([data-accent]) #pl-play-mode-modal,
-[data-theme="light"][data-accent="amber"] #pl-play-mode-modal {
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(217, 119, 6, 0.12);
-}
 
 .pl-play-pop-box {
   width: 100%;
@@ -2448,35 +2329,6 @@
 [data-theme="light"] #pl-rename-modal {
   background: rgba(9, 9, 11, 0.38);
 }
-:root:not([data-theme="light"]) #pl-rename-modal {
-  --bg: #09090b;
-  --bg-card: #131315;
-  --bg-elev: #1b1b20;
-  --border: rgba(255, 255, 255, 0.12);
-  --text: #f4f4f5;
-  --text-muted: #9ca3af;
-  --shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
-}
-[data-theme="dark"][data-theme-variant="amoled"] #pl-rename-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #pl-rename-modal {
-  --bg: #000000;
-  --bg-card: #101012;
-  --bg-elev: #18181c;
-}
-:root:not([data-theme="light"]):not([data-accent]) #pl-rename-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #pl-rename-modal {
-  --accent: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-fg: #09090b;
-  --accent-soft: rgba(245, 158, 11, 0.14);
-}
-[data-theme="light"]:not([data-accent]) #pl-rename-modal,
-[data-theme="light"][data-accent="amber"] #pl-rename-modal {
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(217, 119, 6, 0.12);
-}
 
 .pl-rename-pop-box {
   width: 100%;
@@ -2584,37 +2436,6 @@
 /* ==========================================================================
    ETAPA 15: TELA DE VISUALIZAÇÃO DO SETLIST (#playlist-view-modal — OLED + ÂMBAR)
    ========================================================================== */
-:root:not([data-theme="light"]) #playlist-view-modal {
-  --bg: #09090b;
-  --bg-card: #131315;
-  --bg-elev: #1a1a1e;
-  --border: rgba(255, 255, 255, 0.10);
-  --text: #f4f4f5;
-  --text-muted: #9ca3af;
-  --hover-tint: rgba(245, 158, 11, 0.08);
-  --shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
-}
-[data-theme="dark"][data-theme-variant="amoled"] #playlist-view-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #playlist-view-modal {
-  --bg: #000000;
-  --bg-card: #101012;
-  --bg-elev: #18181b;
-  --border: rgba(255, 255, 255, 0.12);
-}
-:root:not([data-theme="light"]):not([data-accent]) #playlist-view-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #playlist-view-modal {
-  --accent: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-fg: #09090b;
-  --accent-soft: rgba(245, 158, 11, 0.14);
-}
-[data-theme="light"]:not([data-accent]) #playlist-view-modal,
-[data-theme="light"][data-accent="amber"] #playlist-view-modal {
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(217, 119, 6, 0.12);
-}
 
 #playlist-view-modal .pl-view-header {
   background:

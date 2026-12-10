@@ -856,36 +856,7 @@
 [data-theme="light"] #account-modal {
   background: rgba(9, 9, 11, 0.42);
 }
-:root:not([data-theme="light"]) #account-modal {
-  --bg: #09090b;
-  --bg-card: #131315;
-  --bg-elev: #1a1a1e;
-  --border: rgba(255, 255, 255, 0.10);
-  --text: #f4f4f5;
-  --text-muted: #9ca3af;
-  --shadow: 0 20px 52px rgba(0, 0, 0, 0.75);
-}
-[data-theme="dark"][data-theme-variant="amoled"] #account-modal,
-[data-theme="dark"][data-theme-variant="altocontraste"] #account-modal {
-  --bg: #000000;
-  --bg-card: #101012;
-  --bg-elev: #18181b;
-  --border: rgba(255, 255, 255, 0.12);
-}
-:root:not([data-theme="light"]):not([data-accent]) #account-modal,
-:root:not([data-theme="light"])[data-accent="amber"] #account-modal {
-  --accent: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-fg: #09090b;
-  --accent-soft: rgba(245, 158, 11, 0.14);
-}
-[data-theme="light"]:not([data-accent]) #account-modal,
-[data-theme="light"][data-accent="amber"] #account-modal {
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(217, 119, 6, 0.12);
-}
+
 
 #account-modal .acc-modal-box {
   background: var(--bg);
@@ -1066,4 +1037,137 @@
   background: rgba(239, 68, 68, 0.14);
   border-color: var(--danger);
   color: var(--danger);
+}
+
+
+/* ==========================================================================
+   ETAPA 19: NOVA TELA DE TEMAS E CORES DO APP EM CONFIGURAÇÕES
+   Previews no novo visual (card + play com a cor ativa + dock) e grupos de cor.
+   ========================================================================== */
+#settings-modal .cfg-header {
+  background:
+    radial-gradient(ellipse 80% 130% at 92% 0%, var(--accent-soft) 0%, transparent 66%),
+    var(--bg);
+}
+.cfg-theme-grid.is-three-col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 390px) {
+  .cfg-theme-grid.is-three-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.cfg-theme-card {
+  border-radius: 15px;
+  padding: 9px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--border);
+}
+.cfg-theme-card.is-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--bg-card) 86%, var(--accent-soft));
+}
+.cfg-theme-preview {
+  height: 60px;
+  border-radius: 10px;
+  padding: 6px;
+  background: var(--tp-bg);
+  border: 1px solid var(--tp-border);
+  position: relative;
+}
+.cfg-theme-prev-card {
+  border-radius: 7px;
+  padding: 5px 6px;
+  background:
+    radial-gradient(circle at 88% 85%, var(--accent-glow) 0%, transparent 70%),
+    var(--tp-card);
+  border: 1px solid var(--tp-border);
+}
+.cfg-theme-prev-play {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.cfg-theme-prev-dock {
+  width: 100%;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--tp-elev);
+  border: 1px solid var(--tp-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 8px;
+}
+.cfg-theme-prev-dock span {
+  width: 10px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--tp-muted);
+  opacity: 0.45;
+}
+.cfg-theme-prev-dock span:first-child {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.cfg-accent-subgroup-label {
+  padding: 4px 14px 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.cfg-accent-grid {
+  padding: 0 12px 10px;
+  gap: 7px;
+}
+.cfg-accent-grid.is-amber-trio {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cfg-accent-chip {
+  border-radius: 12px;
+  padding: 9px 8px;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+}
+.cfg-accent-chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.cfg-accent-chip-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.15;
+}
+.cfg-accent-chip-sub {
+  font-size: 0.63rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.1;
+}
+.cfg-accent-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+[data-theme="light"] .cfg-accent-dot {
+  border-color: rgba(15, 23, 42, 0.18);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
 }

@@ -1,162 +1,122 @@
-    /* === MODO ESCURO (4 MODELOS) === */
+    /* === NOVO SISTEMA DE TEMAS — MODO ESCURO (4 MODELOS BASEADOS NO NOVO VISUAL) ===
+       REGRA: --chord-color, --lyrics-color e --hover-tint permanecem neutros e fixos
+       em todos os temas para NUNCA alterar cifras, acordes, intro ou solo. */
     :root,
-    [data-theme="dark"][data-theme-variant="grafite"] {
-      --bg: #212226;
-      --bg-elev: #32343a;
-      --bg-card: #2a2b30;
-      --border: #42444d;
-      --text: #f3f4f6;
-      --text-muted: #a8abb5;
-      --accent: #f3f4f6;
-      --accent-hover: #e2e4e9;
-      --accent-fg: #212226;
-      --accent-soft: rgba(243, 244, 246, 0.12);
+    [data-theme="dark"],
+    [data-theme="dark"][data-theme-variant="obsidian"] {
+      --bg: #09090b;
+      --bg-card: #131315;
+      --bg-elev: #1a1a1e;
+      --border: rgba(255, 255, 255, 0.10);
+      --divider: rgba(255, 255, 255, 0.08);
+      --text: #f4f4f5;
+      --text-muted: #9ca3af;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --accent-fg: #09090b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-border: rgba(245, 158, 11, 0.46);
+      --accent-glow: rgba(245, 158, 11, 0.17);
       --danger: #ef4444;
       --success: #22c55e;
       --chord-color: #ffffff;
       --lyrics-color: #e5e7eb;
-      --hover-tint: rgba(243, 244, 246, 0.08);
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+      --hover-tint: rgba(255, 255, 255, 0.08);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
       --mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     [data-theme="dark"][data-theme-variant="amoled"] {
       --bg: #000000;
-      --bg-elev: #1a1a1f;
-      --bg-card: #111114;
-      --border: #2a2a32;
+      --bg-card: #0e0e11;
+      --bg-elev: #17171b;
+      --border: rgba(255, 255, 255, 0.11);
+      --divider: rgba(255, 255, 255, 0.09);
       --text: #ffffff;
       --text-muted: #9ca3af;
-      --accent: #ffffff;
-      --accent-hover: #e5e7eb;
-      --accent-fg: #000000;
-      --accent-soft: rgba(255, 255, 255, 0.12);
       --chord-color: #ffffff;
       --lyrics-color: #e5e7eb;
       --hover-tint: rgba(255, 255, 255, 0.08);
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.78);
     }
 
-    [data-theme="dark"][data-theme-variant="ardosia"] {
-      --bg: #161b22;
-      --bg-elev: #28313e;
-      --bg-card: #1f2630;
-      --border: #374252;
-      --text: #f0f6fc;
-      --text-muted: #8b9bb0;
-      --accent: #f0f6fc;
-      --accent-hover: #dbe6f2;
-      --accent-fg: #161b22;
-      --accent-soft: rgba(240, 246, 252, 0.11);
-      --chord-color: #7dd3fc;
-      --lyrics-color: #e2e8f0;
-      --hover-tint: rgba(240, 246, 252, 0.07);
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    [data-theme="dark"][data-theme-variant="suave"] {
+      --bg: #14151a;
+      --bg-card: #1c1e25;
+      --bg-elev: #252832;
+      --border: rgba(255, 255, 255, 0.09);
+      --divider: rgba(255, 255, 255, 0.07);
+      --text: #f1f2f6;
+      --text-muted: #a1a6b4;
+      --chord-color: #ffffff;
+      --lyrics-color: #e5e7eb;
+      --hover-tint: rgba(255, 255, 255, 0.08);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.44);
     }
 
-    [data-theme="dark"][data-theme-variant="carvao"] {
-      --bg: #1f1d1b;
-      --bg-elev: #34302c;
-      --bg-card: #292623;
-      --border: #46403a;
-      --text: #f5f2ed;
-      --text-muted: #aca49a;
-      --accent: #f5f2ed;
-      --accent-hover: #e6dfd5;
-      --accent-fg: #1f1d1b;
-      --accent-soft: rgba(245, 242, 237, 0.11);
-      --chord-color: #fbbf24;
-      --lyrics-color: #ebe6df;
-      --hover-tint: rgba(245, 242, 237, 0.07);
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    [data-theme="dark"][data-theme-variant="noturno"] {
+      --bg: #0e131b;
+      --bg-card: #151c27;
+      --bg-elev: #1d2635;
+      --border: rgba(226, 232, 240, 0.10);
+      --divider: rgba(226, 232, 240, 0.08);
+      --text: #f0f4f8;
+      --text-muted: #94a3b8;
+      --chord-color: #ffffff;
+      --lyrics-color: #e5e7eb;
+      --hover-tint: rgba(255, 255, 255, 0.08);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.54);
     }
 
-    [data-theme="dark"][data-theme-variant="altocontraste"] {
-      --bg: #000000;
-      --bg-elev: #141418;
-      --bg-card: #0b0b0e;
-      --border: #34343f;
-      --text: #ffffff;
-      --text-muted: #b4b4c0;
-      --accent: #facc15;
-      --accent-hover: #eab308;
-      --accent-fg: #000000;
-      --accent-soft: rgba(250, 204, 21, 0.16);
-      --chord-color: #facc15;
-      --lyrics-color: #ffffff;
-      --hover-tint: rgba(250, 204, 21, 0.10);
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.78);
-    }
-
-    /* === MODO CLARO (4 MODELOS) === */
+    /* === MODO CLARO (3 MODELOS LIMPOS BASEADOS NO NOVO VISUAL) === */
     [data-theme="light"],
-    [data-theme="light"][data-theme-variant="classico"] {
-      --bg: #f2f3f5;
-      --bg-elev: #e6e8ec;
+    [data-theme="light"][data-theme-variant="claro"] {
+      --bg: #f5f5f7;
       --bg-card: #ffffff;
-      --border: #d4d7de;
+      --bg-elev: #ebebef;
+      --border: rgba(15, 23, 42, 0.10);
+      --divider: rgba(15, 23, 42, 0.08);
       --text: #14151a;
-      --text-muted: #525663;
-      --accent: #18181b;
-      --accent-hover: #27272a;
+      --text-muted: #5b606e;
+      --accent: #d97706;
+      --accent-hover: #b45309;
       --accent-fg: #ffffff;
-      --accent-soft: rgba(24, 24, 27, 0.08);
+      --accent-soft: rgba(217, 119, 6, 0.12);
+      --accent-border: rgba(217, 119, 6, 0.42);
+      --accent-glow: rgba(217, 119, 6, 0.12);
       --chord-color: #111113;
       --lyrics-color: #2c2e36;
-      --hover-tint: rgba(24, 24, 27, 0.06);
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+      --hover-tint: rgba(15, 23, 42, 0.06);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.10);
     }
 
-    [data-theme="light"][data-theme-variant="papel"] {
-      --bg: #f4efe6;
-      --bg-elev: #eae2d3;
-      --bg-card: #fbf8f2;
-      --border: #d9cebc;
+    [data-theme="light"][data-theme-variant="areia"] {
+      --bg: #f5f1ea;
+      --bg-card: #fcfaf6;
+      --bg-elev: #ebe4d8;
+      --border: rgba(44, 37, 29, 0.11);
+      --divider: rgba(44, 37, 29, 0.08);
       --text: #231f1a;
       --text-muted: #6b6257;
-      --accent: #2c251d;
-      --accent-hover: #3f362b;
-      --accent-fg: #fbf8f2;
-      --accent-soft: rgba(44, 37, 29, 0.08);
-      --chord-color: #9a3412;
-      --lyrics-color: #332d26;
-      --hover-tint: rgba(44, 37, 29, 0.06);
-      --shadow: 0 8px 24px rgba(44, 37, 29, 0.10);
+      --chord-color: #111113;
+      --lyrics-color: #2c2e36;
+      --hover-tint: rgba(15, 23, 42, 0.06);
+      --shadow: 0 10px 28px rgba(44, 37, 29, 0.10);
     }
 
-    [data-theme="light"][data-theme-variant="suave"] {
-      --bg: #e5e7eb;
-      --bg-elev: #dcdfe5;
-      --bg-card: #f3f4f6;
-      --border: #c5cad3;
+    [data-theme="light"][data-theme-variant="nuvem"] {
+      --bg: #ebedf2;
+      --bg-card: #f7f8fa;
+      --bg-elev: #e0e3eb;
+      --border: rgba(15, 23, 42, 0.11);
+      --divider: rgba(15, 23, 42, 0.08);
       --text: #111827;
       --text-muted: #4b5563;
-      --accent: #1f2937;
-      --accent-hover: #374151;
-      --accent-fg: #f9fafb;
-      --accent-soft: rgba(31, 41, 55, 0.09);
-      --chord-color: #0f172a;
-      --lyrics-color: #1f2937;
-      --hover-tint: rgba(31, 41, 55, 0.06);
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
-    }
-
-    [data-theme="light"][data-theme-variant="gelo"] {
-      --bg: #eef2f7;
-      --bg-elev: #e2e8f0;
-      --bg-card: #ffffff;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --text-muted: #475569;
-      --accent: #1e293b;
-      --accent-hover: #334155;
-      --accent-fg: #ffffff;
-      --accent-soft: rgba(30, 41, 59, 0.08);
-      --chord-color: #1d4ed8;
-      --lyrics-color: #1e293b;
-      --hover-tint: rgba(30, 41, 59, 0.06);
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+      --chord-color: #111113;
+      --lyrics-color: #2c2e36;
+      --hover-tint: rgba(15, 23, 42, 0.06);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.10);
     }
 
     .ico-svg {
@@ -231,66 +191,167 @@
     .btn-sm { padding: 5px 10px; font-size: 0.8rem; border-radius: 8px; }
     .btn-icon { width: 38px; height: 38px; padding: 0; }
 
-    /* === COR DE DESTAQUE (ACCENT) INDEPENDENTE DO TEMA (NÃO ALTERA CORES DA CIFRA) === */
+    /* === CORES DE DESTAQUE DO APP (NUNCA ALTERAM CIFRAS, ACORDES, INTRO OU SOLO) === */
+    /* 1. Laranja Palco (padrão forte/vibrante atual) */
     [data-theme="dark"][data-accent="amber"] {
-      --accent: #facc15;
-      --accent-hover: #eab308;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
       --accent-fg: #09090b;
-      --accent-soft: rgba(250, 204, 21, 0.16);
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-border: rgba(245, 158, 11, 0.46);
+      --accent-glow: rgba(245, 158, 11, 0.17);
     }
     [data-theme="light"][data-accent="amber"] {
-      --accent: #b45309;
-      --accent-hover: #92400e;
+      --accent: #d97706;
+      --accent-hover: #b45309;
       --accent-fg: #ffffff;
-      --accent-soft: rgba(180, 83, 9, 0.12);
+      --accent-soft: rgba(217, 119, 6, 0.12);
+      --accent-border: rgba(217, 119, 6, 0.42);
+      --accent-glow: rgba(217, 119, 6, 0.12);
     }
-    [data-theme="dark"][data-accent="cyan"] {
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-      --accent-fg: #04121c;
-      --accent-soft: rgba(56, 189, 248, 0.16);
+
+    /* 2. Âmbar Suave (versão intermediária, mais macia que o laranja forte) */
+    [data-theme="dark"][data-accent="amber-soft"] {
+      --accent: #e0a458;
+      --accent-hover: #ebb874;
+      --accent-fg: #120e08;
+      --accent-soft: rgba(224, 164, 88, 0.13);
+      --accent-border: rgba(224, 164, 88, 0.40);
+      --accent-glow: rgba(224, 164, 88, 0.14);
     }
-    [data-theme="light"][data-accent="cyan"] {
-      --accent: #0284c7;
-      --accent-hover: #0369a1;
+    [data-theme="light"][data-accent="amber-soft"] {
+      --accent: #c27829;
+      --accent-hover: #a8641d;
       --accent-fg: #ffffff;
-      --accent-soft: rgba(2, 132, 199, 0.12);
+      --accent-soft: rgba(194, 120, 41, 0.11);
+      --accent-border: rgba(194, 120, 41, 0.38);
+      --accent-glow: rgba(194, 120, 41, 0.10);
     }
-    [data-theme="dark"][data-accent="green"] {
-      --accent: #34d399;
-      --accent-hover: #10b981;
-      --accent-fg: #041b12;
-      --accent-soft: rgba(52, 211, 153, 0.16);
+
+    /* 3. Mel Fosco (versão bem suave e discreta do laranja/dourado) */
+    [data-theme="dark"][data-accent="amber-mist"] {
+      --accent: #c9a97c;
+      --accent-hover: #d8be98;
+      --accent-fg: #120f0b;
+      --accent-soft: rgba(201, 169, 124, 0.12);
+      --accent-border: rgba(201, 169, 124, 0.34);
+      --accent-glow: rgba(201, 169, 124, 0.11);
     }
-    [data-theme="light"][data-accent="green"] {
-      --accent: #15803d;
-      --accent-hover: #166534;
+    [data-theme="light"][data-accent="amber-mist"] {
+      --accent: #9a7748;
+      --accent-hover: #806138;
       --accent-fg: #ffffff;
-      --accent-soft: rgba(21, 128, 61, 0.12);
+      --accent-soft: rgba(154, 119, 72, 0.10);
+      --accent-border: rgba(154, 119, 72, 0.34);
+      --accent-glow: rgba(154, 119, 72, 0.09);
     }
-    [data-theme="dark"][data-accent="coral"] {
-      --accent: #fb7185;
-      --accent-hover: #f43f5e;
-      --accent-fg: #1d060b;
-      --accent-soft: rgba(251, 113, 133, 0.16);
+
+    /* 4. Azul Celeste (suave) */
+    [data-theme="dark"][data-accent="sky"] {
+      --accent: #60a5fa;
+      --accent-hover: #93c5fd;
+      --accent-fg: #071324;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.42);
+      --accent-glow: rgba(96, 165, 250, 0.14);
     }
-    [data-theme="light"][data-accent="coral"] {
-      --accent: #e11d48;
-      --accent-hover: #be123c;
+    [data-theme="light"][data-accent="sky"] {
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
       --accent-fg: #ffffff;
-      --accent-soft: rgba(225, 29, 72, 0.12);
+      --accent-soft: rgba(37, 99, 235, 0.11);
+      --accent-border: rgba(37, 99, 235, 0.38);
+      --accent-glow: rgba(37, 99, 235, 0.10);
     }
+
+    /* 5. Verde Menta (suave) */
+    [data-theme="dark"][data-accent="teal"] {
+      --accent: #4fb89b;
+      --accent-hover: #6ccbb0;
+      --accent-fg: #061813;
+      --accent-soft: rgba(79, 184, 155, 0.14);
+      --accent-border: rgba(79, 184, 155, 0.42);
+      --accent-glow: rgba(79, 184, 155, 0.14);
+    }
+    [data-theme="light"][data-accent="teal"] {
+      --accent: #0f8a6c;
+      --accent-hover: #0b6e56;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(15, 138, 108, 0.11);
+      --accent-border: rgba(15, 138, 108, 0.38);
+      --accent-glow: rgba(15, 138, 108, 0.10);
+    }
+
+    /* 6. Terracota Rosé (suave) */
+    [data-theme="dark"][data-accent="rose"] {
+      --accent: #e08282;
+      --accent-hover: #ec9d9d;
+      --accent-fg: #1a0909;
+      --accent-soft: rgba(224, 130, 130, 0.14);
+      --accent-border: rgba(224, 130, 130, 0.42);
+      --accent-glow: rgba(224, 130, 130, 0.14);
+    }
+    [data-theme="light"][data-accent="rose"] {
+      --accent: #c24c58;
+      --accent-hover: #a63a45;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(194, 76, 88, 0.11);
+      --accent-border: rgba(194, 76, 88, 0.38);
+      --accent-glow: rgba(194, 76, 88, 0.10);
+    }
+
+    /* 7. Lavanda (suave) */
     [data-theme="dark"][data-accent="violet"] {
       --accent: #a78bfa;
-      --accent-hover: #8b5cf6;
-      --accent-fg: #130b24;
-      --accent-soft: rgba(167, 139, 250, 0.16);
+      --accent-hover: #c4b5fd;
+      --accent-fg: #120b24;
+      --accent-soft: rgba(167, 139, 250, 0.14);
+      --accent-border: rgba(167, 139, 250, 0.42);
+      --accent-glow: rgba(167, 139, 250, 0.14);
     }
     [data-theme="light"][data-accent="violet"] {
       --accent: #6d28d9;
       --accent-hover: #5b21b6;
       --accent-fg: #ffffff;
-      --accent-soft: rgba(109, 40, 217, 0.12);
+      --accent-soft: rgba(109, 40, 217, 0.11);
+      --accent-border: rgba(109, 40, 217, 0.38);
+      --accent-glow: rgba(109, 40, 217, 0.10);
+    }
+
+    /* 8. Prata Gelo (neutro elegante) */
+    [data-theme="dark"][data-accent="slate"] {
+      --accent: #cbd5e1;
+      --accent-hover: #e2e8f0;
+      --accent-fg: #0b0f14;
+      --accent-soft: rgba(203, 213, 225, 0.12);
+      --accent-border: rgba(203, 213, 225, 0.34);
+      --accent-glow: rgba(203, 213, 225, 0.11);
+    }
+    [data-theme="light"][data-accent="slate"] {
+      --accent: #475569;
+      --accent-hover: #334155;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(71, 85, 105, 0.10);
+      --accent-border: rgba(71, 85, 105, 0.34);
+      --accent-glow: rgba(71, 85, 105, 0.08);
+    }
+
+    /* 9. Monocromático (P&B minimalista) */
+    [data-theme="dark"][data-accent="mono"] {
+      --accent: #f4f4f5;
+      --accent-hover: #ffffff;
+      --accent-fg: #09090b;
+      --accent-soft: rgba(244, 244, 245, 0.11);
+      --accent-border: rgba(244, 244, 245, 0.32);
+      --accent-glow: rgba(244, 244, 245, 0.09);
+    }
+    [data-theme="light"][data-accent="mono"] {
+      --accent: #18181b;
+      --accent-hover: #27272a;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(24, 24, 27, 0.09);
+      --accent-border: rgba(24, 24, 27, 0.30);
+      --accent-glow: rgba(24, 24, 27, 0.07);
     }
 
     /* SELO DISCRETO DE STATUS OFFLINE */
@@ -301,9 +362,9 @@
       height: 28px;
       padding: 0 10px;
       border-radius: 999px;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.42);
-      color: #f59e0b;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.02em;
@@ -315,7 +376,7 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #f59e0b;
+      background: var(--accent);
       flex-shrink: 0;
     }
 
@@ -440,8 +501,8 @@ button:focus:not(:focus-visible),
     color: var(--text-muted) !important;
   }
   .btn-header-account:hover {
-    border-color: var(--home-amber-border, rgba(245, 158, 11, 0.5)) !important;
-    background: var(--home-amber-soft, rgba(245, 158, 11, 0.14)) !important;
+    border-color: var(--accent-border) !important;
+    background: var(--accent-soft) !important;
   }
 
   /* Menu lateral (#side-drawer) */

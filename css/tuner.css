@@ -1171,56 +1171,10 @@
   -webkit-backdrop-filter: blur(6px);
 }
 
-/* Superfícies escuras OLED idênticas à Tela Inicial */
-:root:not([data-theme="light"]) #tuner-view,
-:root:not([data-theme="light"]) #metronome-view {
-  --bg: #09090b;
-  --bg-card: #131315;
-  --bg-elev: #1a1a1e;
-  --border: rgba(255, 255, 255, 0.10);
-  --text: #f4f4f5;
-  --text-muted: #9ca3af;
-  --hover-tint: rgba(245, 158, 11, 0.08);
-  --shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
-}
-
-/* AMOLED / Alto Contraste: preto absoluto nas superfícies */
-[data-theme="dark"][data-theme-variant="amoled"] #tuner-view,
-[data-theme="dark"][data-theme-variant="amoled"] #metronome-view,
-[data-theme="dark"][data-theme-variant="altocontraste"] #tuner-view,
-[data-theme="dark"][data-theme-variant="altocontraste"] #metronome-view {
-  --bg: #000000;
-  --bg-card: #101012;
-  --bg-elev: #18181b;
-  --border: rgba(255, 255, 255, 0.11);
-}
-
-/* Destaque âmbar igual à Tela Inicial (respeita outra cor se escolhida em Configurações) */
-:root:not([data-theme="light"]):not([data-accent]) #tuner-view,
-:root:not([data-theme="light"]):not([data-accent]) #metronome-view,
-:root:not([data-theme="light"])[data-accent="amber"] #tuner-view,
-:root:not([data-theme="light"])[data-accent="amber"] #metronome-view {
-  --accent: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-fg: #09090b;
-  --accent-soft: rgba(245, 158, 11, 0.14);
-}
-
-/* Modo Claro: herda as superfícies claras do tema e harmoniza o destaque âmbar com a Home */
+/* Modo Claro: backdrop suave (demais cores e superfícies herdam do tema global) */
 [data-theme="light"] #tuner-view,
 [data-theme="light"] #metronome-view {
-  --hover-tint: rgba(217, 119, 6, 0.08);
-  --shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
   background: rgba(9, 9, 11, 0.42);
-}
-[data-theme="light"]:not([data-accent]) #tuner-view,
-[data-theme="light"]:not([data-accent]) #metronome-view,
-[data-theme="light"][data-accent="amber"] #tuner-view,
-[data-theme="light"][data-accent="amber"] #metronome-view {
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-fg: #ffffff;
-  --accent-soft: rgba(217, 119, 6, 0.12);
 }
 
 /* --- AFINADOR (#tuner-view) --- */
