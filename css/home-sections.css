@@ -1868,3 +1868,83 @@ body.pl-menu-active .hub-pl-mini-name-track {
   width: 18px;
   height: 18px;
 }
+
+
+/* ==========================================================================
+   ETAPA 10: ÚLTIMAS TOCADAS UNIFICADAS (CIFRAS, SETLISTS E FILAS)
+   Mantém exatamente o estilo do bloco com identificação clara de Setlist/Fila.
+   ========================================================================== */
+#home-view:not(.is-stage-home) .recent-row-ico.is-recent-pl-ico,
+#home-view:not(.is-stage-home) .recent-row-ico.is-recent-q-ico {
+  color: var(--home-amber, #f59e0b);
+  opacity: 0.92;
+}
+.recent-card-right-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.recent-queue-edit-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 9px;
+  background: var(--home-oled-elev, var(--bg-elev));
+  border: 1px solid var(--home-oled-border, var(--border));
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+.recent-queue-edit-btn:hover {
+  border-color: var(--home-amber-border, var(--accent));
+  background: var(--home-amber-soft, var(--accent-soft));
+  color: var(--home-amber, var(--accent));
+}
+.recent-queue-edit-btn:active {
+  transform: scale(0.92);
+}
+.recent-card-type-badge {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.recent-card-type-badge.is-setlist {
+  background: var(--home-amber-soft, rgba(245, 158, 11, 0.14));
+  border: 1px solid var(--home-amber-border, rgba(245, 158, 11, 0.45));
+  color: var(--home-amber, #f59e0b);
+}
+.recent-card-type-badge.is-queue {
+  background: var(--home-oled-elev, var(--bg-elev));
+  border: 1px solid var(--home-oled-border, var(--border));
+  color: var(--text);
+}
+#home-view.is-stage-home .recent-card-type-badge {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 0.7rem;
+  border-radius: 7px;
+}
+#home-view.is-stage-home .recent-card-type-badge.is-setlist {
+  background: rgba(250, 204, 21, 0.16);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #facc15;
+}
+#home-view.is-stage-home .recent-card-type-badge.is-queue {
+  background: #1b1b26;
+  border-color: #48485c;
+  color: #f4f4f8;
+}
