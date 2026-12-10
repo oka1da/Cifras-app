@@ -2209,9 +2209,12 @@
       if (!wasOpen && typeof pushNav === 'function') pushNav('pl-rename-modal');
     }
 
-    // ARTE AUTOMÁTICA DOS SETLISTS (MINI CARD COM CANTORES DO SETLIST/ESTILO)
+    // ARTE AUTOMÁTICA DOS SETLISTS (COVERS DAS MÚSICAS COM ROTAÇÃO SUAVE A CADA 3,5s)
+    const SETLIST_ART_CACHE_KEY = 'ciframaster_setlist_art_cache_v2';
     const _setlistArtInFlight = new Set();
-    const _setlistArtTriedSig = new Map();
+    const _setlistArtCooldown = new Map();
+    const _setlistArtActiveIdx = new Map();
+    let _setlistArtRotatorTimer = null;
 
     const _CLIENT_STYLE_ARTISTS = [
       [['sertanejo', 'modao', 'viola', 'caipira', 'sofr'], ['Chitãozinho & Xororó', 'Bruno & Marrone', 'Jorge & Mateus']],
@@ -2235,20 +2238,73 @@
       return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     }
 
+    function _cleanSongTitleForArt(title) {
+      return String(title || '')
+        .replace(/\s*[\(\[].*?[\)\]]/g, '')
+        .replace(/\s*[-–]\s*(?:cifra.*|simplificada.*|ao vivo.*|ac[uú]stic[oa].*)$/i, '')
+        .replace(/\s+/g, ' ')
+        .trim() || String(title || '').trim();
+    }
+
+    function _loadSetlistArtCacheMap() {
+      try {
+        const raw = localStorage.getItem(SETLIST_ART_CACHE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+      } catch (err) {
+        return {};
+      }
+    }
+
+    function _saveSetlistArtCacheEntry(sig, images) {
+      if (!sig || !Array.isArray(images) || !images.length) return;
+      try {
+        const map = _loadSetlistArtCacheMap();
+        map[sig] = { ts: Date.now(), images: images.slice(0, 8) };
+        const keys = Object.keys(map);
+        if (keys.length > 40) {
+          keys.sort((a, b) => (map[a].ts || 0) - (map[b].ts || 0))
+            .slice(0, keys.length - 40)
+            .forEach(k => { delete map[k]; });
+        }
+        localStorage.setItem(SETLIST_ART_CACHE_KEY, JSON.stringify(map));
+      } catch (err) {}
+    }
+
+    function _getCachedSetlistArtBySig(sig) {
+      if (!sig) return null;
+      const map = _loadSetlistArtCacheMap();
+      const entry = map[sig];
+      if (entry && Array.isArray(entry.images) && entry.images.length > 0) {
+        return entry.images;
+      }
+      return null;
+    }
+
     function computeSetlistArtMeta(pl) {
-      if (!pl) return { artists: [], style: '', name: '', sig: '' };
-      const songs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      if (!pl) return { songs: [], artists: [], style: '', name: '', sig: '' };
+      const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      const songList = [];
+      const seenSongs = new Set();
       const artistCounts = new Map();
       const artistDisplay = new Map();
       const styleCounts = new Map();
       const genericSet = new Set(['', 'artista', 'importado', 'online', 'desconhecido', 'sem artista', 'outros']);
 
-      for (const s of songs) {
+      for (const s of plSongs) {
+        const tClean = _cleanSongTitleForArt(s.title);
         const aRaw = String(s.artist || '').trim();
         const aKey = _normArtStr(aRaw);
-        if (aKey && !genericSet.has(aKey)) {
+        const aClean = (aKey && !genericSet.has(aKey)) ? aRaw : '';
+        const sk = `${_normArtStr(tClean)}::${_normArtStr(aClean)}`;
+        if (tClean && !seenSongs.has(sk) && songList.length < 8) {
+          seenSongs.add(sk);
+          songList.push({ title: tClean, artist: aClean });
+        }
+        if (aClean) {
           artistCounts.set(aKey, (artistCounts.get(aKey) || 0) + 1);
-          if (!artistDisplay.has(aKey)) artistDisplay.set(aKey, aRaw);
+          if (!artistDisplay.has(aKey)) artistDisplay.set(aKey, aClean);
         }
         const stRaw = String(s.style || '').trim();
         const stKey = _normArtStr(stRaw);
@@ -2259,7 +2315,7 @@
 
       const topArtists = Array.from(artistCounts.entries())
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
+        .slice(0, 4)
         .map(([k]) => artistDisplay.get(k));
 
       const topStyle = Array.from(styleCounts.entries())
@@ -2267,8 +2323,9 @@
         .map(([st]) => st)[0] || '';
 
       const name = String(pl.name || '').trim();
-      const sig = `${topArtists.map(_normArtStr).join(',')}|${_normArtStr(topStyle)}|${_normArtStr(name)}`;
-      return { artists: topArtists, style: topStyle, name, sig };
+      const songsSig = songList.map(x => `${_normArtStr(x.title)}:${_normArtStr(x.artist)}`).join(',');
+      const sig = `v2:${songsSig}|${_normArtStr(topStyle)}|${_normArtStr(name)}`;
+      return { songs: songList, artists: topArtists, style: topStyle, name, sig };
     }
 
     function _pickFallbackClientArtists(style, name) {
@@ -2280,49 +2337,95 @@
     }
 
     async function _fetchSetlistArtClientFallback(meta) {
-      const targets = [...meta.artists];
-      if (targets.length < 3) {
-        for (const a of _pickFallbackClientArtists(meta.style, meta.name)) {
-          if (!targets.some(x => _normArtStr(x) === _normArtStr(a))) targets.push(a);
-          if (targets.length >= 3) break;
-        }
-      }
       const out = [];
       const seen = new Set();
-      await Promise.all(targets.slice(0, 3).map(async (artistName) => {
-        try {
-          const resp = await fetch(
-            `https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=album&country=BR&limit=1`
-          );
-          if (!resp.ok) return;
-          const data = await resp.json();
-          const first = data && Array.isArray(data.results) ? data.results[0] : null;
-          const url = first && (first.artworkUrl100 || first.artworkUrl60);
-          if (url && !seen.has(url)) {
-            seen.add(url);
-            out.push({ name: artistName, url: url.replace('100x100bb', '200x200bb') });
+
+      if (Array.isArray(meta.songs) && meta.songs.length > 0) {
+        await Promise.all(meta.songs.slice(0, 8).map(async (sg) => {
+          try {
+            const term = sg.artist ? `${sg.artist} ${sg.title}` : sg.title;
+            const resp = await fetch(
+              `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&country=BR&limit=1`
+            );
+            if (!resp.ok) return;
+            const data = await resp.json();
+            const first = data && Array.isArray(data.results) ? data.results[0] : null;
+            const url = first && (first.artworkUrl100 || first.artworkUrl60);
+            if (url) {
+              const hiUrl = url.replace('100x100bb', '250x250bb').replace('60x60bb', '250x250bb');
+              if (!seen.has(hiUrl)) {
+                seen.add(hiUrl);
+                out.push({ name: sg.title, artist: sg.artist, url: hiUrl });
+              }
+            }
+          } catch (err) {}
+        }));
+      }
+
+      if (!out.length) {
+        const targets = [...meta.artists];
+        if (targets.length < 3) {
+          for (const a of _pickFallbackClientArtists(meta.style, meta.name)) {
+            if (!targets.some(x => _normArtStr(x) === _normArtStr(a))) targets.push(a);
+            if (targets.length >= 3) break;
           }
-        } catch (err) {}
-      }));
-      return out.slice(0, 3);
+        }
+        await Promise.all(targets.slice(0, 3).map(async (artistName) => {
+          try {
+            const resp = await fetch(
+              `https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}&entity=album&country=BR&limit=1`
+            );
+            if (!resp.ok) return;
+            const data = await resp.json();
+            const first = data && Array.isArray(data.results) ? data.results[0] : null;
+            const url = first && (first.artworkUrl100 || first.artworkUrl60);
+            if (url) {
+              const hiUrl = url.replace('100x100bb', '250x250bb').replace('60x60bb', '250x250bb');
+              if (!seen.has(hiUrl)) {
+                seen.add(hiUrl);
+                out.push({ name: artistName, url: hiUrl });
+              }
+            }
+          } catch (err) {}
+        }));
+      }
+      return out.slice(0, 8);
     }
 
     async function fetchSetlistCoverArt(pl, persistRemote) {
       if (!pl || !pl.id) return;
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       const meta = computeSetlistArtMeta(pl);
       if (!meta.sig) return;
+
+      // Restaura instantaneamente do cache local se o sync do Drive tiver sobrescrito o objeto em memória
+      const cachedLocal = _getCachedSetlistArtBySig(meta.sig);
+      if (cachedLocal && cachedLocal.length > 0) {
+        const livePl = state.playlists.find(p => p.id === pl.id);
+        if (livePl && (livePl.coverArtsSig !== meta.sig || !Array.isArray(livePl.coverArts) || !livePl.coverArts.length)) {
+          livePl.coverArts = cachedLocal;
+          livePl.coverArtsSig = meta.sig;
+          saveData(true);
+          if ($('home-view') && !$('home-view').classList.contains('view-hidden')) {
+            renderHome({ skipEntryAnim: true });
+          }
+        }
+        return;
+      }
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       if (pl.coverArtsSig === meta.sig && Array.isArray(pl.coverArts) && pl.coverArts.length > 0) return;
       if (_setlistArtInFlight.has(pl.id)) return;
-      if (_setlistArtTriedSig.get(pl.id) === meta.sig) return;
+      const lastTry = _setlistArtCooldown.get(pl.id);
+      if (lastTry && lastTry.sig === meta.sig && (Date.now() - lastTry.ts) < 30000) return;
 
       _setlistArtInFlight.add(pl.id);
-      _setlistArtTriedSig.set(pl.id, meta.sig);
+      _setlistArtCooldown.set(pl.id, { sig: meta.sig, ts: Date.now() });
 
       try {
         let images = [];
         try {
           const qs = new URLSearchParams({
+            songs: meta.songs.map(s => `${s.title}::${s.artist}`).join('||'),
             artists: meta.artists.join(','),
             style: meta.style,
             name: meta.name
@@ -2331,7 +2434,7 @@
           if (resp.ok) {
             const data = await resp.json();
             if (Array.isArray(data.images) && data.images.length > 0) {
-              images = data.images.filter(x => x && x.url).slice(0, 3);
+              images = data.images.filter(x => x && x.url).slice(0, 8);
             }
           }
         } catch (err) {}
@@ -2341,6 +2444,7 @@
         }
 
         if (images.length > 0) {
+          _saveSetlistArtCacheEntry(meta.sig, images);
           const livePl = state.playlists.find(p => p.id === pl.id);
           if (livePl) {
             livePl.coverArts = images;
@@ -2356,15 +2460,69 @@
       }
     }
 
+    function ensureSetlistArtRotator() {
+      if (_setlistArtRotatorTimer) return;
+      _setlistArtRotatorTimer = setInterval(() => {
+        if (document.hidden) return;
+        const homeEl = $('home-view');
+        if (!homeEl || homeEl.classList.contains('view-hidden') || homeEl.classList.contains('is-stage-home')) return;
+        if (document.body && document.body.classList.contains('pl-menu-active')) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const cards = homeEl.querySelectorAll('.hub-pl-art-card[data-art-pl]');
+        cards.forEach(card => {
+          const slides = Array.from(card.querySelectorAll('.hub-pl-art-slide:not(.is-broken)'));
+          if (slides.length < 2) return;
+          const plId = card.dataset.artPl;
+          let curPos = slides.findIndex(s => s.classList.contains('is-active'));
+          if (curPos < 0) curPos = 0;
+          const nextPos = (curPos + 1) % slides.length;
+          slides.forEach((s, i) => s.classList.toggle('is-active', i === nextPos));
+          const origIdx = Number(slides[nextPos].dataset.slideIdx || nextPos);
+          if (plId) _setlistArtActiveIdx.set(plId, origIdx);
+        });
+      }, 3500);
+    }
+
+    window.__cmOnArtImgError = function (imgEl) {
+      if (!imgEl) return;
+      const slide = imgEl.closest('.hub-pl-art-slide');
+      const card = imgEl.closest('.hub-pl-art-card');
+      if (slide) {
+        slide.classList.remove('is-active');
+        slide.classList.add('is-broken');
+      }
+      if (!card) return;
+      const validSlides = Array.from(card.querySelectorAll('.hub-pl-art-slide:not(.is-broken)'));
+      if (validSlides.length > 0) {
+        if (!validSlides.some(s => s.classList.contains('is-active'))) {
+          validSlides[0].classList.add('is-active');
+        }
+      } else {
+        card.classList.add('is-fallback');
+      }
+    };
+
     function hydrateSetlistsArtInBackground() {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      ensureSetlistArtRotator();
       if (!Array.isArray(state.playlists) || !state.playlists.length) return;
       let started = 0;
       for (const pl of state.playlists) {
-        if (started >= 6) break;
         const meta = computeSetlistArtMeta(pl);
         const hasValid = pl.coverArtsSig === meta.sig && Array.isArray(pl.coverArts) && pl.coverArts.length > 0;
-        if (!hasValid && !_setlistArtInFlight.has(pl.id) && _setlistArtTriedSig.get(pl.id) !== meta.sig) {
+        if (hasValid) continue;
+        // Primeiro tenta restaurar do cache local (funciona até offline)
+        const cached = _getCachedSetlistArtBySig(meta.sig);
+        if (cached && cached.length > 0) {
+          pl.coverArts = cached;
+          pl.coverArtsSig = meta.sig;
+          continue;
+        }
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) continue;
+        if (started >= 6) break;
+        const lastTry = _setlistArtCooldown.get(pl.id);
+        const inCooldown = lastTry && lastTry.sig === meta.sig && (Date.now() - lastTry.ts) < 30000;
+        if (!_setlistArtInFlight.has(pl.id) && !inCooldown) {
           started++;
           fetchSetlistCoverArt(pl, false);
         }
@@ -2372,13 +2530,35 @@
     }
 
     function renderSetlistArtThumbHtml(pl, fallbackHtml) {
-      const arts = (pl && Array.isArray(pl.coverArts)) ? pl.coverArts.filter(a => a && a.url).slice(0, 3) : [];
+      if (!pl) return fallbackHtml;
+      const meta = computeSetlistArtMeta(pl);
+      let arts = (Array.isArray(pl.coverArts) && pl.coverArts.length > 0)
+        ? pl.coverArts.filter(a => a && a.url).slice(0, 8)
+        : [];
+      if (!arts.length && meta.sig) {
+        const cached = _getCachedSetlistArtBySig(meta.sig);
+        if (cached && cached.length > 0) {
+          arts = cached.filter(a => a && a.url).slice(0, 8);
+          pl.coverArts = arts;
+          pl.coverArtsSig = meta.sig;
+        }
+      }
       if (!arts.length) return fallbackHtml;
-      const countCls = arts.length === 1 ? 'is-single' : (arts.length === 2 ? 'is-double' : 'is-triple');
-      const imgsHtml = arts.map(a => `
-        <span class="hub-pl-art-tile">
-          <img src="${escapeHtml(a.url)}" alt="${escapeHtml(a.name || pl.name || 'Arte do setlist')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.remove()" />
+
+      const savedIdx = _setlistArtActiveIdx.get(pl.id) || 0;
+      const activeIdx = savedIdx >= 0 && savedIdx < arts.length ? savedIdx : 0;
+      const slidesHtml = arts.map((a, idx) => `
+        <span class="hub-pl-art-slide ${idx === activeIdx ? 'is-active' : ''}" data-slide-idx="${idx}">
+          <img src="${escapeHtml(a.url)}" alt="${escapeHtml(a.name || pl.name || 'Capa da música')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__cmOnArtImgError && window.__cmOnArtImgError(this)" />
         </span>
       `).join('');
-      return `<div class="hub-pl-art-card ${countCls}" aria-hidden="true">${imgsHtml}</div>`;
+
+      return `
+        <div class="hub-pl-art-card" data-art-pl="${escapeHtml(pl.id)}" aria-hidden="true">
+          ${slidesHtml}
+          <span class="hub-pl-art-fallback-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg>
+          </span>
+        </div>
+      `;
     }

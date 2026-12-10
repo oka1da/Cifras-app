@@ -825,13 +825,20 @@
         return { items: out, localWonOrExtra };
       };
 
+      const localPlMapForArt = new Map((state.playlists || []).map(pl => [pl.id, pl]));
       const songsMerged = mergeCollection(state.songs || [], remoteSongs, mergedDelSongs);
       const plsMerged = mergeCollection(state.playlists || [], remotePls, mergedDelPls);
       const validSongIds = new Set(songsMerged.items.map(s => s.id));
-      const cleanPls = plsMerged.items.map(p => ({
-        ...p,
-        songIds: Array.isArray(p.songIds) ? p.songIds.filter(sid => validSongIds.has(sid)) : []
-      }));
+      const cleanPls = plsMerged.items.map(p => {
+        const cleanedIds = Array.isArray(p.songIds) ? p.songIds.filter(sid => validSongIds.has(sid)) : [];
+        const outPl = { ...p, songIds: cleanedIds };
+        const locPl = localPlMapForArt.get(p.id);
+        if (locPl && Array.isArray(locPl.coverArts) && locPl.coverArts.length > 0 && (!Array.isArray(outPl.coverArts) || outPl.coverArts.length === 0)) {
+          outPl.coverArts = locPl.coverArts;
+          if (locPl.coverArtsSig) outPl.coverArtsSig = locPl.coverArtsSig;
+        }
+        return outPl;
+      });
 
       return {
         songs: songsMerged.items,
