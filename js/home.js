@@ -414,7 +414,7 @@
             <div class="hub-pl-mini-card ${typeof extraIdx === 'number' ? 'hub-pl-mini-extra' : ''} ${isActivePl ? 'has-active-session' : ''} ${isPinnedPl ? 'is-pinned-pl' : ''} ${hasStageQuickAction ? 'has-stage-quick-btn' : ''} ${stageEditUnlocked ? 'is-stage-editable' : ''}" ${typeof extraIdx === 'number' ? `style="--stagger-i:${extraIdx}"` : ''} data-mini-pl-card="${escapeHtml(pl.id)}">
               ${!isStageHome ? `
                 <div class="hub-pl-title-row">
-                  <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Editar setlist${durTxt ? ' · ' + durTxt : ''}">
+                  <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Abrir setlist${durTxt ? ' · ' + durTxt : ''}">
                     <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
                     ${isPinnedPl ? `<span class="hub-pl-pin-ico" title="Setlist fixada no topo" aria-hidden="true">${pinSvgIcon}</span>` : ''}
                   </button>
@@ -1549,14 +1549,19 @@
           e.stopPropagation();
           const pid = card.dataset.miniPlCard;
           if (!pid) return;
-          if (state.stageMode && state.stageEditLocked !== false) {
-            const resumeBtn = card.querySelector('[data-mini-resume-pl]');
-            if (resumeBtn) { resumeBtn.click(); return; }
-            const playBtn = card.querySelector('[data-mini-play-toggle]');
-            if (playBtn) { playBtn.click(); return; }
+          if (state.stageMode) {
+            if (state.stageEditLocked !== false) {
+              const resumeBtn = card.querySelector('[data-mini-resume-pl]');
+              if (resumeBtn) { resumeBtn.click(); return; }
+              const playBtn = card.querySelector('[data-mini-play-toggle]');
+              if (playBtn) { playBtn.click(); return; }
+              return;
+            }
+            openPlaylistModal(pid);
             return;
           }
-          openPlaylistModal(pid);
+          if (typeof openPlaylistViewModal === 'function') openPlaylistViewModal(pid);
+          else openPlaylistModal(pid);
         });
       });
 

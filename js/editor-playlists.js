@@ -388,49 +388,149 @@
       if (!pl) return;
       viewingPlaylistId = pl.id;
       recordRecentPlaylist(pl.id);
-      renderHome();
-      const validSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
 
-      $('pl-view-modal-title').textContent = pl.name;
-      const pvDur = (validSongs.length && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(validSongs) : '';
-      $('pl-view-modal-sub').textContent = `${validSongs.length} ${validSongs.length === 1 ? 'música' : 'músicas'}${pvDur ? ' · ' + pvDur : ''}`;
+      const validSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+      const cnt = validSongs.length;
+      const songsWord = cnt === 1 ? 'música' : 'músicas';
+      const pvDur = (cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(validSongs) : '';
+      const durClean = pvDur ? pvDur.replace(/^~\s*/, '') : '';
+      const metaSummary = cnt > 0 ? (durClean ? `${cnt} ${songsWord} • ${durClean}` : `${cnt} ${songsWord}`) : 'Nenhuma música ainda';
+
+      const activeSes = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
+      const isActiveSes = !!(activeSes && activeSes.playlistId === pl.id);
+
+      const coverUrl = (Array.isArray(pl.coverArts) && pl.coverArts[0] && pl.coverArts[0].url) ? pl.coverArts[0].url : '';
+      const coverHtml = coverUrl
+        ? `<img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(pl.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />`
+        : `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg>`;
+
+      const renderTrackRows = (songsList) => {
+        if (!songsList.length) {
+          return `<div class="pl-view-empty-filter">Nenhuma música encontrada com esse filtro.</div>`;
+        }
+        return songsList.map(({ song: s, origIdx }) => {
+          const bpm = (typeof getSongBpm === 'function') ? getSongBpm(s) : (Number(s.bpm) >= 30 && Number(s.bpm) <= 240 ? Math.round(Number(s.bpm)) : 0);
+          const tunMeta = (s.tuning && typeof getSongTuningMeta === 'function') ? getSongTuningMeta(s.tuning) : null;
+          const extras = [];
+          if (s.capo) extras.push(`Capo ${s.capo}ª`);
+          if (bpm) extras.push(`${bpm} BPM`);
+          if (tunMeta && s.tuning) extras.push(tunMeta.shortLabel);
+          const subLine = [s.artist || 'Artista', ...extras].filter(Boolean).join(' • ');
+          const numStr = String(origIdx + 1).padStart(2, '0');
+          return `
+            <article class="pl-view-song-row" data-pop-pl-idx="${origIdx}" role="button" tabindex="0">
+              <span class="pl-view-song-num">${numStr}</span>
+              <div class="pl-view-song-info">
+                <div class="pl-view-song-title">${escapeHtml(s.title)}</div>
+                <div class="pl-view-song-sub">${escapeHtml(subLine)}</div>
+              </div>
+              <span class="pl-view-song-key">${escapeHtml(s.key || 'C')}</span>
+            </article>
+          `;
+        }).join('');
+      };
 
       const bodyEl = $('pl-view-modal-body');
       bodyEl.innerHTML = `
-        <div class="playlist-play-bar" style="margin-bottom:4px;">
-          <div class="pl-mode-group">
-            <button type="button" class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.sequenceEnabled ? 'active' : ''}" id="pl-pop-play-seq" ${validSongs.length === 0 ? 'disabled' : ''}><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> Sequência</button>
-            <button type="button" class="pl-mode-btn ${state.currentPlaylistId === pl.id && state.shuffleEnabled ? 'active' : ''}" id="pl-pop-play-shuf" ${validSongs.length === 0 ? 'disabled' : ''}><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg> Aleatório</button>
+        <section class="pl-view-hero">
+          <div class="pl-view-cover" aria-hidden="true">${coverHtml}</div>
+          <div class="pl-view-hero-info">
+            <h2 class="pl-view-title" id="pl-view-modal-title">${escapeHtml(pl.name)}</h2>
+            <div class="pl-view-meta" id="pl-view-modal-sub">${escapeHtml(metaSummary)}</div>
+            ${isActiveSes ? `<span class="pl-view-live-badge">Em andamento</span>` : ''}
           </div>
+        </section>
+
+        <div class="pl-view-actions" role="group" aria-label="Ações do setlist">
+          <button type="button" class="pl-view-act-btn is-primary" id="pl-pop-play-seq" ${cnt === 0 ? 'disabled' : ''}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+            <span>${isActiveSes ? 'Continuar' : 'Tocar'}</span>
+          </button>
+          <button type="button" class="pl-view-act-btn" id="pl-pop-play-shuf" ${cnt === 0 ? 'disabled' : ''}>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+            <span>Aleatório</span>
+          </button>
+          <button type="button" class="pl-view-act-btn" id="pl-pop-open-queue" ${cnt === 0 ? 'disabled' : ''}>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+            <span>Fila</span>
+          </button>
         </div>
-        <div class="playlist-tracks">
-          ${validSongs.length === 0
-            ? `<div style="color:var(--text-muted);font-size:0.85rem;padding:12px 0;">Setlist vazio. Clique em "Editar" para adicionar cifras.</div>`
-            : validSongs.map((s, idx) => `
-                <div class="playlist-track-row">
-                  <div class="track-main" data-pop-pl-idx="${idx}">
-                    <span class="track-num">${idx + 1}</span>
-                    <div class="track-text">
-                      <div class="track-title">${escapeHtml(s.title)}</div>
-                      <div class="track-artist">${escapeHtml(s.artist)}</div>
-                    </div>
-                    <span class="key-badge">${escapeHtml(s.key || 'C')}</span>
-                  </div>
-                  <div class="track-controls">
-                    <button type="button" class="btn-sm" data-pop-move-pl="${idx}::-1" ${idx === 0 ? 'disabled' : ''} title="Subir">↑</button>
-                    <button type="button" class="btn-sm" data-pop-move-pl="${idx}::1" ${idx === validSongs.length - 1 ? 'disabled' : ''} title="Descer">↓</button>
-                  </div>
-                </div>
-              `).join('')
-          }
-        </div>
+
+        ${cnt >= 6 ? `
+          <div class="pl-view-search-wrap">
+            <svg class="pl-view-search-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+            <input type="search" id="pl-view-filter-input" class="pl-view-search-input" placeholder="Filtrar músicas neste setlist..." autocomplete="off" />
+          </div>
+        ` : ''}
+
+        ${cnt === 0 ? `
+          <div class="pl-view-empty-card">
+            <div class="pl-view-empty-title">Setlist vazio</div>
+            <p class="pl-view-empty-desc">Adicione cifras do seu repertório para montar este setlist.</p>
+            <button type="button" class="btn-primary pl-view-empty-btn" id="btn-pl-view-empty-edit">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span>Adicionar músicas</span>
+            </button>
+          </div>
+        ` : `
+          <div class="pl-view-list-head">
+            <span>Músicas</span>
+            <span>Tom</span>
+          </div>
+          <div class="pl-view-list-card" id="pl-view-tracks-list">
+            ${renderTrackRows(validSongs.map((song, origIdx) => ({ song, origIdx })))}
+          </div>
+        `}
       `;
+
+      const bindSongRowClicks = () => {
+        const listBox = $('pl-view-tracks-list');
+        if (!listBox) return;
+        listBox.querySelectorAll('[data-pop-pl-idx]').forEach(el => {
+          const openRow = () => {
+            const idx = parseInt(el.dataset.popPlIdx, 10) || 0;
+            if (validSongs[idx]) {
+              closePlaylistViewModal(true);
+              state.sequenceEnabled = false;
+              state.shuffleEnabled = false;
+              openSongAsPlayer(validSongs[idx].id, pl.id, idx);
+            }
+          };
+          el.addEventListener('click', openRow);
+          el.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              openRow();
+            }
+          });
+        });
+      };
+      bindSongRowClicks();
+
+      const filterInp = $('pl-view-filter-input');
+      if (filterInp) {
+        filterInp.addEventListener('input', () => {
+          const q = (filterInp.value || '').trim().toLowerCase();
+          const filtered = validSongs
+            .map((song, origIdx) => ({ song, origIdx }))
+            .filter(({ song }) => !q || (song.title || '').toLowerCase().includes(q) || (song.artist || '').toLowerCase().includes(q));
+          const listBox = $('pl-view-tracks-list');
+          if (listBox) {
+            listBox.innerHTML = renderTrackRows(filtered);
+            bindSongRowClicks();
+          }
+        });
+      }
 
       const seqBtn = $('pl-pop-play-seq');
       if (seqBtn) {
         seqBtn.addEventListener('click', () => {
           if (!validSongs.length) return;
           closePlaylistViewModal(true);
+          if (isActiveSes && typeof resumeActivePlaylistSession === 'function') {
+            resumeActivePlaylistSession(pl.id);
+            return;
+          }
           state.sequenceEnabled = true;
           state.shuffleEnabled = false;
           openPlaylistAsPlayer(validSongs[0].id, pl.id, 0);
@@ -447,37 +547,25 @@
           openPlaylistAsPlayer(validSongs[startIdx].id, pl.id, startIdx);
         });
       }
-
-      bodyEl.querySelectorAll('[data-pop-pl-idx]').forEach(el => {
-        el.addEventListener('click', () => {
-          const idx = parseInt(el.dataset.popPlIdx, 10) || 0;
-          if (validSongs[idx]) {
-            closePlaylistViewModal(true);
-            state.sequenceEnabled = false;
-            state.shuffleEnabled = false;
-            openSongAsPlayer(validSongs[idx].id, pl.id, idx);
-          }
+      const queueBtn = $('pl-pop-open-queue');
+      if (queueBtn) {
+        queueBtn.addEventListener('click', () => {
+          if (typeof markNavReplace === 'function') markNavReplace('playlist-view-modal');
+          closePlaylistViewModal(true);
+          if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(pl.id, false);
         });
-      });
-
-      bodyEl.querySelectorAll('[data-pop-move-pl]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const [idxStr, dirStr] = btn.dataset.popMovePl.split('::');
-          const idx = parseInt(idxStr, 10);
-          const dir = parseInt(dirStr, 10);
-          const target = idx + dir;
-          if (target < 0 || target >= validSongs.length) return;
-          const ids = validSongs.map(x => x.id);
-          const tmp = ids[idx];
-          ids[idx] = ids[target];
-          ids[target] = tmp;
-          pl.songIds = ids;
-          saveData();
-          openPlaylistViewModal(pl.id);
-          renderHome();
+      }
+      const emptyEditBtn = $('btn-pl-view-empty-edit');
+      if (emptyEditBtn) {
+        emptyEditBtn.addEventListener('click', () => {
+          if (typeof markNavReplace === 'function') markNavReplace('playlist-view-modal');
+          closePlaylistViewModal(true);
+          openPlaylistModal(pl.id);
         });
-      });
+      }
+
+      const scroller = $('pl-view-modal-scroll');
+      if (scroller) scroller.scrollTop = 0;
 
       const pvModal = $('playlist-view-modal');
       if (typeof cancelHideAnim === 'function') cancelHideAnim(pvModal);

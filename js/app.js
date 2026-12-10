@@ -2181,17 +2181,27 @@
         });
       }
 
-      // Centered playlist popup modal
-      $('btn-close-pl-view-modal').addEventListener('click', () => closePlaylistViewModal());
-      $('btn-close-pl-view-footer').addEventListener('click', () => closePlaylistViewModal());
-      $('playlist-view-modal').addEventListener('click', (e) => {
-        if (e.target === $('playlist-view-modal')) closePlaylistViewModal();
-      });
-      $('btn-pl-view-edit').addEventListener('click', () => {
-        const pid = viewingPlaylistId;
-        closePlaylistViewModal(true);
-        if (pid) openPlaylistModal(pid);
-      });
+      // Fullscreen setlist view modal
+      if ($('btn-close-pl-view-modal')) {
+        $('btn-close-pl-view-modal').addEventListener('click', () => closePlaylistViewModal());
+      }
+      if ($('btn-close-pl-view-footer')) {
+        $('btn-close-pl-view-footer').addEventListener('click', () => closePlaylistViewModal());
+      }
+      if ($('playlist-view-modal')) {
+        $('playlist-view-modal').addEventListener('click', (e) => {
+          if (e.target === $('playlist-view-modal')) closePlaylistViewModal();
+        });
+      }
+      if ($('btn-pl-view-edit')) {
+        $('btn-pl-view-edit').addEventListener('click', () => {
+          const pid = viewingPlaylistId;
+          if (!pid) return;
+          if (typeof markNavReplace === 'function') markNavReplace('playlist-view-modal');
+          closePlaylistViewModal(true);
+          openPlaylistModal(pid);
+        });
+      }
 
       // Queue builder modal (fila a partir de um setlist)
       if ($('btn-close-queue-modal')) {
