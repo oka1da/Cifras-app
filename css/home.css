@@ -3776,3 +3776,78 @@ body.stage-home-active {
   height: 36px;
   border-radius: 999px;
 }
+
+
+/* ==========================================================================
+   ETAPA 7: MINI CARD DE ARTE DOS CANTORES NO CARD DO SETLIST
+   Substitui o ícone de violão + ondas no canto inferior esquerdo do card.
+   ========================================================================== */
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: start;
+  height: 40px;
+  border-radius: 11px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: stretch;
+  background: var(--home-oled-elev, var(--bg-elev));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  position: relative;
+  pointer-events: none;
+}
+[data-theme="light"] #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card {
+  border-color: var(--border);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.22) 100%);
+  pointer-events: none;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card.is-single {
+  width: 42px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card.is-double {
+  width: 66px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card.is-triple {
+  width: 82px;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-tile {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  display: block;
+  position: relative;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-tile + .hub-pl-art-tile {
+  border-left: 1px solid rgba(9, 9, 11, 0.72);
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+#home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card).has-active-session .hub-pl-art-card {
+  display: none;
+}
+@media (max-width: 360px) {
+  #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card {
+    height: 36px;
+  }
+  #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card.is-triple {
+    width: 72px;
+  }
+  #home-view:not(.is-stage-home) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card.is-double {
+    width: 58px;
+  }
+}

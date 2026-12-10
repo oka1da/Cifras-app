@@ -2431,3 +2431,106 @@
 .pl-play-pop-btn:active {
   transform: scale(0.96);
 }
+
+
+/* ==========================================================================
+   ETAPA 7: POP-UP COMPACTO DE RENOMEAR (#pl-rename-modal — CAIXA + CONFIRMAR)
+   Posicionado no terço superior para nunca ficar atrás do teclado no celular.
+   ========================================================================== */
+#pl-rename-modal {
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(24vh, 175px) 16px 16px;
+}
+[data-theme="light"] #pl-rename-modal {
+  background: rgba(9, 9, 11, 0.38);
+}
+:root:not([data-theme="light"]) #pl-rename-modal {
+  --bg: #09090b;
+  --bg-card: #131315;
+  --bg-elev: #1b1b20;
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #f4f4f5;
+  --text-muted: #9ca3af;
+  --shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
+}
+[data-theme="dark"][data-theme-variant="amoled"] #pl-rename-modal,
+[data-theme="dark"][data-theme-variant="altocontraste"] #pl-rename-modal {
+  --bg: #000000;
+  --bg-card: #101012;
+  --bg-elev: #18181c;
+}
+:root:not([data-theme="light"]):not([data-accent]) #pl-rename-modal,
+:root:not([data-theme="light"])[data-accent="amber"] #pl-rename-modal {
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  --accent-fg: #09090b;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+}
+[data-theme="light"]:not([data-accent]) #pl-rename-modal,
+[data-theme="light"][data-accent="amber"] #pl-rename-modal {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(217, 119, 6, 0.12);
+}
+
+.pl-rename-pop-box {
+  width: 100%;
+  max-width: 344px !important;
+  padding: 9px !important;
+  border-radius: 18px !important;
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow) !important;
+  overflow: visible !important;
+}
+.pl-rename-pop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.pl-rename-pop-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--accent);
+  color: var(--text);
+  font-size: 0.98rem;
+  font-weight: 700;
+  outline: none;
+  caret-color: var(--accent);
+}
+.pl-rename-pop-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.pl-rename-pop-ok {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 32%, transparent);
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+.pl-rename-pop-ok:hover {
+  background: var(--accent-hover);
+  border-color: transparent;
+}
+.pl-rename-pop-ok:active {
+  transform: scale(0.94);
+}
