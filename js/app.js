@@ -2877,6 +2877,9 @@
 
         saveData();
         renderHome();
+        if (typeof fetchSingleSongCoverArt === 'function') {
+          fetchSingleSongCoverArt(newSongObj);
+        }
         closeOnlinePreviewModal();
         showToast(msg, 'success');
       });

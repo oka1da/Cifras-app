@@ -193,7 +193,7 @@
               const durClean = durTxt ? durTxt.replace(/^~\s*/, '') : '';
               const modeLabel = item.mode === 'shuf' ? 'Aleatório' : (item.mode === 'seq' ? 'Sequência' : '');
               const metaSubHtml = isRecentCompact
-                ? `<span class="recent-compact-type">Setlist</span><span class="recent-compact-sep"> · </span><span>${cnt}${durClean ? ` / ${escapeHtml(durClean)}` : ''}</span>`
+                ? `<span class="recent-compact-type">Setlist</span><span class="recent-compact-sep"> · </span><span>${cnt}${durClean ? ` • ${escapeHtml(durClean)}` : ''}</span>`
                 : escapeHtml(recentShowMeta
                     ? [`${cnt} ${songsWord}`, durClean, modeLabel].filter(Boolean).join(' • ')
                     : `${cnt} ${songsWord}`);
@@ -235,7 +235,7 @@
               const srcName = (qObj.sourcePlaylistName || '').trim();
               const showSrc = srcName && srcName.toLowerCase() !== qTitle.trim().toLowerCase() && srcName.toLowerCase() !== 'setlist';
               const metaSubHtml = isRecentCompact
-                ? `<span class="recent-compact-type">Fila</span><span class="recent-compact-sep"> · </span><span>${cnt}${durClean ? ` / ${escapeHtml(durClean)}` : ''}</span>`
+                ? `<span class="recent-compact-type">Fila</span><span class="recent-compact-sep"> · </span><span>${cnt}${durClean ? ` • ${escapeHtml(durClean)}` : ''}</span>`
                 : escapeHtml(recentShowMeta
                     ? [`${cnt} ${songsWord}`, durClean, showSrc ? `de ${srcName}` : modeLabel].filter(Boolean).join(' • ')
                     : `${cnt} ${songsWord}`);
@@ -717,9 +717,15 @@
           const extraStyle = typeof extraIdx === 'number' ? ` style="--stagger-i:${extraIdx}"` : '';
           const showQuickPlus = !!(cardOpts && cardOpts.showQuickPlus);
           const isFavSong = typeof isFavoriteSong === 'function' ? isFavoriteSong(s.id) : false;
+          const songCoverUrl = typeof _lookupCachedSongCoverUrl === 'function' ? _lookupCachedSongCoverUrl(s) : '';
+          const songNoteFallback = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>`;
+          const songCoverHtml = songCoverUrl
+            ? `<div class="song-card-cover" aria-hidden="true"><img src="${escapeHtml(songCoverUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('is-fallback');this.remove()" /><span class="song-card-cover-fallback">${songNoteFallback}</span></div>`
+            : `<div class="song-card-cover is-fallback" aria-hidden="true"><span class="song-card-cover-fallback">${songNoteFallback}</span></div>`;
           return `
             <article class="song-card${extraCls}"${extraStyle} data-open-song="${escapeHtml(s.id)}">
               <div class="song-card-top">
+                ${songCoverHtml}
                 <div class="song-card-info">
                   <div class="song-title" data-pl-name-marquee="${escapeHtml(s.title)}">${escapeHtml(s.title)}</div>
                   <div class="song-card-subline">
@@ -1092,15 +1098,15 @@
                       </div>
                     ` : ''}
                   </div>
-                  ${extraLoose.length > 0 ? `
-                    <div class="playlists-hub-footer">
-                      <button type="button" class="playlists-hub-more-btn" id="btn-toggle-loose-songs" data-remaining-count="${extraLoose.length}" aria-expanded="${isLooseOpen ? 'true' : 'false'}">
-                        <span>${isLooseOpen ? 'Ver menos' : `Ver mais (${extraLoose.length})`}</span>
-                        <svg class="ico-svg ico-svg-sm playlists-hub-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                      </button>
-                    </div>
-                  ` : ''}
                 </div>
+                ${extraLoose.length > 0 ? `
+                  <div class="recent-footer loose-hub-footer">
+                    <button type="button" class="recent-more-btn ${isLooseOpen ? 'is-expanded' : ''}" id="btn-toggle-loose-songs" data-remaining-count="${extraLoose.length}" aria-expanded="${isLooseOpen ? 'true' : 'false'}">
+                      <span>${isLooseOpen ? 'Ver menos' : `Ver mais (${extraLoose.length})`}</span>
+                      <svg class="ico-svg ico-svg-sm recent-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                  </div>
+                ` : ''}
               </section>`;
           }
         }
@@ -1391,9 +1397,18 @@
             extra.classList.toggle('is-open', isOpen);
             extra.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
           }
+          toggleLooseBtn.classList.toggle('is-expanded', isOpen);
           toggleLooseBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
           const lbl = toggleLooseBtn.querySelector('span');
           if (lbl) lbl.textContent = isOpen ? 'Ver menos' : `Ver mais (${rem})`;
+          if (isOpen) {
+            if (extra && typeof syncPlaylistNameMarquees === 'function') {
+              requestAnimationFrame(() => syncPlaylistNameMarquees(extra));
+            }
+            if (typeof hydrateRecentArtInBackground === 'function') {
+              hydrateRecentArtInBackground();
+            }
+          }
         });
       }
 
@@ -3054,6 +3069,7 @@
     const RECENT_SONG_ART_CACHE_KEY = 'ciframaster_song_art_cache_v1';
     const _recentSongArtTried = new Set();
     let _recentSongArtInFlight = false;
+    let _recentSongArtPending = false;
 
     function _loadSongArtCacheMap() {
       try {
@@ -3157,19 +3173,86 @@
       return fallbackBox;
     }
 
+    async function _resolveSingleSongCoverUrl(song) {
+      if (!song) return '';
+      const cleanT = _cleanSongTitleForArt(song.title);
+      const cleanA = String(song.artist || '').trim();
+      const genericA = new Set(['', 'artista', 'importado', 'online', 'desconhecido', 'sem artista', 'outros']);
+      const safeA = genericA.has(_normArtStr(cleanA)) ? '' : cleanA;
+      let foundUrl = '';
+
+      try {
+        const qs = new URLSearchParams({
+          songs: `${cleanT}::${safeA}`,
+          artists: safeA,
+          name: cleanT
+        });
+        const resp = await fetch(`/api/setlist-art?${qs.toString()}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          const first = data && Array.isArray(data.images) ? data.images[0] : null;
+          if (first && first.url) foundUrl = first.url;
+        }
+      } catch (e) {}
+
+      if (!foundUrl) {
+        try {
+          const term = safeA ? `${safeA} ${cleanT}` : cleanT;
+          const resp = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&country=BR&limit=1`);
+          if (resp.ok) {
+            const data = await resp.json();
+            const first = data && Array.isArray(data.results) ? data.results[0] : null;
+            const u = first && (first.artworkUrl100 || first.artworkUrl60);
+            if (u) foundUrl = u.replace('100x100bb', '250x250bb').replace('60x60bb', '250x250bb');
+          }
+        } catch (e) {}
+      }
+
+      if (!foundUrl && safeA) {
+        try {
+          const resp = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(safeA)}&entity=album&country=BR&limit=1`);
+          if (resp.ok) {
+            const data = await resp.json();
+            const first = data && Array.isArray(data.results) ? data.results[0] : null;
+            const u = first && (first.artworkUrl100 || first.artworkUrl60);
+            if (u) foundUrl = u.replace('100x100bb', '250x250bb').replace('60x60bb', '250x250bb');
+          }
+        } catch (e) {}
+      }
+
+      return foundUrl;
+    }
+
+    async function fetchSingleSongCoverArt(song) {
+      if (!song) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const key = _getSongArtKey(song);
+      if (!key || _lookupCachedSongCoverUrl(song)) return;
+      _recentSongArtTried.add(key);
+      const url = await _resolveSingleSongCoverUrl(song);
+      if (!url) return;
+      const cacheMap = _loadSongArtCacheMap();
+      cacheMap[key] = { url, ts: Date.now() };
+      _saveSongArtCacheMap(cacheMap);
+      if ($('home-view') && !$('home-view').classList.contains('view-hidden')) {
+        renderHome({ skipEntryAnim: true });
+      }
+    }
+
     async function hydrateRecentArtInBackground() {
       const hp = state.homePrefs || (typeof loadHomePrefs === 'function' ? loadHomePrefs() : {});
-      if (hp.recentLayout !== 'grid' && hp.recentLayout !== 'list') return;
-      if (_recentSongArtInFlight) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (_recentSongArtInFlight) {
+        _recentSongArtPending = true;
+        return;
+      }
 
-      const rawList = Array.isArray(state.recentSongIds) ? state.recentSongIds : [];
-      const normFn = typeof normalizeRecentEntry === 'function' ? normalizeRecentEntry : (x => typeof x === 'string' ? { type: 'song', id: x } : x);
+      const BATCH_MAX = 12;
       const missingSongs = [];
       const seenKeys = new Set();
 
       const enqueueIfMissing = (song) => {
-        if (!song || missingSongs.length >= 6) return;
+        if (!song || missingSongs.length >= BATCH_MAX) return;
         const key = _getSongArtKey(song);
         if (!key || seenKeys.has(key) || _recentSongArtTried.has(key)) return;
         if (_lookupCachedSongCoverUrl(song)) return;
@@ -3177,55 +3260,69 @@
         missingSongs.push({ song, key });
       };
 
-      for (const raw of rawList.slice(0, 10)) {
-        const entry = normFn(raw);
-        if (!entry) continue;
-        if (entry.type === 'song') {
-          const s = state.songs.find(x => x.id === entry.id);
+      // 1) Prioridade máxima: "No repertório sem setlist" (visíveis no card, em ordem alfabética + mais recentes)
+      if (Array.isArray(state.songs)) {
+        const assignedIds = new Set();
+        (state.playlists || []).forEach(pl => (pl.songIds || []).forEach(id => assignedIds.add(id)));
+        const looseList = state.songs
+          .filter(s => s && !assignedIds.has(s.id))
+          .sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR'));
+        const looseVisCount = state.looseSongsExpanded
+          ? looseList.length
+          : Math.max(1, Math.min(20, Math.round(Number(hp.looseSongsLimit) || 3)));
+        for (const s of looseList.slice(0, Math.max(looseVisCount, 6))) {
           enqueueIfMissing(s);
-        } else if (entry.type === 'queue' && Array.isArray(entry.songIds)) {
-          for (const sid of entry.songIds.slice(0, 3)) {
-            const s = state.songs.find(x => x.id === sid);
-            enqueueIfMissing(s);
-          }
+          if (missingSongs.length >= BATCH_MAX) break;
         }
-        if (missingSongs.length >= 6) break;
+      }
+
+      // 2) Capas de Últimas tocadas (quando em Grade ou Lista)
+      if (missingSongs.length < BATCH_MAX && (hp.recentLayout === 'grid' || hp.recentLayout === 'list')) {
+        const rawList = Array.isArray(state.recentSongIds) ? state.recentSongIds : [];
+        const normFn = typeof normalizeRecentEntry === 'function' ? normalizeRecentEntry : (x => typeof x === 'string' ? { type: 'song', id: x } : x);
+        for (const raw of rawList.slice(0, 10)) {
+          const entry = normFn(raw);
+          if (!entry) continue;
+          if (entry.type === 'song') {
+            const s = state.songs.find(x => x.id === entry.id);
+            enqueueIfMissing(s);
+          } else if (entry.type === 'queue' && Array.isArray(entry.songIds)) {
+            for (const sid of entry.songIds.slice(0, 3)) {
+              const s = state.songs.find(x => x.id === sid);
+              enqueueIfMissing(s);
+            }
+          }
+          if (missingSongs.length >= BATCH_MAX) break;
+        }
+      }
+
+      // 3) Restante das músicas sem setlist + Favoritas + Categorias
+      if (missingSongs.length < BATCH_MAX && state.activeTab === 'Favoritas' && state.favorites && Array.isArray(state.favorites.songIds)) {
+        for (const sid of state.favorites.songIds.slice(0, 12)) {
+          const s = state.songs.find(x => x.id === sid);
+          enqueueIfMissing(s);
+          if (missingSongs.length >= BATCH_MAX) break;
+        }
+      }
+      if (missingSongs.length < BATCH_MAX && Array.isArray(state.songs)) {
+        const assignedIds = new Set();
+        (state.playlists || []).forEach(pl => (pl.songIds || []).forEach(id => assignedIds.add(id)));
+        for (const s of state.songs) {
+          if (s && !assignedIds.has(s.id)) enqueueIfMissing(s);
+          if (missingSongs.length >= BATCH_MAX) break;
+        }
       }
 
       if (!missingSongs.length) return;
       _recentSongArtInFlight = true;
+      _recentSongArtPending = false;
       missingSongs.forEach(m => _recentSongArtTried.add(m.key));
 
       try {
         const cacheMap = _loadSongArtCacheMap();
         let addedAny = false;
         await Promise.all(missingSongs.map(async ({ song, key }) => {
-          const cleanT = _cleanSongTitleForArt(song.title);
-          const cleanA = String(song.artist || '').trim();
-          let foundUrl = '';
-          try {
-            const qs = new URLSearchParams({ songs: `${cleanT}::${cleanA}`, artists: cleanA, name: cleanT });
-            const resp = await fetch(`/api/setlist-art?${qs.toString()}`);
-            if (resp.ok) {
-              const data = await resp.json();
-              const first = data && Array.isArray(data.images) ? data.images[0] : null;
-              if (first && first.url) foundUrl = first.url;
-            }
-          } catch (e) {}
-
-          if (!foundUrl) {
-            try {
-              const term = cleanA ? `${cleanA} ${cleanT}` : cleanT;
-              const resp = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&country=BR&limit=1`);
-              if (resp.ok) {
-                const data = await resp.json();
-                const first = data && Array.isArray(data.results) ? data.results[0] : null;
-                const u = first && (first.artworkUrl100 || first.artworkUrl60);
-                if (u) foundUrl = u.replace('100x100bb', '250x250bb').replace('60x60bb', '250x250bb');
-              }
-            } catch (e) {}
-          }
-
+          const foundUrl = await _resolveSingleSongCoverUrl(song);
           if (foundUrl) {
             cacheMap[key] = { url: foundUrl, ts: Date.now() };
             addedAny = true;
@@ -3240,5 +3337,9 @@
         }
       } finally {
         _recentSongArtInFlight = false;
+        if (_recentSongArtPending) {
+          _recentSongArtPending = false;
+          setTimeout(() => hydrateRecentArtInBackground(), 120);
+        }
       }
     }
