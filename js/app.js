@@ -93,6 +93,35 @@
 
       // Drawer & Home Dock
       $('btn-open-drawer').addEventListener('click', openSideDrawer);
+      if ($('btn-home-dock-home')) {
+        $('btn-home-dock-home').addEventListener('click', () => {
+          if (typeof closeSideDrawer === 'function') closeSideDrawer();
+          if (typeof closeHomeSearch === 'function') {
+            closeHomeSearch();
+          } else if ($('home-view') && $('home-view').classList.contains('is-repertoire-searching')) {
+            $('home-view').classList.remove('is-repertoire-searching');
+            if ($('home-search')) $('home-search').value = '';
+            if ($('home-search-popup')) $('home-search-popup').classList.add('view-hidden');
+            if ($('home-search-backdrop')) $('home-search-backdrop').classList.add('view-hidden');
+            if ($('home-cancel-search')) $('home-cancel-search').classList.add('view-hidden');
+            state.searchQuery = '';
+          }
+          const needTabReset = state.activeTab !== 'Todas' || !!state.homeGroupFilter;
+          state.activeTab = 'Todas';
+          state.homeGroupFilter = null;
+          if (needTabReset && typeof renderHome === 'function') {
+            renderHome({ skipEntryAnim: true });
+          }
+          const mainEl = $('home-content');
+          if (mainEl && mainEl.scrollTop > 0) {
+            try { mainEl.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { mainEl.scrollTop = 0; }
+          }
+          if (window.scrollY > 0) {
+            try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+          }
+          if (typeof cmHaptic === 'function') cmHaptic(6);
+        });
+      }
       initTunerListeners();
       if (typeof initMetronomeListeners === 'function') initMetronomeListeners();
       if (typeof syncOfflineStatusUI === 'function') {
