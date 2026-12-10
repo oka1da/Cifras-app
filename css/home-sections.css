@@ -2421,3 +2421,227 @@ body.pl-menu-active .hub-pl-mini-name-track {
     color: var(--home-amber, var(--accent)) !important;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 24 (REVISADA): "NO REPERTÓRIO SEM SETLIST" + COVER 42x42 + MENU ⋮ MODERNO
+   Aplicado em css/home-sections.css (carregado após home.css e tuner.css) para
+   prevalecer sobre todas as regras antigas de .song-card e .song-card-menu.
+   ========================================================================== */
+
+/* Container único OLED arredondado (mesmo padrão de Últimas tocadas Lista) */
+#home-view:not(.is-stage-home) .loose-hub-card {
+  width: 100%;
+  background: var(--home-oled-card, var(--bg-card));
+  border: 1px solid var(--home-oled-border, var(--border));
+  border-radius: 18px;
+  overflow: visible;
+  box-shadow: none;
+}
+#home-view:not(.is-stage-home) .loose-hub-body {
+  padding: 0;
+}
+#home-view:not(.is-stage-home) .loose-hub-card .songs-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+#home-view:not(.is-stage-home) .loose-extra-collapse.is-open {
+  margin-top: 0;
+}
+
+/* Cada linha de música dentro de "No repertório sem setlist" */
+#home-view:not(.is-stage-home) .loose-hub-card .song-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 12px;
+  margin: 0;
+  gap: 0;
+  box-shadow: none;
+  transform: none;
+  position: relative;
+  transition: background 0.14s ease;
+}
+#home-view:not(.is-stage-home) .loose-hub-card .songs-grid .song-card + .song-card,
+#home-view:not(.is-stage-home) .loose-hub-card .loose-extra-grid .song-card:first-child {
+  border-top: 1px solid var(--home-oled-divider, var(--border));
+}
+#home-view:not(.is-stage-home) .loose-hub-card .songs-grid:first-child .song-card:first-child {
+  border-radius: 18px 18px 0 0;
+}
+#home-view:not(.is-stage-home) .loose-hub-card:not(.open) .songs-grid:first-child .song-card:last-child,
+#home-view:not(.is-stage-home) .loose-hub-card.open .loose-extra-grid .song-card:last-child {
+  border-radius: 0 0 18px 18px;
+}
+#home-view:not(.is-stage-home) .loose-hub-card:not(.open) .songs-grid:first-child .song-card:only-child {
+  border-radius: 18px;
+}
+#home-view:not(.is-stage-home) .loose-hub-card .song-card:hover {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: var(--home-oled-divider, var(--border));
+  transform: none;
+}
+[data-theme="light"] #home-view:not(.is-stage-home) .loose-hub-card .song-card:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+#home-view:not(.is-stage-home) .loose-hub-card .song-card:active {
+  background: var(--home-amber-soft, var(--accent-soft));
+  transform: none;
+}
+#home-view:not(.is-stage-home) .loose-hub-card .song-card.has-menu-open {
+  z-index: 60;
+  border-color: var(--home-oled-divider, var(--border));
+}
+
+/* Cards de música fora do loose-hub-card (Favoritas, Tom, Artista, Estilo, Afinação) */
+#home-view:not(.is-stage-home) .song-card {
+  background: var(--home-oled-card, var(--bg-card));
+  border: 1px solid var(--home-oled-border, var(--border));
+  border-radius: 16px;
+  padding: 10px 12px;
+  gap: 0;
+}
+#home-view:not(.is-stage-home) .song-card:hover {
+  border-color: var(--home-oled-border, var(--border));
+  background: var(--home-oled-card, var(--bg-card));
+  transform: none;
+}
+#home-view:not(.is-stage-home) .song-card .song-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 11px;
+}
+#home-view:not(.is-stage-home) .song-card .song-card-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#home-view:not(.is-stage-home) .song-card .song-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.22;
+}
+#home-view:not(.is-stage-home) .song-card .song-card-subline {
+  margin-top: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+#home-view:not(.is-stage-home) .song-card .song-badges-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+#home-view:not(.is-stage-home) .song-card .key-badge {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+}
+#home-view:not(.is-stage-home) .song-card .song-menu-btn {
+  width: 32px;
+  height: 32px;
+  margin: 0 -4px 0 0;
+  padding: 0;
+  color: var(--text-muted);
+}
+#home-view:not(.is-stage-home) .song-card .song-menu-btn .song-menu-ico {
+  width: 20px;
+  height: 20px;
+}
+
+/* Cover quadrado da música antes do nome (42x42px — mesmo padrão de Últimas tocadas Lista) */
+#home-view:not(.is-stage-home) .song-card-cover {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: block;
+  flex-shrink: 0;
+  position: relative;
+  background: var(--home-oled-elev, var(--bg-elev));
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+}
+[data-theme="light"] #home-view:not(.is-stage-home) .song-card-cover {
+  border-color: var(--border);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+}
+#home-view:not(.is-stage-home) .song-card-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(0, 0, 0, 0.20) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+#home-view:not(.is-stage-home) .song-card-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+#home-view:not(.is-stage-home) .song-card-cover-fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--home-amber, var(--accent));
+  opacity: 0.78;
+  z-index: 1;
+}
+#home-view:not(.is-stage-home) .song-card-cover.is-fallback .song-card-cover-fallback {
+  display: flex;
+}
+
+/* Menu ⋮ das músicas padronizado com o menu dos Setlists (OLED + textos/ícones confortáveis) */
+#home-view:not(.is-stage-home) .song-card-menu {
+  min-width: 204px;
+  padding: 7px;
+  border-radius: 16px;
+  background: var(--home-oled-card, var(--bg-card));
+  border: 1px solid var(--home-oled-border, var(--border));
+  box-shadow: var(--shadow);
+  gap: 3px;
+}
+#home-view:not(.is-stage-home) .song-card-menu .song-card-menu-item {
+  padding: 10px 12px;
+  border-radius: 11px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  gap: 10px;
+  line-height: 1.25;
+}
+#home-view:not(.is-stage-home) .song-card-menu .song-card-menu-item .ico-svg {
+  width: 17px;
+  height: 17px;
+  color: var(--text-muted);
+}
+#home-view:not(.is-stage-home) .song-card-menu .song-card-menu-item:hover .ico-svg,
+#home-view:not(.is-stage-home) .song-card-menu .song-card-menu-item.is-fav-active .ico-svg {
+  color: var(--accent);
+}
+#home-view:not(.is-stage-home) .song-card-menu .song-card-menu-item.danger .ico-svg {
+  color: var(--danger);
+}
+
+@media (hover: none), (pointer: coarse) {
+  #home-view:not(.is-stage-home) .loose-hub-card .song-card:hover {
+    background: transparent !important;
+  }
+  #home-view:not(.is-stage-home) .song-card-menu .song-card-menu-item:not(.is-fav-active):not(.danger):hover .ico-svg {
+    color: var(--text-muted) !important;
+  }
+}
