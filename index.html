@@ -1538,6 +1538,18 @@
     </div>
   </div>
 
+  <!-- COMPACT RENAME POP-UP (INPUT + CONFIRM ONLY) -->
+  <div id="pl-rename-modal" class="modal-overlay view-hidden" style="z-index:100045;" role="dialog" aria-modal="true" aria-label="Renomear">
+    <div class="modal-box pl-rename-pop-box">
+      <div class="pl-rename-pop-row">
+        <input type="text" id="pl-rename-input" class="pl-rename-pop-input" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Nome do setlist..." aria-label="Novo nome" />
+        <button type="button" class="pl-rename-pop-ok" id="btn-pl-rename-confirm" title="Confirmar" aria-label="Confirmar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- COMPACT PLAY MODE POP-UP FOR SETLISTS (SEQUÊNCIA · ALEATÓRIO) -->
   <div id="pl-play-mode-modal" class="modal-overlay view-hidden" style="z-index:100040;" role="dialog" aria-modal="true" aria-labelledby="pl-play-mode-title">
     <div class="modal-box pl-play-pop-box">
