@@ -2727,3 +2727,15 @@ body.pl-menu-active .hub-pl-mini-name-track {
     color: var(--home-amber, var(--accent)) !important;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 29: CAMADA Z-INDEX GARANTIDA PARA MENU "+" EM FAVORITAS E PÍLULAS CUSTOM
+   ========================================================================== */
+#home-view:not(.is-stage-home) .home-custom-tab-head.has-col-plus-open,
+#home-view:not(.is-stage-home) .hub-section-header.has-col-plus-open,
+#home-view:not(.is-stage-home) .home-hub-section.has-col-plus-open,
+#home-view:not(.is-stage-home) .home-block.has-col-plus-open {
+  position: relative;
+  z-index: 68;
+}
