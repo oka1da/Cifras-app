@@ -3983,3 +3983,278 @@ body.stage-home-active {
     transition: none;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 11: LAYOUTS ALTERNATIVOS DOS SETLISTS (LISTA 1/LINHA E COMPACTO)
+   - Lista: 1 por linha, cover 58x58 à esquerda, nome alinhado ao topo do cover
+     na mesma linha dos 3 pontinhos, qtd/tempo abaixo do nome, + Fila e Play
+     retangulares compactos para manter altura reduzida.
+   - Compacto: 1 por linha sem capa, máxima densidade na tela.
+   ========================================================================== */
+
+/* --- MODELO LISTA (1 POR LINHA COM COVER 58x58 À ESQUERDA) --- */
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-cards {
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) {
+  min-height: 0;
+  padding: 10px 12px 10px 10px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 64% 125% at 96% 92%, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.03) 48%, transparent 74%),
+    var(--home-oled-card);
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  column-gap: 11px;
+  row-gap: 4px;
+}
+[data-theme="light"] #home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) {
+  background:
+    radial-gradient(ellipse 64% 125% at 96% 92%, rgba(217, 119, 6, 0.10) 0%, rgba(217, 119, 6, 0.02) 48%, transparent 74%),
+    var(--home-oled-card);
+}
+
+/* Cover quadrado 58x58 fixo no lado esquerdo ocupando as 2 linhas */
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-self: center;
+  justify-self: start;
+  margin-top: 0;
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: 12px;
+  display: block !important;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card).has-active-session .hub-pl-art-card {
+  display: block !important;
+}
+
+/* Linha 1: Nome alinhado com o topo do cover + 3 pontinhos na mesma linha */
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-title-row {
+  grid-column: 2 / 4;
+  grid-row: 1;
+  align-self: start;
+  padding: 0 28px 0 0;
+  margin: 0;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-open {
+  padding: 0;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-name {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.22;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-more-btn {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: start;
+  width: 28px;
+  height: 28px;
+  margin: -4px -5px -4px 0;
+}
+
+/* Linha 2: Qtd/tempo logo abaixo do nome (esq) + botões retangulares + Fila e Play (dir) */
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-summary {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  justify-self: start;
+  margin-top: 0;
+  width: 100%;
+  min-width: 0;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-meta-inline {
+  font-size: 0.77rem;
+  line-height: 1.25;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-btns {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: end;
+  justify-self: end;
+  padding-top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-resume-group {
+  grid-column: 3;
+  grid-row: 2;
+  align-self: end;
+  justify-self: end;
+  width: auto;
+  padding-top: 0;
+  gap: 5px;
+}
+
+/* Botões retangulares compactos (+ Fila e Play) — altura reduzida (30px) */
+#home-view:not(.is-stage-home) .hub-pl-rect-queue {
+  width: auto !important;
+  height: 30px !important;
+  min-width: 0 !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
+  background: var(--home-oled-elev) !important;
+  border: 1px solid var(--home-oled-border) !important;
+  color: var(--text) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+#home-view:not(.is-stage-home) .hub-pl-rect-queue svg {
+  width: 13px !important;
+  height: 13px !important;
+  color: var(--home-amber);
+  flex-shrink: 0;
+}
+#home-view:not(.is-stage-home) .hub-pl-rect-queue .hub-pl-pill-label {
+  display: inline;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+#home-view:not(.is-stage-home) .hub-pl-rect-queue:hover {
+  border-color: var(--home-amber-border) !important;
+  background: var(--home-amber-soft) !important;
+  color: var(--home-amber) !important;
+}
+
+#home-view:not(.is-stage-home) .hub-pl-rect-play {
+  width: 44px !important;
+  height: 30px !important;
+  min-width: 44px !important;
+  padding: 0 12px !important;
+  border-radius: 9px !important;
+  border: 0 !important;
+  background: var(--home-amber) !important;
+  color: var(--home-amber-fg) !important;
+  box-shadow: 0 3px 12px rgba(245, 158, 11, 0.30);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+#home-view:not(.is-stage-home) .hub-pl-rect-play svg {
+  width: 14px !important;
+  height: 14px !important;
+  fill: currentColor !important;
+  stroke: none !important;
+  margin-left: 1px;
+}
+#home-view:not(.is-stage-home) .hub-pl-rect-play:hover {
+  background: var(--home-amber-hover) !important;
+  color: var(--home-amber-fg) !important;
+}
+
+/* Botões Continuar / X retangulares compactos nos modos Lista e Compacto */
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-resume-btn,
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-compact .hub-pl-mini-card:not(.queue-home-card) .hub-pl-resume-btn {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 11px !important;
+  border-radius: 9px;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-stop-btn,
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-compact .hub-pl-mini-card:not(.queue-home-card) .hub-pl-stop-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+/* Lista quando capa é desligada + Modelo Compacto (1 por linha sem capa) */
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list.pl-no-cover .hub-pl-mini-card:not(.queue-home-card),
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-compact .hub-pl-mini-card:not(.queue-home-card) {
+  min-height: 0;
+  padding: 10px 12px 10px 14px;
+  border-radius: 15px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 6px;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-compact .hub-pl-cards {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list.pl-no-cover .hub-pl-mini-card:not(.queue-home-card) .hub-pl-title-row,
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-compact .hub-pl-mini-card:not(.queue-home-card) .hub-pl-title-row {
+  grid-column: 1 / 3;
+  grid-row: 1;
+  padding: 0 28px 0 0;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list.pl-no-cover .hub-pl-mini-card:not(.queue-home-card) .hub-pl-more-btn,
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-compact .hub-pl-mini-card:not(.queue-home-card) .hub-pl-more-btn {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -5px -4px 0;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list.pl-no-cover .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-summary,
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-compact .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-summary {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  justify-self: start;
+  margin-top: 0;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list.pl-no-cover .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-btns,
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-compact .hub-pl-mini-card:not(.queue-home-card) .hub-pl-play-btns,
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list.pl-no-cover .hub-pl-mini-card:not(.queue-home-card) .hub-pl-resume-group,
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-compact .hub-pl-mini-card:not(.queue-home-card) .hub-pl-resume-group {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  justify-self: end;
+  padding-top: 0;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Responsivo para telas estreitas (<= 380px): empilha músicas e tempo sem cortar no modo Lista */
+@media (max-width: 380px) {
+  #home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    column-gap: 9px;
+    padding: 9px 10px 9px 9px;
+  }
+  #home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-art-card {
+    width: 52px !important;
+    height: 52px !important;
+  }
+  #home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-meta-inline {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    line-height: 1.15;
+    font-size: 0.72rem;
+  }
+  #home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-meta-sep {
+    display: none;
+  }
+  #home-view:not(.is-stage-home) .hub-pl-rect-queue {
+    height: 28px !important;
+    padding: 0 8px !important;
+  }
+  #home-view:not(.is-stage-home) .hub-pl-rect-play {
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 28px !important;
+    padding: 0 10px !important;
+  }
+}
