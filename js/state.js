@@ -267,6 +267,7 @@ Eu já escuto os teus sinais`
         recentLayout: 'list',
         recentDefaultCount: 4,
         recentExpandedLimit: 10,
+        recentFilter: 'all',
         recentShowCollections: true,
         recentShowMeta: true,
         showStyleTabs: true,
@@ -285,12 +286,17 @@ Eu já escuto os teus sinais`
         const rawDefCnt = Number(p.recentDefaultCount);
         const recentDefaultCount = rawDefCnt === 2 ? 2 : (rawDefCnt === 6 ? 6 : 4);
         const recentLayout = (p.recentLayout === 'grid' || p.recentLayout === 'compact') ? p.recentLayout : 'list';
+        const validFilters = ['all', 'songs', 'playlists', 'queues'];
+        const recentFilter = validFilters.includes(p.recentFilter)
+          ? p.recentFilter
+          : (p.recentShowCollections === false ? 'songs' : 'all');
         return {
           showRecent: p.showRecent !== false,
           recentLayout,
           recentDefaultCount,
           recentExpandedLimit: Number.isFinite(Number(p.recentExpandedLimit)) ? Math.max(recentDefaultCount, Math.min(20, Math.round(Number(p.recentExpandedLimit)))) : 10,
-          recentShowCollections: p.recentShowCollections !== false,
+          recentFilter,
+          recentShowCollections: recentFilter !== 'songs',
           recentShowMeta: p.recentShowMeta !== false,
           showStyleTabs: p.showStyleTabs !== false,
           showStageBtn: p.showStageBtn !== false,

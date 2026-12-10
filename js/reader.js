@@ -1818,31 +1818,15 @@
 
     function syncRecentSettingsModalUI() {
       const hp = state.homePrefs || loadHomePrefs();
+      const showRecent = hp.showRecent !== false;
       const layout = (hp.recentLayout === 'grid' || hp.recentLayout === 'compact') ? hp.recentLayout : 'list';
       const defCnt = Number(hp.recentDefaultCount) === 2 ? 2 : (Number(hp.recentDefaultCount) === 6 ? 6 : 4);
       const maxLim = Math.max(defCnt, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
-      const showCol = hp.recentShowCollections !== false;
+      const validFilters = ['all', 'songs', 'playlists', 'queues'];
+      const recFilter = validFilters.includes(hp.recentFilter)
+        ? hp.recentFilter
+        : (hp.recentShowCollections === false ? 'songs' : 'all');
       const showMeta = hp.recentShowMeta !== false;
-
-      document.querySelectorAll('#recent-cfg-layout-group [data-recent-layout]').forEach(btn => {
-        const isAct = btn.dataset.recentLayout === layout;
-        btn.classList.toggle('active', isAct);
-        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
-      });
-      const subEl = $('recent-cfg-layout-sub');
-      if (subEl) {
-        if (layout === 'grid') subEl.textContent = 'Cards em 2 colunas no estilo dos setlists';
-        else if (layout === 'compact') subEl.textContent = 'Cards pequenos em 2 colunas para ver mais itens';
-        else subEl.textContent = 'Lista limpa em 1 coluna com altura compacta';
-      }
-      document.querySelectorAll('#recent-cfg-count-group [data-recent-count]').forEach(btn => {
-        const isAct = Number(btn.dataset.recentCount) === defCnt;
-        btn.classList.toggle('active', isAct);
-        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
-      });
-      if ($('recent-cfg-limit-val')) $('recent-cfg-limit-val').textContent = String(maxLim);
-      if ($('btn-recent-cfg-limit-down')) $('btn-recent-cfg-limit-down').disabled = maxLim <= defCnt;
-      if ($('btn-recent-cfg-limit-up')) $('btn-recent-cfg-limit-up').disabled = maxLim >= 20;
 
       const setSw = (id, on) => {
         const el = $(id);
@@ -1850,8 +1834,47 @@
         el.classList.toggle('is-on', !!on);
         el.setAttribute('aria-checked', on ? 'true' : 'false');
       };
-      setSw('btn-recent-cfg-collections', showCol);
+      setSw('btn-recent-cfg-show', showRecent);
       setSw('btn-recent-cfg-meta', showMeta);
+
+      if ($('recent-cfg-layout-section')) $('recent-cfg-layout-section').classList.toggle('is-disabled', !showRecent);
+      if ($('recent-cfg-content-section')) $('recent-cfg-content-section').classList.toggle('is-disabled', !showRecent);
+
+      document.querySelectorAll('#recent-cfg-layout-group [data-recent-layout]').forEach(btn => {
+        const isAct = btn.dataset.recentLayout === layout;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        btn.disabled = !showRecent;
+      });
+      const subEl = $('recent-cfg-layout-sub');
+      if (subEl) {
+        if (layout === 'grid') subEl.textContent = 'Cards em 2 colunas com capa no estilo dos setlists';
+        else if (layout === 'compact') subEl.textContent = 'Cards pequenos em 2 colunas para ver mais itens';
+        else subEl.textContent = 'Lista limpa em 1 coluna com capa e altura compacta';
+      }
+      document.querySelectorAll('#recent-cfg-count-group [data-recent-count]').forEach(btn => {
+        const isAct = Number(btn.dataset.recentCount) === defCnt;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        btn.disabled = !showRecent;
+      });
+      if ($('recent-cfg-limit-val')) $('recent-cfg-limit-val').textContent = String(maxLim);
+      if ($('btn-recent-cfg-limit-down')) $('btn-recent-cfg-limit-down').disabled = !showRecent || maxLim <= defCnt;
+      if ($('btn-recent-cfg-limit-up')) $('btn-recent-cfg-limit-up').disabled = !showRecent || maxLim >= 20;
+
+      document.querySelectorAll('#recent-cfg-filter-group [data-recent-filter]').forEach(btn => {
+        const isAct = btn.dataset.recentFilter === recFilter;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        btn.disabled = !showRecent;
+      });
+      const filterSub = $('recent-cfg-filter-sub');
+      if (filterSub) {
+        if (recFilter === 'songs') filterSub.textContent = 'Exibe apenas cifras tocadas recentemente';
+        else if (recFilter === 'playlists') filterSub.textContent = 'Exibe apenas setlists tocados recentemente';
+        else if (recFilter === 'queues') filterSub.textContent = 'Exibe apenas filas tocadas recentemente';
+        else filterSub.textContent = 'Mostra músicas, setlists e filas juntos';
+      }
     }
 
     function openRecentSettingsModal() {

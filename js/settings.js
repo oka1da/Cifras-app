@@ -185,6 +185,8 @@
         const recentCountRow = $('cfg-home-recent-count-row');
         const btnRecentCount2 = $('btn-cfg-recent-count-2');
         const btnRecentCount4 = $('btn-cfg-recent-count-4');
+        const btnRecentCount6 = $('btn-cfg-recent-count-6');
+        const recentFilterRow = $('cfg-home-recent-filter-row');
         const recentLimitRow = $('cfg-home-recent-limit-row');
         const recentLimitSub = $('cfg-home-recent-limit-sub');
         const recentLimitVal = $('cfg-recent-limit-val');
@@ -201,14 +203,19 @@
         const btnSortFreq = $('btn-cfg-sort-freq');
         const btnSortAlpha = $('btn-cfg-sort-alpha');
         const showRecent = hp.showRecent !== false;
-        const recentDefaultCount = Number(hp.recentDefaultCount) === 2 ? 2 : 4;
+        const rawDefCnt = Number(hp.recentDefaultCount);
+        const recentDefaultCount = rawDefCnt === 2 ? 2 : (rawDefCnt === 6 ? 6 : 4);
         const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
-        const plLimit = Math.max(1, Math.min(10, Math.round(Number(hp.playlistsLimit) || 3)));
+        const validRecFilters = ['all', 'songs', 'playlists', 'queues'];
+        const recentFilter = validRecFilters.includes(hp.recentFilter)
+          ? hp.recentFilter
+          : (hp.recentShowCollections === false ? 'songs' : 'all');
+        const plLimit = Math.max(1, Math.min(10, Math.round(Number(hp.playlistsLimit) || 4)));
         const looseLimit = Math.max(1, Math.min(20, Math.round(Number(hp.looseSongsLimit) || 3)));
         const sortMode = hp.sortMode === 'alpha' ? 'alpha' : 'freq';
 
         if (chkRecent) chkRecent.checked = showRecent;
-        if (showRecentSub) showRecentSub.textContent = `Exibe ${recentDefaultCount} cards em 2 colunas na tela inicial`;
+        if (showRecentSub) showRecentSub.textContent = showRecent ? `Exibe ${recentDefaultCount} itens recentes na tela inicial` : 'Bloco oculto na tela inicial';
         if (recentCountRow) recentCountRow.classList.toggle('is-disabled', !showRecent);
         if (btnRecentCount2) {
           btnRecentCount2.classList.toggle('active', recentDefaultCount === 2);
@@ -218,6 +225,15 @@
           btnRecentCount4.classList.toggle('active', recentDefaultCount === 4);
           btnRecentCount4.disabled = !showRecent;
         }
+        if (btnRecentCount6) {
+          btnRecentCount6.classList.toggle('active', recentDefaultCount === 6);
+          btnRecentCount6.disabled = !showRecent;
+        }
+        if (recentFilterRow) recentFilterRow.classList.toggle('is-disabled', !showRecent);
+        document.querySelectorAll('#cfg-home-recent-filter-group [data-cfg-recent-filter]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.cfgRecentFilter === recentFilter);
+          btn.disabled = !showRecent;
+        });
         if (recentLimitRow) recentLimitRow.classList.toggle('is-disabled', !showRecent);
         if (recentLimitSub) recentLimitSub.textContent = `Total exibido ao clicar em "Ver mais" (${recentDefaultCount} por padrão)`;
         if (recentLimitVal) recentLimitVal.textContent = String(recentExpandedLimit);
@@ -881,11 +897,12 @@ function initSettingsListeners() {
         });
       }
       const setRecentDefaultCount = (count) => {
-        const nextCount = count === 2 ? 2 : 4;
+        const nextCount = count === 2 ? 2 : (count === 6 ? 6 : 4);
         const curExpanded = Math.round(Number((state.homePrefs && state.homePrefs.recentExpandedLimit) || 10));
         const nextExpanded = Math.max(nextCount, Math.min(20, curExpanded));
         if (nextExpanded <= nextCount) state.recentSongsExpanded = false;
         applyHomePrefChange({ recentDefaultCount: nextCount, recentExpandedLimit: nextExpanded });
+        if (typeof syncRecentSettingsModalUI === 'function') syncRecentSettingsModalUI();
       };
       if ($('btn-cfg-recent-count-2')) {
         $('btn-cfg-recent-count-2').addEventListener('click', () => setRecentDefaultCount(2));
@@ -893,8 +910,19 @@ function initSettingsListeners() {
       if ($('btn-cfg-recent-count-4')) {
         $('btn-cfg-recent-count-4').addEventListener('click', () => setRecentDefaultCount(4));
       }
+      if ($('btn-cfg-recent-count-6')) {
+        $('btn-cfg-recent-count-6').addEventListener('click', () => setRecentDefaultCount(6));
+      }
+      document.querySelectorAll('#cfg-home-recent-filter-group [data-cfg-recent-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.cfgRecentFilter || 'all';
+          applyHomePrefChange({ recentFilter: val, recentShowCollections: val !== 'songs' });
+          if (typeof syncRecentSettingsModalUI === 'function') syncRecentSettingsModalUI();
+        });
+      });
       const updateRecentExpandedLimit = (delta) => {
-        const minCount = Number(state.homePrefs && state.homePrefs.recentDefaultCount) === 2 ? 2 : 4;
+        const rawMin = Number(state.homePrefs && state.homePrefs.recentDefaultCount);
+        const minCount = rawMin === 2 ? 2 : (rawMin === 6 ? 6 : 4);
         const cur = Math.round(Number((state.homePrefs && state.homePrefs.recentExpandedLimit) || 10));
         const next = Math.max(minCount, Math.min(20, cur + delta));
         if (next <= minCount) state.recentSongsExpanded = false;

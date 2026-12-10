@@ -992,6 +992,12 @@ function initHomeSearchListeners() {
       if (btnHomeSearch) {
         btnHomeSearch.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (typeof metronomeState !== 'undefined' && metronomeState.open && typeof closeMetronomeView === 'function') {
+            closeMetronomeView(true);
+          }
+          if (typeof tunerState !== 'undefined' && tunerState.open && typeof closeTunerView === 'function') {
+            closeTunerView(true);
+          }
           enterRepertoireSearchMode();
           const inp = $('home-search');
           if (inp) inp.focus();

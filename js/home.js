@@ -113,7 +113,10 @@
         const recentDefaultCount = rawRecDef === 2 ? 2 : (rawRecDef === 6 ? 6 : 4);
         const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
         const recentLayout = (!isStageHome && (hp.recentLayout === 'grid' || hp.recentLayout === 'compact')) ? hp.recentLayout : 'list';
-        const recentShowCollections = isStageHome || hp.recentShowCollections !== false;
+        const validRecFilters = ['all', 'songs', 'playlists', 'queues'];
+        const recentFilter = isStageHome
+          ? 'all'
+          : (validRecFilters.includes(hp.recentFilter) ? hp.recentFilter : (hp.recentShowCollections === false ? 'songs' : 'all'));
         const recentShowMeta = isStageHome || hp.recentShowMeta !== false;
         const recentRawList = isStageHome
           ? (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [])
@@ -131,12 +134,13 @@
           if (seenRecentKeys.has(rKey)) continue;
 
           if (item.type === 'song') {
+            if (recentFilter !== 'all' && recentFilter !== 'songs') continue;
             const s = state.songs.find(x => x.id === item.id);
             if (!s) continue;
             seenRecentKeys.add(rKey);
             recentItems.push({ type: 'song', key: rKey, id: s.id, song: s });
           } else if (item.type === 'playlist') {
-            if (!recentShowCollections) continue;
+            if (recentFilter !== 'all' && recentFilter !== 'playlists') continue;
             const pl = state.playlists.find(p => p.id === item.id);
             if (!pl) continue;
             const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
@@ -144,7 +148,7 @@
             seenRecentKeys.add(rKey);
             recentItems.push({ type: 'playlist', key: rKey, id: pl.id, playlist: pl, songs: plSongs, mode: item.mode || '', resumeState: item.resumeState || null });
           } else if (item.type === 'queue') {
-            if (!recentShowCollections) continue;
+            if (recentFilter !== 'all' && recentFilter !== 'queues') continue;
             const qSongs = (item.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
             if (!qSongs.length) continue;
             seenRecentKeys.add(rKey);
@@ -154,7 +158,7 @@
         }
 
         const hasStoredRecent = (() => { try { return localStorage.getItem(RECENT_SONGS_KEY) !== null; } catch (e) { return false; } })();
-        if (!isStageHome && !hasStoredRecent && recentItems.length === 0 && state.songs.length > 0) {
+        if (!isStageHome && !hasStoredRecent && recentItems.length === 0 && state.songs.length > 0 && (recentFilter === 'all' || recentFilter === 'songs')) {
           recentItems = state.songs
             .slice(0, recentExpandedLimit)
             .map(s => ({ type: 'song', key: `song:${s.id}`, id: s.id, song: s }));
@@ -176,7 +180,9 @@
           const recentQueueEditIcon = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`;
 
           const isRecentGrid = !isStageHome && recentLayout === 'grid';
+          const isRecentList = !isStageHome && recentLayout === 'list';
           const isRecentCompact = !isStageHome && recentLayout === 'compact';
+          const useRecentCovers = isRecentGrid || isRecentList;
 
           const renderRecentCard = (item, isExtra, staggerIdx, rowIdx) => {
             if (item.type === 'playlist') {
@@ -193,7 +199,7 @@
                     : `${cnt} ${songsWord}`);
               const leftVisualHtml = isStageHome
                 ? ''
-                : (isRecentGrid && typeof renderRecentItemArtHtml === 'function'
+                : (useRecentCovers && typeof renderRecentItemArtHtml === 'function'
                     ? renderRecentItemArtHtml(item, recentSetlistIcon)
                     : `<span class="recent-row-ico is-recent-pl-ico" aria-hidden="true">${recentSetlistIcon}</span>`);
               return `
@@ -235,7 +241,7 @@
                     : `${cnt} ${songsWord}`);
               const leftVisualHtml = isStageHome
                 ? ''
-                : (isRecentGrid && typeof renderRecentItemArtHtml === 'function'
+                : (useRecentCovers && typeof renderRecentItemArtHtml === 'function'
                     ? renderRecentItemArtHtml(item, recentQueueIcon)
                     : `<span class="recent-row-ico is-recent-q-ico" aria-hidden="true">${recentQueueIcon}</span>`);
               return `
@@ -259,7 +265,7 @@
                     <div class="recent-card-right-group">
                       ${!isRecentCompact ? `<span class="recent-card-type-badge is-queue">Fila</span>` : ''}
                       <button type="button" class="recent-queue-menu-btn" data-queue-row-menu-toggle="${escapeHtml(qObj.id)}" title="Opções da fila" aria-label="Opções da fila ${escapeHtml(qTitle)}" aria-haspopup="menu" aria-expanded="false">
-                        <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
+                        <svg class="ico-svg queue-plus-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                       </button>
                       <div class="song-card-menu recent-queue-dropdown view-hidden" data-queue-row-menu="${escapeHtml(qObj.id)}" role="menu">
                         <button type="button" class="song-card-menu-item ${typeof isFavoriteQueue === 'function' && isFavoriteQueue(qObj.id) ? 'is-fav-active' : ''}" data-fav-queue="${escapeHtml(qObj.id)}" role="menuitem">
@@ -285,7 +291,7 @@
             const songIconSvg = recentSongIcons[(rowIdx || 0) % recentSongIcons.length];
             const leftVisualHtml = isStageHome
               ? ''
-              : (isRecentGrid && typeof renderRecentItemArtHtml === 'function'
+              : (useRecentCovers && typeof renderRecentItemArtHtml === 'function'
                   ? renderRecentItemArtHtml(item, songIconSvg)
                   : `<span class="recent-row-ico" aria-hidden="true">${songIconSvg}</span>`);
             return `
@@ -350,6 +356,23 @@
                   </button>
                 </div>
               ` : ''}
+            </section>
+          `;
+        } else if (!isStageHome && recentFilter !== 'all') {
+          const filterEmptyTxt = recentFilter === 'songs'
+            ? 'Nenhuma música tocada recentemente.'
+            : (recentFilter === 'playlists' ? 'Nenhum setlist tocado recentemente.' : 'Nenhuma fila tocada recentemente.');
+          html += `
+            <section class="recent-section recent-layout-${recentLayout}" aria-label="Últimas tocadas">
+              <div class="recent-header">
+                <h2>Últimas tocadas</h2>
+                <div class="recent-header-actions">
+                  <button type="button" class="hub-icon-btn" id="btn-hub-recent-settings" title="Configurações de Últimas tocadas" aria-label="Configurações de Últimas tocadas">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="recent-filter-empty">${filterEmptyTxt}</div>
             </section>
           `;
         }
@@ -894,7 +917,7 @@
                     <div class="recent-card-right-group">
                       <span class="recent-card-type-badge is-queue">Fila</span>
                       <button type="button" class="recent-queue-menu-btn" data-queue-row-menu-toggle="${escapeHtml(qObj.id)}" title="Opções da fila" aria-label="Opções da fila" aria-haspopup="menu" aria-expanded="false">
-                        <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
+                        <svg class="ico-svg queue-plus-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
                       </button>
                       <div class="song-card-menu recent-queue-dropdown view-hidden" data-queue-row-menu="${escapeHtml(qObj.id)}" role="menu">
                         <button type="button" class="song-card-menu-item is-fav-active" data-fav-queue="${escapeHtml(qObj.id)}" role="menuitem">
@@ -3136,7 +3159,7 @@
 
     async function hydrateRecentArtInBackground() {
       const hp = state.homePrefs || (typeof loadHomePrefs === 'function' ? loadHomePrefs() : {});
-      if (hp.recentLayout !== 'grid') return;
+      if (hp.recentLayout !== 'grid' && hp.recentLayout !== 'list') return;
       if (_recentSongArtInFlight) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 

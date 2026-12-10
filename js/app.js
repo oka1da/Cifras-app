@@ -93,12 +93,33 @@
 
       // Drawer & Home Dock
       $('btn-open-drawer').addEventListener('click', openSideDrawer);
-      if ($('btn-home-dock-home')) {
-        $('btn-home-dock-home').addEventListener('click', () => {
-          if (typeof closeSideDrawer === 'function') closeSideDrawer();
-          if (typeof closeHomeSearch === 'function') {
-            closeHomeSearch();
-          } else if ($('home-view') && $('home-view').classList.contains('is-repertoire-searching')) {
+      const navigateToHomeAllTab = () => {
+        if (typeof closeMetronomeView === 'function' && (
+          (typeof metronomeState !== 'undefined' && metronomeState.open) ||
+          ($('metronome-view') && !$('metronome-view').classList.contains('view-hidden'))
+        )) {
+          closeMetronomeView();
+        }
+        if (typeof closeTunerView === 'function' && (
+          (typeof tunerState !== 'undefined' && tunerState.open) ||
+          ($('tuner-view') && !$('tuner-view').classList.contains('view-hidden'))
+        )) {
+          closeTunerView();
+        }
+        if (typeof closeSideDrawer === 'function') closeSideDrawer();
+        if (typeof closeSettingsModal === 'function' && $('settings-modal') && $('settings-modal').classList.contains('open')) {
+          closeSettingsModal();
+        }
+        if (typeof closeAccountModal === 'function') closeAccountModal();
+        if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
+        if (typeof closeRecentSettingsModal === 'function') closeRecentSettingsModal();
+        if (typeof closePlaylistViewModal === 'function') closePlaylistViewModal();
+        if (typeof closeQueueBuilderModal === 'function') closeQueueBuilderModal();
+        if (typeof closeOnlineModal === 'function') closeOnlineModal();
+        if ($('home-view') && $('home-view').classList.contains('is-repertoire-searching')) {
+          if (typeof exitRepertoireSearchMode === 'function') {
+            exitRepertoireSearchMode(true);
+          } else {
             $('home-view').classList.remove('is-repertoire-searching');
             if ($('home-search')) $('home-search').value = '';
             if ($('home-search-popup')) $('home-search-popup').classList.add('view-hidden');
@@ -106,20 +127,27 @@
             if ($('home-cancel-search')) $('home-cancel-search').classList.add('view-hidden');
             state.searchQuery = '';
           }
-          const needTabReset = state.activeTab !== 'Todas' || !!state.homeGroupFilter;
-          state.activeTab = 'Todas';
-          state.homeGroupFilter = null;
-          if (needTabReset && typeof renderHome === 'function') {
-            renderHome({ skipEntryAnim: true });
-          }
-          const mainEl = $('home-content');
-          if (mainEl && mainEl.scrollTop > 0) {
-            try { mainEl.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { mainEl.scrollTop = 0; }
-          }
-          if (window.scrollY > 0) {
-            try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
-          }
-          if (typeof cmHaptic === 'function') cmHaptic(6);
+        }
+        const needTabReset = state.activeTab !== 'Todas' || !!state.homeGroupFilter;
+        state.activeTab = 'Todas';
+        state.homeGroupFilter = null;
+        if (needTabReset && typeof renderHome === 'function') {
+          renderHome({ skipEntryAnim: true });
+        }
+        const mainEl = $('home-content');
+        if (mainEl && mainEl.scrollTop > 0) {
+          try { mainEl.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { mainEl.scrollTop = 0; }
+        }
+        if (window.scrollY > 0) {
+          try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+        }
+        if (typeof cmHaptic === 'function') cmHaptic(6);
+      };
+
+      if ($('btn-home-dock-home')) {
+        $('btn-home-dock-home').addEventListener('click', (e) => {
+          e.stopPropagation();
+          navigateToHomeAllTab();
         });
       }
       initTunerListeners();
@@ -131,6 +159,9 @@
       }
       if ($('btn-home-metronome')) {
         $('btn-home-metronome').addEventListener('click', () => {
+          if (typeof tunerState !== 'undefined' && tunerState.open && typeof closeTunerView === 'function') {
+            closeTunerView(true);
+          }
           if (typeof openMetronomeView === 'function') openMetronomeView();
         });
       }
@@ -499,7 +530,10 @@
         $('btn-dock-home').addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
+          state.activeTab = 'Todas';
+          state.homeGroupFilter = null;
           closeReader(false);
+          if (typeof navigateToHomeAllTab === 'function') navigateToHomeAllTab();
         });
       }
       $('cifra-content').addEventListener('click', (e) => {
@@ -1455,12 +1489,19 @@
           updateRecentHomePref({ recentExpandedLimit: Math.min(20, cur + 1) });
         });
       }
-      if ($('btn-recent-cfg-collections')) {
-        $('btn-recent-cfg-collections').addEventListener('click', () => {
-          const cur = (state.homePrefs || loadHomePrefs()).recentShowCollections !== false;
-          updateRecentHomePref({ recentShowCollections: !cur });
+      if ($('btn-recent-cfg-show')) {
+        $('btn-recent-cfg-show').addEventListener('click', () => {
+          const cur = (state.homePrefs || loadHomePrefs()).showRecent !== false;
+          updateRecentHomePref({ showRecent: !cur });
+          showToast(!cur ? '"Últimas tocadas" visível na tela inicial.' : '"Últimas tocadas" oculto. Reative em Configurações → Tela inicial.');
         });
       }
+      document.querySelectorAll('#recent-cfg-filter-group [data-recent-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.recentFilter || 'all';
+          updateRecentHomePref({ recentFilter: val, recentShowCollections: val !== 'songs' });
+        });
+      });
       if ($('btn-recent-cfg-meta')) {
         $('btn-recent-cfg-meta').addEventListener('click', () => {
           const cur = (state.homePrefs || loadHomePrefs()).recentShowMeta !== false;
