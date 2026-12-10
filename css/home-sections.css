@@ -1956,3 +1956,241 @@ body.pl-menu-active .hub-pl-mini-name-track {
   top: auto;
   bottom: calc(100% - 4px);
 }
+
+
+/* ==========================================================================
+   ETAPA 21: LAYOUTS DE ÚLTIMAS TOCADAS (LISTA, GRADE, COMPACTO) + VER MAIS EMBAIXO
+   ========================================================================== */
+
+/* --- VER MAIS EMBAIXO (SEM PÍLULA, IDÊNTICO AO SETLISTS) --- */
+#home-view:not(.is-stage-home) .recent-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+}
+#home-view:not(.is-stage-home) .recent-more-btn {
+  width: auto;
+  padding: 6px 10px 2px;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: color 0.14s ease;
+}
+#home-view:not(.is-stage-home) .recent-more-btn:hover,
+#home-view:not(.is-stage-home) .recent-more-btn:active {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--home-amber, var(--accent));
+}
+#home-view:not(.is-stage-home) .recent-more-btn .recent-toggle-chevron {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#home-view:not(.is-stage-home) .recent-more-btn.is-expanded .recent-toggle-chevron {
+  transform: rotate(180deg);
+}
+
+/* --- MODO LISTA (IGUAL AO ATUAL, UM POUCO MENOR NA VERTICAL) --- */
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .recent-card {
+  padding: 10px 14px;
+  gap: 12px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .recent-card-body {
+  gap: 1px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .recent-card-title {
+  font-size: 0.95rem;
+  line-height: 1.22;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .recent-card-artist {
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .recent-card-key {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-list .recent-card-type-badge {
+  height: 27px;
+  padding: 0 9px;
+  font-size: 0.72rem;
+}
+
+/* --- MODO GRADE (2 COLUNAS NO MESMO ESTILO DOS SETLISTS) --- */
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-list-card,
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-list-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-extra-collapse.is-open {
+  margin-top: 11px;
+}
+@media (min-width: 720px) {
+  #home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-strip {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 13px;
+  }
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: start;
+  column-gap: 8px;
+  row-gap: 10px;
+  min-height: 112px;
+  padding: 13px 13px 12px;
+  border-radius: 17px !important;
+  border: 1px solid var(--home-oled-border, var(--border)) !important;
+  background:
+    radial-gradient(circle at 88% 88%, var(--accent-glow, var(--accent-soft)) 0%, color-mix(in srgb, var(--accent) 3%, transparent) 46%, transparent 74%),
+    var(--home-oled-card, var(--bg-card));
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card:hover {
+  border-color: var(--home-oled-border, var(--border)) !important;
+  background:
+    radial-gradient(circle at 88% 88%, var(--accent-glow, var(--accent-soft)) 0%, color-mix(in srgb, var(--accent) 4%, transparent) 46%, transparent 74%),
+    var(--home-oled-card, var(--bg-card));
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card:active {
+  transform: scale(0.98);
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card-body {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  gap: 4px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.22;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card-artist {
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-row-ico {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+  justify-self: start;
+  width: 24px;
+  height: 24px;
+  opacity: 0.65;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card-key,
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card-type-badge,
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card-right-group {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  justify-self: end;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card-key {
+  min-width: 32px;
+  height: 30px;
+  font-size: 0.88rem;
+  border-radius: 9px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card-right-group {
+  gap: 4px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-queue-menu-btn {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  margin-right: 0;
+  width: 28px;
+  height: 28px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .is-recent-queue .recent-card-body {
+  padding-right: 24px;
+}
+
+/* --- MODO COMPACTO (CARDS PEQUENOS EM 2 COLUNAS) --- */
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-extra-collapse.is-open {
+  margin-top: 8px;
+}
+@media (min-width: 720px) {
+  #home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 13px !important;
+  border: 1px solid var(--home-oled-border, var(--border)) !important;
+  background: var(--home-oled-card, var(--bg-card));
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card:active {
+  transform: scale(0.98);
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-row-ico {
+  display: none;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card-body {
+  gap: 1px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card-artist {
+  font-size: 0.72rem;
+  line-height: 1.18;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card-key {
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card-type-badge {
+  height: 23px;
+  padding: 0 7px;
+  border-radius: 7px;
+  font-size: 0.66rem;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card-right-group {
+  gap: 2px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-queue-menu-btn {
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-queue-menu-btn .song-menu-ico {
+  width: 16px;
+  height: 16px;
+}

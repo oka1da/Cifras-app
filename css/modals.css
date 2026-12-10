@@ -3099,3 +3099,107 @@
   justify-content: center;
   flex-shrink: 0;
 }
+
+
+/* ==========================================================================
+   ETAPA 21: MODAL DE CONFIGURAÇÕES DE ÚLTIMAS TOCADAS (#recent-settings-modal)
+   Segue exatamente o mesmo visual de #playlist-settings-modal.
+   ========================================================================== */
+#recent-settings-modal {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+[data-theme="light"] #recent-settings-modal {
+  background: rgba(9, 9, 11, 0.42);
+}
+#recent-settings-modal .pl-settings-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+#recent-settings-modal .pl-settings-header {
+  padding: 14px 16px 12px;
+  background:
+    radial-gradient(ellipse 85% 130% at 92% 0%, var(--accent-soft) 0%, transparent 66%),
+    var(--bg-card);
+  border-bottom: 1px solid var(--border);
+}
+#recent-settings-modal #btn-close-recent-settings-modal {
+  color: var(--text-muted);
+}
+#recent-settings-modal #btn-close-recent-settings-modal:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#recent-settings-modal .pl-settings-body {
+  padding: 14px 16px;
+  gap: 12px;
+  background: var(--bg);
+}
+#recent-settings-modal .stage-group-label {
+  color: var(--accent);
+  font-size: 0.71rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 0 4px;
+}
+#recent-settings-modal .stage-opt-list {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+#recent-settings-modal .stage-opt-row {
+  padding: 12px 14px;
+}
+#recent-settings-modal .stage-opt-row + .stage-opt-row {
+  border-top-color: var(--border);
+}
+#recent-settings-modal .stage-opt-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+#recent-settings-modal .stage-opt-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+#recent-settings-modal .stage-switch-btn {
+  background: var(--bg-elev);
+  border-color: var(--border);
+}
+#recent-settings-modal .stage-switch-btn.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+#recent-settings-modal .stage-switch-btn.is-on::after {
+  background: var(--accent-fg);
+}
+#recent-settings-modal .stage-delay-stepper {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 5px;
+  height: 34px;
+}
+#recent-settings-modal .stage-delay-btn {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--text);
+}
+#recent-settings-modal .stage-delay-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+#recent-settings-modal .stage-delay-val {
+  color: var(--accent);
+  font-weight: 800;
+}
+#recent-settings-modal .pl-settings-footer {
+  padding: 12px 16px 14px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+}

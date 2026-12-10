@@ -4079,3 +4079,73 @@
   line-height: 1;
   flex-shrink: 0;
 }
+
+
+/* ==========================================================================
+   ETAPA 21: ESTRELA DE FAVORITO NO LEITOR + DIAGRAMAS DE ACORDES ORIGINAIS
+   ========================================================================== */
+#btn-reader-fav {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  box-shadow: var(--shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  pointer-events: auto;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+#btn-reader-fav .ico-svg {
+  width: 17px;
+  height: 17px;
+  transition: fill 0.15s ease, transform 0.15s ease;
+}
+#btn-reader-fav:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#btn-reader-fav:active {
+  transform: scale(0.92);
+}
+#btn-reader-fav.is-fav {
+  color: var(--accent);
+  border-color: var(--accent-border, var(--accent));
+  background: color-mix(in srgb, var(--bg-elev) 82%, var(--accent-soft));
+}
+#btn-reader-fav.is-fav .ico-svg {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+@media (hover: none), (pointer: coarse) {
+  #btn-reader-fav:not(.is-fav):hover {
+    border-color: var(--border) !important;
+    color: var(--text-muted) !important;
+    background: var(--bg-elev) !important;
+  }
+}
+
+/* Diagramas de acordes enquanto toca: visual original neutro (sem laranja) + espaço ideal para numeração dos dedos */
+.chord-mini-card {
+  min-width: calc(78px * var(--chord-diag-scale, 1));
+  padding: calc(6px * var(--chord-diag-scale, 1)) calc(5px * var(--chord-diag-scale, 1)) calc(5px * var(--chord-diag-scale, 1));
+}
+.chord-mini-card:hover {
+  border-color: var(--text-muted);
+  background: var(--bg-elev);
+}
+.chord-mini-name {
+  color: var(--chord-color);
+}
+.chord-mini-svg svg {
+  width: calc(66px * var(--chord-diag-scale, 1));
+  height: calc(70px * var(--chord-diag-scale, 1));
+}
+.chord-mini-empty {
+  width: calc(66px * var(--chord-diag-scale, 1));
+  height: calc(70px * var(--chord-diag-scale, 1));
+}
