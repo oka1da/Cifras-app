@@ -2579,3 +2579,345 @@
 .pl-layout-seg-btn:active {
   transform: scale(0.96);
 }
+
+
+/* ==========================================================================
+   ETAPA 15: TELA DE VISUALIZAÇÃO DO SETLIST (#playlist-view-modal — OLED + ÂMBAR)
+   ========================================================================== */
+:root:not([data-theme="light"]) #playlist-view-modal {
+  --bg: #09090b;
+  --bg-card: #131315;
+  --bg-elev: #1a1a1e;
+  --border: rgba(255, 255, 255, 0.10);
+  --text: #f4f4f5;
+  --text-muted: #9ca3af;
+  --hover-tint: rgba(245, 158, 11, 0.08);
+  --shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+}
+[data-theme="dark"][data-theme-variant="amoled"] #playlist-view-modal,
+[data-theme="dark"][data-theme-variant="altocontraste"] #playlist-view-modal {
+  --bg: #000000;
+  --bg-card: #101012;
+  --bg-elev: #18181b;
+  --border: rgba(255, 255, 255, 0.12);
+}
+:root:not([data-theme="light"]):not([data-accent]) #playlist-view-modal,
+:root:not([data-theme="light"])[data-accent="amber"] #playlist-view-modal {
+  --accent: #f59e0b;
+  --accent-hover: #fbbf24;
+  --accent-fg: #09090b;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+}
+[data-theme="light"]:not([data-accent]) #playlist-view-modal,
+[data-theme="light"][data-accent="amber"] #playlist-view-modal {
+  --accent: #d97706;
+  --accent-hover: #b45309;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(217, 119, 6, 0.12);
+}
+
+#playlist-view-modal .pl-view-header {
+  background:
+    radial-gradient(ellipse 80% 130% at 92% 0%, var(--accent-soft) 0%, transparent 66%),
+    var(--bg);
+  border-bottom-color: var(--border);
+}
+.pl-view-top-kicker {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.pl-view-edit-btn {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  height: 34px;
+  padding: 0 13px !important;
+}
+.pl-view-edit-btn:hover {
+  border-color: var(--accent) !important;
+  background: var(--accent-soft) !important;
+  color: var(--accent) !important;
+}
+
+#playlist-view-modal .pl-view-body {
+  padding: 16px 16px calc(36px + env(safe-area-inset-bottom));
+}
+.pl-view-inner {
+  gap: 16px;
+}
+
+/* Hero do Setlist: Cover quadrado + Título + Contagem/Duração */
+.pl-view-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 75% 120% at 95% 90%, var(--accent-soft) 0%, transparent 68%),
+    var(--bg-card);
+  border: 1px solid var(--border);
+}
+.pl-view-cover {
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+}
+.pl-view-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pl-view-hero-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pl-view-title {
+  margin: 0;
+  font-size: 1.24rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.2;
+  word-break: break-word;
+}
+.pl-view-meta {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1.25;
+}
+.pl-view-live-badge {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, transparent);
+  color: var(--accent);
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+/* Barra de Ações: Tocar (primário) + Aleatório + Fila */
+.pl-view-actions {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 0.85fr;
+  gap: 8px;
+}
+.pl-view-act-btn {
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+.pl-view-act-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.pl-view-act-btn.is-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 800;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.pl-view-act-btn.is-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
+}
+.pl-view-act-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.pl-view-act-btn:disabled {
+  opacity: 0.42;
+}
+
+/* Filtro rápido (só aparece com 6+ músicas) */
+.pl-view-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.pl-view-search-ico {
+  position: absolute;
+  left: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.pl-view-search-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px 0 38px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.86rem;
+  outline: none;
+}
+.pl-view-search-input:focus {
+  border-color: var(--accent);
+}
+.pl-view-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Lista limpa de músicas no padrão Últimas Tocadas */
+.pl-view-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  margin-bottom: -8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.pl-view-list-card {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.pl-view-song-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pl-view-song-row + .pl-view-song-row {
+  border-top: 1px solid var(--border);
+}
+.pl-view-song-row:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+[data-theme="light"] .pl-view-song-row:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+.pl-view-song-row:active {
+  background: var(--accent-soft);
+}
+.pl-view-song-num {
+  width: 22px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  opacity: 0.72;
+  text-align: center;
+  flex-shrink: 0;
+}
+.pl-view-song-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pl-view-song-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pl-view-song-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pl-view-song-key {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: var(--sans);
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Estado vazio */
+.pl-view-empty-card {
+  padding: 28px 18px;
+  border-radius: 18px;
+  background: var(--bg-card);
+  border: 1px dashed var(--border);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.pl-view-empty-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.pl-view-empty-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  max-width: 260px;
+  line-height: 1.4;
+}
+.pl-view-empty-btn {
+  margin-top: 6px;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+}
+.pl-view-empty-filter {
+  padding: 22px 16px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
