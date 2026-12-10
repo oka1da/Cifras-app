@@ -876,6 +876,23 @@
               .map(id => state.songs.find(s => s.id === id))
               .filter(s => s && (!q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q)));
             const totalC = cPls.length + cSongs.length;
+            const customAllSongIds = [];
+            const customSongSeen = new Set();
+            cSongs.forEach(s => {
+              if (s && s.id && !customSongSeen.has(s.id)) {
+                customSongSeen.add(s.id);
+                customAllSongIds.push(s.id);
+              }
+            });
+            cPls.forEach(pl => {
+              (pl.songIds || []).forEach(id => {
+                if (id && !customSongSeen.has(id) && state.songs.some(s => s.id === id)) {
+                  customSongSeen.add(id);
+                  customAllSongIds.push(id);
+                }
+              });
+            });
+            const customIdsCsv = customAllSongIds.join(',');
 
             html += `
               <div class="home-custom-tab-head">
@@ -883,10 +900,21 @@
                   <h2>${escapeHtml(activeCustomTab.name)} <span class="count-badge">${totalC}</span></h2>
                 </div>
                 <div class="home-custom-tab-actions">
-                  <button type="button" class="home-custom-tab-act-btn" data-edit-custom-tab="${escapeHtml(activeCustomTab.id)}" title="Editar pílula" aria-label="Editar pílula">
-                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                    <span>Editar</span>
-                  </button>
+                  <div class="home-col-plus-wrap">
+                    <button type="button" class="home-col-plus-btn" data-col-plus-toggle="custom:${escapeHtml(activeCustomTab.id)}" title="Criar setlist ou fila" aria-label="Criar setlist ou fila" aria-haspopup="menu" aria-expanded="false">
+                      <svg class="ico-svg home-col-plus-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    </button>
+                    <div class="song-card-menu home-col-plus-menu view-hidden" data-col-plus-menu="custom:${escapeHtml(activeCustomTab.id)}" role="menu">
+                      <button type="button" class="song-card-menu-item" data-col-create-setlist="${escapeHtml(customIdsCsv)}" data-col-label="${escapeHtml(activeCustomTab.name)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
+                        <span>Criar setlist</span>
+                      </button>
+                      <button type="button" class="song-card-menu-item" data-col-create-queue="${escapeHtml(customIdsCsv)}" data-col-label="${escapeHtml(activeCustomTab.name)}" role="menuitem">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+                        <span>Criar fila</span>
+                      </button>
+                    </div>
+                  </div>
                   <button type="button" class="home-custom-tab-act-btn is-danger" data-del-custom-tab="${escapeHtml(activeCustomTab.id)}" title="Excluir pílula" aria-label="Excluir pílula">
                     <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
                   </button>
@@ -1192,10 +1220,28 @@
             }
 
             if (favSongs.length > 0) {
+              const favSongIdsCsv = favSongs.map(s => s.id).join(',');
               html += `
                 <section class="home-hub-section home-fav-section" aria-label="Músicas favoritas">
                   <div class="hub-section-header">
                     <h2>Músicas favoritas <span class="count-badge">${favSongs.length}</span></h2>
+                    <div class="hub-header-actions">
+                      <div class="home-col-plus-wrap">
+                        <button type="button" class="home-col-plus-btn" data-col-plus-toggle="fav-songs" title="Criar setlist ou fila" aria-label="Criar setlist ou fila com músicas favoritas" aria-haspopup="menu" aria-expanded="false">
+                          <svg class="ico-svg home-col-plus-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        </button>
+                        <div class="song-card-menu home-col-plus-menu view-hidden" data-col-plus-menu="fav-songs" role="menu">
+                          <button type="button" class="song-card-menu-item" data-col-create-setlist="${escapeHtml(favSongIdsCsv)}" data-col-label="Músicas favoritas" role="menuitem">
+                            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>
+                            <span>Criar setlist</span>
+                          </button>
+                          <button type="button" class="song-card-menu-item" data-col-create-queue="${escapeHtml(favSongIdsCsv)}" data-col-label="Músicas favoritas" role="menuitem">
+                            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+                            <span>Criar fila</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                   <div class="songs-grid">${favSongs.map(s => renderSongCardItem(s)).join('')}</div>
                 </section>`;
@@ -1463,6 +1509,86 @@
           const cid = btn.dataset.delCustomTab;
           if (!cid || typeof deleteCustomTabById !== 'function') return;
           await deleteCustomTabById(cid);
+        });
+      });
+
+      const closeAllColPlusMenus = (exceptKey) => {
+        contentEl.querySelectorAll('[data-col-plus-menu]').forEach(m => {
+          if (!exceptKey || m.dataset.colPlusMenu !== exceptKey) {
+            m.classList.add('view-hidden');
+          }
+        });
+        contentEl.querySelectorAll('[data-col-plus-toggle]').forEach(b => {
+          const isMatch = !!(exceptKey && b.dataset.colPlusToggle === exceptKey);
+          if (!isMatch) b.setAttribute('aria-expanded', 'false');
+        });
+        contentEl.querySelectorAll('.home-col-plus-wrap.is-open').forEach(w => {
+          const t = w.querySelector('[data-col-plus-toggle]');
+          if (!exceptKey || !t || t.dataset.colPlusToggle !== exceptKey) {
+            w.classList.remove('is-open');
+          }
+        });
+      };
+
+      if (!window._cmColPlusOutsideBound) {
+        window._cmColPlusOutsideBound = true;
+        document.addEventListener('click', (ev) => {
+          if (!ev.target.closest('.home-col-plus-wrap')) {
+            document.querySelectorAll('[data-col-plus-menu]').forEach(m => m.classList.add('view-hidden'));
+            document.querySelectorAll('[data-col-plus-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+            document.querySelectorAll('.home-col-plus-wrap.is-open').forEach(w => w.classList.remove('is-open'));
+          }
+        });
+      }
+
+      contentEl.querySelectorAll('[data-col-plus-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const key = btn.dataset.colPlusToggle;
+          const wrap = btn.closest('.home-col-plus-wrap');
+          const menu = wrap && wrap.querySelector('[data-col-plus-menu]');
+          if (!wrap || !menu) return;
+          const willOpen = menu.classList.contains('view-hidden');
+          closeAllColPlusMenus(willOpen ? key : null);
+          menu.classList.toggle('view-hidden', !willOpen);
+          wrap.classList.toggle('is-open', willOpen);
+          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+      });
+
+      contentEl.querySelectorAll('[data-col-create-setlist]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllColPlusMenus();
+          const ids = (btn.dataset.colCreateSetlist || '').split(',').filter(Boolean);
+          const lbl = (btn.dataset.colLabel || 'Novo Setlist').trim();
+          if (!ids.length) {
+            showToast('Nenhuma música disponível para criar setlist.', 'info');
+            return;
+          }
+          if (typeof openBulkAddToPlaylistModal === 'function') {
+            openBulkAddToPlaylistModal(ids, lbl, lbl);
+          }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-col-create-queue]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllColPlusMenus();
+          const ids = (btn.dataset.colCreateQueue || '').split(',').filter(Boolean);
+          const lbl = (btn.dataset.colLabel || 'Fila').trim();
+          if (!ids.length) {
+            showToast('Nenhuma música disponível para criar fila.', 'info');
+            return;
+          }
+          if (typeof openQueueBuilderModal === 'function') {
+            openQueueBuilderModal(null, false, {
+              prefillSongIds: ids,
+              sourceLabel: lbl,
+              suggestedName: lbl
+            });
+          }
         });
       });
       const done = $('btn-home-reorder-done');

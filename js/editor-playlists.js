@@ -1825,16 +1825,27 @@
       }
     }
 
-    function openQueueBuilderModal(sourcePlId, useExistingQueue) {
+    function openQueueBuilderModal(sourcePlId, useExistingQueue, opts) {
       const existingQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
-      const targetPlId = sourcePlId || (existingQ && existingQ.sourcePlaylistId) || null;
+      const prefillIds = (opts && Array.isArray(opts.prefillSongIds))
+        ? Array.from(new Set(opts.prefillSongIds.filter(id => state.songs.some(s => s.id === id))))
+        : null;
+      const hasPrefill = !!(prefillIds && prefillIds.length > 0);
+      const targetPlId = hasPrefill ? null : (sourcePlId || (existingQ && existingQ.sourcePlaylistId) || null);
       const srcPl = targetPlId ? state.playlists.find(p => p.id === targetPlId) : null;
-      const srcName = (srcPl && srcPl.name) || (existingQ && existingQ.sourcePlaylistName) || 'Setlist';
-      const isEditingExisting = !!(useExistingQueue && existingQ);
-      const initialSongs = isEditingExisting && Array.isArray(existingQ.songIds)
-        ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
-        : [];
-      const hasCustomExisting = isEditingExisting && !!existingQ.nameEdited && !!String(existingQ.name || '').trim();
+      const srcName = (opts && opts.sourceLabel)
+        ? String(opts.sourceLabel).trim()
+        : ((srcPl && srcPl.name) || (existingQ && existingQ.sourcePlaylistName) || 'Setlist');
+      const isEditingExisting = !hasPrefill && !!(useExistingQueue && existingQ);
+      const initialSongs = hasPrefill
+        ? prefillIds
+        : (isEditingExisting && Array.isArray(existingQ.songIds)
+            ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
+            : []);
+      const prefillName = (opts && opts.suggestedName) ? String(opts.suggestedName).trim() : '';
+      const hasCustomExisting = hasPrefill
+        ? !!prefillName
+        : (isEditingExisting && !!existingQ.nameEdited && !!String(existingQ.name || '').trim());
       queueDraftState = {
         queueId: (isEditingExisting && existingQ && existingQ.queueId) ? existingQ.queueId : uid('q'),
         sourcePlaylistId: srcPl ? srcPl.id : targetPlId,
@@ -1843,7 +1854,7 @@
         expanded: false,
         editingActiveQueue: isEditingExisting,
         nameEdited: hasCustomExisting,
-        customName: hasCustomExisting ? String(existingQ.name).trim() : '',
+        customName: hasPrefill ? prefillName : (hasCustomExisting ? String(existingQ.name).trim() : ''),
         sourceMode: srcPl ? 'current' : 'all',
         otherPlaylistId: '',
         searchQuery: '',
