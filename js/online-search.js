@@ -1078,15 +1078,25 @@
       }
 
       const inDraftSet = new Set(validDraftIds);
-      const q = ($('pl-filter-songs').value || '').toLowerCase();
-      const avail = state.songs.filter(s =>
+      const isScopedPl = Array.isArray(state.plDraftAllowedSongIds) && state.plDraftAllowedSongIds.length > 0;
+      const poolSongs = isScopedPl
+        ? state.plDraftAllowedSongIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean)
+        : state.songs;
+      const filterField = $('pl-filter-songs');
+      const q = (filterField ? filterField.value : '').toLowerCase();
+      const avail = poolSongs.filter(s =>
         !inDraftSet.has(s.id) &&
         (!q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q))
       );
+      if (filterField) {
+        filterField.classList.toggle('view-hidden', isScopedPl && poolSongs.length <= 8);
+      }
       const availEl = $('pl-available-list');
       if (!avail.length) {
-        const emptyAvailMsg = (!q && state.songs.length > 0)
-          ? 'Todas as cifras do repertório já estão neste setlist.'
+        const emptyAvailMsg = (!q && poolSongs.length > 0)
+          ? (isScopedPl
+              ? `Todas as cifras de "${escapeHtml(state.plDraftSourceLabel || 'esta pílula')}" já estão neste setlist.`
+              : 'Todas as cifras do repertório já estão neste setlist.')
           : 'Nenhuma cifra encontrada.';
         availEl.innerHTML = `<div style="color:var(--text-muted);font-size:0.82rem;padding:6px 2px;">${emptyAvailMsg}</div>`;
       } else {

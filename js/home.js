@@ -70,12 +70,9 @@
       const orderedTabs = (typeof sanitizeHomeTabsOrder === 'function')
         ? sanitizeHomeTabsOrder(hp.tabsOrder, customTabsList)
         : ['Todas', 'Setlists', 'Favoritas', ...CATEGORY_TABS, ...customTabsList.map(t => 'custom:' + t.id)];
-      const primaryTabs = orderedTabs.slice(0, 3);
-      const extraTabs = orderedTabs.slice(3);
       if (isStageHome || !hp.showStyleTabs || !orderedTabs.includes(state.activeTab)) state.activeTab = 'Todas';
-      const isExtraTabActive = extraTabs.includes(state.activeTab);
       const isTabsReorder = !isStageHome && !!state.tabsReorderMode;
-      const isTabsExpanded = isTabsReorder || !!state.tabsExpanded;
+      state.tabsExpanded = false;
       if (tabsEl) tabsEl.classList.toggle('is-reordering-tabs', isTabsReorder);
       const getTabLabel = (tabKey) => {
         if (customTabMap.has(tabKey)) return customTabMap.get(tabKey).name;
@@ -87,35 +84,55 @@
         return `<button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''} ${isCustom ? 'is-custom-tab' : ''} ${isLocked ? 'is-tab-locked' : 'is-tab-movable'}" data-tab="${escapeHtml(tab)}" ${isLocked ? 'data-tab-locked="1"' : ''}>${escapeHtml(getTabLabel(tab))}</button>`;
       };
       const tabsHtml = `
-        <div class="tabs-primary-row" id="home-tabs-primary-row">
-          ${primaryTabs.map(renderTabPillBtn).join('')}
-          ${isTabsReorder ? `
-            <button type="button" class="tab-reorder-done-btn" id="btn-home-tabs-more" title="Concluir reorganização">
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-              <span>Concluir</span>
-            </button>
-          ` : `
-            <button type="button" class="tab-more-link ${isTabsExpanded ? 'is-open' : ''} ${isExtraTabActive ? 'has-active-child' : ''}" id="btn-home-tabs-more" aria-expanded="${isTabsExpanded ? 'true' : 'false'}">
-              <span>${isTabsExpanded ? 'Ver menos' : 'Ver mais'}</span>
-              <svg class="ico-svg ico-svg-sm tab-more-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-            </button>
-          `}
-        </div>
-        <div class="tabs-extra-collapse ${isTabsExpanded ? 'is-open' : ''}" id="home-tabs-extra-collapse" aria-hidden="${isTabsExpanded ? 'false' : 'true'}">
-          <div class="tabs-extra-inner">
-            <div class="tabs-extra-row" id="home-tabs-extra-row">
-              ${extraTabs.map(renderTabPillBtn).join('')}
-              <button type="button" class="tab-pill-add-custom" id="btn-home-tabs-add-custom" title="Adicionar pílula personalizada" aria-label="Adicionar pílula personalizada">
+        <div class="tabs-smart-shell">
+          <div class="tabs-scroll-wrap" id="home-tabs-scroll-wrap">
+            <div class="tabs-primary-row tabs-smart-rail" id="home-tabs-primary-row">
+              ${orderedTabs.map(renderTabPillBtn).join('')}
+            </div>
+          </div>
+          <div class="tabs-rail-trailing">
+            ${isTabsReorder ? `
+              <button type="button" class="tab-reorder-done-btn" id="btn-home-tabs-done" title="Concluir reorganização">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Concluir</span>
+              </button>
+            ` : `
+              <button type="button" class="tab-pill-add-custom" id="btn-home-tabs-add-custom" title="Nova pílula personalizada" aria-label="Nova pílula personalizada">
                 <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
               </button>
-            </div>
-            ${isTabsReorder ? `<div class="tabs-reorder-hint">Arraste para reordenar as pílulas • "Todas" é fixa</div>` : ''}
+            `}
           </div>
         </div>
+        ${isTabsReorder ? `<div class="tabs-reorder-hint">Arraste para reordenar as pílulas • "Todas" é fixa</div>` : ''}
       `;
       if (tabsEl && tabsEl.dataset.lastHtml !== tabsHtml) {
+        const prevRail = tabsEl.querySelector('#home-tabs-primary-row');
+        const prevScrollLeft = prevRail ? prevRail.scrollLeft : 0;
         tabsEl.dataset.lastHtml = tabsHtml;
         tabsEl.innerHTML = tabsHtml;
+        const railEl = tabsEl.querySelector('#home-tabs-primary-row');
+        const scrollWrapEl = tabsEl.querySelector('#home-tabs-scroll-wrap');
+        const syncRailFade = () => {
+          if (!railEl || !scrollWrapEl) return;
+          const maxScroll = Math.max(0, railEl.scrollWidth - railEl.clientWidth);
+          scrollWrapEl.classList.toggle('has-scroll-left', railEl.scrollLeft > 4);
+          scrollWrapEl.classList.toggle('has-scroll-right', maxScroll > 4 && railEl.scrollLeft < maxScroll - 4);
+        };
+        if (railEl) {
+          railEl.scrollLeft = prevScrollLeft;
+          railEl.addEventListener('scroll', syncRailFade, { passive: true });
+          requestAnimationFrame(() => {
+            const activePill = railEl.querySelector('.tab-pill.active');
+            if (activePill && typeof activePill.scrollIntoView === 'function') {
+              const rRect = railEl.getBoundingClientRect();
+              const pRect = activePill.getBoundingClientRect();
+              if (pRect.left < rRect.left + 8 || pRect.right > rRect.right - 8) {
+                activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+              }
+            }
+            syncRailFade();
+          });
+        }
         tabsEl.querySelectorAll('.tab-pill[data-tab]').forEach(btn => {
           btn.addEventListener('click', (e) => {
             if (state.tabsReorderMode) {
@@ -131,9 +148,6 @@
             state.activeTab = nextTab;
             state.selectedHomeStyle = null;
             state.homeGroupFilter = null;
-            if (primaryTabs.includes(nextTab)) {
-              state.tabsExpanded = false;
-            }
             if (nextTab === 'Todas') {
               if (typeof popNavTo === 'function') popNavTo('home-tab');
             } else {
@@ -143,26 +157,11 @@
             renderHome({ skipEntryAnim: true });
           });
         });
-        const moreTabsBtn = tabsEl.querySelector('#btn-home-tabs-more');
-        if (moreTabsBtn) {
-          moreTabsBtn.addEventListener('click', (e) => {
+        const doneReorderBtn = tabsEl.querySelector('#btn-home-tabs-done');
+        if (doneReorderBtn) {
+          doneReorderBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            if (state.tabsReorderMode) {
-              if (typeof exitHomeTabsReorderMode === 'function') exitHomeTabsReorderMode();
-              return;
-            }
-            state.tabsExpanded = !state.tabsExpanded;
-            const openNow = !!state.tabsExpanded;
-            moreTabsBtn.classList.toggle('is-open', openNow);
-            moreTabsBtn.setAttribute('aria-expanded', openNow ? 'true' : 'false');
-            const lbl = moreTabsBtn.querySelector('span');
-            if (lbl) lbl.textContent = openNow ? 'Ver menos' : 'Ver mais';
-            const extraEl = tabsEl.querySelector('#home-tabs-extra-collapse');
-            if (extraEl) {
-              extraEl.classList.toggle('is-open', openNow);
-              extraEl.setAttribute('aria-hidden', openNow ? 'false' : 'true');
-            }
-            tabsEl.dataset.lastHtml = '';
+            if (typeof exitHomeTabsReorderMode === 'function') exitHomeTabsReorderMode();
           });
         }
         const addCustomTabBtn = tabsEl.querySelector('#btn-home-tabs-add-custom');
@@ -1711,8 +1710,13 @@
             showToast('Nenhuma música disponível para criar setlist.', 'info');
             return;
           }
-          if (typeof openBulkAddToPlaylistModal === 'function') {
-            openBulkAddToPlaylistModal(ids, lbl, lbl);
+          if (typeof openPlaylistModal === 'function') {
+            openPlaylistModal(null, {
+              allowedSongIds: ids,
+              prefillSongIds: ids,
+              suggestedName: lbl,
+              sourceLabel: lbl
+            });
           }
         });
       });
@@ -1729,6 +1733,7 @@
           }
           if (typeof openQueueBuilderModal === 'function') {
             openQueueBuilderModal(null, false, {
+              allowedSongIds: ids,
               prefillSongIds: ids,
               sourceLabel: lbl,
               suggestedName: lbl
@@ -3873,58 +3878,36 @@
 
       const syncRowsBalanceLive = () => {
         const primaryRow = tabsEl.querySelector('#home-tabs-primary-row');
-        const extraRow = tabsEl.querySelector('#home-tabs-extra-row');
-        const moreBtn = tabsEl.querySelector('#btn-home-tabs-more');
-        const addBtn = tabsEl.querySelector('#btn-home-tabs-add-custom');
-        if (!primaryRow || !extraRow) return;
-
-        // Garante "Todas" sempre em primeiro na linha principal
-        const todasPill = tabsEl.querySelector('.tab-pill[data-tab="Todas"]');
+        if (!primaryRow) return;
+        const todasPill = primaryRow.querySelector('.tab-pill[data-tab="Todas"]');
         if (todasPill && primaryRow.firstElementChild !== todasPill) {
           primaryRow.insertBefore(todasPill, primaryRow.firstElementChild);
-        }
-
-        // Mantém exatamente 3 pílulas na linha principal ("Todas" + 2 movíveis)
-        let primaryPills = Array.from(primaryRow.querySelectorAll('.tab-pill[data-tab]'));
-        while (primaryPills.length > 3) {
-          const overflowPill = primaryPills.pop();
-          if (overflowPill && overflowPill.dataset.tab !== 'Todas') {
-            extraRow.insertBefore(overflowPill, extraRow.firstElementChild);
-          }
-        }
-        while (primaryPills.length < 3) {
-          const firstExtra = extraRow.querySelector('.tab-pill[data-tab]:not([data-tab="Todas"])');
-          if (!firstExtra) break;
-          if (moreBtn && moreBtn.parentNode === primaryRow) {
-            primaryRow.insertBefore(firstExtra, moreBtn);
-          } else {
-            primaryRow.appendChild(firstExtra);
-          }
-          primaryPills = Array.from(primaryRow.querySelectorAll('.tab-pill[data-tab]'));
-        }
-        // Garante botão "+" sempre ao final da linha expandida
-        if (addBtn && addBtn.parentNode === extraRow && extraRow.lastElementChild !== addBtn) {
-          extraRow.appendChild(addBtn);
         }
       };
 
       const startDrag = (pill, startX, startY, isTouch) => {
         if (!pill || pill.dataset.tab === 'Todas' || pill.dataset.tabLocked === '1') return;
 
-        // Ativa o modo de reorganização (destaca todas as pílulas movíveis e expande a área)
+        // Ativa o modo de reorganização (destaca todas as pílulas movíveis e mostra botão Concluir)
         if (!state.tabsReorderMode) {
           state.tabsReorderMode = true;
-          state.tabsExpanded = true;
           tabsEl.classList.add('is-reordering-tabs');
-          const extraWrap = tabsEl.querySelector('#home-tabs-extra-collapse');
-          if (extraWrap) {
-            extraWrap.classList.add('is-open');
-            extraWrap.setAttribute('aria-hidden', 'false');
+          const trailing = tabsEl.querySelector('.tabs-rail-trailing');
+          if (trailing) {
+            trailing.innerHTML = '<button type="button" class="tab-reorder-done-btn" id="btn-home-tabs-done" title="Concluir reorganização"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Concluir</span></button>';
+            const doneBtn = trailing.querySelector('#btn-home-tabs-done');
+            if (doneBtn) {
+              doneBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                exitHomeTabsReorderMode();
+              });
+            }
           }
-          const moreBtn = tabsEl.querySelector('#btn-home-tabs-more');
-          if (moreBtn) {
-            moreBtn.className = 'tab-reorder-done-btn';
-            moreBtn.innerHTML = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Concluir</span>';
+          if (!tabsEl.querySelector('.tabs-reorder-hint')) {
+            const hint = document.createElement('div');
+            hint.className = 'tabs-reorder-hint';
+            hint.textContent = 'Arraste para reordenar as pílulas • "Todas" é fixa';
+            tabsEl.appendChild(hint);
           }
           tabsEl.dataset.lastHtml = '';
         }
@@ -3950,22 +3933,17 @@
         else if (navigator.vibrate) { try { navigator.vibrate(16); } catch (e) {} }
 
         const primaryRow = tabsEl.querySelector('#home-tabs-primary-row');
-        const extraRow = tabsEl.querySelector('#home-tabs-extra-row');
-        const moreBtn = tabsEl.querySelector('#btn-home-tabs-more');
-        const addBtn = tabsEl.querySelector('#btn-home-tabs-add-custom');
 
-        const moveSlotToPointer = (clientX, clientY) => {
+        const moveSlotToPointer = (clientX) => {
+          if (!primaryRow) return;
+          const rRect = primaryRow.getBoundingClientRect();
+          if (clientX < rRect.left + 36) primaryRow.scrollLeft -= 10;
+          else if (clientX > rRect.right - 36) primaryRow.scrollLeft += 10;
+
           const candidates = [];
-          if (primaryRow) {
-            primaryRow.querySelectorAll('.tab-pill[data-tab]').forEach(el => {
-              if (el !== pill) candidates.push({ el, row: primaryRow, tailBtn: moreBtn, locked: el.dataset.tab === 'Todas' });
-            });
-          }
-          if (extraRow) {
-            extraRow.querySelectorAll('.tab-pill[data-tab]').forEach(el => {
-              if (el !== pill) candidates.push({ el, row: extraRow, tailBtn: addBtn, locked: false });
-            });
-          }
+          primaryRow.querySelectorAll('.tab-pill[data-tab]').forEach(el => {
+            if (el !== pill) candidates.push({ el, locked: el.dataset.tab === 'Todas' });
+          });
           if (!candidates.length) return;
 
           let best = null;
@@ -3973,35 +3951,28 @@
           for (const c of candidates) {
             const r = c.el.getBoundingClientRect();
             const cx = r.left + r.width / 2;
-            const cy = r.top + r.height / 2;
-            const dist = Math.hypot(clientX - cx, (clientY - cy) * 2.2);
+            const dist = Math.abs(clientX - cx);
             if (dist < bestDist) {
               bestDist = dist;
-              best = { ...c, rect: r, cx };
+              best = { ...c, cx };
             }
           }
           if (!best) return;
 
           // Limite absoluto: nunca permite inserir ANTES da pílula "Todas"
           const insertAfter = best.locked ? true : (clientX > best.cx);
-          const targetRow = best.row;
           let moved = false;
 
           if (insertAfter) {
             const nextSib = best.el.nextSibling;
             if (nextSib !== pill) {
-              if (nextSib && nextSib !== best.tailBtn) {
-                targetRow.insertBefore(pill, nextSib);
-              } else if (best.tailBtn && best.tailBtn.parentNode === targetRow) {
-                targetRow.insertBefore(pill, best.tailBtn);
-              } else {
-                targetRow.appendChild(pill);
-              }
+              if (nextSib) primaryRow.insertBefore(pill, nextSib);
+              else primaryRow.appendChild(pill);
               moved = true;
             }
           } else {
             if (best.el.previousSibling !== pill) {
-              targetRow.insertBefore(pill, best.el);
+              primaryRow.insertBefore(pill, best.el);
               moved = true;
             }
           }
@@ -4018,7 +3989,7 @@
           const pt = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
           if (typeof pt.clientX !== 'number' || typeof pt.clientY !== 'number') return;
           ghost.style.transform = `translate3d(${Math.round(pt.clientX - startX)}px, ${Math.round(pt.clientY - startY)}px, 0) scale(1.06)`;
-          moveSlotToPointer(pt.clientX, pt.clientY);
+          moveSlotToPointer(pt.clientX);
         };
 
         const finish = () => {
@@ -4411,7 +4382,6 @@
             closeCustomTabModal();
             if (targetKey) {
               state.activeTab = targetKey;
-              state.tabsExpanded = true;
             }
             if ($('style-tabs')) $('style-tabs').dataset.lastHtml = '';
             if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });

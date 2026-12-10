@@ -4770,7 +4770,7 @@ body.stage-home-active {
   padding-bottom: calc(92px + env(safe-area-inset-bottom));
 }
 
-/* Abas da Home: Todas · Setlists · Favoritas · Ver mais (expande layout para baixo) */
+/* Abas da Home: trilho horizontal inteligente (1 linha limpa + fade lateral + botão "+" fixo) */
 #home-view:not(.is-stage-home) .tabs-bar {
   display: flex;
   flex-direction: column;
@@ -4779,154 +4779,86 @@ body.stage-home-active {
   overflow: visible;
   padding-bottom: 2px;
 }
-#home-view:not(.is-stage-home) .tabs-primary-row {
+#home-view:not(.is-stage-home) .tabs-smart-shell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+#home-view:not(.is-stage-home) .tabs-scroll-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+#home-view:not(.is-stage-home) .tabs-scroll-wrap.has-scroll-right:not(.has-scroll-left) {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent 100%);
+}
+#home-view:not(.is-stage-home) .tabs-scroll-wrap.has-scroll-left:not(.has-scroll-right) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 100%);
+}
+#home-view:not(.is-stage-home) .tabs-scroll-wrap.has-scroll-left.has-scroll-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 22px, #000 calc(100% - 26px), transparent 100%);
+}
+#home-view:not(.is-stage-home) .tabs-primary-row,
+#home-view:not(.is-stage-home) .tabs-smart-rail {
   display: flex;
   align-items: center;
   gap: 7px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  padding-bottom: 2px;
+  padding: 2px 6px 2px 0;
 }
-#home-view:not(.is-stage-home) .tabs-primary-row::-webkit-scrollbar {
+#home-view:not(.is-stage-home) .tabs-primary-row::-webkit-scrollbar,
+#home-view:not(.is-stage-home) .tabs-smart-rail::-webkit-scrollbar {
   display: none;
 }
-#home-view:not(.is-stage-home) .tab-pill-more {
+#home-view:not(.is-stage-home) .tabs-smart-rail .tab-pill {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 11px 6px 12px;
+  gap: 5px;
+}
+#home-view:not(.is-stage-home) .tabs-smart-rail .tab-pill.is-custom-tab::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--home-amber, var(--accent));
+  opacity: 0.78;
   flex-shrink: 0;
 }
-#home-view:not(.is-stage-home) .tab-pill-more .tab-more-chevron {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-#home-view:not(.is-stage-home) .tab-pill-more.is-open .tab-more-chevron {
-  transform: rotate(180deg);
-}
-#home-view:not(.is-stage-home) .tab-pill-more.is-open,
-#home-view:not(.is-stage-home) .tab-pill-more.has-active-child {
-  border-color: var(--home-amber-border);
-  color: var(--home-amber);
-  background: var(--home-amber-soft);
-}
-#home-view:not(.is-stage-home) .tabs-extra-collapse {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease,
-    margin-top 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  margin-top: 0;
-}
-#home-view:not(.is-stage-home) .tabs-extra-collapse.is-open {
-  grid-template-rows: 1fr;
+#home-view:not(.is-stage-home) .tabs-smart-rail .tab-pill.is-custom-tab.active::before {
   opacity: 1;
-  pointer-events: auto;
-  margin-top: 8px;
 }
-#home-view:not(.is-stage-home) .tabs-extra-inner {
-  overflow: hidden;
-  min-height: 0;
-}
-#home-view:not(.is-stage-home) .tabs-extra-row {
-  display: flex;
-  flex-wrap: wrap;
+#home-view:not(.is-stage-home) .tabs-rail-trailing {
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 10px;
-  border-radius: 14px;
-  background: var(--home-oled-card);
-  border: 1px solid var(--home-oled-border);
-}
-#home-view:not(.is-stage-home) .tabs-extra-row .tab-pill {
-  background: var(--home-oled-elev);
-}
-#home-view:not(.is-stage-home) .tabs-extra-row .tab-pill.active {
-  background: var(--home-amber-soft);
-  border-color: var(--home-amber-border);
-  color: var(--home-amber);
+  padding-left: 8px;
+  border-left: 1px solid var(--home-oled-border);
 }
 @media (hover: none), (pointer: coarse) {
-  #home-view:not(.is-stage-home) .tab-pill:not(.active):not(.is-open):not(.has-active-child):hover {
+  #home-view:not(.is-stage-home) .tab-pill:not(.active):hover {
     border-color: var(--home-oled-border) !important;
     color: var(--text-muted) !important;
   }
 }
 
-
-/* ==========================================================================
-   ETAPA 26: ABAS EXPANDIDAS SEM CAIXA AO REDOR + "VER MENOS" SEM PÍLULA +
-   BOTÃO "+" PARA PÍLULA CUSTOM + SEGURAR E ARRASTAR PARA REORDENAR
-   ========================================================================== */
-
-/* Botão Ver mais / Ver menos limpo (sem pílula ao redor para nunca cortar) */
-#home-view:not(.is-stage-home) .tab-more-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 5px 2px;
-  margin-left: 2px;
-  background: transparent !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: color 0.14s ease;
-}
-#home-view:not(.is-stage-home) .tab-more-link .tab-more-chevron {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-#home-view:not(.is-stage-home) .tab-more-link.is-open .tab-more-chevron {
-  transform: rotate(180deg);
-}
-#home-view:not(.is-stage-home) .tab-more-link.is-open,
-#home-view:not(.is-stage-home) .tab-more-link.has-active-child,
-#home-view:not(.is-stage-home) .tab-more-link:hover {
-  color: var(--home-amber, var(--accent));
-}
-
-/* Remove o contêiner/borda ao redor das pílulas expandidas — alinhado com "Todas" */
-#home-view:not(.is-stage-home) .tabs-extra-collapse.is-open {
-  margin-top: 7px;
-}
-#home-view:not(.is-stage-home) .tabs-extra-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-  border: 0;
-}
-#home-view:not(.is-stage-home) .tabs-extra-row .tab-pill {
-  background: var(--home-oled-card);
-  border: 1px solid var(--home-oled-border);
-}
-#home-view:not(.is-stage-home) .tabs-extra-row .tab-pill.active {
-  background: var(--home-amber-soft);
-  border-color: var(--home-amber-border);
-  color: var(--home-amber);
-}
-
-/* Botão "+" após a última pílula para adicionar pílula custom */
+/* Botão "+" fixo à direita para adicionar pílula custom */
 #home-view:not(.is-stage-home) .tab-pill-add-custom {
-  width: 30px;
-  height: 30px;
+  width: 31px;
+  height: 31px;
   padding: 0;
   border-radius: 999px;
   background: var(--home-oled-card);
-  border: 1px dashed var(--home-amber-border);
+  border: 1px solid var(--home-amber-border);
   color: var(--home-amber);
   display: inline-flex;
   align-items: center;
@@ -4936,7 +4868,6 @@ body.stage-home-active {
 }
 #home-view:not(.is-stage-home) .tab-pill-add-custom:hover {
   background: var(--home-amber-soft);
-  border-style: solid;
   border-color: var(--home-amber);
 }
 #home-view:not(.is-stage-home) .tab-pill-add-custom:active {
@@ -4947,7 +4878,7 @@ body.stage-home-active {
 #home-view:not(.is-stage-home) .tab-pill[data-tab] {
   user-select: none;
   -webkit-user-select: none;
-  touch-action: pan-x pan-y;
+  touch-action: pan-x;
 }
 #home-view:not(.is-stage-home) .tab-pill.is-holding {
   transform: scale(0.95);
@@ -5039,12 +4970,8 @@ body.stage-home-active {
 }
 
 @media (hover: none), (pointer: coarse) {
-  #home-view:not(.is-stage-home) .tab-more-link:not(.is-open):not(.has-active-child):hover {
-    color: var(--text-muted) !important;
-  }
   #home-view:not(.is-stage-home) .tab-pill-add-custom:hover {
     background: var(--home-oled-card) !important;
-    border-style: dashed !important;
     border-color: var(--home-amber-border) !important;
   }
 }
@@ -5066,7 +4993,7 @@ body.stage-home-active {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-#home-view:not(.is-stage-home) #style-tabs .tab-pill.is-tab-movable {
+#home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tab-pill.is-tab-movable {
   touch-action: none;
 }
 #home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs {

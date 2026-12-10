@@ -1480,13 +1480,23 @@
       if (btn) btn.setAttribute('aria-expanded', 'false');
     }
 
-    function openPlaylistModal(plId) {
+    function openPlaylistModal(plId, opts) {
       state.editingPlaylistId = plId || null;
       const pl = plId ? state.playlists.find(p => p.id === plId) : null;
       if (pl) recordRecentPlaylist(pl.id);
+      const allowedIds = (!pl && opts && Array.isArray(opts.allowedSongIds))
+        ? Array.from(new Set(opts.allowedSongIds.filter(id => state.songs.some(s => s.id === id))))
+        : null;
+      const prefillIds = (!pl && opts && Array.isArray(opts.prefillSongIds))
+        ? Array.from(new Set(opts.prefillSongIds.filter(id => state.songs.some(s => s.id === id))))
+        : null;
+      state.plDraftAllowedSongIds = (allowedIds && allowedIds.length > 0) ? allowedIds : null;
+      state.plDraftSourceLabel = (!pl && opts && opts.sourceLabel) ? String(opts.sourceLabel).trim() : '';
       $('playlist-modal-title').textContent = pl ? 'Editar Setlist' : 'Novo Setlist';
-      $('pl-name-input').value = pl ? pl.name : '';
-      state.plDraftSongIds = pl ? pl.songIds.filter(id => state.songs.some(s => s.id === id)) : [];
+      $('pl-name-input').value = pl ? pl.name : ((opts && opts.suggestedName) ? String(opts.suggestedName).trim() : '');
+      state.plDraftSongIds = pl
+        ? pl.songIds.filter(id => state.songs.some(s => s.id === id))
+        : (prefillIds ? [...prefillIds] : []);
       state.plDraftSkippedIds = (pl && Array.isArray(pl.skippedSongIds))
         ? pl.skippedSongIds.filter(id => state.plDraftSongIds.includes(id))
         : [];
@@ -1507,6 +1517,8 @@
     function closePlaylistModal(skipHistory) {
       closePlaylistExportPopover();
       if (typeof closeAllPlaylistRowMenus === 'function') closeAllPlaylistRowMenus();
+      state.plDraftAllowedSongIds = null;
+      state.plDraftSourceLabel = '';
       const modal = $('playlist-modal');
       const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
       if (!wasOpen) return;
@@ -1827,16 +1839,20 @@
 
     function openQueueBuilderModal(sourcePlId, useExistingQueue, opts) {
       const existingQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
+      const allowedIds = (opts && Array.isArray(opts.allowedSongIds))
+        ? Array.from(new Set(opts.allowedSongIds.filter(id => state.songs.some(s => s.id === id))))
+        : null;
+      const hasScopedPool = !!(allowedIds && allowedIds.length > 0);
       const prefillIds = (opts && Array.isArray(opts.prefillSongIds))
         ? Array.from(new Set(opts.prefillSongIds.filter(id => state.songs.some(s => s.id === id))))
         : null;
       const hasPrefill = !!(prefillIds && prefillIds.length > 0);
-      const targetPlId = hasPrefill ? null : (sourcePlId || (existingQ && existingQ.sourcePlaylistId) || null);
+      const targetPlId = (hasPrefill || hasScopedPool) ? null : (sourcePlId || (existingQ && existingQ.sourcePlaylistId) || null);
       const srcPl = targetPlId ? state.playlists.find(p => p.id === targetPlId) : null;
       const srcName = (opts && opts.sourceLabel)
         ? String(opts.sourceLabel).trim()
         : ((srcPl && srcPl.name) || (existingQ && existingQ.sourcePlaylistName) || 'Setlist');
-      const isEditingExisting = !hasPrefill && !!(useExistingQueue && existingQ);
+      const isEditingExisting = !hasPrefill && !hasScopedPool && !!(useExistingQueue && existingQ);
       const initialSongs = hasPrefill
         ? prefillIds
         : (isEditingExisting && Array.isArray(existingQ.songIds)
@@ -1850,12 +1866,13 @@
         queueId: (isEditingExisting && existingQ && existingQ.queueId) ? existingQ.queueId : uid('q'),
         sourcePlaylistId: srcPl ? srcPl.id : targetPlId,
         sourcePlaylistName: srcName,
+        allowedSongIds: hasScopedPool ? allowedIds : null,
         songIds: initialSongs,
         expanded: false,
         editingActiveQueue: isEditingExisting,
         nameEdited: hasCustomExisting,
         customName: hasPrefill ? prefillName : (hasCustomExisting ? String(existingQ.name).trim() : ''),
-        sourceMode: srcPl ? 'current' : 'all',
+        sourceMode: hasScopedPool ? 'scoped' : (srcPl ? 'current' : 'all'),
         otherPlaylistId: '',
         searchQuery: '',
         linkedPlaylistId: null,
@@ -2049,9 +2066,12 @@
       const srcPl = queueDraftState.sourcePlaylistId
         ? state.playlists.find(p => p.id === queueDraftState.sourcePlaylistId)
         : null;
-      const mode = queueDraftState.sourceMode || (srcPl ? 'current' : 'all');
+      const isScopedPool = Array.isArray(queueDraftState.allowedSongIds) && queueDraftState.allowedSongIds.length > 0;
+      const mode = isScopedPool ? 'scoped' : (queueDraftState.sourceMode || (srcPl ? 'current' : 'all'));
       const otherBar = $('queue-other-pls-bar');
       const filterInp = $('queue-filter-songs');
+      const sourceTabsEl = document.querySelector('#queue-builder-modal .queue-source-tabs');
+      if (sourceTabsEl) sourceTabsEl.classList.toggle('view-hidden', isScopedPool);
       document.querySelectorAll('.queue-source-tab').forEach(tab => {
         const isAct = tab.dataset.queueSrc === mode;
         tab.classList.toggle('active', isAct);
@@ -2063,7 +2083,23 @@
       let emptyAvailMsg = 'Nenhuma música disponível.';
 
       let showingOtherPlList = false;
-      if (mode === 'others') {
+      if (isScopedPool) {
+        if (otherBar) otherBar.classList.add('view-hidden');
+        const scopedSongs = queueDraftState.allowedSongIds
+          .filter(id => !inQueueSet.has(id))
+          .map(id => state.songs.find(s => s.id === id))
+          .filter(Boolean);
+        const showFilter = queueDraftState.allowedSongIds.length > 8 && scopedSongs.length > 0;
+        if (filterInp) filterInp.classList.toggle('view-hidden', !showFilter);
+        const qTxt = showFilter ? (queueDraftState.searchQuery || (filterInp ? filterInp.value : '') || '').toLowerCase().trim() : '';
+        availSongs = scopedSongs.filter(s =>
+          !qTxt || (s.title || '').toLowerCase().includes(qTxt) || (s.artist || '').toLowerCase().includes(qTxt)
+        );
+        const srcLbl = queueDraftState.sourcePlaylistName || 'esta pílula';
+        emptyAvailMsg = qTxt
+          ? `Nenhuma música encontrada em "${escapeHtml(srcLbl)}".`
+          : `Todas as músicas de "${escapeHtml(srcLbl)}" já estão na fila.`;
+      } else if (mode === 'others') {
         if (filterInp) filterInp.classList.add('view-hidden');
         const otherPls = state.playlists.filter(p => !srcPl || p.id !== srcPl.id);
         const chosenOther = queueDraftState.otherPlaylistId
