@@ -113,6 +113,7 @@
         if (typeof closeAccountModal === 'function') closeAccountModal();
         if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
         if (typeof closeRecentSettingsModal === 'function') closeRecentSettingsModal();
+        if (typeof closeCustomTabModal === 'function') closeCustomTabModal();
         if (typeof closePlaylistViewModal === 'function') closePlaylistViewModal();
         if (typeof closeQueueBuilderModal === 'function') closeQueueBuilderModal();
         if (typeof closeOnlineModal === 'function') closeOnlineModal();
@@ -247,6 +248,7 @@
           closeAccountModal();
           if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
           if (typeof closeRecentSettingsModal === 'function') closeRecentSettingsModal();
+          if (typeof closeCustomTabModal === 'function') closeCustomTabModal();
           if (typeof closePlaylistPlayModePopup === 'function') closePlaylistPlayModePopup();
           if (typeof closePlaylistRenamePopup === 'function') closePlaylistRenamePopup();
           if (typeof metronomeState !== 'undefined' && metronomeState.open) closeMetronomeView();

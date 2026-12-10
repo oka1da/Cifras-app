@@ -659,6 +659,7 @@
             themeLightVariant: getThemeVariant('light'),
             themeAccent: getThemeAccent(),
             favorites: state.favorites || (typeof loadFavorites === 'function' ? loadFavorites() : { songIds: [], playlistIds: [], queues: [] }),
+            customTabs: Array.isArray(state.customTabs) ? state.customTabs : (typeof loadCustomTabs === 'function' ? loadCustomTabs() : []),
             fontSize: state.fontSize,
             showChordDiagrams: state.showChordDiagrams !== false,
             chordDiagramsPosition: state.chordDiagramsPosition === 'fixed' ? 'fixed' : 'scroll',
@@ -968,6 +969,15 @@
               });
               state.favorites = { songIds: mergedSongs, playlistIds: mergedPls, queues: Array.from(qMap.values()) };
               if (typeof saveFavorites === 'function') saveFavorites(true);
+            }
+            if (Array.isArray(data.prefs.customTabs)) {
+              const remTabs = typeof normalizeCustomTabsList === 'function' ? normalizeCustomTabsList(data.prefs.customTabs) : [];
+              const locTabs = Array.isArray(state.customTabs) ? state.customTabs : (typeof loadCustomTabs === 'function' ? loadCustomTabs() : []);
+              const tMap = new Map();
+              remTabs.forEach(t => tMap.set(t.id, t));
+              locTabs.forEach(t => tMap.set(t.id, t));
+              state.customTabs = Array.from(tMap.values()).slice(0, 20);
+              if (typeof saveCustomTabs === 'function') saveCustomTabs(true);
             }
                         if (data.prefs.themeAccent && THEME_ACCENTS.includes(data.prefs.themeAccent) && data.prefs.themeAccent !== getThemeAccent()) {
               applyThemeAccent(data.prefs.themeAccent, false);
@@ -1596,6 +1606,7 @@
       state.stageRecentSongIds = cleanList(state.stageRecentSongIds);
       _persistRecentLists();
       if (typeof pruneDeletedFromFavorites === 'function') pruneDeletedFromFavorites(opts);
+      if (typeof pruneDeletedFromCustomTabs === 'function') pruneDeletedFromCustomTabs(opts);
     }
 
     function saveRecentEntryResumeState(type, id, resumeObj) {
@@ -1742,6 +1753,39 @@
         f.queues = nextQ;
       }
       if (changed) saveFavorites(true);
+    }
+
+    function saveCustomTabs(skipRemote) {
+      state.customTabs = typeof normalizeCustomTabsList === 'function'
+        ? normalizeCustomTabsList(state.customTabs)
+        : (Array.isArray(state.customTabs) ? state.customTabs : []);
+      try {
+        localStorage.setItem(CUSTOM_TABS_KEY, JSON.stringify(state.customTabs));
+      } catch (e) {}
+      if (!skipRemote && typeof scheduleGoogleDriveSave === 'function') {
+        scheduleGoogleDriveSave();
+      }
+    }
+
+    function pruneDeletedFromCustomTabs(opts) {
+      if (!Array.isArray(state.customTabs) || !state.customTabs.length) return;
+      const delSongId = opts && opts.songId ? String(opts.songId) : '';
+      const delPlId = opts && opts.playlistId ? String(opts.playlistId) : '';
+      let changed = false;
+      state.customTabs = state.customTabs.map(t => {
+        if (!t) return t;
+        let next = t;
+        if (delSongId && Array.isArray(t.songIds) && t.songIds.includes(delSongId)) {
+          next = { ...next, songIds: t.songIds.filter(id => id !== delSongId) };
+          changed = true;
+        }
+        if (delPlId && Array.isArray(t.playlistIds) && t.playlistIds.includes(delPlId)) {
+          next = { ...next, playlistIds: t.playlistIds.filter(id => id !== delPlId) };
+          changed = true;
+        }
+        return next;
+      });
+      if (changed) saveCustomTabs(true);
     }
 
     function recordRecentPlaylist(plId) {

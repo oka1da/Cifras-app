@@ -6,6 +6,8 @@
     const LAST_ONLINE_PLAYLIST_KEY = 'ciframaster_last_online_playlist';
     const RECENT_SONGS_KEY = 'ciframaster_recent_songs';
     const FAVORITES_KEY = 'ciframaster_favorites_v1';
+    const CUSTOM_TABS_KEY = 'ciframaster_custom_tabs_v1';
+    const DEFAULT_HOME_TABS_ORDER = ['Todas', 'Setlists', 'Favoritas', 'Estilo', 'Afinação', 'Tom', 'Artista'];
     const STAGE_RECENT_SONGS_KEY = 'ciframaster_stage_recent_songs';
     const RECENT_PLAYLISTS_KEY = 'ciframaster_recent_playlists';
     const STYLE_USAGE_KEY = 'ciframaster_style_usage';
@@ -261,6 +263,57 @@ Eu já escuto os teus sinais`
       HOME_SECTION_KEYS.forEach(k => { if (!out.includes(k)) out.push(k); });
       return out;
     }
+    function normalizeCustomTabsList(raw) {
+      if (!Array.isArray(raw)) return [];
+      const seen = new Set();
+      return raw
+        .map(item => {
+          if (!item || typeof item !== 'object') return null;
+          const id = String(item.id || '').trim();
+          const name = String(item.name || '').trim().slice(0, 32);
+          if (!id || !name || seen.has(id)) return null;
+          seen.add(id);
+          return {
+            id,
+            name,
+            songIds: Array.isArray(item.songIds) ? Array.from(new Set(item.songIds.filter(Boolean).map(String))) : [],
+            playlistIds: Array.isArray(item.playlistIds) ? Array.from(new Set(item.playlistIds.filter(Boolean).map(String))) : [],
+            createdAt: Number(item.createdAt) || Date.now()
+          };
+        })
+        .filter(Boolean)
+        .slice(0, 20);
+    }
+
+    function loadCustomTabs() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_TABS_KEY);
+        if (!raw) return [];
+        return normalizeCustomTabsList(JSON.parse(raw));
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function sanitizeHomeTabsOrder(order, customTabsList) {
+      const cTabs = Array.isArray(customTabsList)
+        ? customTabsList
+        : ((typeof state !== 'undefined' && Array.isArray(state.customTabs)) ? state.customTabs : loadCustomTabs());
+      const customKeys = cTabs.map(t => 'custom:' + t.id);
+      const validAll = [...DEFAULT_HOME_TABS_ORDER, ...customKeys];
+      const validSet = new Set(validAll);
+      const out = [];
+      if (Array.isArray(order)) {
+        order.forEach(k => {
+          const s = String(k || '');
+          if (validSet.has(s) && !out.includes(s)) out.push(s);
+        });
+      }
+      validAll.forEach(k => {
+        if (!out.includes(k)) out.push(k);
+      });
+      return out;
+    }
     function loadHomePrefs() {
       const defaults = {
         showRecent: true,
@@ -276,6 +329,7 @@ Eu já escuto os teus sinais`
         looseSongsLimit: 3,
         sortMode: 'freq',
         sectionOrder: HOME_SECTION_KEYS.slice(),
+        tabsOrder: DEFAULT_HOME_TABS_ORDER.slice(),
         updatedAt: 0
       };
       try {
@@ -304,6 +358,7 @@ Eu já escuto os teus sinais`
           looseSongsLimit: Number.isFinite(Number(p.looseSongsLimit)) ? Math.max(1, Math.min(20, Math.round(Number(p.looseSongsLimit)))) : 3,
           sortMode: p.sortMode === 'alpha' ? 'alpha' : 'freq',
           sectionOrder: sanitizeHomeSectionOrder(p.sectionOrder),
+          tabsOrder: Array.isArray(p.tabsOrder) ? p.tabsOrder.filter(Boolean).map(String) : DEFAULT_HOME_TABS_ORDER.slice(),
           updatedAt: Number.isFinite(Number(p.updatedAt)) ? Number(p.updatedAt) : 0
         };
       } catch (e) {
@@ -315,6 +370,7 @@ Eu já escuto os teus sinais`
         state.homePrefs = loadHomePrefs();
       }
       state.homePrefs.sectionOrder = sanitizeHomeSectionOrder(state.homePrefs.sectionOrder);
+      state.homePrefs.tabsOrder = sanitizeHomeTabsOrder(state.homePrefs.tabsOrder);
       if (!skipDrivePush) {
         state.homePrefs.updatedAt = Date.now();
       } else if (!Number.isFinite(Number(state.homePrefs.updatedAt))) {
@@ -878,6 +934,7 @@ Eu já escuto os teus sinais`
       looseSongsExpanded: false,
       recentSongIds: [],
       favorites: loadFavorites(),
+      customTabs: loadCustomTabs(),
       stageRecentSongIds: [],
       activePlaylistSession: null,
       stageActivePlaylistSession: null,
@@ -1227,6 +1284,7 @@ Eu já escuto os teus sinais`
         else if (top === 'online-modal') closeOnlineModal(true);
         else if (top === 'playlist-settings-modal') closePlaylistSettingsModal(true);
         else if (top === 'recent-settings-modal') closeRecentSettingsModal(true);
+        else if (top === 'custom-tab-modal') closeCustomTabModal(true);
         else if (top === 'stage-mode-modal') closeStageModeModal(true);
         else if (top === 'home-group') {
           state.homeGroupFilter = null;

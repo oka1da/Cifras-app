@@ -62,28 +62,42 @@
 
       const tabsEl = $('style-tabs');
       if (tabsEl) tabsEl.classList.toggle('view-hidden', isStageHome || !hp.showStyleTabs);
-      const PRIMARY_TABS = ['Todas', 'Setlists', 'Favoritas'];
       const CATEGORY_TABS = ['Estilo', 'Afinação', 'Tom', 'Artista'];
-      const allTabs = [...PRIMARY_TABS, ...CATEGORY_TABS];
-      if (isStageHome || !hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
-      const isExtraTabActive = CATEGORY_TABS.includes(state.activeTab);
+      const customTabsList = Array.isArray(state.customTabs)
+        ? state.customTabs
+        : (typeof loadCustomTabs === 'function' ? loadCustomTabs() : []);
+      const customTabMap = new Map(customTabsList.map(t => ['custom:' + t.id, t]));
+      const orderedTabs = (typeof sanitizeHomeTabsOrder === 'function')
+        ? sanitizeHomeTabsOrder(hp.tabsOrder, customTabsList)
+        : ['Todas', 'Setlists', 'Favoritas', ...CATEGORY_TABS, ...customTabsList.map(t => 'custom:' + t.id)];
+      const primaryTabs = orderedTabs.slice(0, 3);
+      const extraTabs = orderedTabs.slice(3);
+      if (isStageHome || !hp.showStyleTabs || !orderedTabs.includes(state.activeTab)) state.activeTab = 'Todas';
+      const isExtraTabActive = extraTabs.includes(state.activeTab);
       const isTabsExpanded = !!state.tabsExpanded;
+      const getTabLabel = (tabKey) => {
+        if (customTabMap.has(tabKey)) return customTabMap.get(tabKey).name;
+        return tabKey;
+      };
       const tabsHtml = `
-        <div class="tabs-primary-row">
-          ${PRIMARY_TABS.map(tab => `
-            <button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
+        <div class="tabs-primary-row" id="home-tabs-primary-row">
+          ${primaryTabs.map(tab => `
+            <button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''} ${customTabMap.has(tab) ? 'is-custom-tab' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(getTabLabel(tab))}</button>
           `).join('')}
-          <button type="button" class="tab-pill tab-pill-more ${isTabsExpanded ? 'is-open' : ''} ${isExtraTabActive ? 'has-active-child' : ''}" id="btn-home-tabs-more" aria-expanded="${isTabsExpanded ? 'true' : 'false'}">
+          <button type="button" class="tab-more-link ${isTabsExpanded ? 'is-open' : ''} ${isExtraTabActive ? 'has-active-child' : ''}" id="btn-home-tabs-more" aria-expanded="${isTabsExpanded ? 'true' : 'false'}">
             <span>${isTabsExpanded ? 'Ver menos' : 'Ver mais'}</span>
             <svg class="ico-svg ico-svg-sm tab-more-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
         </div>
         <div class="tabs-extra-collapse ${isTabsExpanded ? 'is-open' : ''}" id="home-tabs-extra-collapse" aria-hidden="${isTabsExpanded ? 'false' : 'true'}">
           <div class="tabs-extra-inner">
-            <div class="tabs-extra-row">
-              ${CATEGORY_TABS.map(tab => `
-                <button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
+            <div class="tabs-extra-row" id="home-tabs-extra-row">
+              ${extraTabs.map(tab => `
+                <button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''} ${customTabMap.has(tab) ? 'is-custom-tab' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(getTabLabel(tab))}</button>
               `).join('')}
+              <button type="button" class="tab-pill-add-custom" id="btn-home-tabs-add-custom" title="Adicionar pílula personalizada" aria-label="Adicionar pílula personalizada">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </button>
             </div>
           </div>
         </div>
@@ -93,13 +107,15 @@
         tabsEl.innerHTML = tabsHtml;
         tabsEl.querySelectorAll('.tab-pill[data-tab]').forEach(btn => {
           btn.addEventListener('click', () => {
+            const justDragged = Number(btn.dataset.justDragged || 0);
+            if (justDragged && (Date.now() - justDragged) < 420) return;
             const nextTab = btn.dataset.tab;
             const prevTab = state.activeTab;
             const hadGroup = !!state.homeGroupFilter;
             state.activeTab = nextTab;
             state.selectedHomeStyle = null;
             state.homeGroupFilter = null;
-            if (PRIMARY_TABS.includes(nextTab)) {
+            if (primaryTabs.includes(nextTab)) {
               state.tabsExpanded = false;
             }
             if (nextTab === 'Todas') {
@@ -128,6 +144,16 @@
             }
             tabsEl.dataset.lastHtml = '';
           });
+        }
+        const addCustomTabBtn = tabsEl.querySelector('#btn-home-tabs-add-custom');
+        if (addCustomTabBtn) {
+          addCustomTabBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof openCustomTabModal === 'function') openCustomTabModal(null);
+          });
+        }
+        if (typeof bindHomeTabsDrag === 'function') {
+          bindHomeTabsDrag(tabsEl);
         }
       }
 
@@ -816,7 +842,159 @@
             </article>`;
         };
 
-        if (state.activeTab === 'Favoritas') {
+        if (String(state.activeTab || '').startsWith('custom:')) {
+          const activeCustomId = String(state.activeTab).slice(7);
+          const activeCustomTab = customTabsList.find(t => t.id === activeCustomId);
+          if (activeCustomTab) {
+            const cPls = (activeCustomTab.playlistIds || [])
+              .map(id => state.playlists.find(p => p.id === id))
+              .filter(pl => pl && (!q || (pl.name || '').toLowerCase().includes(q)));
+            const cSongs = (activeCustomTab.songIds || [])
+              .map(id => state.songs.find(s => s.id === id))
+              .filter(s => s && (!q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q)));
+            const totalC = cPls.length + cSongs.length;
+
+            html += `
+              <div class="home-custom-tab-head">
+                <div class="home-custom-tab-titles">
+                  <h2>${escapeHtml(activeCustomTab.name)} <span class="count-badge">${totalC}</span></h2>
+                </div>
+                <div class="home-custom-tab-actions">
+                  <button type="button" class="home-custom-tab-act-btn" data-edit-custom-tab="${escapeHtml(activeCustomTab.id)}" title="Editar pílula" aria-label="Editar pílula">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                    <span>Editar</span>
+                  </button>
+                  <button type="button" class="home-custom-tab-act-btn is-danger" data-del-custom-tab="${escapeHtml(activeCustomTab.id)}" title="Excluir pílula" aria-label="Excluir pílula">
+                    <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                  </button>
+                </div>
+              </div>`;
+
+            if (totalC === 0) {
+              html += `
+                <section class="home-fav-empty" aria-label="${escapeHtml(activeCustomTab.name)}">
+                  <div class="home-fav-empty-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                  </div>
+                  <div class="home-fav-empty-title">Pílula vazia</div>
+                  <p class="home-fav-empty-desc">Adicione setlists ou músicas para acessar tudo rapidamente por aqui.</p>
+                  <button type="button" class="btn-primary btn-sm home-custom-tab-empty-btn" data-edit-custom-tab="${escapeHtml(activeCustomTab.id)}">Adicionar itens</button>
+                </section>`;
+            } else {
+              if (cPls.length > 0) {
+                const plPrefsC = state.playlistPrefs || (typeof loadPlaylistPrefs === 'function' ? loadPlaylistPrefs() : {});
+                const plLayoutC = (plPrefsC.cardLayout === 'list' || plPrefsC.cardLayout === 'compact') ? plPrefsC.cardLayout : 'grid';
+                const plShowCoverC = plLayoutC !== 'compact' && plPrefsC.showCover !== false;
+                const plShowDurC = plPrefsC.showDuration !== false;
+                const plShowQueueC = (plLayoutC === 'list' || plLayoutC === 'compact') && plPrefsC.showQueueBtn !== false;
+                const activePlSesC = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
+                const pinnedSetC = new Set(Array.isArray(state.pinnedPlaylistIds) ? state.pinnedPlaylistIds : []);
+                const pinSvgC = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+                const decoCSvg = `<span class="hub-pl-deco" aria-hidden="true"><svg class="hub-pl-deco-guitar" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg></span>`;
+                const listFallbackC = `<div class="hub-pl-art-card is-fallback" aria-hidden="true"><span class="hub-pl-art-fallback-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg></span></div>`;
+
+                const cPlCardsHtml = cPls.map(pl => {
+                  const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+                  const cnt = plSongs.length;
+                  const durTxt = (plShowDurC && cnt > 0 && typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(plSongs) : '';
+                  const durClean = durTxt ? durTxt.replace(/^~\s*/, '') : '';
+                  const songsWord = cnt === 1 ? 'música' : 'músicas';
+                  const summaryTxt = cnt > 0 ? (durClean ? `${cnt} ${songsWord} • ${durClean}` : `${cnt} ${songsWord}`) : '0 músicas';
+                  const isActivePl = !!(activePlSesC && activePlSesC.playlistId === pl.id);
+                  const isPinnedPl = pinnedSetC.has(pl.id);
+                  const isFavPl = typeof isFavoritePlaylist === 'function' ? isFavoritePlaylist(pl.id) : false;
+                  return `
+                    <div class="hub-pl-mini-card ${isActivePl ? 'has-active-session' : ''} ${isPinnedPl ? 'is-pinned-pl' : ''}" data-mini-pl-card="${escapeHtml(pl.id)}">
+                      <div class="hub-pl-title-row">
+                        <button type="button" class="hub-pl-mini-open" data-open-hub-pl="${escapeHtml(pl.id)}" title="Abrir setlist">
+                          <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(pl.name)}">${escapeHtml(pl.name)}</span>
+                          ${isPinnedPl ? `<span class="hub-pl-pin-ico" aria-hidden="true">${pinSvgC}</span>` : ''}
+                        </button>
+                      </div>
+                      <button type="button" class="hub-pl-more-btn" data-mini-pl-menu="${escapeHtml(pl.id)}" title="Mais opções" aria-label="Mais opções do setlist" aria-expanded="false">
+                        <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
+                      </button>
+                      <div class="hub-pl-more-menu" data-mini-pl-dropdown="${escapeHtml(pl.id)}" role="menu" aria-label="Opções do setlist" aria-hidden="true">
+                        ${!plShowQueueC ? `
+                          <button type="button" class="hub-pl-more-item" data-mini-queue-pl="${escapeHtml(pl.id)}" role="menuitem">
+                            <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>
+                            <span>Montar fila</span>
+                          </button>
+                        ` : ''}
+                        <button type="button" class="hub-pl-more-item ${isFavPl ? 'is-active' : ''}" data-pl-menu-fav="${escapeHtml(pl.id)}" role="menuitem">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                          <span>${isFavPl ? 'Remover das favoritas' : 'Adicionar às favoritas'}</span>
+                        </button>
+                        <button type="button" class="hub-pl-more-item" data-rename-pl="${escapeHtml(pl.id)}" role="menuitem">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1"/><path d="M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M9 7v10"/></svg>
+                          <span>Renomear</span>
+                        </button>
+                        <button type="button" class="hub-pl-more-item" data-pl-menu-edit="${escapeHtml(pl.id)}" role="menuitem">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="15" y2="6"/><line x1="3" y1="12" x2="11" y2="12"/><line x1="3" y1="18" x2="11" y2="18"/><path d="M18.5 11.5a2.12 2.12 0 1 1 3 3L16 20l-4 1 1-4 5.5-5.5Z"/></svg>
+                          <span>Editar setlist</span>
+                        </button>
+                      </div>
+                      <div class="hub-pl-mini-actions">
+                        <span class="hub-pl-mini-summary" title="${escapeHtml(summaryTxt)}">
+                          <span class="hub-pl-meta-inline"><span class="hub-pl-meta-count">${cnt} ${songsWord}</span>${durClean ? `<span class="hub-pl-meta-sep" aria-hidden="true"> • </span><span class="hub-pl-meta-dur">${escapeHtml(durClean)}</span>` : ''}</span>
+                        </span>
+                        ${plShowCoverC
+                          ? (typeof renderSetlistArtThumbHtml === 'function' ? renderSetlistArtThumbHtml(pl, plLayoutC === 'list' ? listFallbackC : decoCSvg) : decoCSvg)
+                          : (plLayoutC === 'grid' ? decoCSvg : '')
+                        }
+                        ${isActivePl ? `
+                          <div class="hub-pl-resume-group" role="group">
+                            <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" data-mini-resume-pl="${escapeHtml(pl.id)}" title="Continuar setlist">
+                              <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+                              <span class="hub-pl-resume-label">Continuar</span>
+                            </button>
+                            <button type="button" class="hub-pl-pill-icon danger hub-pl-stop-btn" data-mini-stop-pl="${escapeHtml(pl.id)}" title="Cancelar setlist">
+                              <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                            </button>
+                          </div>
+                        ` : `
+                          <div class="hub-pl-play-btns">
+                            ${plShowQueueC ? `
+                              <button type="button" class="hub-pl-pill-icon hub-pl-rect-queue" data-mini-queue-pl="${escapeHtml(pl.id)}" title="Montar fila">
+                                <svg viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                                <span class="hub-pl-pill-label">Fila</span>
+                              </button>
+                            ` : ''}
+                            <button type="button" class="hub-pl-pill-icon ${plLayoutC === 'grid' ? 'hub-pl-circle-play' : 'hub-pl-rect-play'}" data-mini-play-toggle="${escapeHtml(pl.id)}" title="Tocar setlist">
+                              <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg>
+                            </button>
+                          </div>
+                        `}
+                      </div>
+                    </div>`;
+                }).join('');
+                html += `
+                  <section class="home-hub-section home-fav-section" aria-label="Setlists">
+                    <div class="hub-section-header">
+                      <h2>Setlists <span class="count-badge">${cPls.length}</span></h2>
+                    </div>
+                    <div class="playlists-hub-card pl-layout-${plLayoutC} ${!plShowCoverC ? 'pl-no-cover' : ''}">
+                      <div class="playlists-hub-main">
+                        <div class="playlists-hub-right">
+                          <div class="hub-pl-cards">${cPlCardsHtml}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>`;
+              }
+
+              if (cSongs.length > 0) {
+                html += `
+                  <section class="home-hub-section home-fav-section" aria-label="Músicas">
+                    <div class="hub-section-header">
+                      <h2>Músicas <span class="count-badge">${cSongs.length}</span></h2>
+                    </div>
+                    <div class="songs-grid">${cSongs.map(s => renderSongCardItem(s)).join('')}</div>
+                  </section>`;
+              }
+            }
+          }
+        } else if (state.activeTab === 'Favoritas') {
           const favObj = state.favorites || (typeof loadFavorites === 'function' ? loadFavorites() : { songIds: [], playlistIds: [], queues: [] });
           const favPls = (favObj.playlistIds || [])
             .map(id => state.playlists.find(p => p.id === id))
@@ -1247,6 +1425,23 @@
 
     function bindHomeReorderEvents() {
       const contentEl = $('home-content');
+
+      contentEl.querySelectorAll('[data-edit-custom-tab]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cid = btn.dataset.editCustomTab;
+          if (cid && typeof openCustomTabModal === 'function') openCustomTabModal(cid);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-del-custom-tab]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const cid = btn.dataset.delCustomTab;
+          if (!cid || typeof deleteCustomTabById !== 'function') return;
+          await deleteCustomTabById(cid);
+        });
+      });
       const done = $('btn-home-reorder-done');
       if (done) done.addEventListener('click', exitHomeReorderMode);
 
@@ -3337,7 +3532,17 @@
         }
       }
 
-      // 3) Restante das músicas sem setlist + Favoritas + Categorias
+      // 3) Restante das músicas sem setlist + Pílula personalizada + Favoritas + Categorias
+      if (missingSongs.length < BATCH_MAX && String(state.activeTab || '').startsWith('custom:') && Array.isArray(state.customTabs)) {
+        const curC = state.customTabs.find(t => t && ('custom:' + t.id) === state.activeTab);
+        if (curC && Array.isArray(curC.songIds)) {
+          for (const sid of curC.songIds.slice(0, 12)) {
+            const s = state.songs.find(x => x.id === sid);
+            enqueueIfMissing(s);
+            if (missingSongs.length >= BATCH_MAX) break;
+          }
+        }
+      }
       if (missingSongs.length < BATCH_MAX && state.activeTab === 'Favoritas' && state.favorites && Array.isArray(state.favorites.songIds)) {
         for (const sid of state.favorites.songIds.slice(0, 12)) {
           const s = state.songs.find(x => x.id === sid);
@@ -3382,5 +3587,429 @@
           _recentSongArtPending = false;
           setTimeout(() => hydrateRecentArtInBackground(), 120);
         }
+      }
+    }
+
+
+    // SEGURAR E ARRASTAR PARA REORDENAR PÍLULAS DA TELA INICIAL (#style-tabs)
+    function bindHomeTabsDrag(tabsEl) {
+      if (!tabsEl) return;
+      const HOLD_MS = 260;
+      const MOVE_CANCEL_PX = 8;
+
+      const startDrag = (pill, startClientX, startClientY) => {
+        if (!pill) return;
+        let active = true;
+        const rect = pill.getBoundingClientRect();
+        const placeholder = document.createElement('span');
+        placeholder.className = 'tab-pill-placeholder';
+        placeholder.style.width = rect.width + 'px';
+        placeholder.style.height = rect.height + 'px';
+        pill.parentNode.insertBefore(placeholder, pill);
+
+        pill.classList.remove('is-holding');
+        pill.classList.add('is-dragging');
+        pill.style.position = 'fixed';
+        pill.style.left = rect.left + 'px';
+        pill.style.top = rect.top + 'px';
+        pill.style.width = rect.width + 'px';
+        pill.style.height = rect.height + 'px';
+        pill.style.margin = '0';
+        pill.style.zIndex = '100060';
+        pill.style.pointerEvents = 'none';
+        pill.style.transform = 'translate3d(0, 0, 0) scale(1.06)';
+
+        if (typeof cmHaptic === 'function') cmHaptic(14);
+        else if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
+
+        const primaryRow = tabsEl.querySelector('#home-tabs-primary-row');
+        const extraRow = tabsEl.querySelector('#home-tabs-extra-row');
+        const moreBtn = tabsEl.querySelector('#btn-home-tabs-more');
+        const addBtn = tabsEl.querySelector('#btn-home-tabs-add-custom');
+        const extraVisible = !!(tabsEl.querySelector('#home-tabs-extra-collapse.is-open'));
+
+        const updatePlaceholder = (clientX, clientY) => {
+          const candidates = [];
+          if (primaryRow) {
+            primaryRow.querySelectorAll('.tab-pill[data-tab]').forEach(el => {
+              if (el !== pill) candidates.push({ el, row: primaryRow, tailBtn: moreBtn });
+            });
+          }
+          if (extraVisible && extraRow) {
+            extraRow.querySelectorAll('.tab-pill[data-tab]').forEach(el => {
+              if (el !== pill) candidates.push({ el, row: extraRow, tailBtn: addBtn });
+            });
+          }
+          if (!candidates.length) return;
+
+          let best = null;
+          let bestDist = Infinity;
+          for (const c of candidates) {
+            const r = c.el.getBoundingClientRect();
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            // Peso maior no eixo Y para distinguir claramente linha de cima vs linha expandida
+            const dist = Math.hypot(clientX - cx, (clientY - cy) * 2.4);
+            if (dist < bestDist) {
+              bestDist = dist;
+              best = { ...c, rect: r, cx };
+            }
+          }
+          if (!best) return;
+
+          const insertAfter = clientX > best.cx;
+          const targetRow = best.row;
+          if (insertAfter) {
+            const nextSib = best.el.nextSibling;
+            if (nextSib !== placeholder) {
+              if (nextSib && nextSib !== best.tailBtn) {
+                targetRow.insertBefore(placeholder, nextSib);
+              } else if (best.tailBtn && best.tailBtn.parentNode === targetRow) {
+                targetRow.insertBefore(placeholder, best.tailBtn);
+              } else {
+                targetRow.appendChild(placeholder);
+              }
+              if (typeof cmHaptic === 'function') cmHaptic(6);
+            }
+          } else {
+            if (best.el.previousSibling !== placeholder) {
+              targetRow.insertBefore(placeholder, best.el);
+              if (typeof cmHaptic === 'function') cmHaptic(6);
+            }
+          }
+        };
+
+        const onMove = (ev) => {
+          if (!active) return;
+          if (ev.cancelable) ev.preventDefault();
+          const pt = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+          if (typeof pt.clientX !== 'number' || typeof pt.clientY !== 'number') return;
+          pill.style.transform = `translate3d(${pt.clientX - startClientX}px, ${pt.clientY - startClientY}px, 0) scale(1.06)`;
+          updatePlaceholder(pt.clientX, pt.clientY);
+        };
+
+        const finish = () => {
+          if (!active) return;
+          active = false;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', finish);
+          window.removeEventListener('pointercancel', finish);
+          window.removeEventListener('touchmove', onMove);
+          window.removeEventListener('touchend', finish);
+          window.removeEventListener('touchcancel', finish);
+
+          if (placeholder.parentNode) {
+            placeholder.parentNode.insertBefore(pill, placeholder);
+            placeholder.remove();
+          }
+
+          pill.classList.remove('is-dragging');
+          pill.style.position = '';
+          pill.style.left = '';
+          pill.style.top = '';
+          pill.style.width = '';
+          pill.style.height = '';
+          pill.style.margin = '';
+          pill.style.zIndex = '';
+          pill.style.pointerEvents = '';
+          pill.style.transform = '';
+
+          const domOrder = Array.from(tabsEl.querySelectorAll('.tab-pill[data-tab]'))
+            .map(el => el.dataset.tab)
+            .filter(Boolean);
+          if (domOrder.length) {
+            const hpCur = state.homePrefs || (typeof loadHomePrefs === 'function' ? loadHomePrefs() : {});
+            state.homePrefs = Object.assign({}, hpCur, {
+              tabsOrder: typeof sanitizeHomeTabsOrder === 'function'
+                ? sanitizeHomeTabsOrder(domOrder, state.customTabs)
+                : domOrder
+            });
+            if (typeof saveHomePrefs === 'function') saveHomePrefs();
+            tabsEl.dataset.lastHtml = '';
+            if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+          }
+        };
+
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', finish);
+        window.addEventListener('pointercancel', finish);
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('touchend', finish);
+        window.addEventListener('touchcancel', finish);
+      };
+
+      tabsEl.querySelectorAll('.tab-pill[data-tab]').forEach(pill => {
+        let holdTimer = null;
+        let sx = 0, sy = 0;
+
+        const clearHold = () => {
+          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+          pill.classList.remove('is-holding');
+          window.removeEventListener('pointermove', checkCancel);
+          window.removeEventListener('pointerup', clearHold);
+          window.removeEventListener('pointercancel', clearHold);
+          window.removeEventListener('scroll', clearHold, true);
+        };
+
+        const checkCancel = (ev) => {
+          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > MOVE_CANCEL_PX) {
+            clearHold();
+          }
+        };
+
+        pill.addEventListener('contextmenu', (e) => {
+          if (holdTimer || pill.classList.contains('is-dragging')) e.preventDefault();
+        });
+
+        pill.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          clearHold();
+          sx = e.clientX;
+          sy = e.clientY;
+          pill.classList.add('is-holding');
+          window.addEventListener('pointermove', checkCancel, { passive: true });
+          window.addEventListener('pointerup', clearHold);
+          window.addEventListener('pointercancel', clearHold);
+          window.addEventListener('scroll', clearHold, true);
+
+          holdTimer = setTimeout(() => {
+            pill.dataset.justDragged = String(Date.now());
+            clearHold();
+            startDrag(pill, sx, sy);
+          }, HOLD_MS);
+        });
+      });
+    }
+
+    // MODAL DE PÍLULA PERSONALIZADA (#custom-tab-modal)
+    let _customTabDraft = null;
+
+    function _renderCustomTabPickList() {
+      if (!_customTabDraft) return;
+      const listEl = $('custom-tab-pick-list');
+      const sCountEl = $('ctab-songs-count');
+      const pCountEl = $('ctab-pls-count');
+      if (sCountEl) sCountEl.textContent = String(_customTabDraft.songIds.size);
+      if (pCountEl) pCountEl.textContent = String(_customTabDraft.playlistIds.size);
+
+      document.querySelectorAll('#custom-tab-pick-tabs [data-ctab-src]').forEach(btn => {
+        const isAct = btn.dataset.ctabSrc === _customTabDraft.src;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      });
+
+      if (!listEl) return;
+      const q = (_customTabDraft.query || '').toLowerCase().trim();
+      const checkSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+      if (_customTabDraft.src === 'playlists') {
+        const pls = (state.playlists || []).filter(pl => !q || (pl.name || '').toLowerCase().includes(q));
+        if (!pls.length) {
+          listEl.innerHTML = `<div class="ctab-empty-pick">${q ? 'Nenhum setlist encontrado.' : 'Nenhum setlist criado ainda.'}</div>`;
+          return;
+        }
+        listEl.innerHTML = pls.map(pl => {
+          const sel = _customTabDraft.playlistIds.has(pl.id);
+          const cnt = (pl.songIds || []).filter(id => state.songs.some(s => s.id === id)).length;
+          return `
+            <button type="button" class="ctab-pick-row ${sel ? 'is-selected' : ''}" data-ctab-toggle-pl="${escapeHtml(pl.id)}">
+              <div class="ctab-pick-info">
+                <div class="ctab-pick-title">${escapeHtml(pl.name)}</div>
+                <div class="ctab-pick-sub">${cnt} ${cnt === 1 ? 'música' : 'músicas'}</div>
+              </div>
+              <span class="ctab-pick-check" aria-hidden="true">${checkSvg}</span>
+            </button>`;
+        }).join('');
+        listEl.querySelectorAll('[data-ctab-toggle-pl]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.ctabTogglePl;
+            if (!id) return;
+            if (_customTabDraft.playlistIds.has(id)) _customTabDraft.playlistIds.delete(id);
+            else _customTabDraft.playlistIds.add(id);
+            _renderCustomTabPickList();
+          });
+        });
+      } else {
+        const songs = (state.songs || [])
+          .filter(s => !q || (s.title || '').toLowerCase().includes(q) || (s.artist || '').toLowerCase().includes(q))
+          .sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR'));
+        if (!songs.length) {
+          listEl.innerHTML = `<div class="ctab-empty-pick">${q ? 'Nenhuma música encontrada.' : 'Nenhuma música no repertório.'}</div>`;
+          return;
+        }
+        listEl.innerHTML = songs.map(s => {
+          const sel = _customTabDraft.songIds.has(s.id);
+          return `
+            <button type="button" class="ctab-pick-row ${sel ? 'is-selected' : ''}" data-ctab-toggle-song="${escapeHtml(s.id)}">
+              <div class="ctab-pick-info">
+                <div class="ctab-pick-title">${escapeHtml(s.title)}</div>
+                <div class="ctab-pick-sub">${escapeHtml(s.artist || 'Artista')}${s.key ? ` · ${escapeHtml(s.key)}` : ''}</div>
+              </div>
+              <span class="ctab-pick-check" aria-hidden="true">${checkSvg}</span>
+            </button>`;
+        }).join('');
+        listEl.querySelectorAll('[data-ctab-toggle-song]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.ctabToggleSong;
+            if (!id) return;
+            if (_customTabDraft.songIds.has(id)) _customTabDraft.songIds.delete(id);
+            else _customTabDraft.songIds.add(id);
+            _renderCustomTabPickList();
+          });
+        });
+      }
+    }
+
+    async function deleteCustomTabById(tabId) {
+      const list = Array.isArray(state.customTabs) ? state.customTabs : [];
+      const target = list.find(t => t && t.id === tabId);
+      if (!target) return false;
+      const ok = await cmConfirm(`Deseja excluir a pílula "${target.name}"?`, {
+        title: 'Excluir pílula',
+        confirmLabel: 'Excluir',
+        danger: true
+      });
+      if (!ok) return false;
+      state.customTabs = list.filter(t => t && t.id !== tabId);
+      if (typeof saveCustomTabs === 'function') saveCustomTabs(false);
+      const tabKey = 'custom:' + tabId;
+      if (state.homePrefs && Array.isArray(state.homePrefs.tabsOrder)) {
+        state.homePrefs.tabsOrder = state.homePrefs.tabsOrder.filter(k => k !== tabKey);
+        if (typeof saveHomePrefs === 'function') saveHomePrefs();
+      }
+      if (state.activeTab === tabKey) {
+        state.activeTab = 'Todas';
+      }
+      if ($('style-tabs')) $('style-tabs').dataset.lastHtml = '';
+      if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+      showToast(`Pílula "${target.name}" excluída.`, 'success');
+      return true;
+    }
+
+    function closeCustomTabModal(skipHistory) {
+      const modal = $('custom-tab-modal');
+      _customTabDraft = null;
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 160);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true && typeof popNav === 'function') popNav('custom-tab-modal');
+    }
+
+    function openCustomTabModal(editTabId) {
+      const modal = $('custom-tab-modal');
+      if (!modal) return;
+      const list = Array.isArray(state.customTabs) ? state.customTabs : [];
+      const existing = editTabId ? list.find(t => t && t.id === editTabId) : null;
+
+      _customTabDraft = {
+        editId: existing ? existing.id : null,
+        src: 'songs',
+        query: '',
+        songIds: new Set(existing && Array.isArray(existing.songIds) ? existing.songIds.filter(id => state.songs.some(s => s.id === id)) : []),
+        playlistIds: new Set(existing && Array.isArray(existing.playlistIds) ? existing.playlistIds.filter(id => state.playlists.some(p => p.id === id)) : [])
+      };
+
+      if ($('custom-tab-modal-title')) $('custom-tab-modal-title').textContent = existing ? 'Editar pílula' : 'Nova pílula';
+      if ($('custom-tab-name-input')) $('custom-tab-name-input').value = existing ? existing.name : '';
+      if ($('custom-tab-filter-input')) $('custom-tab-filter-input').value = '';
+      if ($('btn-custom-tab-delete')) $('btn-custom-tab-delete').classList.toggle('view-hidden', !existing);
+
+      if (!window._cmCustomTabModalBound) {
+        window._cmCustomTabModalBound = true;
+        if ($('btn-close-custom-tab-modal')) {
+          $('btn-close-custom-tab-modal').addEventListener('click', () => closeCustomTabModal());
+        }
+        if ($('btn-custom-tab-cancel')) {
+          $('btn-custom-tab-cancel').addEventListener('click', () => closeCustomTabModal());
+        }
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeCustomTabModal();
+        });
+        document.querySelectorAll('#custom-tab-pick-tabs [data-ctab-src]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!_customTabDraft) return;
+            _customTabDraft.src = btn.dataset.ctabSrc === 'playlists' ? 'playlists' : 'songs';
+            _renderCustomTabPickList();
+          });
+        });
+        if ($('custom-tab-filter-input')) {
+          $('custom-tab-filter-input').addEventListener('input', (e) => {
+            if (!_customTabDraft) return;
+            _customTabDraft.query = e.target.value || '';
+            _renderCustomTabPickList();
+          });
+        }
+        if ($('btn-custom-tab-delete')) {
+          $('btn-custom-tab-delete').addEventListener('click', async () => {
+            if (!_customTabDraft || !_customTabDraft.editId) return;
+            const idToDel = _customTabDraft.editId;
+            const deleted = await deleteCustomTabById(idToDel);
+            if (deleted) closeCustomTabModal();
+          });
+        }
+        if ($('btn-custom-tab-save')) {
+          $('btn-custom-tab-save').addEventListener('click', () => {
+            if (!_customTabDraft) return;
+            const inp = $('custom-tab-name-input');
+            const name = String((inp && inp.value) || '').trim().slice(0, 32);
+            if (!name) {
+              showToast('Digite um nome para a pílula.');
+              if (inp) inp.focus();
+              return;
+            }
+            if (!Array.isArray(state.customTabs)) state.customTabs = [];
+            const songIds = Array.from(_customTabDraft.songIds);
+            const playlistIds = Array.from(_customTabDraft.playlistIds);
+            let targetKey = '';
+            if (_customTabDraft.editId) {
+              const cur = state.customTabs.find(t => t && t.id === _customTabDraft.editId);
+              if (cur) {
+                cur.name = name;
+                cur.songIds = songIds;
+                cur.playlistIds = playlistIds;
+                targetKey = 'custom:' + cur.id;
+              }
+            } else {
+              const newId = uid('ctab');
+              state.customTabs.push({
+                id: newId,
+                name,
+                songIds,
+                playlistIds,
+                createdAt: Date.now()
+              });
+              targetKey = 'custom:' + newId;
+              const hpCur = state.homePrefs || (typeof loadHomePrefs === 'function' ? loadHomePrefs() : {});
+              const curOrder = Array.isArray(hpCur.tabsOrder) ? [...hpCur.tabsOrder] : [];
+              if (!curOrder.includes(targetKey)) curOrder.push(targetKey);
+              state.homePrefs = Object.assign({}, hpCur, {
+                tabsOrder: typeof sanitizeHomeTabsOrder === 'function' ? sanitizeHomeTabsOrder(curOrder, state.customTabs) : curOrder
+              });
+              if (typeof saveHomePrefs === 'function') saveHomePrefs();
+            }
+            if (typeof saveCustomTabs === 'function') saveCustomTabs(false);
+            closeCustomTabModal();
+            if (targetKey) {
+              state.activeTab = targetKey;
+              state.tabsExpanded = true;
+            }
+            if ($('style-tabs')) $('style-tabs').dataset.lastHtml = '';
+            if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+            showToast(`Pílula "${name}" salva!`, 'success');
+          });
+        }
+      }
+
+      _renderCustomTabPickList();
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
+      const wasOpen = !modal.classList.contains('view-hidden');
+      modal.classList.remove('view-hidden');
+      if (!wasOpen && typeof pushNav === 'function') pushNav('custom-tab-modal');
+      if (!existing && $('custom-tab-name-input')) {
+        setTimeout(() => {
+          const inp = $('custom-tab-name-input');
+          if (inp) inp.focus();
+        }, 60);
       }
     }
