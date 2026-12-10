@@ -4752,3 +4752,107 @@ body.stage-home-active {
     color: var(--text) !important;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 25: DOCK MANTIDO NA PESQUISA ONLINE + ABAS COM "VER MAIS" EXPANSÍVEL
+   ========================================================================== */
+
+/* Mantém a dock inferior visível e clicável ao abrir a pesquisa online */
+#home-view:not(.is-stage-home).is-repertoire-searching #home-dock-wrap {
+  z-index: 135;
+}
+#home-view:not(.is-stage-home).is-repertoire-searching #home-search-backdrop {
+  z-index: 110;
+}
+#home-view:not(.is-stage-home).is-repertoire-searching .repertoire-search-popup {
+  z-index: 125;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+
+/* Abas da Home: Todas · Setlists · Favoritas · Ver mais (expande layout para baixo) */
+#home-view:not(.is-stage-home) .tabs-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  overflow: visible;
+  padding-bottom: 2px;
+}
+#home-view:not(.is-stage-home) .tabs-primary-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+#home-view:not(.is-stage-home) .tabs-primary-row::-webkit-scrollbar {
+  display: none;
+}
+#home-view:not(.is-stage-home) .tab-pill-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px 6px 12px;
+  flex-shrink: 0;
+}
+#home-view:not(.is-stage-home) .tab-pill-more .tab-more-chevron {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#home-view:not(.is-stage-home) .tab-pill-more.is-open .tab-more-chevron {
+  transform: rotate(180deg);
+}
+#home-view:not(.is-stage-home) .tab-pill-more.is-open,
+#home-view:not(.is-stage-home) .tab-pill-more.has-active-child {
+  border-color: var(--home-amber-border);
+  color: var(--home-amber);
+  background: var(--home-amber-soft);
+}
+#home-view:not(.is-stage-home) .tabs-extra-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    margin-top 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  margin-top: 0;
+}
+#home-view:not(.is-stage-home) .tabs-extra-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+  margin-top: 8px;
+}
+#home-view:not(.is-stage-home) .tabs-extra-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+#home-view:not(.is-stage-home) .tabs-extra-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: var(--home-oled-card);
+  border: 1px solid var(--home-oled-border);
+}
+#home-view:not(.is-stage-home) .tabs-extra-row .tab-pill {
+  background: var(--home-oled-elev);
+}
+#home-view:not(.is-stage-home) .tabs-extra-row .tab-pill.active {
+  background: var(--home-amber-soft);
+  border-color: var(--home-amber-border);
+  color: var(--home-amber);
+}
+@media (hover: none), (pointer: coarse) {
+  #home-view:not(.is-stage-home) .tab-pill:not(.active):not(.is-open):not(.has-active-child):hover {
+    border-color: var(--home-oled-border) !important;
+    color: var(--text-muted) !important;
+  }
+}

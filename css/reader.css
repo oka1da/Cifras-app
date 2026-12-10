@@ -4149,3 +4149,95 @@
   width: calc(66px * var(--chord-diag-scale, 1));
   height: calc(70px * var(--chord-diag-scale, 1));
 }
+
+
+/* ==========================================================================
+   ETAPA 25: BOTÃO "+" ANTES DA ESTRELA (SEM SETLIST) + TOM ESTILO CIFRA CLUB
+   ========================================================================== */
+#btn-reader-add-pl {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  box-shadow: var(--shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  pointer-events: auto;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+#btn-reader-add-pl .ico-svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.3;
+}
+#btn-reader-add-pl:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--bg-elev) 82%, var(--accent-soft));
+}
+#btn-reader-add-pl:active {
+  transform: scale(0.92);
+}
+@media (hover: none), (pointer: coarse) {
+  #btn-reader-add-pl:hover {
+    border-color: var(--border) !important;
+    background: var(--bg-elev) !important;
+  }
+}
+
+/* Tom exibido sempre junto com a cifra, no estilo limpo do Cifra Club */
+.reader-song-meta-bar {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0 auto 14px;
+}
+.reader-meta-key-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--sans);
+  font-size: 0.94rem;
+  line-height: 1.35;
+}
+.reader-meta-key-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.reader-meta-key-val {
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--user-chord-color, var(--chord-color));
+}
+.reader-meta-key-shape {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.reader-meta-key-shape strong {
+  font-family: var(--mono);
+  font-weight: 800;
+  color: var(--user-chord-color, var(--chord-color));
+}
+.reader-meta-capo-line {
+  margin-top: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.reader-meta-capo-line svg {
+  color: var(--user-chord-color, var(--chord-color));
+}
+.reader-meta-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
