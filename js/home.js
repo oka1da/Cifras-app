@@ -1494,103 +1494,6 @@
 
     function bindHomeReorderEvents() {
       const contentEl = $('home-content');
-
-      contentEl.querySelectorAll('[data-edit-custom-tab]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const cid = btn.dataset.editCustomTab;
-          if (cid && typeof openCustomTabModal === 'function') openCustomTabModal(cid);
-        });
-      });
-
-      contentEl.querySelectorAll('[data-del-custom-tab]').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const cid = btn.dataset.delCustomTab;
-          if (!cid || typeof deleteCustomTabById !== 'function') return;
-          await deleteCustomTabById(cid);
-        });
-      });
-
-      const closeAllColPlusMenus = (exceptKey) => {
-        contentEl.querySelectorAll('[data-col-plus-menu]').forEach(m => {
-          if (!exceptKey || m.dataset.colPlusMenu !== exceptKey) {
-            m.classList.add('view-hidden');
-          }
-        });
-        contentEl.querySelectorAll('[data-col-plus-toggle]').forEach(b => {
-          const isMatch = !!(exceptKey && b.dataset.colPlusToggle === exceptKey);
-          if (!isMatch) b.setAttribute('aria-expanded', 'false');
-        });
-        contentEl.querySelectorAll('.home-col-plus-wrap.is-open').forEach(w => {
-          const t = w.querySelector('[data-col-plus-toggle]');
-          if (!exceptKey || !t || t.dataset.colPlusToggle !== exceptKey) {
-            w.classList.remove('is-open');
-          }
-        });
-      };
-
-      if (!window._cmColPlusOutsideBound) {
-        window._cmColPlusOutsideBound = true;
-        document.addEventListener('click', (ev) => {
-          if (!ev.target.closest('.home-col-plus-wrap')) {
-            document.querySelectorAll('[data-col-plus-menu]').forEach(m => m.classList.add('view-hidden'));
-            document.querySelectorAll('[data-col-plus-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-            document.querySelectorAll('.home-col-plus-wrap.is-open').forEach(w => w.classList.remove('is-open'));
-          }
-        });
-      }
-
-      contentEl.querySelectorAll('[data-col-plus-toggle]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const key = btn.dataset.colPlusToggle;
-          const wrap = btn.closest('.home-col-plus-wrap');
-          const menu = wrap && wrap.querySelector('[data-col-plus-menu]');
-          if (!wrap || !menu) return;
-          const willOpen = menu.classList.contains('view-hidden');
-          closeAllColPlusMenus(willOpen ? key : null);
-          menu.classList.toggle('view-hidden', !willOpen);
-          wrap.classList.toggle('is-open', willOpen);
-          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-        });
-      });
-
-      contentEl.querySelectorAll('[data-col-create-setlist]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeAllColPlusMenus();
-          const ids = (btn.dataset.colCreateSetlist || '').split(',').filter(Boolean);
-          const lbl = (btn.dataset.colLabel || 'Novo Setlist').trim();
-          if (!ids.length) {
-            showToast('Nenhuma música disponível para criar setlist.', 'info');
-            return;
-          }
-          if (typeof openBulkAddToPlaylistModal === 'function') {
-            openBulkAddToPlaylistModal(ids, lbl, lbl);
-          }
-        });
-      });
-
-      contentEl.querySelectorAll('[data-col-create-queue]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeAllColPlusMenus();
-          const ids = (btn.dataset.colCreateQueue || '').split(',').filter(Boolean);
-          const lbl = (btn.dataset.colLabel || 'Fila').trim();
-          if (!ids.length) {
-            showToast('Nenhuma música disponível para criar fila.', 'info');
-            return;
-          }
-          if (typeof openQueueBuilderModal === 'function') {
-            openQueueBuilderModal(null, false, {
-              prefillSongIds: ids,
-              sourceLabel: lbl,
-              suggestedName: lbl
-            });
-          }
-        });
-      });
       const done = $('btn-home-reorder-done');
       if (done) done.addEventListener('click', exitHomeReorderMode);
 
@@ -1726,6 +1629,113 @@
 
     function bindHomeEvents() {
       const contentEl = $('home-content');
+
+      contentEl.querySelectorAll('[data-edit-custom-tab]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const cid = btn.dataset.editCustomTab;
+          if (cid && typeof openCustomTabModal === 'function') openCustomTabModal(cid);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-del-custom-tab]').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const cid = btn.dataset.delCustomTab;
+          if (!cid || typeof deleteCustomTabById !== 'function') return;
+          await deleteCustomTabById(cid);
+        });
+      });
+
+      const closeAllColPlusMenus = (exceptKey) => {
+        contentEl.querySelectorAll('[data-col-plus-menu]').forEach(m => {
+          if (!exceptKey || m.dataset.colPlusMenu !== exceptKey) {
+            m.classList.add('view-hidden');
+          }
+        });
+        contentEl.querySelectorAll('[data-col-plus-toggle]').forEach(b => {
+          const isMatch = !!(exceptKey && b.dataset.colPlusToggle === exceptKey);
+          if (!isMatch) b.setAttribute('aria-expanded', 'false');
+        });
+        contentEl.querySelectorAll('.home-col-plus-wrap.is-open').forEach(w => {
+          const t = w.querySelector('[data-col-plus-toggle]');
+          if (!exceptKey || !t || t.dataset.colPlusToggle !== exceptKey) {
+            w.classList.remove('is-open');
+          }
+        });
+        contentEl.querySelectorAll('.has-col-plus-open').forEach(el => {
+          if (!exceptKey || !el.querySelector(`.home-col-plus-wrap.is-open`)) {
+            el.classList.remove('has-col-plus-open');
+          }
+        });
+      };
+
+      if (!window._cmColPlusOutsideBound) {
+        window._cmColPlusOutsideBound = true;
+        document.addEventListener('click', (ev) => {
+          if (!ev.target.closest('.home-col-plus-wrap')) {
+            document.querySelectorAll('[data-col-plus-menu]').forEach(m => m.classList.add('view-hidden'));
+            document.querySelectorAll('[data-col-plus-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+            document.querySelectorAll('.home-col-plus-wrap.is-open').forEach(w => w.classList.remove('is-open'));
+            document.querySelectorAll('.has-col-plus-open').forEach(el => el.classList.remove('has-col-plus-open'));
+          }
+        });
+      }
+
+      contentEl.querySelectorAll('[data-col-plus-toggle]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const key = btn.dataset.colPlusToggle;
+          const wrap = btn.closest('.home-col-plus-wrap');
+          const menu = wrap && wrap.querySelector('[data-col-plus-menu]');
+          if (!wrap || !menu) return;
+          const willOpen = menu.classList.contains('view-hidden');
+          closeAllColPlusMenus(willOpen ? key : null);
+          menu.classList.toggle('view-hidden', !willOpen);
+          wrap.classList.toggle('is-open', willOpen);
+          btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+          const headEl = btn.closest('.home-custom-tab-head, .hub-section-header');
+          if (headEl) headEl.classList.toggle('has-col-plus-open', willOpen);
+          const secEl = btn.closest('.home-hub-section, .home-block');
+          if (secEl) secEl.classList.toggle('has-col-plus-open', willOpen);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-col-create-setlist]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllColPlusMenus();
+          const ids = (btn.dataset.colCreateSetlist || '').split(',').filter(Boolean);
+          const lbl = (btn.dataset.colLabel || 'Novo Setlist').trim();
+          if (!ids.length) {
+            showToast('Nenhuma música disponível para criar setlist.', 'info');
+            return;
+          }
+          if (typeof openBulkAddToPlaylistModal === 'function') {
+            openBulkAddToPlaylistModal(ids, lbl, lbl);
+          }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-col-create-queue]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeAllColPlusMenus();
+          const ids = (btn.dataset.colCreateQueue || '').split(',').filter(Boolean);
+          const lbl = (btn.dataset.colLabel || 'Fila').trim();
+          if (!ids.length) {
+            showToast('Nenhuma música disponível para criar fila.', 'info');
+            return;
+          }
+          if (typeof openQueueBuilderModal === 'function') {
+            openQueueBuilderModal(null, false, {
+              prefillSongIds: ids,
+              sourceLabel: lbl,
+              suggestedName: lbl
+            });
+          }
+        });
+      });
 
       contentEl.querySelectorAll('[data-bulk-add-pl-ids]').forEach(btn => {
         btn.addEventListener('click', (e) => {
