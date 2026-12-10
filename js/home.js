@@ -1441,7 +1441,12 @@
           e.stopPropagation();
           closeAllPlMenus();
           const plId = btn.dataset.plMenuEdit;
-          if (plId) openPlaylistModal(plId);
+          if (!plId) return;
+          if (!state.stageMode && typeof openPlaylistViewModal === 'function') {
+            openPlaylistViewModal(plId, { editMode: true });
+          } else {
+            openPlaylistModal(plId);
+          }
         });
       });
       contentEl.querySelectorAll('[data-pl-menu-delete]').forEach(btn => {
@@ -1826,8 +1831,8 @@
           const pid = el.dataset.openRecentPl;
           const pl = state.playlists.find(p => p.id === pid);
           if (!pl) return;
-          if (!state.stageMode && typeof openPlaylistPlayModePopup === 'function') {
-            openPlaylistPlayModePopup(pl.id);
+          if (!state.stageMode && typeof openPlaylistViewModal === 'function') {
+            openPlaylistViewModal(pl.id);
             return;
           }
           const isShuf = el.dataset.recentMode === 'shuf';

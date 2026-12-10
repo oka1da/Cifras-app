@@ -2195,11 +2195,9 @@
       }
       if ($('btn-pl-view-edit')) {
         $('btn-pl-view-edit').addEventListener('click', () => {
-          const pid = viewingPlaylistId;
-          if (!pid) return;
-          if (typeof markNavReplace === 'function') markNavReplace('playlist-view-modal');
-          closePlaylistViewModal(true);
-          openPlaylistModal(pid);
+          if (typeof togglePlaylistViewEditMode === 'function') {
+            togglePlaylistViewEditMode();
+          }
         });
       }
 
