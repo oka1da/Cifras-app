@@ -2921,3 +2921,229 @@
   font-size: 0.84rem;
   color: var(--text-muted);
 }
+
+
+/* ==========================================================================
+   ETAPA 16: EDIÇÃO INTEGRADA NA TELA DO SETLIST + COVER DA MÚSICA + TOM AO
+   LADO DO CANTOR + MENU ⋮ (MOVER/DELETAR) + SEGURAR PARA ARRASTAR
+   ========================================================================== */
+.pl-view-edit-btn.is-editing {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent-fg) !important;
+  font-weight: 800;
+}
+.pl-view-edit-btn.is-editing:hover {
+  background: var(--accent-hover) !important;
+  border-color: var(--accent-hover) !important;
+  color: var(--accent-fg) !important;
+}
+.pl-view-name-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1.5px solid var(--accent);
+  color: var(--text);
+  font-size: 1.04rem;
+  font-weight: 800;
+  outline: none;
+  caret-color: var(--accent);
+}
+.pl-view-edit-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pl-view-act-btn.is-danger {
+  color: var(--danger);
+  border-color: rgba(239, 68, 68, 0.34);
+}
+.pl-view-act-btn.is-danger:hover {
+  border-color: var(--danger);
+  background: rgba(239, 68, 68, 0.14);
+  color: var(--danger);
+}
+.pl-view-drag-tip {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+/* Lista permite overflow para o menu ⋮ não cortar */
+.pl-view-list-card {
+  overflow: visible;
+}
+.pl-view-song-row {
+  position: relative;
+  padding: 11px 10px 11px 12px;
+  gap: 11px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pl-view-song-row:first-child {
+  border-radius: 18px 18px 0 0;
+}
+.pl-view-song-row:last-child {
+  border-radius: 0 0 18px 18px;
+}
+.pl-view-song-row:only-child {
+  border-radius: 18px;
+}
+.pl-view-song-row.has-menu-open {
+  z-index: 40;
+}
+.pl-view-song-row.is-holding {
+  background: var(--bg-elev);
+  transform: scale(0.985);
+}
+.pl-view-song-row.is-dragging {
+  box-sizing: border-box;
+  border-radius: 14px !important;
+  border: 1.5px solid var(--accent);
+  background: var(--bg-elev);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58);
+  opacity: 0.97;
+  transition: none;
+  will-change: transform;
+}
+.pl-view-row-placeholder {
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1.5px dashed var(--accent);
+  background: var(--accent-soft);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Cover da música no lugar do número */
+.pl-view-song-cover {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pl-view-song-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Subtítulo: Cantor + Tom inline ao lado */
+.pl-view-song-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pl-view-song-artist {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-view-song-key-inline {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.3;
+  flex-shrink: 0;
+}
+.pl-view-song-extras {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Botão 3 pontinhos e dropdown (Mover / Deletar do setlist) */
+.pl-view-row-more-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+.pl-view-row-more-btn .song-menu-ico {
+  width: 20px;
+  height: 20px;
+}
+.pl-view-row-more-btn:hover,
+.pl-view-song-row.has-menu-open .pl-view-row-more-btn {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.pl-view-row-more-btn:active {
+  transform: scale(0.92);
+}
+.pl-view-row-menu {
+  top: calc(100% - 4px);
+  right: 10px;
+  min-width: 176px;
+  z-index: 45;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+}
+.pl-view-row-menu.open-up {
+  top: auto;
+  bottom: calc(100% - 4px);
+}
+.pl-view-edit-add-section {
+  background: var(--bg-card);
+  border-color: var(--border);
+  border-radius: 18px;
+}
+.pl-view-edit-add-section .pl-avail-row {
+  background: var(--bg-elev);
+  border-color: var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.pl-view-add-song-btn {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--accent-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pl-view-add-song-btn:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-fg);
+}
