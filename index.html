@@ -1706,6 +1706,19 @@
       <div class="modal-body pl-settings-body">
         <div class="pl-settings-groups" id="recent-settings-opt-list">
           <div class="stage-group">
+            <div class="stage-group-label">Exibição</div>
+            <div class="stage-opt-list">
+              <div class="stage-opt-row" id="recent-cfg-show-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Exibir "Últimas tocadas"</span>
+                  <span class="stage-opt-sub">Mostra ou oculta este bloco na tela inicial (pode reativar em Configurações → Tela inicial)</span>
+                </div>
+                <button type="button" class="stage-switch-btn is-on" id="btn-recent-cfg-show" role="switch" aria-checked="true" aria-label="Exibir Últimas tocadas"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-group" id="recent-cfg-layout-section">
             <div class="stage-group-label">Layout dos cards</div>
             <div class="stage-opt-list">
               <div class="stage-opt-row stage-opt-row-col" id="recent-cfg-layout-row">
@@ -1755,15 +1768,20 @@
             </div>
           </div>
 
-          <div class="stage-group">
+          <div class="stage-group" id="recent-cfg-content-section">
             <div class="stage-group-label">Conteúdo</div>
             <div class="stage-opt-list">
-              <div class="stage-opt-row">
+              <div class="stage-opt-row stage-opt-row-col" id="recent-cfg-filter-row">
                 <div class="stage-opt-info">
-                  <span class="stage-opt-title">Incluir setlists e filas</span>
-                  <span class="stage-opt-sub">Mostra setlists e filas tocados recentemente junto com as cifras</span>
+                  <span class="stage-opt-title">O que exibir</span>
+                  <span class="stage-opt-sub" id="recent-cfg-filter-sub">Mostra músicas, setlists e filas juntos</span>
                 </div>
-                <button type="button" class="stage-switch-btn" id="btn-recent-cfg-collections" role="switch" aria-checked="true" aria-label="Incluir setlists e filas"></button>
+                <div class="pl-layout-seg-group is-four-col" id="recent-cfg-filter-group" role="group" aria-label="Filtrar conteúdo de Últimas tocadas">
+                  <button type="button" class="pl-layout-seg-btn active" data-recent-filter="all" aria-pressed="true">Tudo</button>
+                  <button type="button" class="pl-layout-seg-btn" data-recent-filter="songs" aria-pressed="false">Músicas</button>
+                  <button type="button" class="pl-layout-seg-btn" data-recent-filter="playlists" aria-pressed="false">Setlists</button>
+                  <button type="button" class="pl-layout-seg-btn" data-recent-filter="queues" aria-pressed="false">Filas</button>
+                </div>
               </div>
 
               <div class="stage-opt-row">
@@ -2202,6 +2220,19 @@
             <div class="cfg-seg-group" role="group" aria-label="Quantidade de cards em Últimas tocadas">
               <button type="button" class="cfg-seg-btn" id="btn-cfg-recent-count-2" data-recent-count="2">2</button>
               <button type="button" class="cfg-seg-btn" id="btn-cfg-recent-count-4" data-recent-count="4">4</button>
+              <button type="button" class="cfg-seg-btn" id="btn-cfg-recent-count-6" data-recent-count="6">6</button>
+            </div>
+          </div>
+          <div class="cfg-subrow" id="cfg-home-recent-filter-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+            <div class="cfg-row-text">
+              <div class="cfg-row-title" style="font-size:0.83rem;">Tipo de conteúdo</div>
+              <div class="cfg-row-sub">Escolha exibir tudo ou apenas músicas, setlists ou filas</div>
+            </div>
+            <div class="cfg-seg-group" id="cfg-home-recent-filter-group" style="width:100%;" role="group" aria-label="Tipo de conteúdo em Últimas tocadas">
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-cfg-recent-filter="all">Tudo</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-cfg-recent-filter="songs">Músicas</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-cfg-recent-filter="playlists">Setlists</button>
+              <button type="button" class="cfg-seg-btn" style="flex:1;" data-cfg-recent-filter="queues">Filas</button>
             </div>
           </div>
           <div class="cfg-subrow" id="cfg-home-recent-limit-row">
