@@ -62,16 +62,36 @@
 
       const tabsEl = $('style-tabs');
       if (tabsEl) tabsEl.classList.toggle('view-hidden', isStageHome || !hp.showStyleTabs);
+      const PRIMARY_TABS = ['Todas', 'Setlists', 'Favoritas'];
       const CATEGORY_TABS = ['Estilo', 'Afinação', 'Tom', 'Artista'];
-      const allTabs = ['Todas', 'Setlists', 'Favoritas', ...CATEGORY_TABS];
+      const allTabs = [...PRIMARY_TABS, ...CATEGORY_TABS];
       if (isStageHome || !hp.showStyleTabs || !allTabs.includes(state.activeTab)) state.activeTab = 'Todas';
-      const tabsHtml = allTabs.map(tab => `
-        <button class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
-      `).join('');
+      const isExtraTabActive = CATEGORY_TABS.includes(state.activeTab);
+      const isTabsExpanded = !!state.tabsExpanded;
+      const tabsHtml = `
+        <div class="tabs-primary-row">
+          ${PRIMARY_TABS.map(tab => `
+            <button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
+          `).join('')}
+          <button type="button" class="tab-pill tab-pill-more ${isTabsExpanded ? 'is-open' : ''} ${isExtraTabActive ? 'has-active-child' : ''}" id="btn-home-tabs-more" aria-expanded="${isTabsExpanded ? 'true' : 'false'}">
+            <span>${isTabsExpanded ? 'Ver menos' : 'Ver mais'}</span>
+            <svg class="ico-svg ico-svg-sm tab-more-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="tabs-extra-collapse ${isTabsExpanded ? 'is-open' : ''}" id="home-tabs-extra-collapse" aria-hidden="${isTabsExpanded ? 'false' : 'true'}">
+          <div class="tabs-extra-inner">
+            <div class="tabs-extra-row">
+              ${CATEGORY_TABS.map(tab => `
+                <button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(tab)}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
       if (tabsEl && tabsEl.dataset.lastHtml !== tabsHtml) {
         tabsEl.dataset.lastHtml = tabsHtml;
         tabsEl.innerHTML = tabsHtml;
-        tabsEl.querySelectorAll('.tab-pill').forEach(btn => {
+        tabsEl.querySelectorAll('.tab-pill[data-tab]').forEach(btn => {
           btn.addEventListener('click', () => {
             const nextTab = btn.dataset.tab;
             const prevTab = state.activeTab;
@@ -79,6 +99,9 @@
             state.activeTab = nextTab;
             state.selectedHomeStyle = null;
             state.homeGroupFilter = null;
+            if (PRIMARY_TABS.includes(nextTab)) {
+              state.tabsExpanded = false;
+            }
             if (nextTab === 'Todas') {
               if (typeof popNavTo === 'function') popNavTo('home-tab');
             } else {
@@ -88,6 +111,24 @@
             renderHome({ skipEntryAnim: true });
           });
         });
+        const moreTabsBtn = tabsEl.querySelector('#btn-home-tabs-more');
+        if (moreTabsBtn) {
+          moreTabsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.tabsExpanded = !state.tabsExpanded;
+            const openNow = !!state.tabsExpanded;
+            moreTabsBtn.classList.toggle('is-open', openNow);
+            moreTabsBtn.setAttribute('aria-expanded', openNow ? 'true' : 'false');
+            const lbl = moreTabsBtn.querySelector('span');
+            if (lbl) lbl.textContent = openNow ? 'Ver menos' : 'Ver mais';
+            const extraEl = tabsEl.querySelector('#home-tabs-extra-collapse');
+            if (extraEl) {
+              extraEl.classList.toggle('is-open', openNow);
+              extraEl.setAttribute('aria-hidden', openNow ? 'false' : 'true');
+            }
+            tabsEl.dataset.lastHtml = '';
+          });
+        }
       }
 
       const q = state.searchQuery.trim().toLowerCase();

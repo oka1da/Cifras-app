@@ -128,9 +128,10 @@
             state.searchQuery = '';
           }
         }
-        const needTabReset = state.activeTab !== 'Todas' || !!state.homeGroupFilter;
+        const needTabReset = state.activeTab !== 'Todas' || !!state.homeGroupFilter || !!state.tabsExpanded;
         state.activeTab = 'Todas';
         state.homeGroupFilter = null;
+        state.tabsExpanded = false;
         if (needTabReset && typeof renderHome === 'function') {
           renderHome({ skipEntryAnim: true });
         }
@@ -157,8 +158,21 @@
         window.addEventListener('online', syncOfflineStatusUI);
         window.addEventListener('offline', syncOfflineStatusUI);
       }
+      if ($('btn-home-tuner')) {
+        $('btn-home-tuner').addEventListener('click', () => {
+          if ($('home-view') && $('home-view').classList.contains('is-repertoire-searching') && typeof exitRepertoireSearchMode === 'function') {
+            exitRepertoireSearchMode(true, true);
+          }
+          if (typeof metronomeState !== 'undefined' && metronomeState.open && typeof closeMetronomeView === 'function') {
+            closeMetronomeView(true);
+          }
+        }, true);
+      }
       if ($('btn-home-metronome')) {
         $('btn-home-metronome').addEventListener('click', () => {
+          if ($('home-view') && $('home-view').classList.contains('is-repertoire-searching') && typeof exitRepertoireSearchMode === 'function') {
+            exitRepertoireSearchMode(true, true);
+          }
           if (typeof tunerState !== 'undefined' && tunerState.open && typeof closeTunerView === 'function') {
             closeTunerView(true);
           }
@@ -1421,6 +1435,18 @@
           try { localStorage.setItem('ciframaster_mic_strict_seq', state.micStrictSeq ? '1' : '0'); } catch (err) {}
           if (typeof syncAutoScrollOptsUI === 'function') syncAutoScrollOptsUI();
           if (typeof syncStageModeUI === 'function') syncStageModeUI();
+        });
+      }
+      if ($('btn-reader-add-pl')) {
+        $('btn-reader-add-pl').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sid = state.currentSongId;
+          if (!sid || typeof openMoveToPlaylistModal !== 'function') return;
+          openMoveToPlaylistModal(sid, {
+            onMoved: () => {
+              if (typeof syncReaderAddPlBtn === 'function') syncReaderAddPlBtn();
+            }
+          });
         });
       }
       if ($('btn-reader-fav')) {

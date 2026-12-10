@@ -862,6 +862,7 @@ Eu já escuto os teus sinais`
       songs: [],
       playlists: [],
       activeTab: 'Todas',
+      tabsExpanded: false,
       homeGroupBy: 'style',
       homeGroupFilter: null,
       homeGroupExpanded: false,

@@ -283,6 +283,8 @@
         $('home-search-backdrop').classList.remove('view-hidden');
         $('home-cancel-search').classList.remove('view-hidden');
         $('home-search').setAttribute('aria-expanded', 'true');
+        if ($('btn-home-search')) $('btn-home-search').classList.add('active');
+        if ($('btn-home-dock-home')) $('btn-home-dock-home').classList.remove('active');
         if (!wasSearching && typeof pushNav === 'function') {
           pushNav('home-search');
         }
@@ -296,6 +298,8 @@
         cancelHomeSuggest();
         homeView.classList.remove('is-repertoire-searching');
         $('home-search-backdrop').classList.add('view-hidden');
+        if ($('btn-home-search')) $('btn-home-search').classList.remove('active');
+        if ($('btn-home-dock-home')) $('btn-home-dock-home').classList.add('active');
         $('home-cancel-search').classList.add('view-hidden');
         const searchEl = $('home-search');
         searchEl.setAttribute('aria-expanded', 'false');
@@ -1016,7 +1020,7 @@ function initHomeSearchListeners() {
         exitRepertoireSearchMode(true);
       });
       document.addEventListener('click', (e) => {
-        if (e.target.closest('#online-preview-modal, #chord-modal, #btn-home-search, #inline-tap-pills, #inline-chord-picker, #direct-chord-mover, #online-playlist-popover, #online-pl-backdrop, #online-direct-bottom-bar')) return;
+        if (e.target.closest('#online-preview-modal, #chord-modal, #home-dock-wrap, #btn-home-search, #inline-tap-pills, #inline-chord-picker, #direct-chord-mover, #online-playlist-popover, #online-pl-backdrop, #online-direct-bottom-bar')) return;
         if (!e.target.closest('#home-search-wrap') && $('home-view').classList.contains('is-repertoire-searching')) {
           exitRepertoireSearchMode(true);
         }
