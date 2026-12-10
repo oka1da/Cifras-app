@@ -1695,6 +1695,50 @@
     </div>
   </div>
 
+  <!-- CUSTOM TAB MODAL (CRIAR / EDITAR PÍLULA PERSONALIZADA NA HOME) -->
+  <div id="custom-tab-modal" class="modal-overlay view-hidden" style="z-index:100040;" role="dialog" aria-modal="true" aria-labelledby="custom-tab-modal-title">
+    <div class="modal-box pl-settings-box ctab-modal-box" style="max-width:440px;">
+      <div class="modal-header pl-settings-header">
+        <div class="pl-settings-head-titles">
+          <h3 id="custom-tab-modal-title">Nova pílula</h3>
+          <span class="pl-settings-head-sub" id="custom-tab-modal-sub">Escolha um nome e os setlists ou músicas que vão aparecer nela</span>
+        </div>
+        <button type="button" class="btn-icon btn-ghost" id="btn-close-custom-tab-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body pl-settings-body ctab-modal-body">
+        <div class="ctab-name-wrap">
+          <label class="ctab-field-label" for="custom-tab-name-input">Nome da pílula</label>
+          <input type="text" id="custom-tab-name-input" class="ctab-name-input" placeholder="Ex: Barzinho, Acústico, Igreja..." maxlength="32" autocomplete="off" />
+        </div>
+
+        <div class="pl-layout-seg-group ctab-pick-tabs" id="custom-tab-pick-tabs" role="tablist" aria-label="Tipo de item para incluir">
+          <button type="button" class="pl-layout-seg-btn active" id="btn-ctab-pick-songs" data-ctab-src="songs" role="tab" aria-selected="true">
+            <span>Músicas</span>
+            <span class="ctab-count-pill" id="ctab-songs-count">0</span>
+          </button>
+          <button type="button" class="pl-layout-seg-btn" id="btn-ctab-pick-playlists" data-ctab-src="playlists" role="tab" aria-selected="false">
+            <span>Setlists</span>
+            <span class="ctab-count-pill" id="ctab-pls-count">0</span>
+          </button>
+        </div>
+
+        <div class="ctab-search-wrap">
+          <svg class="ctab-search-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+          <input type="search" id="custom-tab-filter-input" class="ctab-search-input" placeholder="Filtrar..." autocomplete="off" />
+        </div>
+
+        <div id="custom-tab-pick-list" class="ctab-pick-list"></div>
+      </div>
+      <div class="modal-footer pl-settings-footer ctab-modal-footer">
+        <button type="button" class="btn-sm btn-danger ctab-del-btn view-hidden" id="btn-custom-tab-delete">Excluir</button>
+        <div class="ctab-footer-right">
+          <button type="button" class="btn-sm ctab-cancel-btn" id="btn-custom-tab-cancel">Cancelar</button>
+          <button type="button" class="btn-primary ctab-save-btn" id="btn-custom-tab-save">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- RECENT SETTINGS MODAL (CONFIGURAÇÕES DE ÚLTIMAS TOCADAS) -->
   <div id="recent-settings-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="recent-settings-modal-title">
     <div class="modal-box pl-settings-box" style="max-width:440px;">
