@@ -4567,3 +4567,41 @@ body.stage-home-active {
     column-gap: 8px;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 17: ESPAÇAMENTO SIMÉTRICO ENTRE COVER, TÍTULO E 3 PONTINHOS NO CARD LISTA
+   Remove a sobra exagerada antes do ⋮ mantendo o mesmo respiro (12px) dos dois lados.
+   ========================================================================== */
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list:not(.pl-no-cover) .hub-pl-mini-card:not(.queue-home-card) {
+  grid-template-columns: 82px minmax(0, 1fr) auto 24px;
+  column-gap: 12px;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list:not(.pl-no-cover) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-title-row {
+  grid-column: 2 / 4;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list:not(.pl-no-cover) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-open {
+  width: 100%;
+  max-width: 100%;
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list:not(.pl-no-cover) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-mini-name.is-overflowing {
+  margin-left: 0;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8px, #000 calc(100% - 10px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 8px, #000 calc(100% - 10px), transparent 100%);
+}
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list:not(.pl-no-cover) .hub-pl-mini-card:not(.queue-home-card) .hub-pl-more-btn {
+  grid-column: 4;
+  width: 28px;
+  height: 32px;
+  margin: -4px -6px 0 0;
+}
+@media (max-width: 380px) {
+  #home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list:not(.pl-no-cover) .hub-pl-mini-card:not(.queue-home-card) {
+    grid-template-columns: 70px minmax(0, 1fr) auto 22px;
+    column-gap: 10px;
+  }
+}
