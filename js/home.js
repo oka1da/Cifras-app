@@ -92,6 +92,7 @@
           </div>
           <div class="tabs-rail-trailing">
             ${isTabsReorder ? `
+              <span class="tabs-reorder-hint">Arraste para reordenar • "Todas" é fixa</span>
               <button type="button" class="tab-reorder-done-btn" id="btn-home-tabs-done" title="Concluir reorganização">
                 <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
                 <span>Concluir</span>
@@ -103,7 +104,6 @@
             `}
           </div>
         </div>
-        ${isTabsReorder ? `<div class="tabs-reorder-hint">Arraste para reordenar as pílulas • "Todas" é fixa</div>` : ''}
       `;
       if (tabsEl && tabsEl.dataset.lastHtml !== tabsHtml) {
         const prevRail = tabsEl.querySelector('#home-tabs-primary-row');
@@ -3888,13 +3888,13 @@
       const startDrag = (pill, startX, startY, isTouch) => {
         if (!pill || pill.dataset.tab === 'Todas' || pill.dataset.tabLocked === '1') return;
 
-        // Ativa o modo de reorganização (destaca todas as pílulas movíveis e mostra botão Concluir)
+        // Ativa o modo de reorganização: expande em grade completa para mostrar todas as pílulas
         if (!state.tabsReorderMode) {
           state.tabsReorderMode = true;
           tabsEl.classList.add('is-reordering-tabs');
           const trailing = tabsEl.querySelector('.tabs-rail-trailing');
           if (trailing) {
-            trailing.innerHTML = '<button type="button" class="tab-reorder-done-btn" id="btn-home-tabs-done" title="Concluir reorganização"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Concluir</span></button>';
+            trailing.innerHTML = '<span class="tabs-reorder-hint">Arraste para reordenar • "Todas" é fixa</span><button type="button" class="tab-reorder-done-btn" id="btn-home-tabs-done" title="Concluir reorganização"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Concluir</span></button>';
             const doneBtn = trailing.querySelector('#btn-home-tabs-done');
             if (doneBtn) {
               doneBtn.addEventListener('click', (ev) => {
@@ -3903,26 +3903,20 @@
               });
             }
           }
-          if (!tabsEl.querySelector('.tabs-reorder-hint')) {
-            const hint = document.createElement('div');
-            hint.className = 'tabs-reorder-hint';
-            hint.textContent = 'Arraste para reordenar as pílulas • "Todas" é fixa';
-            tabsEl.appendChild(hint);
-          }
           tabsEl.dataset.lastHtml = '';
         }
 
         let active = true;
         const rect = pill.getBoundingClientRect();
 
-        // Cria um clone flutuante direto no <body> para escapar de backdrop-filter/overflow do header
+        // Cria um clone flutuante direto no <body> centralizado no toque para acompanhar suavemente
         const ghost = document.createElement('div');
         ghost.className = 'tab-pill-drag-ghost';
         ghost.textContent = pill.textContent || '';
-        ghost.style.left = rect.left + 'px';
-        ghost.style.top = rect.top + 'px';
-        ghost.style.width = rect.width + 'px';
-        ghost.style.height = rect.height + 'px';
+        ghost.style.left = Math.round(startX - rect.width / 2) + 'px';
+        ghost.style.top = Math.round(startY - rect.height / 2) + 'px';
+        ghost.style.width = Math.ceil(rect.width) + 'px';
+        ghost.style.height = Math.ceil(rect.height) + 'px';
         document.body.appendChild(ghost);
 
         pill.classList.remove('is-holding');
@@ -3933,53 +3927,117 @@
         else if (navigator.vibrate) { try { navigator.vibrate(16); } catch (e) {} }
 
         const primaryRow = tabsEl.querySelector('#home-tabs-primary-row');
+        let lastSwapTarget = null;
+        let lastSwapAt = 0;
 
-        const moveSlotToPointer = (clientX) => {
+        const animateFlipMove = (doMove) => {
           if (!primaryRow) return;
-          const rRect = primaryRow.getBoundingClientRect();
-          if (clientX < rRect.left + 36) primaryRow.scrollLeft -= 10;
-          else if (clientX > rRect.right - 36) primaryRow.scrollLeft += 10;
-
-          const candidates = [];
-          primaryRow.querySelectorAll('.tab-pill[data-tab]').forEach(el => {
-            if (el !== pill) candidates.push({ el, locked: el.dataset.tab === 'Todas' });
+          const siblings = Array.from(primaryRow.querySelectorAll('.tab-pill[data-tab]')).filter(el => el !== pill);
+          const firstRects = new Map();
+          siblings.forEach(el => firstRects.set(el, el.getBoundingClientRect()));
+          doMove();
+          syncRowsBalanceLive();
+          siblings.forEach(el => {
+            const first = firstRects.get(el);
+            if (!first) return;
+            const last = el.getBoundingClientRect();
+            const dx = first.left - last.left;
+            const dy = first.top - last.top;
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            el.style.transition = 'none';
+            el.style.transform = `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0)`;
+            void el.offsetHeight;
+            el.style.transition = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1)';
+            el.style.transform = 'translate3d(0, 0, 0)';
+            clearTimeout(el._flipTimer);
+            el._flipTimer = setTimeout(() => {
+              el.style.transition = '';
+              el.style.transform = '';
+            }, 205);
           });
-          if (!candidates.length) return;
+        };
 
-          let best = null;
-          let bestDist = Infinity;
-          for (const c of candidates) {
-            const r = c.el.getBoundingClientRect();
-            const cx = r.left + r.width / 2;
-            const dist = Math.abs(clientX - cx);
-            if (dist < bestDist) {
-              bestDist = dist;
-              best = { ...c, cx };
+        const moveSlotToPointer = (clientX, clientY) => {
+          if (!primaryRow) return;
+          const allPills = Array.from(primaryRow.querySelectorAll('.tab-pill[data-tab]'));
+          const pillIdx = allPills.indexOf(pill);
+          if (pillIdx < 0) return;
+
+          const now = performance.now();
+          let hit = null;
+          for (let i = 0; i < allPills.length; i++) {
+            const el = allPills[i];
+            if (el === pill) continue;
+            const r = el.getBoundingClientRect();
+            if (clientX >= r.left - 4 && clientX <= r.right + 4 && clientY >= r.top - 4 && clientY <= r.bottom + 4) {
+              hit = { el, idx: i, rect: r, locked: el.dataset.tab === 'Todas' };
+              break;
             }
           }
-          if (!best) return;
 
-          // Limite absoluto: nunca permite inserir ANTES da pílula "Todas"
-          const insertAfter = best.locked ? true : (clientX > best.cx);
-          let moved = false;
+          if (!hit) {
+            let best = null;
+            let bestScore = Infinity;
+            for (let i = 0; i < allPills.length; i++) {
+              const el = allPills[i];
+              if (el === pill) continue;
+              const r = el.getBoundingClientRect();
+              const sameRow = clientY >= r.top - 10 && clientY <= r.bottom + 10;
+              const cx = r.left + r.width / 2;
+              const cy = r.top + r.height / 2;
+              const score = sameRow
+                ? Math.abs(clientX - cx)
+                : Math.hypot(clientX - cx, (clientY - cy) * 2.8) + 200;
+              if (score < bestScore) {
+                bestScore = score;
+                best = { el, idx: i, rect: r, locked: el.dataset.tab === 'Todas', sameRow };
+              }
+            }
+            if (!best) return;
+            if (!best.sameRow && bestScore > 260) return;
+            hit = best;
+          }
 
-          if (insertAfter) {
-            const nextSib = best.el.nextSibling;
+          // Evita vai-e-vem ao trocar uma pílula larga pelo lugar de uma pílula menor
+          if (hit.el === lastSwapTarget && (now - lastSwapAt) < 160) return;
+
+          if (hit.locked) {
+            if (pillIdx !== 1) {
+              const afterTodas = hit.el.nextSibling;
+              if (afterTodas !== pill) {
+                animateFlipMove(() => {
+                  if (afterTodas) primaryRow.insertBefore(pill, afterTodas);
+                  else primaryRow.appendChild(pill);
+                });
+                lastSwapTarget = hit.el;
+                lastSwapAt = now;
+                if (typeof cmHaptic === 'function') cmHaptic(6);
+              }
+            }
+            return;
+          }
+
+          // Troca baseada em índice: funciona perfeitamente entre pílulas grandes e pequenas
+          if (pillIdx < hit.idx) {
+            const nextSib = hit.el.nextSibling;
             if (nextSib !== pill) {
-              if (nextSib) primaryRow.insertBefore(pill, nextSib);
-              else primaryRow.appendChild(pill);
-              moved = true;
+              animateFlipMove(() => {
+                if (nextSib) primaryRow.insertBefore(pill, nextSib);
+                else primaryRow.appendChild(pill);
+              });
+              lastSwapTarget = hit.el;
+              lastSwapAt = now;
+              if (typeof cmHaptic === 'function') cmHaptic(6);
             }
-          } else {
-            if (best.el.previousSibling !== pill) {
-              primaryRow.insertBefore(pill, best.el);
-              moved = true;
+          } else if (pillIdx > hit.idx) {
+            if (hit.el.previousSibling !== pill) {
+              animateFlipMove(() => {
+                primaryRow.insertBefore(pill, hit.el);
+              });
+              lastSwapTarget = hit.el;
+              lastSwapAt = now;
+              if (typeof cmHaptic === 'function') cmHaptic(6);
             }
-          }
-
-          if (moved) {
-            syncRowsBalanceLive();
-            if (typeof cmHaptic === 'function') cmHaptic(6);
           }
         };
 
@@ -3989,7 +4047,7 @@
           const pt = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
           if (typeof pt.clientX !== 'number' || typeof pt.clientY !== 'number') return;
           ghost.style.transform = `translate3d(${Math.round(pt.clientX - startX)}px, ${Math.round(pt.clientY - startY)}px, 0) scale(1.06)`;
-          moveSlotToPointer(pt.clientX);
+          moveSlotToPointer(pt.clientX, pt.clientY);
         };
 
         const finish = () => {

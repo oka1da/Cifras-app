@@ -5009,16 +5009,50 @@ body.is-dragging-home-tab {
   50% { transform: rotate(1.1deg); }
 }
 
-/* Ao segurar: todas as pílulas movíveis aparecem selecionadas e prontas para mover */
+/* Ao segurar: expande em grade completa para ver todas as pílulas enquanto move */
+#home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tabs-smart-shell {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 10px 8px;
+  border-radius: 16px;
+  background: var(--home-oled-card);
+  border: 1px solid var(--home-amber-border);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+}
+#home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tabs-scroll-wrap {
+  overflow: visible;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+#home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tabs-smart-rail {
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 0;
+  gap: 7px;
+}
+#home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tabs-rail-trailing {
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0 0;
+  border-left: 0;
+  border-top: 1px solid var(--home-oled-border);
+}
+#home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tabs-reorder-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tab-pill.is-tab-movable {
   border: 1.5px dashed var(--home-amber, var(--accent)) !important;
   background: var(--home-amber-soft, var(--accent-soft)) !important;
   color: var(--home-amber, var(--accent)) !important;
   cursor: grab;
-  animation: cmTabPillWiggle 0.34s ease-in-out infinite;
-}
-#home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tab-pill.is-tab-movable:nth-child(even) {
-  animation-delay: -0.17s;
+  animation: none;
 }
 #home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tab-pill.is-tab-locked {
   opacity: 0.55;
