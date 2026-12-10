@@ -354,9 +354,54 @@
       } catch (e) {}
     }
 
+    const KNOWN_CHORD_FINGERINGS = {
+      '-1,3,2,0,1,0':   { fingers: [0, 3, 2, 0, 1, 0], barre: null }, // C
+      '-1,3,2,3,1,0':   { fingers: [0, 3, 2, 4, 1, 0], barre: null }, // C7
+      '-1,3,2,0,0,0':   { fingers: [0, 3, 2, 0, 0, 0], barre: null }, // C7M
+      '-1,3,2,0,3,3':   { fingers: [0, 2, 1, 0, 3, 4], barre: null }, // C9
+      '-1,3,2,0,3,0':   { fingers: [0, 2, 1, 0, 3, 0], barre: null }, // Cadd9
+      '-1,-1,0,2,3,2':  { fingers: [0, 0, 0, 1, 3, 2], barre: null }, // D
+      '-1,-1,0,2,3,1':  { fingers: [0, 0, 0, 2, 3, 1], barre: null }, // Dm
+      '-1,-1,0,2,1,2':  { fingers: [0, 0, 0, 2, 1, 3], barre: null }, // D7
+      '-1,-1,0,2,1,1':  { fingers: [0, 0, 0, 2, 1, 1], barre: { fret: 1, fromS: 4, toS: 5 } }, // Dm7
+      '-1,-1,0,2,2,2':  { fingers: [0, 0, 0, 1, 2, 3], barre: null }, // D7M
+      '-1,-1,0,2,3,0':  { fingers: [0, 0, 0, 1, 3, 0], barre: null }, // D9 / Dsus2
+      '-1,-1,0,2,3,3':  { fingers: [0, 0, 0, 1, 3, 4], barre: null }, // D4 / Dsus4
+      '2,0,0,2,3,2':    { fingers: [1, 0, 0, 2, 4, 3], barre: null }, // D/F#
+      '0,2,2,1,0,0':    { fingers: [0, 2, 3, 1, 0, 0], barre: null }, // E
+      '0,2,2,0,0,0':    { fingers: [0, 2, 3, 0, 0, 0], barre: null }, // Em
+      '0,2,0,1,0,0':    { fingers: [0, 2, 0, 1, 0, 0], barre: null }, // E7
+      '0,2,2,1,3,0':    { fingers: [0, 2, 3, 1, 4, 0], barre: null }, // E7 full
+      '0,2,0,0,0,0':    { fingers: [0, 2, 0, 0, 0, 0], barre: null }, // Em7
+      '0,2,2,0,3,0':    { fingers: [0, 2, 3, 0, 4, 0], barre: null }, // Em7 alt
+      '0,2,2,0,3,3':    { fingers: [0, 1, 2, 0, 3, 4], barre: null }, // Em7 pop
+      '3,2,0,0,0,3':    { fingers: [2, 1, 0, 0, 0, 3], barre: null }, // G
+      '3,2,0,0,3,3':    { fingers: [2, 1, 0, 0, 3, 4], barre: null }, // G full
+      '3,2,0,0,0,1':    { fingers: [3, 2, 0, 0, 0, 1], barre: null }, // G7
+      '3,2,0,0,0,2':    { fingers: [3, 1, 0, 0, 0, 2], barre: null }, // G7M
+      '-1,2,0,0,3,3':   { fingers: [0, 1, 0, 0, 3, 4], barre: null }, // G/B
+      '-1,0,2,2,2,0':   { fingers: [0, 0, 1, 2, 3, 0], barre: null }, // A
+      '-1,0,2,2,1,0':   { fingers: [0, 0, 2, 3, 1, 0], barre: null }, // Am
+      '-1,0,2,0,2,0':   { fingers: [0, 0, 2, 0, 3, 0], barre: null }, // A7
+      '-1,0,2,0,1,0':   { fingers: [0, 0, 2, 0, 1, 0], barre: null }, // Am7
+      '-1,0,2,1,2,0':   { fingers: [0, 0, 2, 1, 3, 0], barre: null }, // A7M
+      '-1,0,2,2,0,0':   { fingers: [0, 0, 2, 3, 0, 0], barre: null }, // A9 / Asus2
+      '-1,0,2,2,3,0':   { fingers: [0, 0, 1, 2, 3, 0], barre: null }, // A4 / Asus4
+      '-1,2,1,2,0,2':   { fingers: [0, 2, 1, 3, 0, 4], barre: null }, // B7
+      '-1,-1,3,2,1,1':  { fingers: [0, 0, 3, 2, 1, 1], barre: { fret: 1, fromS: 4, toS: 5 } }, // F easy
+      '-1,3,3,2,1,0':   { fingers: [0, 3, 4, 2, 1, 0], barre: null }  // F7M
+    };
+
     function estimateChordFingers(frets) {
       const fingers = [0, 0, 0, 0, 0, 0];
       if (!Array.isArray(frets) || frets.length !== 6) return { fingers, barre: null };
+
+      const key = frets.join(',');
+      if (KNOWN_CHORD_FINGERINGS[key]) {
+        const k = KNOWN_CHORD_FINGERINGS[key];
+        return { fingers: [...k.fingers], barre: k.barre ? { ...k.barre } : null };
+      }
+
       const pressed = [];
       for (let s = 0; s < 6; s++) {
         if (frets[s] > 0) pressed.push({ s, f: frets[s] });
@@ -364,17 +409,24 @@
       if (!pressed.length) return { fingers, barre: null };
       const minFret = Math.min(...pressed.map(p => p.f));
 
-      // Detect valid barre on minFret
+      // Detect authentic barre (pestana) on minFret without false positives on open chords like D/A/Em
       const minIdx = pressed.filter(p => p.f === minFret).map(p => p.s);
       let barre = null;
       if (minIdx.length >= 2) {
         const firstS = minIdx[0];
         const lastS = minIdx[minIdx.length - 1];
+        const span = lastS - firstS;
+        const hasOpenString = frets.some(f => f === 0);
         let valid = true;
         for (let s = firstS; s <= lastS; s++) {
           if (frets[s] < minFret) { valid = false; break; }
         }
-        if (valid) {
+        const isLikelyBarre = valid && (
+          span >= 3 ||
+          (!hasOpenString && pressed.length >= 4 && span >= 2) ||
+          (minFret === 1 && firstS >= 4 && lastS === 5 && pressed.length >= 4)
+        );
+        if (isLikelyBarre) {
           barre = { fret: minFret, fromS: firstS, toS: lastS };
           for (const s of minIdx) fingers[s] = 1;
         }
@@ -406,18 +458,21 @@
       const maxFret = pressed.length ? Math.max(...pressed) : 1;
       const baseFret = maxFret <= 5 ? 1 : minFret;
 
+      const diagInk = 'var(--chord-color)';
+      const diagNumFg = 'var(--bg)';
+
       const W = 190, H = 205;
       const x0 = 36, y0 = 36, sGap = 24, fGap = 30;
       const numFrets = 5;
       let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="display:block;">`;
 
-      // Nut or fret indicator
+      // Nut or fret indicator (estilo clássico Cifra Club, cores neutras originais)
       if (baseFret === 1) {
-        svg += `<rect x="${x0 - 1}" y="${y0 - 4}" width="${sGap * 5 + 2}" height="5" rx="2" fill="var(--text)"/>`;
+        svg += `<rect x="${x0 - 1}" y="${y0 - 4}" width="${sGap * 5 + 2}" height="5" rx="2" fill="${diagInk}"/>`;
       } else if (leftHanded) {
-        svg += `<text x="${x0 + sGap * 5 + 10}" y="${y0 + fGap * 0.65}" text-anchor="start" font-size="13" font-weight="700" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
+        svg += `<text x="${x0 + sGap * 5 + 10}" y="${y0 + fGap * 0.65}" text-anchor="start" font-size="13" font-weight="800" fill="${diagInk}" font-family="var(--mono)">${baseFret}ª</text>`;
       } else {
-        svg += `<text x="${x0 - 10}" y="${y0 + fGap * 0.65}" text-anchor="end" font-size="13" font-weight="700" fill="var(--accent)" font-family="var(--mono)">${baseFret}ª</text>`;
+        svg += `<text x="${x0 - 10}" y="${y0 + fGap * 0.65}" text-anchor="end" font-size="13" font-weight="800" fill="${diagInk}" font-family="var(--mono)">${baseFret}ª</text>`;
       }
 
       // Fret lines
@@ -432,14 +487,17 @@
         svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + fGap * numFrets}" stroke="var(--text-muted)" stroke-width="${(1.8 - origS * 0.14).toFixed(2)}"/>`;
       }
 
-      // Barre indicator
+      // Barre indicator (pestana com número 1 centralizado como no Cifra Club)
+      let barreDispRange = null;
       if (origBarre && (origBarre.fret - baseFret + 1) >= 1 && (origBarre.fret - baseFret + 1) <= numFrets) {
         const by = y0 + (origBarre.fret - baseFret + 0.5) * fGap;
         const sA = leftHanded ? (5 - origBarre.toS) : origBarre.fromS;
         const sB = leftHanded ? (5 - origBarre.fromS) : origBarre.toS;
+        barreDispRange = { fret: origBarre.fret, sA, sB };
         const bx1 = x0 + sA * sGap;
         const bx2 = x0 + sB * sGap;
-        svg += `<line x1="${bx1}" y1="${by}" x2="${bx2}" y2="${by}" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" opacity="0.9"/>`;
+        svg += `<line x1="${bx1}" y1="${by}" x2="${bx2}" y2="${by}" stroke="${diagInk}" stroke-width="18" stroke-linecap="round"/>`;
+        svg += `<text x="${((bx1 + bx2) / 2).toFixed(1)}" y="${(by + 3.8).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="${diagNumFg}" font-family="var(--sans)">1</text>`;
       }
 
       // Dots with finger numbers (1–4), X, O
@@ -453,12 +511,13 @@
         } else if (f === 0) {
           svg += `<circle cx="${x}" cy="${y0 - 16}" r="5" fill="none" stroke="var(--text-muted)" stroke-width="1.8"/>`;
         } else {
+          const onBarre = !!(barreDispRange && f === barreDispRange.fret && s >= barreDispRange.sA && s <= barreDispRange.sB);
           const rel = f - baseFret + 1;
-          if (rel >= 1 && rel <= numFrets) {
+          if (!onBarre && rel >= 1 && rel <= numFrets) {
             const cy = y0 + (rel - 0.5) * fGap;
-            svg += `<circle cx="${x}" cy="${cy}" r="9" fill="var(--accent)"/>`;
+            svg += `<circle cx="${x}" cy="${cy}" r="9.5" fill="${diagInk}"/>`;
             if (finger >= 1 && finger <= 4) {
-              svg += `<text x="${x}" y="${cy + 3.6}" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--accent-fg)" font-family="var(--sans)">${finger}</text>`;
+              svg += `<text x="${x}" y="${(cy + 3.8).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="${diagNumFg}" font-family="var(--sans)">${finger}</text>`;
             }
           }
         }
@@ -500,62 +559,71 @@
       }
       const leftHanded = !!(typeof state !== 'undefined' && state.leftHandedChords);
       const dispFrets = leftHanded ? [...frets].reverse() : frets;
+      const { fingers: origFingers, barre: origBarre } = estimateChordFingers(frets);
+      const dispFingers = leftHanded ? [...origFingers].reverse() : origFingers;
+
       const pressed = dispFrets.filter(f => f > 0);
       const minFret = pressed.length ? Math.min(...pressed) : 1;
       const maxFret = pressed.length ? Math.max(...pressed) : 1;
       const baseFret = maxFret <= 5 ? 1 : minFret;
 
-      const W = 58, H = 62;
-      const x0 = leftHanded ? 8 : 13, y0 = 13, sGap = 7.4, fGap = 9.2;
+      // Cores neutras originais (sem laranja do tema) + numeração de dedos (1-4) estilo Cifra Club
+      const diagInk = 'var(--chord-color)';
+      const diagNumFg = 'var(--bg)';
+
+      const W = 70, H = 74;
+      const x0 = leftHanded ? 9 : 16, y0 = 15, sGap = 9.0, fGap = 11.0;
       const numFrets = 5;
       let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
 
-      const chordColorVar = 'var(--user-chord-color, var(--chord-color))';
       if (baseFret === 1) {
-        svg += `<rect x="${x0 - 0.5}" y="${y0 - 2}" width="${(sGap * 5 + 1).toFixed(1)}" height="2.4" rx="1" fill="var(--text)"/>`;
+        svg += `<rect x="${x0 - 0.6}" y="${y0 - 2.4}" width="${(sGap * 5 + 1.2).toFixed(1)}" height="2.8" rx="1.1" fill="${diagInk}"/>`;
       } else if (leftHanded) {
-        svg += `<text x="${(x0 + sGap * 5 + 3).toFixed(1)}" y="${(y0 + fGap * 0.72).toFixed(1)}" text-anchor="start" font-size="6.8" font-weight="800" fill="${chordColorVar}" font-family="var(--mono)">${baseFret}ª</text>`;
+        svg += `<text x="${(x0 + sGap * 5 + 3.2).toFixed(1)}" y="${(y0 + fGap * 0.74).toFixed(1)}" text-anchor="start" font-size="7.6" font-weight="800" fill="${diagInk}" font-family="var(--mono)">${baseFret}ª</text>`;
       } else {
-        svg += `<text x="${x0 - 3}" y="${(y0 + fGap * 0.72).toFixed(1)}" text-anchor="end" font-size="6.8" font-weight="800" fill="${chordColorVar}" font-family="var(--mono)">${baseFret}ª</text>`;
+        svg += `<text x="${(x0 - 3.4).toFixed(1)}" y="${(y0 + fGap * 0.74).toFixed(1)}" text-anchor="end" font-size="7.6" font-weight="800" fill="${diagInk}" font-family="var(--mono)">${baseFret}ª</text>`;
       }
 
       for (let f = 0; f <= numFrets; f++) {
         const y = (y0 + f * fGap).toFixed(1);
-        svg += `<line x1="${x0}" y1="${y}" x2="${(x0 + sGap * 5).toFixed(1)}" y2="${y}" stroke="var(--border)" stroke-width="0.9"/>`;
+        svg += `<line x1="${x0}" y1="${y}" x2="${(x0 + sGap * 5).toFixed(1)}" y2="${y}" stroke="var(--border)" stroke-width="1"/>`;
       }
       for (let s = 0; s < 6; s++) {
         const x = (x0 + s * sGap).toFixed(1);
-        svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${(y0 + fGap * numFrets).toFixed(1)}" stroke="var(--text-muted)" stroke-width="0.9"/>`;
+        const origS = leftHanded ? (5 - s) : s;
+        svg += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${(y0 + fGap * numFrets).toFixed(1)}" stroke="var(--text-muted)" stroke-width="${(1.15 - origS * 0.08).toFixed(2)}"/>`;
       }
 
-      const minIndices = [];
-      dispFrets.forEach((f, i) => { if (f === minFret && minFret > 0) minIndices.push(i); });
-      if (minIndices.length >= 2) {
-        const firstS = minIndices[0], lastS = minIndices[minIndices.length - 1];
-        let validBarre = true;
-        for (let s = firstS; s <= lastS; s++) {
-          if (dispFrets[s] < minFret) { validBarre = false; break; }
-        }
-        if (validBarre && (minFret - baseFret + 1) >= 1 && (minFret - baseFret + 1) <= numFrets) {
-          const by = (y0 + (minFret - baseFret + 0.5) * fGap).toFixed(1);
-          const bx1 = (x0 + firstS * sGap).toFixed(1);
-          const bx2 = (x0 + lastS * sGap).toFixed(1);
-          svg += `<line x1="${bx1}" y1="${by}" x2="${bx2}" y2="${by}" stroke="${chordColorVar}" stroke-width="5.2" stroke-linecap="round" opacity="0.9"/>`;
-        }
+      // Pestana com dedo 1 centralizado
+      let barreDispRange = null;
+      if (origBarre && (origBarre.fret - baseFret + 1) >= 1 && (origBarre.fret - baseFret + 1) <= numFrets) {
+        const by = y0 + (origBarre.fret - baseFret + 0.5) * fGap;
+        const sA = leftHanded ? (5 - origBarre.toS) : origBarre.fromS;
+        const sB = leftHanded ? (5 - origBarre.fromS) : origBarre.toS;
+        barreDispRange = { fret: origBarre.fret, sA, sB };
+        const bx1 = x0 + sA * sGap;
+        const bx2 = x0 + sB * sGap;
+        svg += `<line x1="${bx1.toFixed(1)}" y1="${by.toFixed(1)}" x2="${bx2.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${diagInk}" stroke-width="8.4" stroke-linecap="round"/>`;
+        svg += `<text x="${((bx1 + bx2) / 2).toFixed(1)}" y="${(by + 2.3).toFixed(1)}" text-anchor="middle" font-size="6.4" font-weight="800" fill="${diagNumFg}" font-family="var(--sans)">1</text>`;
       }
 
       for (let s = 0; s < 6; s++) {
-        const x = (x0 + s * sGap).toFixed(1);
+        const x = x0 + s * sGap;
         const f = dispFrets[s];
+        const finger = dispFingers[s];
         if (f < 0) {
-          svg += `<text x="${x}" y="${y0 - 4}" text-anchor="middle" font-size="6.8" font-weight="700" fill="var(--text-muted)" font-family="var(--mono)">×</text>`;
+          svg += `<text x="${x.toFixed(1)}" y="${y0 - 4.6}" text-anchor="middle" font-size="7.8" font-weight="700" fill="var(--text-muted)" font-family="var(--mono)">×</text>`;
         } else if (f === 0) {
-          svg += `<circle cx="${x}" cy="${y0 - 6.2}" r="2.1" fill="none" stroke="var(--text-muted)" stroke-width="1"/>`;
+          svg += `<circle cx="${x.toFixed(1)}" cy="${y0 - 7.2}" r="2.4" fill="none" stroke="var(--text-muted)" stroke-width="1.15"/>`;
         } else {
+          const onBarre = !!(barreDispRange && f === barreDispRange.fret && s >= barreDispRange.sA && s <= barreDispRange.sB);
           const rel = f - baseFret + 1;
-          if (rel >= 1 && rel <= numFrets) {
-            const cy = (y0 + (rel - 0.5) * fGap).toFixed(1);
-            svg += `<circle cx="${x}" cy="${cy}" r="3.1" fill="${chordColorVar}"/>`;
+          if (!onBarre && rel >= 1 && rel <= numFrets) {
+            const cy = y0 + (rel - 0.5) * fGap;
+            svg += `<circle cx="${x.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.3" fill="${diagInk}"/>`;
+            if (finger >= 1 && finger <= 4) {
+              svg += `<text x="${x.toFixed(1)}" y="${(cy + 2.3).toFixed(1)}" text-anchor="middle" font-size="6.4" font-weight="800" fill="${diagNumFg}" font-family="var(--sans)">${finger}</text>`;
+            }
           }
         }
       }

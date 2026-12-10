@@ -172,6 +172,7 @@
           closeSideDrawer();
           closeAccountModal();
           if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
+          if (typeof closeRecentSettingsModal === 'function') closeRecentSettingsModal();
           if (typeof closePlaylistPlayModePopup === 'function') closePlaylistPlayModePopup();
           if (typeof closePlaylistRenamePopup === 'function') closePlaylistRenamePopup();
           if (typeof metronomeState !== 'undefined' && metronomeState.open) closeMetronomeView();
@@ -1359,7 +1360,84 @@
           if (typeof syncStageModeUI === 'function') syncStageModeUI();
         });
       }
+      if ($('btn-reader-fav')) {
+        $('btn-reader-fav').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const sid = state.currentSongId;
+          if (!sid || typeof toggleFavoriteSong !== 'function') return;
+          const added = toggleFavoriteSong(sid);
+          if (typeof syncReaderFavBtn === 'function') syncReaderFavBtn();
+          if (typeof cmHaptic === 'function') cmHaptic(8);
+          const s = state.songs.find(x => x.id === sid);
+          showToast(added ? `"${s ? s.title : 'Música'}" adicionada aos favoritos!` : `"${s ? s.title : 'Música'}" removida dos favoritos.`, 'success');
+        });
+      }
       syncPlaylistSettingsModalUI();
+      if (typeof syncRecentSettingsModalUI === 'function') syncRecentSettingsModalUI();
+      if ($('btn-close-recent-settings-modal')) {
+        $('btn-close-recent-settings-modal').addEventListener('click', () => closeRecentSettingsModal());
+      }
+      if ($('btn-close-recent-settings-footer')) {
+        $('btn-close-recent-settings-footer').addEventListener('click', () => closeRecentSettingsModal());
+      }
+      if ($('recent-settings-modal')) {
+        $('recent-settings-modal').addEventListener('click', (e) => {
+          if (e.target === $('recent-settings-modal')) closeRecentSettingsModal();
+        });
+      }
+      const updateRecentHomePref = (patch) => {
+        const cur = state.homePrefs || loadHomePrefs();
+        const next = Object.assign({}, cur, patch);
+        if (next.recentExpandedLimit < next.recentDefaultCount) {
+          next.recentExpandedLimit = next.recentDefaultCount;
+        }
+        state.homePrefs = next;
+        saveHomePrefs();
+        if (typeof syncRecentSettingsModalUI === 'function') syncRecentSettingsModalUI();
+        if (typeof syncSettingsModalUI === 'function') syncSettingsModalUI();
+        if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true, force: true });
+      };
+      document.querySelectorAll('#recent-cfg-layout-group [data-recent-layout]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          updateRecentHomePref({ recentLayout: btn.dataset.recentLayout || 'list' });
+        });
+      });
+      document.querySelectorAll('#recent-cfg-count-group [data-recent-count]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const v = Number(btn.dataset.recentCount);
+          const clean = v === 2 ? 2 : (v === 6 ? 6 : 4);
+          updateRecentHomePref({ recentDefaultCount: clean });
+        });
+      });
+      if ($('btn-recent-cfg-limit-down')) {
+        $('btn-recent-cfg-limit-down').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const hp = state.homePrefs || loadHomePrefs();
+          const minL = Number(hp.recentDefaultCount) || 4;
+          const cur = Math.round(Number(hp.recentExpandedLimit) || 10);
+          updateRecentHomePref({ recentExpandedLimit: Math.max(minL, cur - 1) });
+        });
+      }
+      if ($('btn-recent-cfg-limit-up')) {
+        $('btn-recent-cfg-limit-up').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const hp = state.homePrefs || loadHomePrefs();
+          const cur = Math.round(Number(hp.recentExpandedLimit) || 10);
+          updateRecentHomePref({ recentExpandedLimit: Math.min(20, cur + 1) });
+        });
+      }
+      if ($('btn-recent-cfg-collections')) {
+        $('btn-recent-cfg-collections').addEventListener('click', () => {
+          const cur = (state.homePrefs || loadHomePrefs()).recentShowCollections !== false;
+          updateRecentHomePref({ recentShowCollections: !cur });
+        });
+      }
+      if ($('btn-recent-cfg-meta')) {
+        $('btn-recent-cfg-meta').addEventListener('click', () => {
+          const cur = (state.homePrefs || loadHomePrefs()).recentShowMeta !== false;
+          updateRecentHomePref({ recentShowMeta: !cur });
+        });
+      }
       if ($('btn-close-pl-settings-modal')) {
         $('btn-close-pl-settings-modal').addEventListener('click', () => closePlaylistSettingsModal());
       }

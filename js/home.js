@@ -109,8 +109,12 @@
 
       // 1. ÚLTIMAS TOCADAS — Histórico unificado (Cifras, Setlists e Filas)
       if (((isStageHome && !state.stageHideRecent) || (!isStageHome && hp.showRecent)) && state.activeTab === 'Todas' && !q) {
-        const recentDefaultCount = Number(hp.recentDefaultCount) === 2 ? 2 : 4;
+        const rawRecDef = Number(hp.recentDefaultCount);
+        const recentDefaultCount = rawRecDef === 2 ? 2 : (rawRecDef === 6 ? 6 : 4);
         const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
+        const recentLayout = (!isStageHome && (hp.recentLayout === 'grid' || hp.recentLayout === 'compact')) ? hp.recentLayout : 'list';
+        const recentShowCollections = isStageHome || hp.recentShowCollections !== false;
+        const recentShowMeta = isStageHome || hp.recentShowMeta !== false;
         const recentRawList = isStageHome
           ? (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [])
           : (Array.isArray(state.recentSongIds) ? state.recentSongIds : []);
@@ -132,6 +136,7 @@
             seenRecentKeys.add(rKey);
             recentItems.push({ type: 'song', key: rKey, id: s.id, song: s });
           } else if (item.type === 'playlist') {
+            if (!recentShowCollections) continue;
             const pl = state.playlists.find(p => p.id === item.id);
             if (!pl) continue;
             const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
@@ -139,6 +144,7 @@
             seenRecentKeys.add(rKey);
             recentItems.push({ type: 'playlist', key: rKey, id: pl.id, playlist: pl, songs: plSongs, mode: item.mode || '', resumeState: item.resumeState || null });
           } else if (item.type === 'queue') {
+            if (!recentShowCollections) continue;
             const qSongs = (item.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
             if (!qSongs.length) continue;
             seenRecentKeys.add(rKey);
@@ -177,11 +183,9 @@
               const durTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(item.songs) : '';
               const durClean = durTxt ? durTxt.replace(/^~\s*/, '') : '';
               const modeLabel = item.mode === 'shuf' ? 'Aleatório' : (item.mode === 'seq' ? 'Sequência' : '');
-              const metaSub = [
-                `${cnt} ${songsWord}`,
-                durClean,
-                modeLabel
-              ].filter(Boolean).join(' • ');
+              const metaSub = recentShowMeta
+                ? [`${cnt} ${songsWord}`, durClean, modeLabel].filter(Boolean).join(' • ')
+                : `${cnt} ${songsWord}`;
               return `
                 <article class="recent-card is-recent-playlist ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent-pl="${escapeHtml(pl.id)}" data-recent-mode="${escapeHtml(item.mode || '')}">
                   ${!isStageHome ? `<span class="recent-row-ico is-recent-pl-ico" aria-hidden="true">${recentSetlistIcon}</span>` : ''}
@@ -213,11 +217,9 @@
               const modeLabel = item.mode === 'shuf' ? 'Aleatório' : (item.mode === 'seq' ? 'Sequência' : '');
               const srcName = (qObj.sourcePlaylistName || '').trim();
               const showSrc = srcName && srcName.toLowerCase() !== (qObj.name || '').trim().toLowerCase() && srcName.toLowerCase() !== 'setlist';
-              const metaSub = [
-                `${cnt} ${songsWord}`,
-                durClean,
-                showSrc ? `de ${srcName}` : modeLabel
-              ].filter(Boolean).join(' • ');
+              const metaSub = recentShowMeta
+                ? [`${cnt} ${songsWord}`, durClean, showSrc ? `de ${srcName}` : modeLabel].filter(Boolean).join(' • ')
+                : `${cnt} ${songsWord}`;
               return `
                 <article class="recent-card is-recent-queue ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent-queue="${escapeHtml(qObj.id)}" data-recent-mode="${escapeHtml(item.mode || '')}">
                   ${!isStageHome ? `<span class="recent-row-ico is-recent-q-ico" aria-hidden="true">${recentQueueIcon}</span>` : ''}
@@ -275,7 +277,7 @@
                     ` : ''}
                   </div>
                   <div class="recent-card-bottom">
-                    <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist || 'Artista')}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
+                    <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist || 'Artista')}${(recentShowMeta && s.capo) ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
                     ${isStageHome ? `<span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>` : ''}
                   </div>
                 </div>
@@ -284,21 +286,19 @@
             `;
           };
           html += `
-            <section class="recent-section" aria-label="Últimas tocadas">
+            <section class="recent-section recent-layout-${recentLayout}" aria-label="Últimas tocadas">
               <div class="recent-header">
                 <h2>Últimas tocadas</h2>
                 <div class="recent-header-actions">
-                  ${hasMoreRecent ? `
-                    <button type="button" class="recent-toggle-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
-                      <span>${isRecentExpanded ? 'Ver menos' : 'Ver mais'}</span>
-                      <svg class="ico-svg ico-svg-sm recent-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  ${!isStageHome ? `
+                    <button type="button" class="hub-icon-btn" id="btn-hub-recent-settings" title="Configurações de Últimas tocadas" aria-label="Configurações de Últimas tocadas">
+                      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     </button>
-                  ` : ''}
-                  ${isStageHome ? `
+                  ` : `
                     <button type="button" class="recent-hide-stage-btn" id="btn-stage-hide-recent" title="Ocultar Últimas tocadas no Modo Palco" aria-label="Ocultar Últimas tocadas no Modo Palco">
                       <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
                     </button>
-                  ` : ''}
+                  `}
                   <button type="button" class="recent-clear-btn" id="btn-clear-recent-all" title="Limpar Últimas tocadas" aria-label="Limpar Últimas tocadas">
                     <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                   </button>
@@ -318,6 +318,14 @@
                   </div>
                 ` : ''}
               </div>
+              ${hasMoreRecent ? `
+                <div class="recent-footer">
+                  <button type="button" class="recent-more-btn ${isRecentExpanded ? 'is-expanded' : ''}" id="btn-toggle-recent-all" data-remaining-count="${extraRecent.length}" aria-expanded="${isRecentExpanded ? 'true' : 'false'}">
+                    <span>${isRecentExpanded ? 'Ver menos' : `Ver mais (${extraRecent.length})`}</span>
+                    <svg class="ico-svg ico-svg-sm recent-toggle-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                </div>
+              ` : ''}
             </section>
           `;
         }
@@ -1989,6 +1997,14 @@
         });
       });
 
+      const btnHubRecentSettings = $('btn-hub-recent-settings');
+      if (btnHubRecentSettings) {
+        btnHubRecentSettings.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof openRecentSettingsModal === 'function') openRecentSettingsModal();
+        });
+      }
+
       const recentCollapse = $('recent-extra-collapse');
       const btnToggleRecentAll = $('btn-toggle-recent-all');
       if (btnToggleRecentAll) {
@@ -1997,8 +2013,9 @@
           const expanded = !!state.recentSongsExpanded;
           btnToggleRecentAll.classList.toggle('is-expanded', expanded);
           btnToggleRecentAll.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          const remCnt = Number(btnToggleRecentAll.dataset.remainingCount) || 0;
           const lbl = btnToggleRecentAll.querySelector('span');
-          if (lbl) lbl.textContent = expanded ? 'Ver menos' : 'Ver mais';
+          if (lbl) lbl.textContent = expanded ? 'Ver menos' : (remCnt > 0 ? `Ver mais (${remCnt})` : 'Ver mais');
           if (recentCollapse) {
             recentCollapse.classList.toggle('is-open', expanded);
             recentCollapse.setAttribute('aria-hidden', expanded ? 'false' : 'true');

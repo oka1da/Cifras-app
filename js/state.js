@@ -264,8 +264,11 @@ Eu já escuto os teus sinais`
     function loadHomePrefs() {
       const defaults = {
         showRecent: true,
+        recentLayout: 'list',
         recentDefaultCount: 4,
         recentExpandedLimit: 10,
+        recentShowCollections: true,
+        recentShowMeta: true,
         showStyleTabs: true,
         showStageBtn: true,
         playlistsLimit: 4,
@@ -279,14 +282,19 @@ Eu já escuto os teus sinais`
         if (!raw) return defaults;
         const p = JSON.parse(raw);
         if (!p || typeof p !== 'object') return defaults;
-        const recentDefaultCount = Number(p.recentDefaultCount) === 2 ? 2 : 4;
+        const rawDefCnt = Number(p.recentDefaultCount);
+        const recentDefaultCount = rawDefCnt === 2 ? 2 : (rawDefCnt === 6 ? 6 : 4);
+        const recentLayout = (p.recentLayout === 'grid' || p.recentLayout === 'compact') ? p.recentLayout : 'list';
         return {
           showRecent: p.showRecent !== false,
+          recentLayout,
           recentDefaultCount,
           recentExpandedLimit: Number.isFinite(Number(p.recentExpandedLimit)) ? Math.max(recentDefaultCount, Math.min(20, Math.round(Number(p.recentExpandedLimit)))) : 10,
+          recentShowCollections: p.recentShowCollections !== false,
+          recentShowMeta: p.recentShowMeta !== false,
           showStyleTabs: p.showStyleTabs !== false,
           showStageBtn: p.showStageBtn !== false,
-          playlistsLimit: Number.isFinite(Number(p.playlistsLimit)) ? Math.max(1, Math.min(10, Math.round(Number(p.playlistsLimit)))) : 3,
+          playlistsLimit: Number.isFinite(Number(p.playlistsLimit)) ? Math.max(1, Math.min(10, Math.round(Number(p.playlistsLimit)))) : 4,
           looseSongsLimit: Number.isFinite(Number(p.looseSongsLimit)) ? Math.max(1, Math.min(20, Math.round(Number(p.looseSongsLimit)))) : 3,
           sortMode: p.sortMode === 'alpha' ? 'alpha' : 'freq',
           sectionOrder: sanitizeHomeSectionOrder(p.sectionOrder),
@@ -1211,6 +1219,7 @@ Eu já escuto os teus sinais`
         else if (top === 'online-preview-modal') closeOnlinePreviewModal(true);
         else if (top === 'online-modal') closeOnlineModal(true);
         else if (top === 'playlist-settings-modal') closePlaylistSettingsModal(true);
+        else if (top === 'recent-settings-modal') closeRecentSettingsModal(true);
         else if (top === 'stage-mode-modal') closeStageModeModal(true);
         else if (top === 'home-group') {
           state.homeGroupFilter = null;

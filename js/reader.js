@@ -1259,6 +1259,7 @@
         keyBadge.innerHTML = `<span style="color:var(--text-muted);">Tom:</span> <span style="color:var(--chord-color);">${escapeHtml(curKey)}</span>`;
       }
       applyMarqueeIfNeeded($('floating-top-song-title'), formatArtistAndSong(song));
+      if (typeof syncReaderFavBtn === 'function') syncReaderFavBtn();
     }
 
     function collapseTopBar() {
@@ -1802,6 +1803,74 @@
         modal.classList.remove('view-hidden');
         if (!wasOpen && typeof pushNav === 'function') pushNav('playlist-settings-modal');
       }
+    }
+
+    function syncReaderFavBtn() {
+      const btn = $('btn-reader-fav');
+      if (!btn) return;
+      const sid = state.currentSongId;
+      const isFav = !!(sid && typeof isFavoriteSong === 'function' && isFavoriteSong(sid));
+      btn.classList.toggle('is-fav', isFav);
+      btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+      btn.title = isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
+      btn.setAttribute('aria-label', isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos');
+    }
+
+    function syncRecentSettingsModalUI() {
+      const hp = state.homePrefs || loadHomePrefs();
+      const layout = (hp.recentLayout === 'grid' || hp.recentLayout === 'compact') ? hp.recentLayout : 'list';
+      const defCnt = Number(hp.recentDefaultCount) === 2 ? 2 : (Number(hp.recentDefaultCount) === 6 ? 6 : 4);
+      const maxLim = Math.max(defCnt, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
+      const showCol = hp.recentShowCollections !== false;
+      const showMeta = hp.recentShowMeta !== false;
+
+      document.querySelectorAll('#recent-cfg-layout-group [data-recent-layout]').forEach(btn => {
+        const isAct = btn.dataset.recentLayout === layout;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      });
+      const subEl = $('recent-cfg-layout-sub');
+      if (subEl) {
+        if (layout === 'grid') subEl.textContent = 'Cards em 2 colunas no estilo dos setlists';
+        else if (layout === 'compact') subEl.textContent = 'Cards pequenos em 2 colunas para ver mais itens';
+        else subEl.textContent = 'Lista limpa em 1 coluna com altura compacta';
+      }
+      document.querySelectorAll('#recent-cfg-count-group [data-recent-count]').forEach(btn => {
+        const isAct = Number(btn.dataset.recentCount) === defCnt;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      });
+      if ($('recent-cfg-limit-val')) $('recent-cfg-limit-val').textContent = String(maxLim);
+      if ($('btn-recent-cfg-limit-down')) $('btn-recent-cfg-limit-down').disabled = maxLim <= defCnt;
+      if ($('btn-recent-cfg-limit-up')) $('btn-recent-cfg-limit-up').disabled = maxLim >= 20;
+
+      const setSw = (id, on) => {
+        const el = $(id);
+        if (!el) return;
+        el.classList.toggle('is-on', !!on);
+        el.setAttribute('aria-checked', on ? 'true' : 'false');
+      };
+      setSw('btn-recent-cfg-collections', showCol);
+      setSw('btn-recent-cfg-meta', showMeta);
+    }
+
+    function openRecentSettingsModal() {
+      syncRecentSettingsModalUI();
+      const modal = $('recent-settings-modal');
+      if (!modal) return;
+      if (typeof cancelHideAnim === 'function') cancelHideAnim(modal);
+      const wasOpen = !modal.classList.contains('view-hidden');
+      modal.classList.remove('view-hidden');
+      if (!wasOpen && typeof pushNav === 'function') pushNav('recent-settings-modal');
+    }
+
+    function closeRecentSettingsModal(skipHistory) {
+      const modal = $('recent-settings-modal');
+      const wasOpen = !!(modal && !modal.classList.contains('view-hidden'));
+      if (!wasOpen) return;
+      if (typeof hideWithAnim === 'function') hideWithAnim(modal, 160);
+      else modal.classList.add('view-hidden');
+      if (skipHistory !== true && typeof popNav === 'function') popNav('recent-settings-modal');
     }
 
     function closePlaylistSettingsModal(skipHistory) {
