@@ -94,7 +94,11 @@
     <header class="home-header">
       <div class="header-top">
         <div class="header-brand-row">
-          <div class="brand">
+          <div class="header-left-group">
+            <button type="button" class="btn-header-menu" id="btn-open-drawer" title="Abrir menu" aria-label="Abrir menu">
+              <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            </button>
+            <div class="brand">
             <span class="brand-wave-mark" aria-hidden="true">
               <svg viewBox="0 0 28 24" width="26" height="22" fill="none">
                 <line x1="2" y1="10" x2="2" y2="14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
@@ -107,6 +111,7 @@
               </svg>
             </span>
             <span>CifraMaster</span>
+            </div>
           </div>
           <div class="header-right-actions">
             <span id="home-offline-badge" class="offline-badge view-hidden" role="status" aria-live="polite">Offline</span>
@@ -136,9 +141,9 @@
 
     <div id="home-dock-wrap">
       <nav class="home-dock" role="toolbar" aria-label="Navegação da tela inicial">
-        <button type="button" class="dock-item" id="btn-open-drawer" title="Abrir menu" aria-label="Abrir menu">
-          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
-          <span class="dock-label">Menu</span>
+        <button type="button" class="dock-item active" id="btn-home-dock-home" title="Início" aria-label="Home">
+          <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6"/></svg>
+          <span class="dock-label">Home</span>
         </button>
         <button type="button" class="dock-item" id="btn-home-search" title="Buscar cifras" aria-label="Buscar cifras">
           <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
@@ -1709,13 +1714,13 @@
                   <span class="stage-opt-sub" id="recent-cfg-layout-sub">Lista limpa em 1 coluna com altura compacta</span>
                 </div>
                 <div class="pl-layout-seg-group" id="recent-cfg-layout-group" role="group" aria-label="Modelo de exibição de Últimas tocadas">
-                  <button type="button" class="pl-layout-seg-btn active" data-recent-layout="list" aria-pressed="true">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
-                    <span>Lista</span>
-                  </button>
                   <button type="button" class="pl-layout-seg-btn" data-recent-layout="grid" aria-pressed="false">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                     <span>Grade</span>
+                  </button>
+                  <button type="button" class="pl-layout-seg-btn active" data-recent-layout="list" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                    <span>Lista</span>
                   </button>
                   <button type="button" class="pl-layout-seg-btn" data-recent-layout="compact" aria-pressed="false">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="5" rx="1"/><rect x="14" y="5" width="7" height="5" rx="1"/><rect x="3" y="14" width="7" height="5" rx="1"/><rect x="14" y="14" width="7" height="5" rx="1"/></svg>
