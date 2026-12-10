@@ -4708,3 +4708,47 @@ body.stage-home-active {
 .hub-pl-more-menu.is-portal .hub-pl-more-item[data-pl-menu-fav].is-active .ico-svg {
   fill: var(--accent);
 }
+
+
+/* ==========================================================================
+   ETAPA 22: MENU NO CABEÇALHO ANTES DO NOME DO APP + HOME NA DOCK
+   ========================================================================== */
+.header-left-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.btn-header-menu {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 12px;
+  background: var(--home-oled-card, var(--bg-card));
+  border: 1px solid var(--home-oled-border, var(--border));
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+.btn-header-menu .ico-svg {
+  width: 19px;
+  height: 19px;
+}
+.btn-header-menu:hover {
+  border-color: var(--home-amber-border, var(--accent));
+  background: var(--home-oled-elev, var(--bg-elev));
+  color: var(--home-amber, var(--accent));
+}
+.btn-header-menu:active {
+  transform: scale(0.94);
+}
+@media (hover: none), (pointer: coarse) {
+  .btn-header-menu:hover {
+    border-color: var(--home-oled-border, var(--border)) !important;
+    background: var(--home-oled-card, var(--bg-card)) !important;
+    color: var(--text) !important;
+  }
+}

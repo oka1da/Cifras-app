@@ -2194,3 +2194,114 @@ body.pl-menu-active .hub-pl-mini-name-track {
   width: 16px;
   height: 16px;
 }
+
+
+/* ==========================================================================
+   ETAPA 22: ÚLTIMAS TOCADAS — COVER NO MODO GRADE + COMPACTO SEM PÍLULA E MARQUEE
+   ========================================================================== */
+
+/* Rolagem suave padrão do app para nomes extensos em Últimas tocadas */
+#home-view:not(.is-stage-home) .recent-card-title {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#home-view:not(.is-stage-home) .recent-card-title.is-overflowing {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8px, #000 calc(100% - 10px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 8px, #000 calc(100% - 10px), transparent 100%);
+}
+#home-view:not(.is-stage-home) .recent-card-title.is-overflowing .hub-pl-mini-name-track {
+  display: inline-flex;
+  gap: 28px;
+  padding-left: 8px;
+  animation: pl-name-marquee var(--pl-marquee-dur, 12s) linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  #home-view:not(.is-stage-home) .recent-card-title.is-overflowing .hub-pl-mini-name-track {
+    animation: none;
+  }
+}
+
+/* --- MODO GRADE: COVER QUADRADO UM POUCO MENOR QUE O SETLIST (48x48px) --- */
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card {
+  min-height: 128px;
+  padding: 13px 13px 12px;
+  row-gap: 10px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .hub-pl-art-card.recent-art-card {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: end;
+  justify-self: start;
+  width: 48px !important;
+  height: 48px !important;
+  margin-top: 2px;
+  border-radius: 11px;
+  overflow: hidden;
+  display: block;
+  background: var(--home-oled-elev, var(--bg-elev));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.42);
+  position: relative;
+  pointer-events: none;
+}
+[data-theme="light"] #home-view:not(.is-stage-home) .recent-section.recent-layout-grid .hub-pl-art-card.recent-art-card {
+  border-color: var(--border);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .hub-pl-art-card.recent-art-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.22) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-grid .hub-pl-art-card.recent-art-card.is-fallback .hub-pl-art-fallback-ico {
+  display: flex;
+  color: var(--home-amber, var(--accent));
+  opacity: 0.78;
+}
+@media (max-width: 360px) {
+  #home-view:not(.is-stage-home) .recent-section.recent-layout-grid .recent-card {
+    min-height: 120px;
+  }
+  #home-view:not(.is-stage-home) .recent-section.recent-layout-grid .hub-pl-art-card.recent-art-card {
+    width: 44px !important;
+    height: 44px !important;
+  }
+}
+
+/* --- MODO COMPACTO: SETLIST/FILA SEM PÍLULA AO LADO DE "3 / 5 min" + MAIS ESPAÇO PRO NOME --- */
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card {
+  padding: 9px 10px;
+  gap: 6px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card-body {
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-compact-type {
+  color: var(--home-amber, var(--accent));
+  font-weight: 700;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-compact-sep {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-card-artist {
+  font-size: 0.73rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+#home-view:not(.is-stage-home) .recent-section.recent-layout-compact .recent-queue-menu-btn {
+  width: 22px;
+  height: 24px;
+  margin-right: -4px;
+}
