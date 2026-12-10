@@ -129,10 +129,11 @@
             state.searchQuery = '';
           }
         }
-        const needTabReset = state.activeTab !== 'Todas' || !!state.homeGroupFilter || !!state.tabsExpanded;
+        const needTabReset = state.activeTab !== 'Todas' || !!state.homeGroupFilter || !!state.tabsExpanded || !!state.tabsReorderMode;
         state.activeTab = 'Todas';
         state.homeGroupFilter = null;
         state.tabsExpanded = false;
+        state.tabsReorderMode = false;
         if (needTabReset && typeof renderHome === 'function') {
           renderHome({ skipEntryAnim: true });
         }
@@ -249,6 +250,7 @@
           if (typeof closePlaylistSettingsModal === 'function') closePlaylistSettingsModal();
           if (typeof closeRecentSettingsModal === 'function') closeRecentSettingsModal();
           if (typeof closeCustomTabModal === 'function') closeCustomTabModal();
+          if (state.tabsReorderMode && typeof exitHomeTabsReorderMode === 'function') exitHomeTabsReorderMode();
           if (typeof closePlaylistPlayModePopup === 'function') closePlaylistPlayModePopup();
           if (typeof closePlaylistRenamePopup === 'function') closePlaylistRenamePopup();
           if (typeof metronomeState !== 'undefined' && metronomeState.open) closeMetronomeView();

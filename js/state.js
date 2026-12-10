@@ -302,11 +302,12 @@ Eu já escuto os teus sinais`
       const customKeys = cTabs.map(t => 'custom:' + t.id);
       const validAll = [...DEFAULT_HOME_TABS_ORDER, ...customKeys];
       const validSet = new Set(validAll);
-      const out = [];
+      // Limite fixo: "Todas" sempre permanece na primeira posição (índice 0)
+      const out = ['Todas'];
       if (Array.isArray(order)) {
         order.forEach(k => {
           const s = String(k || '');
-          if (validSet.has(s) && !out.includes(s)) out.push(s);
+          if (s !== 'Todas' && validSet.has(s) && !out.includes(s)) out.push(s);
         });
       }
       validAll.forEach(k => {
@@ -919,6 +920,7 @@ Eu já escuto os teus sinais`
       playlists: [],
       activeTab: 'Todas',
       tabsExpanded: false,
+      tabsReorderMode: false,
       homeGroupBy: 'style',
       homeGroupFilter: null,
       homeGroupExpanded: false,

@@ -74,31 +74,42 @@
       const extraTabs = orderedTabs.slice(3);
       if (isStageHome || !hp.showStyleTabs || !orderedTabs.includes(state.activeTab)) state.activeTab = 'Todas';
       const isExtraTabActive = extraTabs.includes(state.activeTab);
-      const isTabsExpanded = !!state.tabsExpanded;
+      const isTabsReorder = !isStageHome && !!state.tabsReorderMode;
+      const isTabsExpanded = isTabsReorder || !!state.tabsExpanded;
+      if (tabsEl) tabsEl.classList.toggle('is-reordering-tabs', isTabsReorder);
       const getTabLabel = (tabKey) => {
         if (customTabMap.has(tabKey)) return customTabMap.get(tabKey).name;
         return tabKey;
       };
+      const renderTabPillBtn = (tab) => {
+        const isLocked = tab === 'Todas';
+        const isCustom = customTabMap.has(tab);
+        return `<button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''} ${isCustom ? 'is-custom-tab' : ''} ${isLocked ? 'is-tab-locked' : 'is-tab-movable'}" data-tab="${escapeHtml(tab)}" ${isLocked ? 'data-tab-locked="1"' : ''}>${escapeHtml(getTabLabel(tab))}</button>`;
+      };
       const tabsHtml = `
         <div class="tabs-primary-row" id="home-tabs-primary-row">
-          ${primaryTabs.map(tab => `
-            <button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''} ${customTabMap.has(tab) ? 'is-custom-tab' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(getTabLabel(tab))}</button>
-          `).join('')}
-          <button type="button" class="tab-more-link ${isTabsExpanded ? 'is-open' : ''} ${isExtraTabActive ? 'has-active-child' : ''}" id="btn-home-tabs-more" aria-expanded="${isTabsExpanded ? 'true' : 'false'}">
-            <span>${isTabsExpanded ? 'Ver menos' : 'Ver mais'}</span>
-            <svg class="ico-svg ico-svg-sm tab-more-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
+          ${primaryTabs.map(renderTabPillBtn).join('')}
+          ${isTabsReorder ? `
+            <button type="button" class="tab-reorder-done-btn" id="btn-home-tabs-more" title="Concluir reorganização">
+              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Concluir</span>
+            </button>
+          ` : `
+            <button type="button" class="tab-more-link ${isTabsExpanded ? 'is-open' : ''} ${isExtraTabActive ? 'has-active-child' : ''}" id="btn-home-tabs-more" aria-expanded="${isTabsExpanded ? 'true' : 'false'}">
+              <span>${isTabsExpanded ? 'Ver menos' : 'Ver mais'}</span>
+              <svg class="ico-svg ico-svg-sm tab-more-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+          `}
         </div>
         <div class="tabs-extra-collapse ${isTabsExpanded ? 'is-open' : ''}" id="home-tabs-extra-collapse" aria-hidden="${isTabsExpanded ? 'false' : 'true'}">
           <div class="tabs-extra-inner">
             <div class="tabs-extra-row" id="home-tabs-extra-row">
-              ${extraTabs.map(tab => `
-                <button type="button" class="tab-pill ${state.activeTab === tab ? 'active' : ''} ${customTabMap.has(tab) ? 'is-custom-tab' : ''}" data-tab="${escapeHtml(tab)}">${escapeHtml(getTabLabel(tab))}</button>
-              `).join('')}
+              ${extraTabs.map(renderTabPillBtn).join('')}
               <button type="button" class="tab-pill-add-custom" id="btn-home-tabs-add-custom" title="Adicionar pílula personalizada" aria-label="Adicionar pílula personalizada">
                 <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
               </button>
             </div>
+            ${isTabsReorder ? `<div class="tabs-reorder-hint">Arraste para reordenar as pílulas • "Todas" é fixa</div>` : ''}
           </div>
         </div>
       `;
@@ -106,9 +117,14 @@
         tabsEl.dataset.lastHtml = tabsHtml;
         tabsEl.innerHTML = tabsHtml;
         tabsEl.querySelectorAll('.tab-pill[data-tab]').forEach(btn => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', (e) => {
+            if (state.tabsReorderMode) {
+              e.preventDefault();
+              e.stopPropagation();
+              return;
+            }
             const justDragged = Number(btn.dataset.justDragged || 0);
-            if (justDragged && (Date.now() - justDragged) < 420) return;
+            if (justDragged && (Date.now() - justDragged) < 460) return;
             const nextTab = btn.dataset.tab;
             const prevTab = state.activeTab;
             const hadGroup = !!state.homeGroupFilter;
@@ -131,6 +147,10 @@
         if (moreTabsBtn) {
           moreTabsBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (state.tabsReorderMode) {
+              if (typeof exitHomeTabsReorderMode === 'function') exitHomeTabsReorderMode();
+              return;
+            }
             state.tabsExpanded = !state.tabsExpanded;
             const openNow = !!state.tabsExpanded;
             moreTabsBtn.classList.toggle('is-open', openNow);
@@ -149,6 +169,9 @@
         if (addCustomTabBtn) {
           addCustomTabBtn.addEventListener('click', (e) => {
             e.stopPropagation();
+            if (state.tabsReorderMode && typeof exitHomeTabsReorderMode === 'function') {
+              exitHomeTabsReorderMode();
+            }
             if (typeof openCustomTabModal === 'function') openCustomTabModal(null);
           });
         }
@@ -1644,6 +1667,9 @@
             if (typeof hydrateRecentArtInBackground === 'function') {
               hydrateRecentArtInBackground();
             }
+            if (typeof scrollExpandedSectionIntoView === 'function') {
+              scrollExpandedSectionIntoView(toggleLooseBtn.closest('.home-hub-section, .home-block') || card, extra);
+            }
           }
         });
       }
@@ -1682,8 +1708,11 @@
           togglePlPill.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
           const lbl = togglePlPill.querySelector('span');
           if (lbl) lbl.textContent = isOpen ? 'Ver menos' : `Ver mais (${remCount})`;
-          if (isOpen && extraWrap) {
-            requestAnimationFrame(() => syncPlaylistNameMarquees(extraWrap));
+          if (isOpen) {
+            if (extraWrap) requestAnimationFrame(() => syncPlaylistNameMarquees(extraWrap));
+            if (typeof scrollExpandedSectionIntoView === 'function') {
+              scrollExpandedSectionIntoView(togglePlPill.closest('.home-hub-section, .home-block') || hubCard, extraCollapse);
+            }
           }
         });
       }
@@ -2317,8 +2346,13 @@
           if (recentCollapse) {
             recentCollapse.classList.toggle('is-open', expanded);
             recentCollapse.setAttribute('aria-hidden', expanded ? 'false' : 'true');
-            if (expanded && typeof syncPlaylistNameMarquees === 'function') {
-              requestAnimationFrame(() => syncPlaylistNameMarquees(recentCollapse));
+            if (expanded) {
+              if (typeof syncPlaylistNameMarquees === 'function') {
+                requestAnimationFrame(() => syncPlaylistNameMarquees(recentCollapse));
+              }
+              if (typeof scrollExpandedSectionIntoView === 'function') {
+                scrollExpandedSectionIntoView(btnToggleRecentAll.closest('.recent-section, .home-block') || recentCollapse, recentCollapse);
+              }
             }
           }
         });
@@ -3591,53 +3625,209 @@
     }
 
 
+    // ROLAGEM INTELIGENTE AO EXPANDIR "VER MAIS" NA TELA INICIAL
+    // Sobe o bloco para não ficar atrás da dock, limitando o início um pouco acima do meio da tela.
+    let _expandScrollTimer1 = null;
+    let _expandScrollTimer2 = null;
+
+    function scrollExpandedSectionIntoView(sectionEl, extraEl) {
+      if (!sectionEl || typeof window === 'undefined') return;
+      clearTimeout(_expandScrollTimer1);
+      clearTimeout(_expandScrollTimer2);
+
+      const getScrollHost = () => {
+        const homeMain = $('home-content');
+        if (homeMain && homeMain.scrollHeight > homeMain.clientHeight + 8) {
+          const ov = window.getComputedStyle(homeMain).overflowY;
+          if (ov === 'auto' || ov === 'scroll') return homeMain;
+        }
+        return window;
+      };
+
+      const performAdjust = (useProjectedGrowth) => {
+        if (!sectionEl || !document.body.contains(sectionEl)) return;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+        const headerEl = document.querySelector('#home-view .home-header');
+        const headerBottom = headerEl ? Math.round(headerEl.getBoundingClientRect().bottom) : 0;
+        const dockEl = $('home-dock-wrap');
+        const dockVisible = !!(dockEl && !dockEl.classList.contains('view-hidden') && dockEl.offsetHeight > 0);
+        const dockTop = dockVisible ? Math.round(dockEl.getBoundingClientRect().top) : vh;
+        const safeBottom = dockTop - 16;
+
+        // Limite vertical um pouco acima do meio da tela (~36% da altura) para o início do layout
+        const upperLimitY = Math.max(headerBottom + 12, Math.round(vh * 0.36));
+
+        const secRect = sectionEl.getBoundingClientRect();
+        let extraGrowth = 0;
+        if (useProjectedGrowth && extraEl) {
+          const curH = extraEl.getBoundingClientRect().height;
+          const innerWrap = extraEl.firstElementChild;
+          const innerContent = innerWrap && innerWrap.firstElementChild;
+          const fullH = innerContent
+            ? Math.max(innerContent.getBoundingClientRect().height, innerWrap.scrollHeight)
+            : (innerWrap ? innerWrap.scrollHeight : 0);
+          extraGrowth = Math.max(0, fullH - curH);
+        }
+
+        const projectedBottom = secRect.bottom + extraGrowth;
+        if (projectedBottom <= safeBottom) return;
+
+        const neededDelta = projectedBottom - safeBottom;
+        let delta = 0;
+
+        if (secRect.top > upperLimitY) {
+          // O início da seção está abaixo do limite: sobe no máximo até um pouco acima do meio da tela
+          const maxDelta = secRect.top - upperLimitY;
+          delta = Math.min(neededDelta, maxDelta);
+        } else if (extraEl) {
+          // O início já está na metade superior: só sobe se a área expandida começar escondida perto/atrás da dock
+          const extraTop = extraEl.getBoundingClientRect().top;
+          if (extraTop > safeBottom - 84) {
+            const maxToHeader = Math.max(0, secRect.top - (headerBottom + 12));
+            delta = Math.min(neededDelta, maxToHeader);
+          }
+        }
+
+        if (delta < 8) return;
+        const host = getScrollHost();
+        if (host === window) {
+          const targetY = Math.max(0, Math.round((window.scrollY || window.pageYOffset || 0) + delta));
+          try { window.scrollTo({ top: targetY, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, targetY); }
+        } else {
+          const targetY = Math.max(0, Math.round(host.scrollTop + delta));
+          try { host.scrollTo({ top: targetY, behavior: 'smooth' }); } catch (e) { host.scrollTop = targetY; }
+        }
+      };
+
+      _expandScrollTimer1 = setTimeout(() => performAdjust(true), 60);
+      _expandScrollTimer2 = setTimeout(() => performAdjust(false), 370);
+    }
+
     // SEGURAR E ARRASTAR PARA REORDENAR PÍLULAS DA TELA INICIAL (#style-tabs)
+    // - Ao segurar uma pílula, todas as pílulas movíveis aparecem selecionadas para mover.
+    // - "Todas" é fixa no primeiro lugar (nunca pode ser movida nem substituída).
+    // - Clone flutuante em document.body (evita bug de position:fixed dentro do header com backdrop-filter).
+    let _tabsReorderLastTouchEnd = 0;
+
+    function exitHomeTabsReorderMode() {
+      if (!state.tabsReorderMode) return;
+      state.tabsReorderMode = false;
+      const tabsEl = $('style-tabs');
+      if (tabsEl) {
+        tabsEl.classList.remove('is-reordering-tabs');
+        tabsEl.dataset.lastHtml = '';
+      }
+      if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+    }
+
     function bindHomeTabsDrag(tabsEl) {
       if (!tabsEl) return;
-      const HOLD_MS = 260;
-      const MOVE_CANCEL_PX = 8;
+      const HOLD_MS = 280;
+      const MOVE_CANCEL_PX = 10;
 
-      const startDrag = (pill, startClientX, startClientY) => {
-        if (!pill) return;
+      if (!window._cmTabsReorderOutsideBound) {
+        window._cmTabsReorderOutsideBound = true;
+        document.addEventListener('click', (ev) => {
+          if (!state.tabsReorderMode) return;
+          if ((Date.now() - _tabsReorderLastTouchEnd) < 380) return;
+          if (ev.target && ev.target.closest && ev.target.closest('#style-tabs')) return;
+          exitHomeTabsReorderMode();
+        });
+      }
+
+      const syncRowsBalanceLive = () => {
+        const primaryRow = tabsEl.querySelector('#home-tabs-primary-row');
+        const extraRow = tabsEl.querySelector('#home-tabs-extra-row');
+        const moreBtn = tabsEl.querySelector('#btn-home-tabs-more');
+        const addBtn = tabsEl.querySelector('#btn-home-tabs-add-custom');
+        if (!primaryRow || !extraRow) return;
+
+        // Garante "Todas" sempre em primeiro na linha principal
+        const todasPill = tabsEl.querySelector('.tab-pill[data-tab="Todas"]');
+        if (todasPill && primaryRow.firstElementChild !== todasPill) {
+          primaryRow.insertBefore(todasPill, primaryRow.firstElementChild);
+        }
+
+        // Mantém exatamente 3 pílulas na linha principal ("Todas" + 2 movíveis)
+        let primaryPills = Array.from(primaryRow.querySelectorAll('.tab-pill[data-tab]'));
+        while (primaryPills.length > 3) {
+          const overflowPill = primaryPills.pop();
+          if (overflowPill && overflowPill.dataset.tab !== 'Todas') {
+            extraRow.insertBefore(overflowPill, extraRow.firstElementChild);
+          }
+        }
+        while (primaryPills.length < 3) {
+          const firstExtra = extraRow.querySelector('.tab-pill[data-tab]:not([data-tab="Todas"])');
+          if (!firstExtra) break;
+          if (moreBtn && moreBtn.parentNode === primaryRow) {
+            primaryRow.insertBefore(firstExtra, moreBtn);
+          } else {
+            primaryRow.appendChild(firstExtra);
+          }
+          primaryPills = Array.from(primaryRow.querySelectorAll('.tab-pill[data-tab]'));
+        }
+        // Garante botão "+" sempre ao final da linha expandida
+        if (addBtn && addBtn.parentNode === extraRow && extraRow.lastElementChild !== addBtn) {
+          extraRow.appendChild(addBtn);
+        }
+      };
+
+      const startDrag = (pill, startX, startY, isTouch) => {
+        if (!pill || pill.dataset.tab === 'Todas' || pill.dataset.tabLocked === '1') return;
+
+        // Ativa o modo de reorganização (destaca todas as pílulas movíveis e expande a área)
+        if (!state.tabsReorderMode) {
+          state.tabsReorderMode = true;
+          state.tabsExpanded = true;
+          tabsEl.classList.add('is-reordering-tabs');
+          const extraWrap = tabsEl.querySelector('#home-tabs-extra-collapse');
+          if (extraWrap) {
+            extraWrap.classList.add('is-open');
+            extraWrap.setAttribute('aria-hidden', 'false');
+          }
+          const moreBtn = tabsEl.querySelector('#btn-home-tabs-more');
+          if (moreBtn) {
+            moreBtn.className = 'tab-reorder-done-btn';
+            moreBtn.innerHTML = '<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Concluir</span>';
+          }
+          tabsEl.dataset.lastHtml = '';
+        }
+
         let active = true;
         const rect = pill.getBoundingClientRect();
-        const placeholder = document.createElement('span');
-        placeholder.className = 'tab-pill-placeholder';
-        placeholder.style.width = rect.width + 'px';
-        placeholder.style.height = rect.height + 'px';
-        pill.parentNode.insertBefore(placeholder, pill);
+
+        // Cria um clone flutuante direto no <body> para escapar de backdrop-filter/overflow do header
+        const ghost = document.createElement('div');
+        ghost.className = 'tab-pill-drag-ghost';
+        ghost.textContent = pill.textContent || '';
+        ghost.style.left = rect.left + 'px';
+        ghost.style.top = rect.top + 'px';
+        ghost.style.width = rect.width + 'px';
+        ghost.style.height = rect.height + 'px';
+        document.body.appendChild(ghost);
 
         pill.classList.remove('is-holding');
-        pill.classList.add('is-dragging');
-        pill.style.position = 'fixed';
-        pill.style.left = rect.left + 'px';
-        pill.style.top = rect.top + 'px';
-        pill.style.width = rect.width + 'px';
-        pill.style.height = rect.height + 'px';
-        pill.style.margin = '0';
-        pill.style.zIndex = '100060';
-        pill.style.pointerEvents = 'none';
-        pill.style.transform = 'translate3d(0, 0, 0) scale(1.06)';
+        pill.classList.add('is-drag-source');
+        document.body.classList.add('is-dragging-home-tab');
 
-        if (typeof cmHaptic === 'function') cmHaptic(14);
-        else if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
+        if (typeof cmHaptic === 'function') cmHaptic(16);
+        else if (navigator.vibrate) { try { navigator.vibrate(16); } catch (e) {} }
 
         const primaryRow = tabsEl.querySelector('#home-tabs-primary-row');
         const extraRow = tabsEl.querySelector('#home-tabs-extra-row');
         const moreBtn = tabsEl.querySelector('#btn-home-tabs-more');
         const addBtn = tabsEl.querySelector('#btn-home-tabs-add-custom');
-        const extraVisible = !!(tabsEl.querySelector('#home-tabs-extra-collapse.is-open'));
 
-        const updatePlaceholder = (clientX, clientY) => {
+        const moveSlotToPointer = (clientX, clientY) => {
           const candidates = [];
           if (primaryRow) {
             primaryRow.querySelectorAll('.tab-pill[data-tab]').forEach(el => {
-              if (el !== pill) candidates.push({ el, row: primaryRow, tailBtn: moreBtn });
+              if (el !== pill) candidates.push({ el, row: primaryRow, tailBtn: moreBtn, locked: el.dataset.tab === 'Todas' });
             });
           }
-          if (extraVisible && extraRow) {
+          if (extraRow) {
             extraRow.querySelectorAll('.tab-pill[data-tab]').forEach(el => {
-              if (el !== pill) candidates.push({ el, row: extraRow, tailBtn: addBtn });
+              if (el !== pill) candidates.push({ el, row: extraRow, tailBtn: addBtn, locked: false });
             });
           }
           if (!candidates.length) return;
@@ -3648,8 +3838,7 @@
             const r = c.el.getBoundingClientRect();
             const cx = r.left + r.width / 2;
             const cy = r.top + r.height / 2;
-            // Peso maior no eixo Y para distinguir claramente linha de cima vs linha expandida
-            const dist = Math.hypot(clientX - cx, (clientY - cy) * 2.4);
+            const dist = Math.hypot(clientX - cx, (clientY - cy) * 2.2);
             if (dist < bestDist) {
               bestDist = dist;
               best = { ...c, rect: r, cx };
@@ -3657,62 +3846,62 @@
           }
           if (!best) return;
 
-          const insertAfter = clientX > best.cx;
+          // Limite absoluto: nunca permite inserir ANTES da pílula "Todas"
+          const insertAfter = best.locked ? true : (clientX > best.cx);
           const targetRow = best.row;
+          let moved = false;
+
           if (insertAfter) {
             const nextSib = best.el.nextSibling;
-            if (nextSib !== placeholder) {
+            if (nextSib !== pill) {
               if (nextSib && nextSib !== best.tailBtn) {
-                targetRow.insertBefore(placeholder, nextSib);
+                targetRow.insertBefore(pill, nextSib);
               } else if (best.tailBtn && best.tailBtn.parentNode === targetRow) {
-                targetRow.insertBefore(placeholder, best.tailBtn);
+                targetRow.insertBefore(pill, best.tailBtn);
               } else {
-                targetRow.appendChild(placeholder);
+                targetRow.appendChild(pill);
               }
-              if (typeof cmHaptic === 'function') cmHaptic(6);
+              moved = true;
             }
           } else {
-            if (best.el.previousSibling !== placeholder) {
-              targetRow.insertBefore(placeholder, best.el);
-              if (typeof cmHaptic === 'function') cmHaptic(6);
+            if (best.el.previousSibling !== pill) {
+              targetRow.insertBefore(pill, best.el);
+              moved = true;
             }
+          }
+
+          if (moved) {
+            syncRowsBalanceLive();
+            if (typeof cmHaptic === 'function') cmHaptic(6);
           }
         };
 
         const onMove = (ev) => {
           if (!active) return;
           if (ev.cancelable) ev.preventDefault();
-          const pt = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+          const pt = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
           if (typeof pt.clientX !== 'number' || typeof pt.clientY !== 'number') return;
-          pill.style.transform = `translate3d(${pt.clientX - startClientX}px, ${pt.clientY - startClientY}px, 0) scale(1.06)`;
-          updatePlaceholder(pt.clientX, pt.clientY);
+          ghost.style.transform = `translate3d(${Math.round(pt.clientX - startX)}px, ${Math.round(pt.clientY - startY)}px, 0) scale(1.06)`;
+          moveSlotToPointer(pt.clientX, pt.clientY);
         };
 
         const finish = () => {
           if (!active) return;
           active = false;
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', finish);
-          window.removeEventListener('pointercancel', finish);
-          window.removeEventListener('touchmove', onMove);
-          window.removeEventListener('touchend', finish);
-          window.removeEventListener('touchcancel', finish);
-
-          if (placeholder.parentNode) {
-            placeholder.parentNode.insertBefore(pill, placeholder);
-            placeholder.remove();
+          _tabsReorderLastTouchEnd = Date.now();
+          if (isTouch) {
+            window.removeEventListener('touchmove', onMove);
+            window.removeEventListener('touchend', finish);
+            window.removeEventListener('touchcancel', finish);
+          } else {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', finish);
           }
 
-          pill.classList.remove('is-dragging');
-          pill.style.position = '';
-          pill.style.left = '';
-          pill.style.top = '';
-          pill.style.width = '';
-          pill.style.height = '';
-          pill.style.margin = '';
-          pill.style.zIndex = '';
-          pill.style.pointerEvents = '';
-          pill.style.transform = '';
+          if (ghost.parentNode) ghost.remove();
+          pill.classList.remove('is-drag-source');
+          document.body.classList.remove('is-dragging-home-tab');
+          syncRowsBalanceLive();
 
           const domOrder = Array.from(tabsEl.querySelectorAll('.tab-pill[data-tab]'))
             .map(el => el.dataset.tab)
@@ -3730,53 +3919,147 @@
           }
         };
 
-        window.addEventListener('pointermove', onMove, { passive: false });
-        window.addEventListener('pointerup', finish);
-        window.addEventListener('pointercancel', finish);
-        window.addEventListener('touchmove', onMove, { passive: false });
-        window.addEventListener('touchend', finish);
-        window.addEventListener('touchcancel', finish);
+        if (isTouch) {
+          window.addEventListener('touchmove', onMove, { passive: false });
+          window.addEventListener('touchend', finish);
+          window.addEventListener('touchcancel', finish);
+        } else {
+          window.addEventListener('mousemove', onMove, { passive: false });
+          window.addEventListener('mouseup', finish);
+        }
       };
 
       tabsEl.querySelectorAll('.tab-pill[data-tab]').forEach(pill => {
+        const isLocked = pill.dataset.tab === 'Todas' || pill.dataset.tabLocked === '1';
         let holdTimer = null;
         let sx = 0, sy = 0;
 
-        const clearHold = () => {
-          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-          pill.classList.remove('is-holding');
-          window.removeEventListener('pointermove', checkCancel);
-          window.removeEventListener('pointerup', clearHold);
-          window.removeEventListener('pointercancel', clearHold);
-          window.removeEventListener('scroll', clearHold, true);
-        };
-
-        const checkCancel = (ev) => {
-          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > MOVE_CANCEL_PX) {
-            clearHold();
-          }
-        };
-
         pill.addEventListener('contextmenu', (e) => {
-          if (holdTimer || pill.classList.contains('is-dragging')) e.preventDefault();
+          e.preventDefault();
         });
 
-        pill.addEventListener('pointerdown', (e) => {
-          if (e.button !== undefined && e.button !== 0) return;
+        const attachPress = (startX, startY, isTouch) => {
+          if (isLocked) {
+            // Limite: "Todas" não pode ser movida nem substituída
+            const lockTimer = setTimeout(() => {
+              if (typeof cmHaptic === 'function') cmHaptic(10);
+              showToast('A pílula "Todas" é fixa na primeira posição.', 'info');
+            }, HOLD_MS + 60);
+            const clearLock = () => {
+              clearTimeout(lockTimer);
+              if (isTouch) {
+                window.removeEventListener('touchmove', checkLockMove);
+                window.removeEventListener('touchend', clearLock);
+                window.removeEventListener('touchcancel', clearLock);
+              } else {
+                window.removeEventListener('mousemove', checkLockMove);
+                window.removeEventListener('mouseup', clearLock);
+              }
+            };
+            const checkLockMove = (ev) => {
+              const pt = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+              if (Math.hypot(pt.clientX - startX, pt.clientY - startY) > MOVE_CANCEL_PX) clearLock();
+            };
+            if (isTouch) {
+              window.addEventListener('touchmove', checkLockMove, { passive: true });
+              window.addEventListener('touchend', clearLock);
+              window.addEventListener('touchcancel', clearLock);
+            } else {
+              window.addEventListener('mousemove', checkLockMove, { passive: true });
+              window.addEventListener('mouseup', clearLock);
+            }
+            return;
+          }
+
+          // Se já está no modo de reordenação, arrasta imediatamente ao mover o dedo/mouse!
+          if (state.tabsReorderMode) {
+            let started = false;
+            const onPreMove = (ev) => {
+              const pt = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+              if (!started && Math.hypot(pt.clientX - startX, pt.clientY - startY) >= 4) {
+                started = true;
+                cleanupPre();
+                pill.dataset.justDragged = String(Date.now());
+                startDrag(pill, startX, startY, isTouch);
+              }
+            };
+            const cleanupPre = () => {
+              if (isTouch) {
+                window.removeEventListener('touchmove', onPreMove);
+                window.removeEventListener('touchend', cleanupPre);
+                window.removeEventListener('touchcancel', cleanupPre);
+              } else {
+                window.removeEventListener('mousemove', onPreMove);
+                window.removeEventListener('mouseup', cleanupPre);
+              }
+            };
+            if (isTouch) {
+              window.addEventListener('touchmove', onPreMove, { passive: false });
+              window.addEventListener('touchend', cleanupPre);
+              window.addEventListener('touchcancel', cleanupPre);
+            } else {
+              window.addEventListener('mousemove', onPreMove);
+              window.addEventListener('mouseup', cleanupPre);
+            }
+            return;
+          }
+
+          // Modo normal: segurar por 280ms ativa a seleção de todas as pílulas e inicia o arraste
+          const clearHold = () => {
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+            pill.classList.remove('is-holding');
+            if (isTouch) {
+              window.removeEventListener('touchmove', checkCancel);
+              window.removeEventListener('touchend', clearHold);
+              window.removeEventListener('touchcancel', clearHold);
+            } else {
+              window.removeEventListener('mousemove', checkCancel);
+              window.removeEventListener('mouseup', clearHold);
+            }
+            window.removeEventListener('scroll', clearHold, true);
+          };
+
+          const checkCancel = (ev) => {
+            const pt = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
+            if (Math.hypot(pt.clientX - sx, pt.clientY - sy) > MOVE_CANCEL_PX) {
+              clearHold();
+            }
+          };
+
           clearHold();
-          sx = e.clientX;
-          sy = e.clientY;
+          sx = startX;
+          sy = startY;
           pill.classList.add('is-holding');
-          window.addEventListener('pointermove', checkCancel, { passive: true });
-          window.addEventListener('pointerup', clearHold);
-          window.addEventListener('pointercancel', clearHold);
+
+          if (isTouch) {
+            window.addEventListener('touchmove', checkCancel, { passive: true });
+            window.addEventListener('touchend', clearHold);
+            window.addEventListener('touchcancel', clearHold);
+          } else {
+            window.addEventListener('mousemove', checkCancel, { passive: true });
+            window.addEventListener('mouseup', clearHold);
+          }
           window.addEventListener('scroll', clearHold, true);
 
           holdTimer = setTimeout(() => {
             pill.dataset.justDragged = String(Date.now());
             clearHold();
-            startDrag(pill, sx, sy);
+            startDrag(pill, sx, sy, isTouch);
           }, HOLD_MS);
+        };
+
+        let lastTouchTs = 0;
+        pill.addEventListener('touchstart', (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          lastTouchTs = Date.now();
+          const t = e.touches[0];
+          attachPress(t.clientX, t.clientY, true);
+        }, { passive: true });
+
+        pill.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          if ((Date.now() - lastTouchTs) < 500) return;
+          attachPress(e.clientX, e.clientY, false);
         });
       });
     }
