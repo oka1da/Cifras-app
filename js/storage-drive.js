@@ -1289,20 +1289,127 @@
     }
 
     const MAX_RECENT_SONGS = 20;
+    const QUEUE_RECENT_MIGRATED_KEY = 'ciframaster_queue_recent_migrated_v1';
+
+    function normalizeRecentEntry(raw) {
+      if (!raw) return null;
+      if (typeof raw === 'string') {
+        const clean = raw.trim();
+        return clean ? { type: 'song', id: clean } : null;
+      }
+      if (typeof raw !== 'object') return null;
+      if (raw.type === 'song' && raw.id) {
+        return { type: 'song', id: String(raw.id) };
+      }
+      if (raw.type === 'playlist' && raw.id) {
+        return {
+          type: 'playlist',
+          id: String(raw.id),
+          mode: raw.mode === 'shuf' ? 'shuf' : (raw.mode === 'seq' ? 'seq' : '')
+        };
+      }
+      if (raw.type === 'queue' && Array.isArray(raw.songIds) && raw.songIds.length) {
+        const cleanIds = raw.songIds.filter(Boolean).map(String);
+        if (!cleanIds.length) return null;
+        return {
+          type: 'queue',
+          id: String(raw.id || raw.queueId || ('q-' + Date.now().toString(36))),
+          name: String(raw.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
+          nameEdited: !!raw.nameEdited,
+          sourcePlaylistId: raw.sourcePlaylistId ? String(raw.sourcePlaylistId) : null,
+          sourcePlaylistName: raw.sourcePlaylistName ? String(raw.sourcePlaylistName) : '',
+          songIds: cleanIds,
+          mode: raw.mode === 'shuf' ? 'shuf' : (raw.mode === 'seq' ? 'seq' : '')
+        };
+      }
+      return null;
+    }
+
+    function getRecentEntryKey(entry) {
+      const n = normalizeRecentEntry(entry);
+      if (!n) return '';
+      return `${n.type}:${n.id}`;
+    }
+
+    function _persistRecentLists() {
+      try {
+        localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds || []));
+      } catch (e) {}
+      if (state.stageMode) {
+        try {
+          localStorage.setItem(STAGE_RECENT_SONGS_KEY, JSON.stringify(state.stageRecentSongIds || []));
+        } catch (e) {}
+      }
+    }
+
+    function _dedupeRecentInsert(list, entry) {
+      const norm = normalizeRecentEntry(entry);
+      if (!norm) return Array.isArray(list) ? list : [];
+      const key = getRecentEntryKey(norm);
+      const queueSig = norm.type === 'queue'
+        ? `${norm.name.toLowerCase()}::${norm.songIds.join(',')}`
+        : '';
+      const filtered = (Array.isArray(list) ? list : [])
+        .map(normalizeRecentEntry)
+        .filter(item => {
+          if (!item) return false;
+          if (getRecentEntryKey(item) === key) return false;
+          if (queueSig && item.type === 'queue' && `${item.name.toLowerCase()}::${item.songIds.join(',')}` === queueSig) {
+            return false;
+          }
+          return true;
+        });
+      return [norm, ...filtered].slice(0, MAX_RECENT_SONGS);
+    }
+
+    function recordRecentEntry(entry) {
+      const norm = normalizeRecentEntry(entry);
+      if (!norm) return;
+      state.recentSongIds = _dedupeRecentInsert(state.recentSongIds, norm);
+      if (state.stageMode) {
+        state.stageRecentSongIds = _dedupeRecentInsert(state.stageRecentSongIds, norm);
+      }
+      _persistRecentLists();
+    }
 
     function loadRecentSongs() {
       try {
         const raw = localStorage.getItem(RECENT_SONGS_KEY);
         if (raw) {
           const arr = JSON.parse(raw);
-          if (Array.isArray(arr)) state.recentSongIds = arr.slice(0, MAX_RECENT_SONGS);
+          if (Array.isArray(arr)) {
+            state.recentSongIds = arr.map(normalizeRecentEntry).filter(Boolean).slice(0, MAX_RECENT_SONGS);
+          }
+        }
+      } catch (e) {}
+      // Migração única: se já havia uma fila ativa antes da remoção do card separado, inclui em Últimas tocadas
+      try {
+        if (localStorage.getItem(QUEUE_RECENT_MIGRATED_KEY) !== '1') {
+          const q = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
+          if (q && Array.isArray(q.songIds) && q.songIds.length > 0) {
+            const qId = q.queueId || ('q-' + (Number(q.createdAt) || Date.now()).toString(36));
+            state.recentSongIds = _dedupeRecentInsert(state.recentSongIds, {
+              type: 'queue',
+              id: qId,
+              name: q.name || 'Fila de reprodução',
+              nameEdited: !!q.nameEdited,
+              sourcePlaylistId: q.sourcePlaylistId || null,
+              sourcePlaylistName: q.sourcePlaylistName || '',
+              songIds: [...q.songIds],
+              mode: ''
+            });
+            localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds));
+          }
+          localStorage.setItem(QUEUE_RECENT_MIGRATED_KEY, '1');
         }
       } catch (e) {}
       try {
         const rawStage = localStorage.getItem(STAGE_RECENT_SONGS_KEY);
         if (rawStage && state.stageMode) {
           const arrStage = JSON.parse(rawStage);
-          if (Array.isArray(arrStage)) state.stageRecentSongIds = arrStage.slice(0, MAX_RECENT_SONGS);
+          if (Array.isArray(arrStage)) {
+            state.stageRecentSongIds = arrStage.map(normalizeRecentEntry).filter(Boolean).slice(0, MAX_RECENT_SONGS);
+          }
         } else {
           state.stageRecentSongIds = [];
         }
@@ -1349,19 +1456,90 @@
 
     function recordRecentSong(songId) {
       if (!songId) return;
-      state.recentSongIds = [songId, ...state.recentSongIds.filter(id => id !== songId)].slice(0, MAX_RECENT_SONGS);
-      try {
-        localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds));
-      } catch (e) {}
-      if (state.stageMode) {
-        const prevStage = Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [];
-        state.stageRecentSongIds = [songId, ...prevStage.filter(id => id !== songId)].slice(0, MAX_RECENT_SONGS);
-        try {
-          localStorage.setItem(STAGE_RECENT_SONGS_KEY, JSON.stringify(state.stageRecentSongIds));
-        } catch (e) {}
-      }
+      recordRecentEntry({ type: 'song', id: songId });
       const song = state.songs.find(s => s.id === songId);
       if (song) recordStyleUsage(song.style || 'Outros');
+    }
+
+    function recordRecentPlaylistPlayback(plId, mode) {
+      if (!plId || (typeof QUEUE_PLAYLIST_ID !== 'undefined' && plId === QUEUE_PLAYLIST_ID) || plId === '__custom_queue__') return;
+      recordRecentEntry({
+        type: 'playlist',
+        id: plId,
+        mode: mode === 'shuf' ? 'shuf' : (mode === 'seq' ? 'seq' : '')
+      });
+    }
+
+    function recordRecentQueuePlayback(queueObj, mode) {
+      if (!queueObj || !Array.isArray(queueObj.songIds) || !queueObj.songIds.length) return;
+      const qId = queueObj.queueId || ('q-' + (Number(queueObj.createdAt) || Date.now()).toString(36));
+      recordRecentEntry({
+        type: 'queue',
+        id: qId,
+        name: queueObj.name || 'Fila de reprodução',
+        nameEdited: !!queueObj.nameEdited,
+        sourcePlaylistId: queueObj.sourcePlaylistId || null,
+        sourcePlaylistName: queueObj.sourcePlaylistName || '',
+        songIds: [...queueObj.songIds],
+        mode: mode === 'shuf' ? 'shuf' : (mode === 'seq' ? 'seq' : '')
+      });
+    }
+
+    function updateRecentQueueEntry(queueObj) {
+      if (!queueObj || !queueObj.queueId) return;
+      const patchList = (list) => (Array.isArray(list) ? list : []).map(raw => {
+        const item = normalizeRecentEntry(raw);
+        if (!item) return null;
+        if (item.type === 'queue' && item.id === String(queueObj.queueId)) {
+          return {
+            ...item,
+            name: String(queueObj.name || item.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
+            nameEdited: !!queueObj.nameEdited,
+            sourcePlaylistId: queueObj.sourcePlaylistId || item.sourcePlaylistId || null,
+            sourcePlaylistName: queueObj.sourcePlaylistName || item.sourcePlaylistName || '',
+            songIds: Array.isArray(queueObj.songIds) ? [...queueObj.songIds] : item.songIds
+          };
+        }
+        return item;
+      }).filter(Boolean);
+      state.recentSongIds = patchList(state.recentSongIds);
+      if (state.stageMode) state.stageRecentSongIds = patchList(state.stageRecentSongIds);
+      _persistRecentLists();
+    }
+
+    function removeRecentEntryByKey(entryKey, forStageOnly) {
+      if (!entryKey) return;
+      const filterOut = (list) => (Array.isArray(list) ? list : [])
+        .map(normalizeRecentEntry)
+        .filter(item => item && getRecentEntryKey(item) !== entryKey);
+      if (forStageOnly) {
+        state.stageRecentSongIds = filterOut(state.stageRecentSongIds);
+        try { localStorage.setItem(STAGE_RECENT_SONGS_KEY, JSON.stringify(state.stageRecentSongIds)); } catch (e) {}
+      } else {
+        state.recentSongIds = filterOut(state.recentSongIds);
+        try { localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds)); } catch (e) {}
+      }
+    }
+
+    function pruneDeletedFromRecent(opts) {
+      const delSongId = opts && opts.songId ? String(opts.songId) : '';
+      const delPlId = opts && opts.playlistId ? String(opts.playlistId) : '';
+      const cleanList = (list) => (Array.isArray(list) ? list : [])
+        .map(normalizeRecentEntry)
+        .map(item => {
+          if (!item) return null;
+          if (delSongId && item.type === 'song' && item.id === delSongId) return null;
+          if (delPlId && item.type === 'playlist' && item.id === delPlId) return null;
+          if (delSongId && item.type === 'queue') {
+            const kept = item.songIds.filter(id => id !== delSongId);
+            return kept.length ? { ...item, songIds: kept } : null;
+          }
+          return item;
+        })
+        .filter(Boolean);
+      state.recentSongIds = cleanList(state.recentSongIds);
+      state.stageRecentSongIds = cleanList(state.stageRecentSongIds);
+      _persistRecentLists();
     }
 
     function recordRecentPlaylist(plId) {

@@ -107,53 +107,168 @@
         state.searchQuery = '';
       }
 
-      // 1. ÚLTIMAS TOCADAS — Cards limpos lado a lado (até 10 músicas)
+      // 1. ÚLTIMAS TOCADAS — Histórico unificado (Cifras, Setlists e Filas)
       if (((isStageHome && !state.stageHideRecent) || (!isStageHome && hp.showRecent)) && state.activeTab === 'Todas' && !q) {
         const recentDefaultCount = Number(hp.recentDefaultCount) === 2 ? 2 : 4;
         const recentExpandedLimit = Math.max(recentDefaultCount, Math.min(20, Math.round(Number(hp.recentExpandedLimit) || 10)));
-        const recentSourceIds = isStageHome
+        const recentRawList = isStageHome
           ? (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [])
-          : state.recentSongIds;
-        let recentSongs = recentSourceIds
-          .map(id => state.songs.find(s => s.id === id))
-          .filter(Boolean)
-          .slice(0, recentExpandedLimit);
-        const hasStoredRecent = (() => { try { return localStorage.getItem(RECENT_SONGS_KEY) !== null; } catch (e) { return false; } })();
-        if (!isStageHome && !hasStoredRecent && recentSongs.length === 0 && state.songs.length > 0) {
-          recentSongs = state.songs
-            .slice(0, recentExpandedLimit);
+          : (Array.isArray(state.recentSongIds) ? state.recentSongIds : []);
+        const normRecentFn = typeof normalizeRecentEntry === 'function'
+          ? normalizeRecentEntry
+          : (x => typeof x === 'string' ? { type: 'song', id: x } : x);
+
+        let recentItems = [];
+        const seenRecentKeys = new Set();
+        for (const rawItem of recentRawList) {
+          const item = normRecentFn(rawItem);
+          if (!item) continue;
+          const rKey = `${item.type}:${item.id}`;
+          if (seenRecentKeys.has(rKey)) continue;
+
+          if (item.type === 'song') {
+            const s = state.songs.find(x => x.id === item.id);
+            if (!s) continue;
+            seenRecentKeys.add(rKey);
+            recentItems.push({ type: 'song', key: rKey, id: s.id, song: s });
+          } else if (item.type === 'playlist') {
+            const pl = state.playlists.find(p => p.id === item.id);
+            if (!pl) continue;
+            const plSongs = (pl.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+            if (!plSongs.length) continue;
+            seenRecentKeys.add(rKey);
+            recentItems.push({ type: 'playlist', key: rKey, id: pl.id, playlist: pl, songs: plSongs, mode: item.mode || '' });
+          } else if (item.type === 'queue') {
+            const qSongs = (item.songIds || []).map(id => state.songs.find(s => s.id === id)).filter(Boolean);
+            if (!qSongs.length) continue;
+            seenRecentKeys.add(rKey);
+            recentItems.push({ type: 'queue', key: rKey, id: item.id, queue: item, songs: qSongs, mode: item.mode || '' });
+          }
+          if (recentItems.length >= recentExpandedLimit) break;
         }
-        if (recentSongs.length > 0) {
-          const hasMoreRecent = recentSongs.length > recentDefaultCount;
+
+        const hasStoredRecent = (() => { try { return localStorage.getItem(RECENT_SONGS_KEY) !== null; } catch (e) { return false; } })();
+        if (!isStageHome && !hasStoredRecent && recentItems.length === 0 && state.songs.length > 0) {
+          recentItems = state.songs
+            .slice(0, recentExpandedLimit)
+            .map(s => ({ type: 'song', key: `song:${s.id}`, id: s.id, song: s }));
+        }
+
+        if (recentItems.length > 0) {
+          const hasMoreRecent = recentItems.length > recentDefaultCount;
           if (!hasMoreRecent && state.recentSongsExpanded) state.recentSongsExpanded = false;
           const isRecentExpanded = hasMoreRecent && !!state.recentSongsExpanded;
-          const primaryRecent = recentSongs.slice(0, recentDefaultCount);
-          const extraRecent = recentSongs.slice(recentDefaultCount);
-          const recentIcons = [
+          const primaryRecent = recentItems.slice(0, recentDefaultCount);
+          const extraRecent = recentItems.slice(recentDefaultCount);
+          const recentSongIcons = [
             `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20.5 3.5-5.8 5.8"/><path d="M18.6 2.6 21.4 5.4"/><path d="M14.7 9.3a4 4 0 0 0-5.4 1.1c-.7 1-.9 2-1.8 2.9-.9.9-2.2.7-3.2 1.7a3.8 3.8 0 0 0 0 5.4 3.8 3.8 0 0 0 5.4 0c1-1 .8-2.3 1.7-3.2.9-.9 1.9-1.1 2.9-1.8a4 4 0 0 0 1.1-5.4Z"/><circle cx="9.2" cy="14.8" r="1.1"/></svg>`,
             `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5l6 2"/><circle cx="9" cy="18" r="3"/></svg>`,
             `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>`
           ];
-          const renderRecentCard = (s, isExtra, staggerIdx, rowIdx) => `
-            <article class="recent-card ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent="${escapeHtml(s.id)}">
-              ${!isStageHome ? `<span class="recent-row-ico" aria-hidden="true">${recentIcons[(rowIdx || 0) % recentIcons.length]}</span>` : ''}
-              <div class="recent-card-body">
-                <div class="recent-card-top-row">
-                  <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
-                  ${isStageHome ? `
-                    <button type="button" class="recent-card-remove" data-remove-recent="${escapeHtml(s.id)}" title="Remover de Últimas tocadas" aria-label="Remover ${escapeHtml(s.title)}">
-                      <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    </button>
+          const recentSetlistIcon = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>`;
+          const recentQueueIcon = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h12"/><path d="M4 12h12"/><path d="M4 18h7"/><path d="M16 15v6"/><path d="M13 18h6"/></svg>`;
+          const recentQueueEditIcon = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`;
+
+          const renderRecentCard = (item, isExtra, staggerIdx, rowIdx) => {
+            if (item.type === 'playlist') {
+              const pl = item.playlist;
+              const cnt = item.songs.length;
+              const songsWord = cnt === 1 ? 'música' : 'músicas';
+              const durTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(item.songs) : '';
+              const durClean = durTxt ? durTxt.replace(/^~\s*/, '') : '';
+              const modeLabel = item.mode === 'shuf' ? 'Aleatório' : (item.mode === 'seq' ? 'Sequência' : '');
+              const metaSub = [
+                `${cnt} ${songsWord}`,
+                durClean,
+                modeLabel
+              ].filter(Boolean).join(' • ');
+              return `
+                <article class="recent-card is-recent-playlist ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent-pl="${escapeHtml(pl.id)}" data-recent-mode="${escapeHtml(item.mode || '')}">
+                  ${!isStageHome ? `<span class="recent-row-ico is-recent-pl-ico" aria-hidden="true">${recentSetlistIcon}</span>` : ''}
+                  <div class="recent-card-body">
+                    <div class="recent-card-top-row">
+                      <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(pl.name)}</span></div>
+                      ${isStageHome ? `
+                        <button type="button" class="recent-card-remove" data-remove-recent="${escapeHtml(item.key)}" title="Remover de Últimas tocadas" aria-label="Remover ${escapeHtml(pl.name)}">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
+                      ` : ''}
+                    </div>
+                    <div class="recent-card-bottom">
+                      <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(metaSub)}</span></div>
+                      ${isStageHome ? `<span class="recent-card-type-badge is-setlist">Setlist</span>` : ''}
+                    </div>
+                  </div>
+                  ${!isStageHome ? `<span class="recent-card-type-badge is-setlist">Setlist</span>` : ''}
+                </article>
+              `;
+            }
+
+            if (item.type === 'queue') {
+              const qObj = item.queue;
+              const cnt = item.songs.length;
+              const songsWord = cnt === 1 ? 'música' : 'músicas';
+              const durTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(item.songs) : '';
+              const durClean = durTxt ? durTxt.replace(/^~\s*/, '') : '';
+              const modeLabel = item.mode === 'shuf' ? 'Aleatório' : (item.mode === 'seq' ? 'Sequência' : '');
+              const srcName = (qObj.sourcePlaylistName || '').trim();
+              const showSrc = srcName && srcName.toLowerCase() !== (qObj.name || '').trim().toLowerCase() && srcName.toLowerCase() !== 'setlist';
+              const metaSub = [
+                `${cnt} ${songsWord}`,
+                durClean,
+                showSrc ? `de ${srcName}` : modeLabel
+              ].filter(Boolean).join(' • ');
+              return `
+                <article class="recent-card is-recent-queue ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent-queue="${escapeHtml(qObj.id)}" data-recent-mode="${escapeHtml(item.mode || '')}">
+                  ${!isStageHome ? `<span class="recent-row-ico is-recent-q-ico" aria-hidden="true">${recentQueueIcon}</span>` : ''}
+                  <div class="recent-card-body">
+                    <div class="recent-card-top-row">
+                      <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(qObj.name || 'Fila de reprodução')}</span></div>
+                      ${isStageHome ? `
+                        <button type="button" class="recent-card-remove" data-remove-recent="${escapeHtml(item.key)}" title="Remover de Últimas tocadas" aria-label="Remover ${escapeHtml(qObj.name || 'Fila')}">
+                          <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
+                      ` : ''}
+                    </div>
+                    <div class="recent-card-bottom">
+                      <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(metaSub)}</span></div>
+                      ${isStageHome ? `<span class="recent-card-type-badge is-queue">Fila</span>` : ''}
+                    </div>
+                  </div>
+                  ${!isStageHome ? `
+                    <div class="recent-card-right-group">
+                      <button type="button" class="recent-queue-edit-btn" data-edit-recent-queue="${escapeHtml(qObj.id)}" title="Editar fila" aria-label="Editar fila ${escapeHtml(qObj.name || '')}">
+                        ${recentQueueEditIcon}
+                      </button>
+                      <span class="recent-card-type-badge is-queue">Fila</span>
+                    </div>
                   ` : ''}
+                </article>
+              `;
+            }
+
+            const s = item.song;
+            return `
+              <article class="recent-card is-recent-song ${isExtra ? 'recent-card-extra' : ''}" ${isExtra ? `style="--stagger-i:${staggerIdx}"` : ''} data-open-recent="${escapeHtml(s.id)}">
+                ${!isStageHome ? `<span class="recent-row-ico" aria-hidden="true">${recentSongIcons[(rowIdx || 0) % recentSongIcons.length]}</span>` : ''}
+                <div class="recent-card-body">
+                  <div class="recent-card-top-row">
+                    <div class="recent-card-title-wrap"><span class="recent-card-title">${escapeHtml(s.title)}</span></div>
+                    ${isStageHome ? `
+                      <button type="button" class="recent-card-remove" data-remove-recent="${escapeHtml(item.key)}" title="Remover de Últimas tocadas" aria-label="Remover ${escapeHtml(s.title)}">
+                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                      </button>
+                    ` : ''}
+                  </div>
+                  <div class="recent-card-bottom">
+                    <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist || 'Artista')}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
+                    ${isStageHome ? `<span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>` : ''}
+                  </div>
                 </div>
-                <div class="recent-card-bottom">
-                  <div class="recent-card-artist-wrap"><span class="recent-card-artist">${escapeHtml(s.artist || 'Artista')}${s.capo ? ` · <span class="recent-card-capo">Capo ${s.capo}ª</span>` : ''}</span></div>
-                  ${isStageHome ? `<span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>` : ''}
-                </div>
-              </div>
-              ${!isStageHome ? `<span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>` : ''}
-            </article>
-          `;
+                ${!isStageHome ? `<span class="recent-card-key">${escapeHtml(s.key || 'C')}</span>` : ''}
+              </article>
+            `;
+          };
           html += `
             <section class="recent-section" aria-label="Últimas tocadas">
               <div class="recent-header">
@@ -177,13 +292,13 @@
               </div>
               <div class="recent-list-card">
                 <div class="recent-strip" id="recent-songs-strip">
-                  ${primaryRecent.map((s, idx) => renderRecentCard(s, false, 0, idx)).join('')}
+                  ${primaryRecent.map((it, idx) => renderRecentCard(it, false, 0, idx)).join('')}
                 </div>
                 ${extraRecent.length > 0 ? `
                   <div class="recent-extra-collapse ${isRecentExpanded ? 'is-open' : ''}" id="recent-extra-collapse" aria-hidden="${isRecentExpanded ? 'false' : 'true'}">
                     <div class="recent-extra-inner">
                       <div class="recent-strip recent-strip-extra">
-                        ${extraRecent.map((s, i) => renderRecentCard(s, true, i, primaryRecent.length + i)).join('')}
+                        ${extraRecent.map((it, i) => renderRecentCard(it, true, i, primaryRecent.length + i)).join('')}
                       </div>
                     </div>
                   </div>
@@ -700,99 +815,6 @@
 
       blocks.styles = html;
       html = '';
-
-      // Card separado da Fila de Reprodução (quando o usuário criou/tocou uma fila a partir de um setlist)
-      if (!isStageHome && !reorderMode && (state.activeTab === 'Todas' || state.activeTab === 'Setlists')) {
-        const qPl = (typeof getPlaylistById === 'function' && typeof QUEUE_PLAYLIST_ID !== 'undefined')
-          ? getPlaylistById(QUEUE_PLAYLIST_ID)
-          : null;
-        if (qPl && qPl.songIds && qPl.songIds.length > 0) {
-          const qSongs = qPl.songIds.map(id => state.songs.find(s => s.id === id)).filter(Boolean);
-          if (qSongs.length > 0) {
-            const qDurTxt = (typeof formatPlaylistTotalDuration === 'function') ? formatPlaylistTotalDuration(qSongs) : '';
-            const qWords = qSongs.length === 1 ? 'música' : 'músicas';
-            const qActSes = (typeof getActivePlaylistSession === 'function') ? getActivePlaylistSession() : null;
-            const isQueueSession = !!(qActSes && qActSes.playlistId === QUEUE_PLAYLIST_ID);
-            html += `
-              <div class="home-block">
-                <section class="home-hub-section queue-home-section" aria-label="Fila de reprodução">
-                  <div class="hub-section-header">
-                    <h2>Fila de reprodução <span class="count-badge">${qSongs.length}</span></h2>
-                  </div>
-                  <div class="hub-pl-mini-card queue-home-card ${isQueueSession ? 'has-active-session' : ''}" id="queue-home-card" data-mini-pl-card="${QUEUE_PLAYLIST_ID}">
-                    <div class="hub-pl-title-row">
-                      <button type="button" class="hub-pl-mini-open" id="btn-home-queue-open" title="Abrir fila para editar, adicionar ou remover músicas">
-                        <span class="hub-pl-mini-name" data-pl-name-marquee="${escapeHtml(qPl.name || 'Fila de reprodução')}">${escapeHtml(qPl.name || 'Fila de reprodução')}</span>
-                      </button>
-                      <button type="button" class="hub-pl-rename-btn" id="btn-home-queue-rename" title="Renomear fila" aria-label="Renomear fila">
-                        <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                      </button>
-                    </div>
-                    <button type="button" class="hub-pl-more-btn" data-mini-pl-menu="${QUEUE_PLAYLIST_ID}" id="btn-home-queue-menu" title="Mais opções" aria-label="Mais opções da fila" aria-expanded="false">
-                      <svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>
-                    </button>
-                    <div class="hub-pl-more-menu" data-mini-pl-dropdown="${QUEUE_PLAYLIST_ID}" id="home-queue-dropdown" role="menu" aria-label="Opções da fila" aria-hidden="true">
-                      <button type="button" class="hub-pl-more-item" id="btn-home-queue-shuf" role="menuitem">
-                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
-                        <span>Tocar aleatório</span>
-                      </button>
-                      <button type="button" class="hub-pl-more-item" id="btn-home-queue-edit" role="menuitem">
-                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                        <span>Editar fila</span>
-                      </button>
-                      <button type="button" class="hub-pl-more-item" id="btn-home-queue-save-pl" role="menuitem">
-                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                        <span>Criar setlist</span>
-                      </button>
-                      <button type="button" class="hub-pl-more-item danger" id="btn-home-queue-clear" role="menuitem">
-                        <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
-                        <span>Excluir fila</span>
-                      </button>
-                    </div>
-                    <div class="hub-pl-mini-actions">
-                      <span class="hub-pl-mini-summary queue-home-summary" title="Toque para abrir a fila">
-                        <span class="stage-summary-count">${qSongs.length} ${qWords}</span>
-                        ${qDurTxt ? `<span class="stage-summary-dur">${escapeHtml(qDurTxt)}</span>` : ''}
-                      </span>
-                      ${isQueueSession ? `
-                        <div class="hub-pl-resume-group" role="group" aria-label="Continuar ou cancelar fila">
-                          <button type="button" class="hub-pl-pill-icon hub-pl-resume-btn" data-mini-resume-pl="${QUEUE_PLAYLIST_ID}" title="Continuar fila" aria-label="Continuar fila">
-                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                            <span class="hub-pl-resume-label">Continuar</span>
-                          </button>
-                          <button type="button" class="hub-pl-pill-icon danger hub-pl-stop-btn" data-mini-stop-pl="${QUEUE_PLAYLIST_ID}" title="Cancelar fila" aria-label="Cancelar fila">
-                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                          </button>
-                        </div>
-                      ` : `
-                        <div class="hub-pl-play-btns">
-                          <button type="button" class="hub-pl-pill-icon" data-mini-play-toggle="${QUEUE_PLAYLIST_ID}" title="Opções de reprodução" aria-label="Opções de reprodução">
-                            <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                            <span class="hub-pl-pill-label">Tocar</span>
-                          </button>
-                        </div>
-                      `}
-                    </div>
-                    <div class="hub-pl-play-popover view-hidden" data-mini-play-pop="${QUEUE_PLAYLIST_ID}" data-mini-pop="play" role="group" aria-label="Modo de reprodução">
-                      <button type="button" class="hub-pl-pill-icon" data-mini-seq-pl="${QUEUE_PLAYLIST_ID}" title="Tocar em sequência com rolagem" aria-label="Tocar em sequência">
-                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h11"/><path d="m18 15 3 3-3 3"/></svg>
-                        <span class="hub-pl-pill-label">Sequência</span>
-                      </button>
-                      <button type="button" class="hub-pl-pill-icon" data-mini-shuf-pl="${QUEUE_PLAYLIST_ID}" title="Tocar aleatório com rolagem" aria-label="Tocar aleatório">
-                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
-                        <span class="hub-pl-pill-label">Aleatório</span>
-                      </button>
-                      <button type="button" class="hub-pl-pill-icon danger" data-mini-cancel-pl="${QUEUE_PLAYLIST_ID}" title="Cancelar" aria-label="Cancelar">
-                        <svg viewBox="0 0 24 24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                      </button>
-                    </div>
-                  </div>
-                </section>
-              </div>
-            `;
-          }
-        }
-      }
 
       const order = isStageHome ? ['playlists', 'resume', 'recent'] : sanitizeHomeSectionOrder(hp.sectionOrder);
       const firstIdxWithContent = order.findIndex(k => !!blocks[k]);
@@ -1407,6 +1429,7 @@
           if (!ok) return;
           if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(pl.id);
           state.playlists = state.playlists.filter(p => p.id !== pl.id);
+          if (typeof pruneDeletedFromRecent === 'function') pruneDeletedFromRecent({ playlistId: pl.id });
           state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== pl.id);
           state.pinnedPlaylistIds = (state.pinnedPlaylistIds || []).filter(pid => pid !== pl.id);
           try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
@@ -1642,70 +1665,6 @@
         });
       });
 
-      if ($('queue-home-card')) {
-        $('queue-home-card').addEventListener('click', (e) => {
-          if (e.target.closest('button, .hub-pl-more-menu, [data-mini-play-toggle], [data-mini-play-pop], [data-mini-resume-pl], [data-mini-stop-pl]')) return;
-          if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
-        });
-      }
-      if ($('btn-home-queue-rename')) {
-        $('btn-home-queue-rename').addEventListener('click', (e) => {
-          e.stopPropagation();
-          plMenuCtl.close(true);
-          const curQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
-          if (!curQ || !curQ.songIds || !curQ.songIds.length) return;
-          openPlaylistRenamePopup(curQ.name || 'Fila de reprodução', 'Nome da fila...', (clean) => {
-            if (typeof saveActiveQueue === 'function') {
-              saveActiveQueue({ ...curQ, name: clean, nameEdited: true });
-            }
-            renderHome({ skipEntryAnim: true, force: true });
-            showToast(`Fila renomeada para "${clean}"!`, 'success');
-          });
-        });
-      }
-      if ($('btn-home-queue-open')) {
-        $('btn-home-queue-open').addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeAllPlMenus();
-          if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
-        });
-      }
-      if ($('btn-home-queue-clear')) {
-        $('btn-home-queue-clear').addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeAllPlMenus();
-          if (typeof clearActiveQueue === 'function') clearActiveQueue();
-          renderHome({ skipEntryAnim: true });
-        });
-      }
-      if ($('btn-home-queue-edit')) {
-        $('btn-home-queue-edit').addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeAllPlMenus();
-          if (typeof openQueueBuilderModal === 'function') openQueueBuilderModal(null, true);
-        });
-      }
-      if ($('btn-home-queue-save-pl')) {
-        $('btn-home-queue-save-pl').addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeAllPlMenus();
-          if (typeof createPlaylistFromQueue === 'function') createPlaylistFromQueue();
-        });
-      }
-      if ($('btn-home-queue-shuf')) {
-        $('btn-home-queue-shuf').addEventListener('click', (e) => {
-          e.stopPropagation();
-          closeAllPlMenus();
-          const qPl = (typeof getPlaylistById === 'function' && typeof QUEUE_PLAYLIST_ID !== 'undefined')
-            ? getPlaylistById(QUEUE_PLAYLIST_ID)
-            : null;
-          if (qPl) {
-            const startIdx = qPl.songIds.length ? Math.floor(Math.random() * qPl.songIds.length) : 0;
-            launchPlaylistWithScrollMenu(qPl, startIdx, false, true);
-          }
-        });
-      }
-
       contentEl.querySelectorAll('[data-mini-seq-pl]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -1761,14 +1720,10 @@
       contentEl.querySelectorAll('[data-remove-recent]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const sid = btn.dataset.removeRecent;
-          if (!sid) return;
-          if (state.stageMode) {
-            state.stageRecentSongIds = (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : []).filter(id => id !== sid);
-            try { localStorage.setItem(STAGE_RECENT_SONGS_KEY, JSON.stringify(state.stageRecentSongIds)); } catch (err) {}
-          } else {
-            state.recentSongIds = state.recentSongIds.filter(id => id !== sid);
-            try { localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds)); } catch (err) {}
+          const key = btn.dataset.removeRecent;
+          if (!key) return;
+          if (typeof removeRecentEntryByKey === 'function') {
+            removeRecentEntryByKey(key, !!state.stageMode);
           }
           if (typeof cmHaptic === 'function') cmHaptic(6);
           renderHome({ skipEntryAnim: true });
@@ -1792,6 +1747,33 @@
         });
       }
 
+      const findRecentQueueById = (qid) => {
+        const src = state.stageMode
+          ? (Array.isArray(state.stageRecentSongIds) ? state.stageRecentSongIds : [])
+          : (Array.isArray(state.recentSongIds) ? state.recentSongIds : []);
+        for (const raw of src) {
+          const item = typeof normalizeRecentEntry === 'function' ? normalizeRecentEntry(raw) : raw;
+          if (item && item.type === 'queue' && item.id === qid) return item;
+        }
+        return null;
+      };
+
+      const activateRecentQueueObj = (qItem) => {
+        if (!qItem || !Array.isArray(qItem.songIds)) return null;
+        const validIds = qItem.songIds.filter(id => state.songs.some(s => s.id === id));
+        if (!validIds.length) return null;
+        return typeof saveActiveQueue === 'function'
+          ? saveActiveQueue({
+              queueId: qItem.id,
+              name: qItem.name || 'Fila de reprodução',
+              nameEdited: !!qItem.nameEdited,
+              sourcePlaylistId: qItem.sourcePlaylistId || null,
+              sourcePlaylistName: qItem.sourcePlaylistName || '',
+              songIds: validIds
+            })
+          : null;
+      };
+
       contentEl.querySelectorAll('[data-open-recent]').forEach(el => {
         el.addEventListener('click', (e) => {
           if (e.target.closest('[data-remove-recent]')) return;
@@ -1804,6 +1786,58 @@
           } else {
             openSongAsPlayer(sid, null, 0);
           }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-open-recent-pl]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('[data-remove-recent]')) return;
+          const pid = el.dataset.openRecentPl;
+          const pl = state.playlists.find(p => p.id === pid);
+          if (!pl) return;
+          if (!state.stageMode && typeof openPlaylistPlayModePopup === 'function') {
+            openPlaylistPlayModePopup(pl.id);
+            return;
+          }
+          const isShuf = el.dataset.recentMode === 'shuf';
+          const validIds = (typeof getPlayablePlaylistSongIds === 'function')
+            ? getPlayablePlaylistSongIds(pl)
+            : (pl.songIds || []).filter(id => state.songs.some(s => s.id === id));
+          const startIdx = isShuf && validIds.length ? Math.floor(Math.random() * validIds.length) : 0;
+          launchPlaylistWithScrollMenu(pl, startIdx, !isShuf, isShuf);
+        });
+      });
+
+      contentEl.querySelectorAll('[data-edit-recent-queue]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const qItem = findRecentQueueById(btn.dataset.editRecentQueue);
+          if (!qItem) return;
+          const saved = activateRecentQueueObj(qItem);
+          if (saved && typeof openQueueBuilderModal === 'function') {
+            openQueueBuilderModal(saved.sourcePlaylistId || null, true);
+          }
+        });
+      });
+
+      contentEl.querySelectorAll('[data-open-recent-queue]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          if (e.target.closest('[data-remove-recent], [data-edit-recent-queue]')) return;
+          const qItem = findRecentQueueById(el.dataset.openRecentQueue);
+          if (!qItem) return;
+          const saved = activateRecentQueueObj(qItem);
+          if (!saved) {
+            showToast('As músicas desta fila não estão mais no repertório.', 'info');
+            return;
+          }
+          if (!state.stageMode && typeof openPlaylistPlayModePopup === 'function') {
+            openPlaylistPlayModePopup(QUEUE_PLAYLIST_ID);
+            return;
+          }
+          const isShuf = el.dataset.recentMode === 'shuf';
+          const startIdx = isShuf && saved.songIds.length ? Math.floor(Math.random() * saved.songIds.length) : 0;
+          const qPl = typeof getPlaylistById === 'function' ? getPlaylistById(QUEUE_PLAYLIST_ID) : null;
+          if (qPl) launchPlaylistWithScrollMenu(qPl, startIdx, !isShuf, isShuf);
         });
       });
 
@@ -1938,8 +1972,7 @@
           if (typeof markSongDeleted === 'function') markSongDeleted(id);
           state.songs = state.songs.filter(s => s.id !== id);
           state.playlists.forEach(p => { p.songIds = p.songIds.filter(sid => sid !== id); });
-          state.recentSongIds = state.recentSongIds.filter(sid => sid !== id);
-          try { localStorage.setItem(RECENT_SONGS_KEY, JSON.stringify(state.recentSongIds)); } catch (err) {}
+          if (typeof pruneDeletedFromRecent === 'function') pruneDeletedFromRecent({ songId: id });
           saveData();
           renderHome();
           showToast('Cifra excluída.');
@@ -1970,6 +2003,7 @@
           if (pl && await cmConfirm(`Excluir o setlist "${pl.name}"?`, { title: 'Excluir setlist', confirmLabel: 'Excluir', danger: true })) {
             if (typeof markPlaylistDeleted === 'function') markPlaylistDeleted(id);
             state.playlists = state.playlists.filter(p => p.id !== id);
+            if (typeof pruneDeletedFromRecent === 'function') pruneDeletedFromRecent({ playlistId: id });
             state.recentPlaylistIds = state.recentPlaylistIds.filter(pid => pid !== id);
             try { localStorage.setItem(RECENT_PLAYLISTS_KEY, JSON.stringify(state.recentPlaylistIds)); } catch (err) {}
             saveData();

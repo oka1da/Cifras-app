@@ -563,6 +563,7 @@ Eu já escuto os teus sinais`
         if (!q || !Array.isArray(q.songIds) || !q.songIds.length) return null;
         return {
           id: QUEUE_PLAYLIST_ID,
+          queueId: q.queueId ? String(q.queueId) : ('q-' + (Number(q.createdAt) || Date.now()).toString(36)),
           name: String(q.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
           nameEdited: !!q.nameEdited,
           sourcePlaylistId: q.sourcePlaylistId ? String(q.sourcePlaylistId) : null,
@@ -581,6 +582,7 @@ Eu já escuto os teus sinais`
       }
       const normalized = {
         id: QUEUE_PLAYLIST_ID,
+        queueId: queueObj.queueId ? String(queueObj.queueId) : ('q-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5)),
         name: String(queueObj.name || 'Fila de reprodução').trim() || 'Fila de reprodução',
         nameEdited: !!queueObj.nameEdited,
         sourcePlaylistId: queueObj.sourcePlaylistId ? String(queueObj.sourcePlaylistId) : null,
@@ -594,6 +596,7 @@ Eu já escuto os teus sinais`
       }
       state.activeQueue = normalized;
       try { localStorage.setItem(ACTIVE_PLAYLIST_QUEUE_KEY, JSON.stringify(normalized)); } catch (e) {}
+      if (typeof updateRecentQueueEntry === 'function') updateRecentQueueEntry(normalized);
       return normalized;
     }
     function clearActiveQueue() {

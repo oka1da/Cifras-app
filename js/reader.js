@@ -534,8 +534,24 @@
 
       stopStageNextCountdown();
       stopAutoScroll();
-      recordRecentSong(song.id);
-      if (playlistId) recordRecentPlaylist(playlistId);
+      const isQueuePlayback = (typeof QUEUE_PLAYLIST_ID !== 'undefined' && playlistId === QUEUE_PLAYLIST_ID);
+      const isSetlistPlayback = !!(playlistId && !isQueuePlayback && (state.sequenceEnabled || state.shuffleEnabled));
+      if (isQueuePlayback) {
+        const curQ = state.activeQueue || (typeof loadActiveQueue === 'function' ? loadActiveQueue() : null);
+        if (curQ && typeof recordRecentQueuePlayback === 'function') {
+          recordRecentQueuePlayback(curQ, state.shuffleEnabled ? 'shuf' : 'seq');
+        }
+        if (typeof recordStyleUsage === 'function') recordStyleUsage(song.style || 'Outros');
+      } else if (isSetlistPlayback) {
+        if (typeof recordRecentPlaylistPlayback === 'function') {
+          recordRecentPlaylistPlayback(playlistId, state.shuffleEnabled ? 'shuf' : 'seq');
+        }
+        recordRecentPlaylist(playlistId);
+        if (typeof recordStyleUsage === 'function') recordStyleUsage(song.style || 'Outros');
+      } else {
+        recordRecentSong(song.id);
+        if (playlistId) recordRecentPlaylist(playlistId);
+      }
       state.currentSongId = song.id;
       state.currentPlaylistId = playlistId || null;
       state.currentPlaylistIndex = playlistIdx || 0;

@@ -906,14 +906,13 @@
       const targetPlId = sourcePlId || (existingQ && existingQ.sourcePlaylistId) || null;
       const srcPl = targetPlId ? state.playlists.find(p => p.id === targetPlId) : null;
       const srcName = (srcPl && srcPl.name) || (existingQ && existingQ.sourcePlaylistName) || 'Setlist';
-      const initialSongs = useExistingQueue && existingQ && Array.isArray(existingQ.songIds)
-        ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
-        : (existingQ && existingQ.sourcePlaylistId === targetPlId && Array.isArray(existingQ.songIds)
-            ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
-            : []);
       const isEditingExisting = !!(useExistingQueue && existingQ);
+      const initialSongs = isEditingExisting && Array.isArray(existingQ.songIds)
+        ? existingQ.songIds.filter(id => state.songs.some(s => s.id === id))
+        : [];
       const hasCustomExisting = isEditingExisting && !!existingQ.nameEdited && !!String(existingQ.name || '').trim();
       queueDraftState = {
+        queueId: (isEditingExisting && existingQ && existingQ.queueId) ? existingQ.queueId : uid('q'),
         sourcePlaylistId: srcPl ? srcPl.id : targetPlId,
         sourcePlaylistName: srcName,
         songIds: initialSongs,
@@ -943,10 +942,14 @@
     function syncLiveQueueIfActive() {
       if (!queueDraftState || !queueDraftState.editingActiveQueue) return;
       if (!queueDraftState.songIds.length) {
+        if (queueDraftState.queueId && typeof removeRecentEntryByKey === 'function') {
+          removeRecentEntryByKey(`queue:${queueDraftState.queueId}`, false);
+        }
         if (typeof clearActiveQueue === 'function') clearActiveQueue();
       } else if (typeof saveActiveQueue === 'function') {
         const isCustom = !!(queueDraftState.nameEdited && String(queueDraftState.customName || '').trim());
         saveActiveQueue({
+          queueId: queueDraftState.queueId,
           name: getResolvedDraftQueueName(),
           nameEdited: isCustom,
           sourcePlaylistId: queueDraftState.sourcePlaylistId || null,
@@ -1333,6 +1336,7 @@
       const isCustom = !!(queueDraftState.nameEdited && String(queueDraftState.customName || '').trim());
       const saved = (typeof saveActiveQueue === 'function')
         ? saveActiveQueue({
+            queueId: queueDraftState.queueId,
             name: getResolvedDraftQueueName(),
             nameEdited: isCustom,
             sourcePlaylistId: queueDraftState.sourcePlaylistId || null,
