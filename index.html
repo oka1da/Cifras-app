@@ -460,6 +460,9 @@
       <button id="btn-back-home" title="Voltar ao repertório" aria-label="Voltar ao repertório"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <span id="floating-top-song-title"></span>
       <span id="floating-top-key-badge" title="Tom da música"><span style="color:var(--text-muted);">Tom:</span> <span style="color:var(--chord-color);">C</span></span>
+      <button type="button" id="btn-reader-fav" class="reader-top-fav-btn" title="Adicionar aos favoritos" aria-label="Adicionar aos favoritos" aria-pressed="false">
+        <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </button>
       <button type="button" id="btn-stage-top-settings" class="stage-top-settings-btn" title="Configurações do Modo Palco" aria-label="Configurações do Modo Palco">
         <svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
       </button>
@@ -1681,6 +1684,97 @@
             <button type="button" class="btn-danger acc-sec-btn view-hidden" id="btn-acc-disconnect"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> <span>Sair</span></button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECENT SETTINGS MODAL (CONFIGURAÇÕES DE ÚLTIMAS TOCADAS) -->
+  <div id="recent-settings-modal" class="modal-overlay view-hidden" role="dialog" aria-modal="true" aria-labelledby="recent-settings-modal-title">
+    <div class="modal-box pl-settings-box" style="max-width:440px;">
+      <div class="modal-header pl-settings-header">
+        <div class="pl-settings-head-titles">
+          <h3 id="recent-settings-modal-title">Últimas Tocadas</h3>
+          <span class="pl-settings-head-sub">Layout dos cards e organização do histórico</span>
+        </div>
+        <button type="button" class="btn-icon btn-ghost" id="btn-close-recent-settings-modal" aria-label="Fechar"><svg class="ico-svg ico-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      </div>
+      <div class="modal-body pl-settings-body">
+        <div class="pl-settings-groups" id="recent-settings-opt-list">
+          <div class="stage-group">
+            <div class="stage-group-label">Layout dos cards</div>
+            <div class="stage-opt-list">
+              <div class="stage-opt-row stage-opt-row-col" id="recent-cfg-layout-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Modelo de exibição</span>
+                  <span class="stage-opt-sub" id="recent-cfg-layout-sub">Lista limpa em 1 coluna com altura compacta</span>
+                </div>
+                <div class="pl-layout-seg-group" id="recent-cfg-layout-group" role="group" aria-label="Modelo de exibição de Últimas tocadas">
+                  <button type="button" class="pl-layout-seg-btn active" data-recent-layout="list" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                    <span>Lista</span>
+                  </button>
+                  <button type="button" class="pl-layout-seg-btn" data-recent-layout="grid" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    <span>Grade</span>
+                  </button>
+                  <button type="button" class="pl-layout-seg-btn" data-recent-layout="compact" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="5" rx="1"/><rect x="14" y="5" width="7" height="5" rx="1"/><rect x="3" y="14" width="7" height="5" rx="1"/><rect x="14" y="14" width="7" height="5" rx="1"/></svg>
+                    <span>Compacto</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="stage-opt-row stage-opt-row-col">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Itens visíveis inicialmente</span>
+                  <span class="stage-opt-sub">Quantos itens aparecem antes de tocar em "Ver mais"</span>
+                </div>
+                <div class="pl-layout-seg-group" id="recent-cfg-count-group" role="group" aria-label="Quantidade inicial de itens">
+                  <button type="button" class="pl-layout-seg-btn" data-recent-count="2" aria-pressed="false">2 itens</button>
+                  <button type="button" class="pl-layout-seg-btn active" data-recent-count="4" aria-pressed="true">4 itens</button>
+                  <button type="button" class="pl-layout-seg-btn" data-recent-count="6" aria-pressed="false">6 itens</button>
+                </div>
+              </div>
+
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Limite do histórico</span>
+                  <span class="stage-opt-sub">Máximo de itens guardados ao expandir "Ver mais"</span>
+                </div>
+                <div class="stage-delay-stepper" title="Máximo de itens em Últimas tocadas">
+                  <button type="button" class="stage-delay-btn" id="btn-recent-cfg-limit-down" aria-label="Diminuir limite">−</button>
+                  <span class="stage-delay-val" id="recent-cfg-limit-val">10</span>
+                  <button type="button" class="stage-delay-btn" id="btn-recent-cfg-limit-up" aria-label="Aumentar limite">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-group">
+            <div class="stage-group-label">Conteúdo</div>
+            <div class="stage-opt-list">
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Incluir setlists e filas</span>
+                  <span class="stage-opt-sub">Mostra setlists e filas tocados recentemente junto com as cifras</span>
+                </div>
+                <button type="button" class="stage-switch-btn" id="btn-recent-cfg-collections" role="switch" aria-checked="true" aria-label="Incluir setlists e filas"></button>
+              </div>
+
+              <div class="stage-opt-row">
+                <div class="stage-opt-info">
+                  <span class="stage-opt-title">Detalhes extras no subtítulo</span>
+                  <span class="stage-opt-sub">Exibe capo, duração estimada e modo de reprodução</span>
+                </div>
+                <button type="button" class="stage-switch-btn" id="btn-recent-cfg-meta" role="switch" aria-checked="true" aria-label="Detalhes extras no subtítulo"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pl-settings-footnote">As preferências são salvas automaticamente para a tela inicial.</div>
+      </div>
+      <div class="modal-footer pl-settings-footer">
+        <button type="button" class="btn-primary pl-settings-done-btn" id="btn-close-recent-settings-footer">Concluir</button>
       </div>
     </div>
   </div>
