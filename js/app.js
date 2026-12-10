@@ -2135,6 +2135,11 @@
             state.liveModified = false;
             renderReader();
           }
+          if (typeof viewingPlaylistId !== 'undefined' && viewingPlaylistId && $('playlist-view-modal') && !$('playlist-view-modal').classList.contains('view-hidden')) {
+            if (typeof openPlaylistViewModal === 'function') {
+              openPlaylistViewModal(viewingPlaylistId, { editMode: !!viewingPlaylistEditMode, preserveScroll: true });
+            }
+          }
         } else {
           const newObj = { id: uid('song'), title, artist, style, key, originalKey: key, capo: 0, originalCapo: 0, tuning, notes, showChordDiagrams: true, content, originalContent: content, updatedAt: Date.now() };
           if (bpm) newObj.bpm = bpm;
@@ -2721,3 +2726,14 @@
         showToast(msg, 'success');
       });
     });
+
+
+      // Remove foco residual de botões após clique/toque para evitar destaque preso ao fechar menus
+      document.addEventListener('click', (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+        if (btn && typeof btn.blur === 'function') {
+          setTimeout(() => {
+            if (document.activeElement === btn) btn.blur();
+          }, 0);
+        }
+      }, true);

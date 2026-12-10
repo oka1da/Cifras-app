@@ -667,6 +667,8 @@
 
       const noteFallbackSvg = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>`;
       const moreDotsSvg = `<svg class="ico-svg song-menu-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="2.1" fill="currentColor" stroke="none"/></svg>`;
+      const renameSongSvg = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1"/><path d="M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5"/><path d="M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"/><path d="M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"/><path d="M9 7v10"/></svg>`;
+      const editCifraSvg = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/><path d="m15 5 3 3"/></svg>`;
       const movePlSvg = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12"/><path d="M3 12h8"/><path d="M3 18h8"/><path d="M14 15h7"/><path d="m18 12 3 3-3 3"/></svg>`;
       const trashSvg = `<svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>`;
 
@@ -703,6 +705,14 @@
                 ${moreDotsSvg}
               </button>
               <div class="song-card-menu pl-view-row-menu view-hidden" data-pv-song-dropdown="${origIdx}" role="menu">
+                <button type="button" class="song-card-menu-item" data-pv-song-rename="${origIdx}" role="menuitem">
+                  ${renameSongSvg}
+                  <span>Renomear</span>
+                </button>
+                <button type="button" class="song-card-menu-item" data-pv-song-edit="${origIdx}" role="menuitem">
+                  ${editCifraSvg}
+                  <span>Editar cifra</span>
+                </button>
                 <button type="button" class="song-card-menu-item" data-pv-song-move="${origIdx}" role="menuitem">
                   ${movePlSvg}
                   <span>Mover</span>
@@ -877,9 +887,43 @@
               const bodyRect = scroller ? scroller.getBoundingClientRect() : null;
               const rowRect = row.getBoundingClientRect();
               const maxBottom = bodyRect ? bodyRect.bottom : window.innerHeight;
-              menu.classList.toggle('open-up', (maxBottom - rowRect.bottom) < 120);
+              menu.classList.toggle('open-up', (maxBottom - rowRect.bottom) < 195);
             } else {
               menu.classList.remove('open-up');
+            }
+          });
+        });
+
+        listBox.querySelectorAll('[data-pv-song-rename]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeAllPlViewRowMenus();
+            const idx = parseInt(btn.dataset.pvSongRename, 10);
+            const song = validSongs[idx];
+            if (!song) return;
+            if (typeof openPlaylistRenamePopup === 'function') {
+              openPlaylistRenamePopup(song.title, 'Nome da música...', (clean) => {
+                song.title = clean;
+                if (typeof touchSong === 'function') touchSong(song);
+                delete pl.coverArtsSig;
+                saveData();
+                if (typeof renderHome === 'function') renderHome({ skipEntryAnim: true });
+                openPlaylistViewModal(pl.id, { editMode: viewingPlaylistEditMode, preserveScroll: true });
+                showToast(`Música renomeada para "${clean}"!`, 'success');
+              });
+            }
+          });
+        });
+
+        listBox.querySelectorAll('[data-pv-song-edit]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeAllPlViewRowMenus();
+            const idx = parseInt(btn.dataset.pvSongEdit, 10);
+            const song = validSongs[idx];
+            if (!song) return;
+            if (typeof openSongModal === 'function') {
+              openSongModal(song.id);
             }
           });
         });
