@@ -4605,3 +4605,19 @@ body.stage-home-active {
     column-gap: 10px;
   }
 }
+
+
+/* ==========================================================================
+   ETAPA 18: AUMENTO DO TEXTO DE QUANTIDADE DE MÚSICAS E TEMPO NO CARD LISTA
+   ========================================================================== */
+#home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-meta-inline {
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+@media (max-width: 380px) {
+  #home-view:not(.is-stage-home) .playlists-hub-card.pl-layout-list .hub-pl-mini-card:not(.queue-home-card) .hub-pl-meta-inline {
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+}

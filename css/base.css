@@ -414,3 +414,92 @@
       }
     }
 
+
+
+/* ==========================================================================
+   ETAPA 18: REMOVE SELEÇÃO/DESTAQUE PRESO EM MENUS E BOTÕES APÓS TOQUE
+   Evita que :hover ou :focus fiquem acesos ao abrir e fechar menus no celular.
+   ========================================================================== */
+button:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible),
+[role="menuitem"]:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  /* Dock inferior e cabeçalho da Home */
+  #home-view:not(.is-stage-home) .home-dock .dock-item:not(.active):hover,
+  .home-dock .dock-item:not(.active):hover {
+    background: transparent !important;
+    color: var(--text-muted) !important;
+  }
+  #home-view:not(.is-stage-home) .btn-header-theme:hover {
+    border-color: var(--home-oled-border) !important;
+    background: var(--home-oled-card) !important;
+    color: var(--text-muted) !important;
+  }
+  .btn-header-account:hover {
+    border-color: var(--home-amber-border, rgba(245, 158, 11, 0.5)) !important;
+    background: var(--home-amber-soft, rgba(245, 158, 11, 0.14)) !important;
+  }
+
+  /* Menu lateral (#side-drawer) */
+  #side-drawer .drawer-item:hover {
+    background: transparent !important;
+    color: var(--text) !important;
+  }
+  #side-drawer .drawer-item:hover .ico-svg {
+    color: var(--text-muted) !important;
+  }
+  #side-drawer #btn-close-drawer:hover {
+    background: transparent !important;
+    color: var(--text-muted) !important;
+  }
+
+  /* Menus de 3 pontinhos (Setlists, Músicas, Tela de Setlist) */
+  .hub-pl-more-btn:not([aria-expanded="true"]):hover,
+  .pl-view-row-more-btn:not([aria-expanded="true"]):hover,
+  .song-menu-btn:not([aria-expanded="true"]):hover,
+  .hub-icon-btn:hover {
+    background: transparent !important;
+    color: var(--text-muted) !important;
+  }
+  .hub-pl-more-menu.is-portal .hub-pl-more-item:not(.is-active):not(.is-danger):hover,
+  .song-card-menu-item:not(.danger):hover {
+    background: transparent !important;
+    color: var(--text) !important;
+  }
+  .hub-pl-more-menu.is-portal .hub-pl-more-item:not(.is-active):not(.is-danger):hover .ico-svg {
+    color: var(--text-muted) !important;
+  }
+  .hub-pl-more-menu.is-portal .hub-pl-more-item.is-danger:hover,
+  .song-card-menu-item.danger:hover {
+    background: transparent !important;
+  }
+
+  /* Botões + Fila, Ver mais, ações de modais e configurações */
+  #home-view:not(.is-stage-home) .hub-pl-rect-queue:hover,
+  #home-view:not(.is-stage-home) .hub-pl-queue-btn:hover {
+    background: var(--home-oled-elev) !important;
+    border-color: var(--home-oled-border) !important;
+    color: var(--text) !important;
+  }
+  .pl-view-act-btn:not(.is-primary):not(.is-danger):hover,
+  .pl-play-pop-btn:not(.is-primary):hover,
+  #account-modal .acc-sec-btn:not(.btn-danger):hover,
+  .recent-queue-edit-btn:hover {
+    background: var(--bg-card) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+  }
+  .pl-view-edit-btn:not(.is-editing):hover {
+    background: var(--bg-card) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+  }
+  #home-view:not(.is-stage-home) .playlists-hub-card .playlists-hub-more-btn:hover,
+  .hub-new-amber-btn:hover {
+    background: transparent !important;
+  }
+}
