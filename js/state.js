@@ -1057,7 +1057,7 @@ Eu já escuto os teus sinais`
       pendingAdjustHideAction: 'hide',
       fontFamily: 'roboto',
       detectedBpm: 0,
-      scrollSpeed: 3,
+      scrollSpeed: 30,
       scrollAccumulator: 0,
       lastFrameTime: 0,
       rafId: null,

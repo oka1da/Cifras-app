@@ -631,8 +631,8 @@
         <button type="button" class="mini-pause-btn view-hidden" id="btn-mini-pause-scroll" aria-label="Pausar rolagem" title="Pausar rolagem">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
         </button>
-        <button type="button" class="mini-expand-scroll-btn view-hidden" id="btn-mini-expand-scroll-menu" aria-label="Mostrar dock de controles" title="Mostrar dock de controles">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+        <button type="button" class="mini-expand-scroll-btn view-hidden" id="btn-mini-expand-scroll-menu" aria-label="Expandir rolagem e controles" title="Expandir rolagem e controles">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
         </button>
         <div class="dock-right-stack">
           <div class="dock-arrow-group view-hidden" id="mini-pl-nav-group" title="Faixa do setlist">
@@ -690,7 +690,7 @@
 
               <div class="scroll-padrao-status" id="scroll-padrao-status">
                 <span class="scroll-status-lbl">Velocidade</span>
-                <span class="speed-val" id="scroll-speed-val">3</span>
+                <span class="speed-val" id="scroll-speed-val">30%</span>
               </div>
 
               <div class="scroll-auto-status view-hidden" id="mic-cadence-badge">
@@ -706,7 +706,7 @@
 
             <div class="scroll-speed-box" id="scroll-speed-box" title="Velocidade da rolagem (Modo Padrão)">
               <button type="button" class="scroll-speed-step-btn" id="btn-scroll-speed-down" aria-label="Diminuir velocidade">−</button>
-              <input type="range" id="scroll-speed" min="1" max="10" step="0.5" value="3" aria-label="Velocidade da rolagem" />
+              <input type="range" id="scroll-speed" min="5" max="100" step="1" value="30" aria-label="Velocidade da rolagem" />
               <button type="button" class="scroll-speed-step-btn" id="btn-scroll-speed-up" aria-label="Aumentar velocidade">+</button>
             </div>
 

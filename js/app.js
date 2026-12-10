@@ -331,10 +331,10 @@
           scrollArea.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (e.key === '+' || e.key === '=') {
           e.preventDefault();
-          setScrollSpeed(state.scrollSpeed + 0.5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) + 5);
         } else if (e.key === '-' || e.key === '_') {
           e.preventDefault();
-          setScrollSpeed(state.scrollSpeed - 0.5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) - 5);
         } else if (e.key === 'z' || e.key === 'Z') {
           e.preventDefault();
           if (typeof toggleReaderZenMode === 'function') toggleReaderZenMode();
@@ -1720,14 +1720,14 @@
       if ($('btn-stage-speed-down')) {
         $('btn-stage-speed-down').addEventListener('click', (e) => {
           e.stopPropagation();
-          setScrollSpeed((Number(state.scrollSpeed) || 3) - 0.5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) - 5);
           if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
       if ($('btn-stage-speed-up')) {
         $('btn-stage-speed-up').addEventListener('click', (e) => {
           e.stopPropagation();
-          setScrollSpeed((Number(state.scrollSpeed) || 3) + 0.5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) + 5);
           if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
@@ -1831,14 +1831,14 @@
       if ($('btn-stage-hud-speed-down')) {
         $('btn-stage-hud-speed-down').addEventListener('click', (e) => {
           e.stopPropagation();
-          setScrollSpeed((Number(state.scrollSpeed) || 3) - 0.5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) - 5);
           if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
       if ($('btn-stage-hud-speed-up')) {
         $('btn-stage-hud-speed-up').addEventListener('click', (e) => {
           e.stopPropagation();
-          setScrollSpeed((Number(state.scrollSpeed) || 3) + 0.5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) + 5);
           if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
@@ -2051,11 +2051,11 @@
         });
       }
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
-      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 0.5));
-      if ($('btn-scroll-speed-up')) $('btn-scroll-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 0.5));
+      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) - 5));
+      if ($('btn-scroll-speed-up')) $('btn-scroll-speed-up').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) + 5));
       setScrollSpeed(state.scrollSpeed, true);
-      $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed(state.scrollSpeed - 0.5));
-      $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed(state.scrollSpeed + 0.5));
+      $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) - 5));
+      $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) + 5));
       if ($('btn-mini-key-down')) {
         $('btn-mini-key-down').addEventListener('click', (e) => {
           e.stopPropagation();
@@ -2138,18 +2138,23 @@
           state.restoreExpandedScrollOnWake = false;
           state.restoreCardOnWake = null;
           state.restoreCompactOnWake = false;
-          state.compactControlsActive = true;
+          const scrollActive = !!(state.isScrolling || state.micScrollEnabled);
+          state.compactControlsActive = scrollActive;
           closeCtrlPops();
-          if (typeof showCompactControlsBar === 'function') {
-            showCompactControlsBar();
+          if (scrollActive) {
+            if (typeof showCompactControlsBar === 'function') {
+              showCompactControlsBar();
+            } else {
+              syncCountdownBadgePosition();
+              $('reader-controls').classList.add('collapsed');
+              $('floating-controls-dock').classList.add('visible');
+              syncFloatingScrollControls();
+              syncMiniExpandScrollButton();
+              if (typeof syncReaderScrollTopButton === 'function') syncReaderScrollTopButton();
+              if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
+            }
           } else {
-            syncCountdownBadgePosition();
-            $('reader-controls').classList.add('collapsed');
-            $('floating-controls-dock').classList.add('visible');
-            syncFloatingScrollControls();
-            syncMiniExpandScrollButton();
-            if (typeof syncReaderScrollTopButton === 'function') syncReaderScrollTopButton();
-            if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
+            expandControlsBar();
           }
         });
       }

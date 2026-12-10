@@ -238,6 +238,10 @@
     }
 
     function showCompactControlsBar() {
+      if (!state.isScrolling && !state.micScrollEnabled) {
+        expandControlsBar();
+        return;
+      }
       state.compactControlsActive = true;
       state.restoreCompactOnWake = false;
       state.restoreCardOnWake = null;
@@ -594,7 +598,7 @@
       if ($('reader-view')) $('reader-view').classList.remove('is-header-revealed');
       setReaderZenMode(false);
       if (Number.isFinite(Number(song.scrollSpeed))) {
-        setScrollSpeed(Number(song.scrollSpeed), true);
+        setScrollSpeed(Number(song.scrollSpeed), true, !song.scrollSpeedPct);
       }
       state.directEditMode = null;
       state.directDraftContent = null;
@@ -2012,47 +2016,49 @@
       return true;
     }
 
+    function normalizeScrollSpeedPct(val, isPct) {
+      const num = parseFloat(String(val).replace(',', '.'));
+      if (!Number.isFinite(num)) return 30;
+      const converted = (!isPct && num > 0 && num <= 10) ? Math.round(num * 10) : Math.round(num);
+      return Math.max(5, Math.min(100, converted));
+    }
+
     function formatScrollSpeedLabel(val) {
-      const n = Math.round((Number(val) || 1) * 2) / 2;
-      return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+      const pct = Math.max(5, Math.min(100, Math.round(Number(val) || 30)));
+      return pct + '%';
     }
 
     function getScrollPxPerFrame(speedVal) {
-      const s = Math.max(1, Math.min(10, Number(speedVal) || 3));
-      const lo = Math.floor(s);
-      const hi = Math.min(10, Math.ceil(s));
-      const frac = s - lo;
-      const baseLo = SCROLL_SPEEDS[lo] || 0.30;
-      const baseHi = SCROLL_SPEEDS[hi] || baseLo;
-      const interp = baseLo + (baseHi - baseLo) * frac;
+      const pct = Math.max(5, Math.min(100, Number(speedVal) || 30));
+      const t = (pct - 5) / 95;
+      const interp = 0.06 + 2.14 * Math.pow(t, 1.65);
       const curFont = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
       const fontRatio = Math.max(0.7, Math.min(1.55, curFont / 17));
       return interp * fontRatio;
     }
 
     let _songSpeedSaveTimer = null;
-    function setScrollSpeed(val, skipSongPersist) {
-      const num = parseFloat(String(val).replace(',', '.'));
-      const rounded = Number.isFinite(num) ? Math.round(num * 2) / 2 : 3;
-      const clamped = Math.max(1, Math.min(10, rounded));
+    function setScrollSpeed(val, skipSongPersist, fromLegacy) {
+      const clamped = normalizeScrollSpeedPct(val, !fromLegacy);
       state.scrollSpeed = clamped;
       const label = formatScrollSpeedLabel(clamped);
       const speedEl = $('scroll-speed');
       if (speedEl) {
         speedEl.value = String(clamped);
-        const pct = Math.max(0, Math.min(100, ((clamped - 1) / 9) * 100));
+        const pct = Math.max(0, Math.min(100, ((clamped - 5) / 95) * 100));
         speedEl.style.setProperty('--speed-pct', pct.toFixed(1) + '%');
       }
-      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').disabled = clamped <= 1;
-      if ($('btn-scroll-speed-up')) $('btn-scroll-speed-up').disabled = clamped >= 10;
+      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').disabled = clamped <= 5;
+      if ($('btn-scroll-speed-up')) $('btn-scroll-speed-up').disabled = clamped >= 100;
       if ($('scroll-speed-val')) $('scroll-speed-val').textContent = label;
       if ($('mini-speed-val')) $('mini-speed-val').textContent = label;
       if ($('stage-speed-val')) $('stage-speed-val').textContent = label;
       if ($('stage-hud-speed-val')) $('stage-hud-speed-val').textContent = label;
       if (!skipSongPersist && state.currentSongId) {
         const curSong = state.songs.find(s => s.id === state.currentSongId);
-        if (curSong && curSong.scrollSpeed !== clamped) {
+        if (curSong && (curSong.scrollSpeed !== clamped || !curSong.scrollSpeedPct)) {
           curSong.scrollSpeed = clamped;
+          curSong.scrollSpeedPct = true;
           if (typeof touchSong === 'function') touchSong(curSong);
           clearTimeout(_songSpeedSaveTimer);
           _songSpeedSaveTimer = setTimeout(() => {
@@ -2977,16 +2983,18 @@ function beginScrollLoop() {
       syncScrollPopPlaylistNav();
       $('scroll-pulse-dot').classList.remove('active');
       syncStageWakeLock();
+      if (!state.micScrollEnabled && !state.stageMode && !state.zenMode) {
+        const fd = $('floating-controls-dock');
+        if (fd && fd.classList.contains('visible')) {
+          expandControlsBar();
+        }
+      }
     }
 
-    // Ao expandir pelos controles compactos (botão ↑), exibe somente a dock inferior
-    // (Tom, Capo, Rolagem, Ajustes) sem abrir o card de rolagem junto.
+    // Ao tocar na seta no canto (↑), expande de volta o card de rolagem + dock inferior.
     function restoreScrollCard() {
       state.scrollPausedInDock = false;
-      expandControlsBar();
-      syncFloatingScrollControls();
-      syncMiniExpandScrollButton();
-      syncCountdownBadgePosition();
+      showScrollCardLayout();
     }
 
     // FONT SIZE & WEIGHT ENGINE
