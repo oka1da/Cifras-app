@@ -3927,33 +3927,54 @@
         else if (navigator.vibrate) { try { navigator.vibrate(16); } catch (e) {} }
 
         const primaryRow = tabsEl.querySelector('#home-tabs-primary-row');
-        let lastSwapTarget = null;
-        let lastSwapAt = 0;
+        let lastSwapEl = null;
+        let lastSwapX = 0;
+        let lastSwapY = 0;
+        let dragRafId = null;
+        let pendingPtX = startX;
+        let pendingPtY = startY;
+
+        // Posição de layout pura (imune a transform/FLIP em andamento)
+        const getLayoutRect = (el, rowRect) => {
+          const left = rowRect.left + el.offsetLeft;
+          const top = rowRect.top + el.offsetTop;
+          return {
+            left,
+            top,
+            right: left + el.offsetWidth,
+            bottom: top + el.offsetHeight,
+            width: el.offsetWidth,
+            height: el.offsetHeight
+          };
+        };
 
         const animateFlipMove = (doMove) => {
           if (!primaryRow) return;
           const siblings = Array.from(primaryRow.querySelectorAll('.tab-pill[data-tab]')).filter(el => el !== pill);
-          const firstRects = new Map();
-          siblings.forEach(el => firstRects.set(el, el.getBoundingClientRect()));
+          const firstVisual = new Map();
+          siblings.forEach(el => firstVisual.set(el, el.getBoundingClientRect()));
+
           doMove();
           syncRowsBalanceLive();
+
+          const rowRectAfter = primaryRow.getBoundingClientRect();
           siblings.forEach(el => {
-            const first = firstRects.get(el);
+            const first = firstVisual.get(el);
             if (!first) return;
-            const last = el.getBoundingClientRect();
-            const dx = first.left - last.left;
-            const dy = first.top - last.top;
+            const targetLayout = getLayoutRect(el, rowRectAfter);
+            const dx = first.left - targetLayout.left;
+            const dy = first.top - targetLayout.top;
             if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-            el.style.transition = 'none';
-            el.style.transform = `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0)`;
-            void el.offsetHeight;
-            el.style.transition = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1)';
-            el.style.transform = 'translate3d(0, 0, 0)';
             clearTimeout(el._flipTimer);
+            el.style.transition = 'none';
+            el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+            void el.offsetWidth;
+            el.style.transition = 'transform 180ms cubic-bezier(0.2, 0.9, 0.2, 1)';
+            el.style.transform = 'translate3d(0, 0, 0)';
             el._flipTimer = setTimeout(() => {
               el.style.transition = '';
               el.style.transform = '';
-            }, 205);
+            }, 190);
           });
         };
 
@@ -3963,43 +3984,48 @@
           const pillIdx = allPills.indexOf(pill);
           if (pillIdx < 0) return;
 
-          const now = performance.now();
+          const rowRect = primaryRow.getBoundingClientRect();
+
+          // Libera trava do último alvo assim que o dedo sair da área dele ou deslocar >= 20px
+          if (lastSwapEl) {
+            const lr = getLayoutRect(lastSwapEl, rowRect);
+            const outsideLast = clientX < lr.left || clientX > lr.right || clientY < lr.top || clientY > lr.bottom;
+            const movedFar = Math.hypot(clientX - lastSwapX, clientY - lastSwapY) >= 20;
+            if (outsideLast || movedFar) {
+              lastSwapEl = null;
+            }
+          }
+
+          // Hit-test preciso usando apenas layout estático (zero leitura de transform animado)
           let hit = null;
           for (let i = 0; i < allPills.length; i++) {
             const el = allPills[i];
             if (el === pill) continue;
-            const r = el.getBoundingClientRect();
-            if (clientX >= r.left - 4 && clientX <= r.right + 4 && clientY >= r.top - 4 && clientY <= r.bottom + 4) {
+            const r = getLayoutRect(el, rowRect);
+            const padX = Math.min(5, r.width * 0.15);
+            if (clientX >= r.left + padX && clientX <= r.right - padX && clientY >= r.top && clientY <= r.bottom) {
               hit = { el, idx: i, rect: r, locked: el.dataset.tab === 'Todas' };
               break;
             }
           }
 
-          if (!hit) {
-            let best = null;
-            let bestScore = Infinity;
-            for (let i = 0; i < allPills.length; i++) {
-              const el = allPills[i];
-              if (el === pill) continue;
-              const r = el.getBoundingClientRect();
-              const sameRow = clientY >= r.top - 10 && clientY <= r.bottom + 10;
-              const cx = r.left + r.width / 2;
-              const cy = r.top + r.height / 2;
-              const score = sameRow
-                ? Math.abs(clientX - cx)
-                : Math.hypot(clientX - cx, (clientY - cy) * 2.8) + 200;
-              if (score < bestScore) {
-                bestScore = score;
-                best = { el, idx: i, rect: r, locked: el.dataset.tab === 'Todas', sameRow };
+          // Se o dedo passou do final da última linha, move para a última posição
+          if (!hit && allPills.length > 1) {
+            const lastEl = allPills[allPills.length - 1];
+            if (lastEl !== pill) {
+              const lastR = getLayoutRect(lastEl, rowRect);
+              if (clientY >= lastR.top - 6 && clientY <= lastR.bottom + 24 && clientX > lastR.right + 4) {
+                animateFlipMove(() => primaryRow.appendChild(pill));
+                lastSwapEl = lastEl;
+                lastSwapX = clientX;
+                lastSwapY = clientY;
+                if (typeof cmHaptic === 'function') cmHaptic(5);
               }
             }
-            if (!best) return;
-            if (!best.sameRow && bestScore > 260) return;
-            hit = best;
+            return;
           }
 
-          // Evita vai-e-vem ao trocar uma pílula larga pelo lugar de uma pílula menor
-          if (hit.el === lastSwapTarget && (now - lastSwapAt) < 160) return;
+          if (!hit || hit.el === lastSwapEl) return;
 
           if (hit.locked) {
             if (pillIdx !== 1) {
@@ -4009,15 +4035,16 @@
                   if (afterTodas) primaryRow.insertBefore(pill, afterTodas);
                   else primaryRow.appendChild(pill);
                 });
-                lastSwapTarget = hit.el;
-                lastSwapAt = now;
-                if (typeof cmHaptic === 'function') cmHaptic(6);
+                lastSwapEl = hit.el;
+                lastSwapX = clientX;
+                lastSwapY = clientY;
+                if (typeof cmHaptic === 'function') cmHaptic(5);
               }
             }
             return;
           }
 
-          // Troca baseada em índice: funciona perfeitamente entre pílulas grandes e pequenas
+          // Troca por índice: move pílulas grandes para o lugar de pequenas sem oscilar
           if (pillIdx < hit.idx) {
             const nextSib = hit.el.nextSibling;
             if (nextSib !== pill) {
@@ -4025,20 +4052,29 @@
                 if (nextSib) primaryRow.insertBefore(pill, nextSib);
                 else primaryRow.appendChild(pill);
               });
-              lastSwapTarget = hit.el;
-              lastSwapAt = now;
-              if (typeof cmHaptic === 'function') cmHaptic(6);
+              lastSwapEl = hit.el;
+              lastSwapX = clientX;
+              lastSwapY = clientY;
+              if (typeof cmHaptic === 'function') cmHaptic(5);
             }
           } else if (pillIdx > hit.idx) {
             if (hit.el.previousSibling !== pill) {
               animateFlipMove(() => {
                 primaryRow.insertBefore(pill, hit.el);
               });
-              lastSwapTarget = hit.el;
-              lastSwapAt = now;
-              if (typeof cmHaptic === 'function') cmHaptic(6);
+              lastSwapEl = hit.el;
+              lastSwapX = clientX;
+              lastSwapY = clientY;
+              if (typeof cmHaptic === 'function') cmHaptic(5);
             }
           }
+        };
+
+        const flushDragFrame = () => {
+          dragRafId = null;
+          if (!active) return;
+          ghost.style.transform = `translate3d(${(pendingPtX - startX).toFixed(1)}px, ${(pendingPtY - startY).toFixed(1)}px, 0) scale(1.04)`;
+          moveSlotToPointer(pendingPtX, pendingPtY);
         };
 
         const onMove = (ev) => {
@@ -4046,13 +4082,20 @@
           if (ev.cancelable) ev.preventDefault();
           const pt = (ev.touches && ev.touches[0]) ? ev.touches[0] : ev;
           if (typeof pt.clientX !== 'number' || typeof pt.clientY !== 'number') return;
-          ghost.style.transform = `translate3d(${Math.round(pt.clientX - startX)}px, ${Math.round(pt.clientY - startY)}px, 0) scale(1.06)`;
-          moveSlotToPointer(pt.clientX, pt.clientY);
+          pendingPtX = pt.clientX;
+          pendingPtY = pt.clientY;
+          if (!dragRafId) {
+            dragRafId = requestAnimationFrame(flushDragFrame);
+          }
         };
 
         const finish = () => {
           if (!active) return;
           active = false;
+          if (dragRafId) {
+            cancelAnimationFrame(dragRafId);
+            dragRafId = null;
+          }
           _tabsReorderLastTouchEnd = Date.now();
           if (isTouch) {
             window.removeEventListener('touchmove', onMove);

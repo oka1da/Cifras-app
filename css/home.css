@@ -5026,6 +5026,7 @@ body.is-dragging-home-tab {
   mask-image: none !important;
 }
 #home-view:not(.is-stage-home) #style-tabs.is-reordering-tabs .tabs-smart-rail {
+  position: relative;
   flex-wrap: wrap;
   overflow: visible;
   padding: 0;
