@@ -2477,11 +2477,29 @@
           let curPos = slides.findIndex(s => s.classList.contains('is-active'));
           if (curPos < 0) curPos = 0;
           const nextPos = (curPos + 1) % slides.length;
-          slides.forEach((s, i) => s.classList.toggle('is-active', i === nextPos));
-          const origIdx = Number(slides[nextPos].dataset.slideIdx || nextPos);
+          const curSlide = slides[curPos];
+          const nextSlide = slides[nextPos];
+          if (!curSlide || !nextSlide || curSlide === nextSlide) return;
+
+          // Posiciona o próximo slide à direita sem transição antes de deslizar
+          nextSlide.classList.remove('is-sliding', 'is-leaving', 'is-active');
+          curSlide.classList.remove('is-leaving');
+          void nextSlide.offsetWidth;
+
+          // Desliza os dois suavemente para a esquerda (estilo carrossel)
+          curSlide.classList.add('is-sliding', 'is-leaving');
+          curSlide.classList.remove('is-active');
+          nextSlide.classList.add('is-sliding', 'is-active');
+
+          const origIdx = Number(nextSlide.dataset.slideIdx || nextPos);
           if (plId) _setlistArtActiveIdx.set(plId, origIdx);
+
+          setTimeout(() => {
+            curSlide.classList.remove('is-sliding', 'is-leaving');
+            nextSlide.classList.remove('is-sliding');
+          }, 780);
         });
-      }, 3500);
+      }, 5000);
     }
 
     window.__cmOnArtImgError = function (imgEl) {
@@ -2489,7 +2507,7 @@
       const slide = imgEl.closest('.hub-pl-art-slide');
       const card = imgEl.closest('.hub-pl-art-card');
       if (slide) {
-        slide.classList.remove('is-active');
+        slide.classList.remove('is-active', 'is-leaving', 'is-sliding');
         slide.classList.add('is-broken');
       }
       if (!card) return;
