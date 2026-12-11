@@ -26,6 +26,24 @@
       return Math.max(0.6, Math.min(1, stepped));
     }
 
+    // [FIX auto-rolagem] Reconstrução agendada (com debounce) da timeline de rolagem.
+    // Fica no escopo global para poder ser chamada por layout, ResizeObserver e transições.
+    let _lastReaderTopPadValue = null;
+    let _scrollTimelineRebuildTimer = null;
+    const SCROLL_PADDING_TRANSITION_MS = 220;
+    function scheduleScrollTimelineRebuild(delayMs) {
+      const rv = document.getElementById('reader-view');
+      if (!rv || rv.classList.contains('view-hidden')) return;
+      const wait = Number.isFinite(delayMs) ? delayMs : 120;
+      clearTimeout(_scrollTimelineRebuildTimer);
+      _scrollTimelineRebuildTimer = setTimeout(() => {
+        _scrollTimelineRebuildTimer = null;
+        if (typeof rebuildScrollTimelinePreservingProgress === 'function') {
+          rebuildScrollTimelinePreservingProgress();
+        }
+      }, wait);
+    }
+
     function syncReaderTopLayout(opts) {
       const readerView = $('reader-view');
       const areaEl = $('reader-scroll-area');
@@ -81,6 +99,14 @@
       }
 
       readerView.style.setProperty('--reader-progress-top', '0px');
+
+      // [FIX auto-rolagem] Se o espaço do topo mudou, as posições guardadas na timeline ficaram velhas.
+      // Agenda nova medição para depois da transição de padding (0.18s) do #reader-scroll-area.
+      const newTopPad = readerView.style.getPropertyValue('--reader-scroll-top-pad');
+      if (newTopPad !== _lastReaderTopPadValue) {
+        _lastReaderTopPadValue = newTopPad;
+        scheduleScrollTimelineRebuild(SCROLL_PADDING_TRANSITION_MS);
+      }
 
       if (opts && opts.resetScrollTop) {
         lastReaderScrollTop = 0;
@@ -667,6 +693,8 @@
       setTimeout(() => {
         if (!$('reader-view').classList.contains('view-hidden')) {
           syncReaderTopLayout();
+          // [FIX auto-rolagem] Re-mede a timeline depois que o layout do topo assentou
+          scheduleScrollTimelineRebuild();
         }
       }, 240);
       const bandEl = $('reader-focus-band');
@@ -2372,6 +2400,14 @@
       return false;
     }
 
+    // [FIX auto-rolagem] Remove marcadores de repetição para reconhecer rótulos como "[Refrão] (2x)"
+    function stripRepeatMarkers(text) {
+      return String(text || '')
+        .replace(/\(\s*\d+\s*x\s*\)|\[\s*\d+\s*x\s*\]|\(\s*x\s*\d+\s*\)|\b\d+\s*x\b|\bx\s*\d+\b/gi, '')
+        .replace(/\(\s*(bis|repete)\s*\)|\b(bis|repete)\b/gi, '')
+        .trim();
+    }
+
     // Extrai multiplicador de repetição: "(2x)", "2x", "x2", "(3x)", "bis" e "repete"
     function extractRepeatMultiplier(text) {
       const s = String(text || '');
@@ -2408,9 +2444,24 @@
       const leadSec = getSongScrollLeadSec(song);
       const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
 
+      // [FIX auto-rolagem] Modo 2 colunas: offsetTop recomeça no topo da 2ª coluna, então a timeline
+      // não faz sentido. Sem timeline, a rolagem cai no modo de velocidade fixa (%).
+      const rvForCols = $('reader-view');
+      if (rvForCols && rvForCols.classList.contains('is-two-columns')) return null;
+
       const rawUnits = [];
       let inInstrumentalSection = false;
       let sawInstrumentalChords = false;
+      // [FIX auto-rolagem] Repetição de seção inteira: "[Refrão] (2x)" multiplica as linhas seguintes
+      let sectionRep = 1;
+      let sawPlayableInSection = false;
+      const pushUnit = (u) => {
+        if (u.playable) {
+          if (sectionRep > 1) u.beats = u.beats * sectionRep;
+          sawPlayableInSection = true;
+        }
+        rawUnits.push(u);
+      };
 
       for (let i = 0; i < blocks.length; i++) {
         const blk = blocks[i];
@@ -2429,7 +2480,7 @@
         // Slots vazios inseridos no modo de edição direta acima de uma letra não devem distorcer o tempo
         if (kind === 'chord-slot' && chordCount === 0) {
           if (state.directEditMode) continue;
-          rawUnits.push({
+          pushUnit({
             kind: 'gap',
             playable: false,
             rawLine,
@@ -2447,7 +2498,11 @@
             inInstrumentalSection = false;
             sawInstrumentalChords = false;
           }
-          rawUnits.push({
+          if (sawPlayableInSection) {
+            sectionRep = 1;
+            sawPlayableInSection = false;
+          }
+          pushUnit({
             kind: 'gap',
             playable: false,
             rawLine,
@@ -2461,8 +2516,11 @@
         }
 
         // Rótulos de seção (ex.: [Intro], [Refrão], Segunda Parte)
-        if (kind === 'section' || (kind !== 'chord' && isNonSungSectionLabelText(txt))) {
+        if (kind === 'section' || (kind !== 'chord' && (isNonSungSectionLabelText(txt) || (stripRepeatMarkers(txt) !== txt && isNonSungSectionLabelText(stripRepeatMarkers(txt)))))) {
           const isInstLbl = isInstrumentalSectionLabel(txt);
+          // [FIX auto-rolagem] Novo rótulo abre nova seção; "(Nx)" num rótulo sem acordes vale para a seção toda
+          sawPlayableInSection = false;
+          sectionRep = (chordCount === 0) ? extractRepeatMultiplier(txt) : 1;
           if (chordCount > 0) {
             const isInst = isInstLbl || inInstrumentalSection;
             if (isInstLbl) {
@@ -2471,7 +2529,7 @@
             }
             const rep = extractRepeatMultiplier(txt);
             const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
-            rawUnits.push({
+            pushUnit({
               kind: isInst ? 'instrumental' : 'chord',
               playable: true,
               rawLine,
@@ -2485,7 +2543,7 @@
           } else {
             inInstrumentalSection = isInstLbl;
             sawInstrumentalChords = false;
-            rawUnits.push({
+            pushUnit({
               kind: 'gap',
               playable: false,
               rawLine,
@@ -2504,7 +2562,7 @@
           if (chordCount === 0) {
             // Em edição direta, fatia vazia de acorde sobre letra quebrada é ignorada para não criar gap falso
             if (state.directEditMode && sliceStart !== undefined) continue;
-            rawUnits.push({
+            pushUnit({
               kind: 'gap',
               playable: false,
               rawLine,
@@ -2543,7 +2601,7 @@
             const uTop = Math.min(top, pairedTop);
             const uBottom = Math.max(bottom, pairedBottom);
             const lyricRawLine = Number.isFinite(Number(pairedBlk.dataset.rawLine)) ? Number(pairedBlk.dataset.rawLine) : rawLine;
-            rawUnits.push({
+            pushUnit({
               kind: 'chord-lyric',
               playable: true,
               rawLine: lyricRawLine,
@@ -2560,7 +2618,7 @@
             if (isInst) sawInstrumentalChords = true;
             const rep = extractRepeatMultiplier(txt);
             const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
-            rawUnits.push({
+            pushUnit({
               kind: isInst ? 'instrumental' : 'chord',
               playable: true,
               rawLine,
@@ -2581,7 +2639,7 @@
         const words = txt.split(/\s+/).filter(Boolean).length;
         const rep = extractRepeatMultiplier(txt);
         const beats = Math.max(LYRIC_MIN_BEATS, words * LYRIC_BEATS_PER_WORD) * rep;
-        rawUnits.push({
+        pushUnit({
           kind: 'lyric',
           playable: true,
           rawLine,
@@ -2712,65 +2770,81 @@
       return Math.max(0, Math.min(lastIdx, lo));
     }
 
-    // Interpola linearmente targetScrollTop entre a unidade atual e a próxima, aplicando song.scrollLeadSec
+    // [FIX auto-rolagem] Instante "central" de uma unidade: é nele que a linha fica exatamente no ponto de foco.
+    function getUnitMidTime(u) {
+      return (u.tStart + u.tEnd) / 2;
+    }
+
+    // [FIX auto-rolagem] Interpola targetScrollTop entre os PONTOS MÉDIOS (no tempo) das unidades.
+    // Antes a linha só ficava no foco no 1º instante (tStart) e já ia subindo enquanto era tocada,
+    // deixando a tela meia linha adiantada e com trancos de velocidade a cada linha.
+    // Agora cada linha passa pelo foco no meio do seu tempo e a transição entre linhas é contínua.
     function sampleTimelineScrollTop(timeline, elapsedSec) {
       if (!timeline || !timeline.units.length) return 0;
       const units = timeline.units;
+      const lastIdx = units.length - 1;
       const leadSec = Number(timeline.leadSec) || 0;
-      const effElapsed = Math.max(0, Math.min(timeline.totalDurationSec, elapsedSec + leadSec));
-      const idx = findUnitIndexAtElapsed(timeline, effElapsed);
-      const u = units[idx];
-      const dur = Math.max(0.0001, u.tEnd - u.tStart);
-      const frac = Math.max(0, Math.min(1, (effElapsed - u.tStart) / dur));
-      const nextTarget = (idx + 1 < units.length) ? units[idx + 1].targetScrollTop : u.targetScrollTop;
-      return u.targetScrollTop + (nextTarget - u.targetScrollTop) * frac;
+      const t = Math.max(0, Math.min(timeline.totalDurationSec, elapsedSec + leadSec));
+      if (t <= getUnitMidTime(units[0])) return units[0].targetScrollTop;
+      if (t >= getUnitMidTime(units[lastIdx])) return units[lastIdx].targetScrollTop;
+      let i = findUnitIndexAtElapsed(timeline, t);
+      if (i > 0 && t < getUnitMidTime(units[i])) i--;
+      if (i >= lastIdx) return units[lastIdx].targetScrollTop;
+      const a = units[i];
+      const b = units[i + 1];
+      const ta = getUnitMidTime(a);
+      const tb = getUnitMidTime(b);
+      const span = tb - ta;
+      const f = span > 0.0001 ? Math.max(0, Math.min(1, (t - ta) / span)) : 1;
+      return a.targetScrollTop + (b.targetScrollTop - a.targetScrollTop) * f;
     }
 
-    // Mapeamento inverso: converte scrollTop atual em { elapsedSec, unitIdx, frac, rawLine }
+    // Converte um tempo da timeline em { unitIdx, frac, rawLine } (frac = fração dentro da unidade)
+    function timelineTimeToPosition(timeline, t) {
+      const units = timeline.units;
+      const idx = findUnitIndexAtElapsed(timeline, t);
+      const u = units[idx];
+      const dur = Math.max(0.0001, u.tEnd - u.tStart);
+      return {
+        elapsedSec: t,
+        unitIdx: idx,
+        frac: Math.max(0, Math.min(1, (t - u.tStart) / dur)),
+        rawLine: u.rawLine
+      };
+    }
+
+    // Mapeamento inverso (exatamente o inverso de sampleTimelineScrollTop, sem o lead):
+    // converte scrollTop atual em { elapsedSec, unitIdx, frac, rawLine }
     function scrollTopToTimelinePosition(timeline, scrollTop) {
       if (!timeline || !timeline.units.length) {
         return { elapsedSec: 0, unitIdx: 0, frac: 0, rawLine: -1 };
       }
       const units = timeline.units;
+      const lastIdx = units.length - 1;
       const pos = Math.max(0, Number(scrollTop) || 0);
       if (pos <= units[0].targetScrollTop) {
         return { elapsedSec: 0, unitIdx: 0, frac: 0, rawLine: units[0].rawLine };
       }
-      const lastIdx = units.length - 1;
       if (pos >= units[lastIdx].targetScrollTop) {
-        // Caso os últimos blocos compartilhem o mesmo targetScrollTop (clamp em maxScroll), pega o primeiro do platô
+        // Últimas unidades podem compartilhar o mesmo alvo (clamp em maxScroll): usa o início do platô
         let firstAtEnd = lastIdx;
         while (firstAtEnd > 0 && units[firstAtEnd - 1].targetScrollTop >= units[lastIdx].targetScrollTop - 0.5) {
           firstAtEnd--;
         }
-        return {
-          elapsedSec: units[firstAtEnd].tStart,
-          unitIdx: firstAtEnd,
-          frac: 0,
-          rawLine: units[firstAtEnd].rawLine
-        };
+        return timelineTimeToPosition(timeline, getUnitMidTime(units[firstAtEnd]));
       }
       for (let i = 0; i < lastIdx; i++) {
         const curT = units[i].targetScrollTop;
         const nextT = units[i + 1].targetScrollTop;
         if (pos >= curT && pos <= nextT) {
           const span = nextT - curT;
-          const frac = span > 0.5 ? Math.max(0, Math.min(1, (pos - curT) / span)) : 0;
-          const elapsedSec = units[i].tStart + frac * (units[i].tEnd - units[i].tStart);
-          return {
-            elapsedSec,
-            unitIdx: i,
-            frac,
-            rawLine: units[i].rawLine
-          };
+          const f = span > 0.5 ? Math.max(0, Math.min(1, (pos - curT) / span)) : 0;
+          const ta = getUnitMidTime(units[i]);
+          const tb = getUnitMidTime(units[i + 1]);
+          return timelineTimeToPosition(timeline, ta + f * (tb - ta));
         }
       }
-      return {
-        elapsedSec: units[lastIdx].tStart,
-        unitIdx: lastIdx,
-        frac: 0,
-        rawLine: units[lastIdx].rawLine
-      };
+      return timelineTimeToPosition(timeline, getUnitMidTime(units[lastIdx]));
     }
 
     function scrollTopToTimelineElapsed(timeline, scrollTop) {
@@ -4855,7 +4929,17 @@
       if (typeof ResizeObserver !== 'undefined' && cifraEl) {
         const cifraRo = new ResizeObserver(scheduleTimelineResizeRebuild);
         cifraRo.observe(cifraEl);
+        // [FIX auto-rolagem] Diagramas de acordes / barra de afinação acima da cifra também deslocam as linhas
+        const stageForRo = $('reader-scroll-stage');
+        if (stageForRo) cifraRo.observe(stageForRo);
       }
+      // [FIX auto-rolagem] Mudança de padding (espaço do topo) não altera o tamanho de nenhum elemento observado:
+      // re-mede quando a transição de padding termina.
+      area.addEventListener('transitionend', (e) => {
+        if (e.target === area && String(e.propertyName || '').indexOf('padding') === 0) {
+          scheduleTimelineResizeRebuild();
+        }
+      });
       window.addEventListener('resize', scheduleTimelineResizeRebuild, { passive: true });
       window.addEventListener('orientationchange', scheduleTimelineResizeRebuild, { passive: true });
       area.addEventListener('click', (e) => {
