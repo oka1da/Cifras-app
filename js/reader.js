@@ -2079,18 +2079,26 @@
     }
 
     // ===== CONSTANTES DE CALIBRAÇÃO DA ROLAGEM POR LINHA DO TEMPO (BPM) =====
-    // Proporção vertical da tela usada como ponto de foco da letra atual (~44% da altura)
-    const SCROLL_FOCUS_RATIO = 0.44;
-    // Mínimo de tempos (beats) por acorde quando o compasso for menor ou indefinido
-    const SCROLL_BEATS_PER_CHORD_MIN = 2;
+    // Proporção vertical da tela usada como ponto de foco da letra atual (configurável, padrão 0.44 = 44%)
+    const FOCUS_RATIO = 0.44;
+    // Tempo (s) descontado de intro/outro na normalização pela duração real (song.duration)
+    const INTRO_OUTRO_SEC = 0;
+    // Compasso padrão (beats por acorde) quando o metrônomo não informar compasso válido
+    const BEATS_PER_CHORD_DEFAULT = 4;
     // Tempos (beats) por palavra em unidades só com letra (sem acordes acima)
-    const SCROLL_LYRIC_BEATS_PER_WORD = 0.9;
+    const LYRIC_BEATS_PER_WORD = 1.1;
     // Mínimo de tempos (beats) para uma unidade só com letra
-    const SCROLL_LYRIC_MIN_BEATS = 2;
+    const LYRIC_MIN_BEATS = 4;
     // Multiplicador de peso para acordes em trechos instrumentais (Intro, Solo, Riff, Interlúdio)
-    const SCROLL_INSTRUMENTAL_CHORD_MULT = 2.0;
+    const INSTRUMENTAL_CHORD_MULT = 2.0;
     // Tempos (beats) atribuídos a unidades de intervalo (linha vazia, rótulo de seção, slot sem acordes)
-    const SCROLL_GAP_BEATS = 1.0;
+    const GAP_BEATS = 2;
+    // Faixa saudável do fator de normalização (scale) antes de alertar divergência no debug
+    const SCROLL_SCALE_WARN_MIN = 0.7;
+    const SCROLL_SCALE_WARN_MAX = 1.4;
+    // Limite do ajuste fino de atraso/avanço em segundos por música (song.scrollLeadSec)
+    const SCROLL_LEAD_SEC_MIN = -15;
+    const SCROLL_LEAD_SEC_MAX = 15;
     // Faixa e passos do multiplicador de ritmo no modo "Seguir BPM"
     const SCROLL_TEMPO_MULT_MIN = 0.80;
     const SCROLL_TEMPO_MULT_MAX = 1.20;
@@ -2278,11 +2286,60 @@
         });
     }
 
-    function getFixedScrollStartAnchorPx(area) {
+    function getEffectiveScrollFocusRatio(song) {
+      const songVal = song && Number(song.scrollFocusRatio);
+      if (Number.isFinite(songVal) && songVal >= 0.2 && songVal <= 0.75) return songVal;
+      const stateVal = Number(state.scrollFocusRatio);
+      if (Number.isFinite(stateVal) && stateVal >= 0.2 && stateVal <= 0.75) return stateVal;
+      return FOCUS_RATIO;
+    }
+
+    function setScrollFocusRatio(ratio) {
+      const n = parseFloat(String(ratio).replace(',', '.'));
+      if (!Number.isFinite(n)) return;
+      const clamped = Math.max(0.2, Math.min(0.75, Math.round(n * 100) / 100));
+      state.scrollFocusRatio = clamped;
+      const bandEl = $('reader-focus-band');
+      if (bandEl) bandEl.style.top = `${Math.round(clamped * 100)}%`;
+      rebuildScrollTimelinePreservingProgress();
+    }
+
+    function clampScrollLeadSec(val) {
+      const n = parseFloat(String(val).replace(',', '.'));
+      if (!Number.isFinite(n)) return 0;
+      const stepped = Math.round(n * 10) / 10;
+      return Math.max(SCROLL_LEAD_SEC_MIN, Math.min(SCROLL_LEAD_SEC_MAX, stepped));
+    }
+
+    function getSongScrollLeadSec(song) {
+      if (!song) return 0;
+      return clampScrollLeadSec(song.scrollLeadSec || 0);
+    }
+
+    function setSongScrollLeadSec(sec, skipPersist) {
+      const curSong = state.currentSongId ? state.songs.find(s => s.id === state.currentSongId) : null;
+      if (!curSong) return 0;
+      const clamped = clampScrollLeadSec(sec);
+      curSong.scrollLeadSec = clamped;
+      if (state.scrollTimeline && state.scrollTimeline.songId === curSong.id) {
+        state.scrollTimeline.leadSec = clamped;
+      }
+      if (!skipPersist) {
+        if (typeof touchSong === 'function') touchSong(curSong);
+        clearTimeout(_songSpeedSaveTimer);
+        _songSpeedSaveTimer = setTimeout(() => { saveData(); }, 700);
+      }
+      updateScrollDebugOverlay();
+      return clamped;
+    }
+
+    function getFixedScrollStartAnchorPx(area, song) {
       const h = (area && area.clientHeight) ? area.clientHeight : (window.innerHeight || 700);
       const padTop = area ? (parseFloat(getComputedStyle(area).paddingTop) || 0) : 0;
-      // Ponto fixo de leitura no centro-alto da tela (~44% da altura)
-      return Math.max(padTop + 18, Math.round(h * SCROLL_FOCUS_RATIO));
+      const curSong = song || (state.currentSongId ? state.songs.find(s => s.id === state.currentSongId) : null);
+      const ratio = getEffectiveScrollFocusRatio(curSong);
+      // Ponto fixo de leitura configurável (padrão FOCUS_RATIO = 0.44 -> 44% da altura)
+      return Math.max(padTop + 18, Math.round(h * ratio));
     }
 
     // Mede offsetTop de um elemento em coordenadas de conteúdo relativas a #reader-scroll-area
@@ -2315,13 +2372,17 @@
       return false;
     }
 
-    // Extrai multiplicador de repetição tipo "(2x)", "2x", "x2", "(3x)"
+    // Extrai multiplicador de repetição: "(2x)", "2x", "x2", "(3x)", "bis" e "repete"
     function extractRepeatMultiplier(text) {
       const s = String(text || '');
-      const m = s.match(/(?:\(\s*(\d+)\s*x\s*\)|\b(\d+)\s*x\b|\bx\s*(\d+)\b)/i);
-      if (!m) return 1;
-      const n = parseInt(m[1] || m[2] || m[3] || '1', 10);
-      return (Number.isFinite(n) && n >= 2 && n <= 8) ? n : 1;
+      const m = s.match(/(?:\(\s*(\d+)\s*x\s*\)|\[\s*(\d+)\s*x\s*\]|\(\s*x\s*(\d+)\s*\)|\b(\d+)\s*x\b|\bx\s*(\d+)\b)/i);
+      if (m) {
+        const n = parseInt(m[1] || m[2] || m[3] || m[4] || m[5] || '1', 10);
+        if (Number.isFinite(n) && n >= 2 && n <= 8) return n;
+      }
+      const norm = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (/\b(bis|repete)\b/.test(norm)) return 2;
+      return 1;
     }
 
     // Constrói a linha do tempo musical agrupando os blocos .cifra-row-block em unidades
@@ -2339,9 +2400,12 @@
       const bpm = Math.max(30, Math.min(240, bpmMeta.bpm));
       const beatsPerBar = (typeof metronomeState !== 'undefined' && Number(metronomeState.beatsPerBar) >= 2)
         ? Number(metronomeState.beatsPerBar)
-        : 4;
-      const beatsPerChord = Math.max(SCROLL_BEATS_PER_CHORD_MIN, beatsPerBar);
-      const focusOffsetY = getFixedScrollStartAnchorPx(area);
+        : BEATS_PER_CHORD_DEFAULT;
+      // BEATS_PER_CHORD acompanha o compasso real (em 4/4 vale 4, sem mínimo menor que o compasso)
+      const BEATS_PER_CHORD = beatsPerBar;
+      const focusRatio = getEffectiveScrollFocusRatio(song);
+      const focusOffsetY = getFixedScrollStartAnchorPx(area, song);
+      const leadSec = getSongScrollLeadSec(song);
       const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
 
       const rawUnits = [];
@@ -2370,7 +2434,7 @@
             playable: false,
             rawLine,
             sliceStart: sliceStart || '',
-            beats: SCROLL_GAP_BEATS,
+            beats: GAP_BEATS,
             top,
             bottom,
             centerY: (top + bottom) / 2
@@ -2388,7 +2452,7 @@
             playable: false,
             rawLine,
             sliceStart: sliceStart || '',
-            beats: SCROLL_GAP_BEATS,
+            beats: GAP_BEATS,
             top,
             bottom,
             centerY: (top + bottom) / 2
@@ -2406,7 +2470,7 @@
               sawInstrumentalChords = true;
             }
             const rep = extractRepeatMultiplier(txt);
-            const beats = chordCount * beatsPerChord * (isInst ? SCROLL_INSTRUMENTAL_CHORD_MULT : 1) * rep;
+            const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
             rawUnits.push({
               kind: isInst ? 'instrumental' : 'chord',
               playable: true,
@@ -2426,7 +2490,7 @@
               playable: false,
               rawLine,
               sliceStart: sliceStart || '',
-              beats: SCROLL_GAP_BEATS,
+              beats: GAP_BEATS,
               top,
               bottom,
               centerY: (top + bottom) / 2
@@ -2445,7 +2509,7 @@
               playable: false,
               rawLine,
               sliceStart: sliceStart || '',
-              beats: SCROLL_GAP_BEATS,
+              beats: GAP_BEATS,
               top,
               bottom,
               centerY: (top + bottom) / 2
@@ -2475,7 +2539,7 @@
             const pairedBottom = pairedTop + (pairedBlk.offsetHeight || 0);
             const pairedTxt = (pairedBlk.textContent || '').trim();
             const rep = Math.max(extractRepeatMultiplier(txt), extractRepeatMultiplier(pairedTxt));
-            const beats = chordCount * beatsPerChord * rep;
+            const beats = chordCount * BEATS_PER_CHORD * rep;
             const uTop = Math.min(top, pairedTop);
             const uBottom = Math.max(bottom, pairedBottom);
             const lyricRawLine = Number.isFinite(Number(pairedBlk.dataset.rawLine)) ? Number(pairedBlk.dataset.rawLine) : rawLine;
@@ -2495,7 +2559,7 @@
             const isInst = inInstrumentalSection || isInstrumentalSectionLabel(txt);
             if (isInst) sawInstrumentalChords = true;
             const rep = extractRepeatMultiplier(txt);
-            const beats = chordCount * beatsPerChord * (isInst ? SCROLL_INSTRUMENTAL_CHORD_MULT : 1) * rep;
+            const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
             rawUnits.push({
               kind: isInst ? 'instrumental' : 'chord',
               playable: true,
@@ -2516,7 +2580,7 @@
         sawInstrumentalChords = false;
         const words = txt.split(/\s+/).filter(Boolean).length;
         const rep = extractRepeatMultiplier(txt);
-        const beats = Math.max(SCROLL_LYRIC_MIN_BEATS, words * SCROLL_LYRIC_BEATS_PER_WORD) * rep;
+        const beats = Math.max(LYRIC_MIN_BEATS, words * LYRIC_BEATS_PER_WORD) * rep;
         rawUnits.push({
           kind: 'lyric',
           playable: true,
@@ -2550,9 +2614,6 @@
         u.index = i;
         u.beatsStart = accBeats;
         u.beatsEnd = accBeats + u.beats;
-        // Tempo real pelo BPM real (sem degrau 70/145 e sem fator 0.85/0.91)
-        u.tStart = (u.beatsStart * 60) / bpm;
-        u.tEnd = (u.beatsEnd * 60) / bpm;
         const rawTarget = u.centerY - focusOffsetY;
         let clampedTarget = Math.max(0, Math.min(maxScroll, rawTarget));
         if (i > 0 && clampedTarget < prevTarget) {
@@ -2564,7 +2625,36 @@
       }
 
       const totalBeats = accBeats;
-      const totalDurationSec = (totalBeats * 60) / bpm;
+      // Tempo bruto calculado apenas pelos pesos + BPM real
+      const rawTotalSeconds = (totalBeats * 60) / bpm;
+
+      // Normalização pela duração real da música (song.duration entre 30s e 1800s):
+      // garante que a última linha chegue ao foco no fim real e o BPM/pesos definem a proporção relativa
+      const parsedDur = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
+      const realDurationSec = (parsedDur >= 30 && parsedDur <= 1800) ? parsedDur : 0;
+      let scale = 1.0;
+      if (realDurationSec > 0 && rawTotalSeconds > 0) {
+        const effectiveRealSec = Math.max(10, realDurationSec - INTRO_OUTRO_SEC);
+        scale = effectiveRealSec / rawTotalSeconds;
+      }
+
+      // Aviso de debug caso scale saia da faixa 0,7–1,4 (indica BPM dobrado/metade ou pesos divergentes)
+      let scaleWarning = '';
+      if (realDurationSec > 0) {
+        if (scale < SCROLL_SCALE_WARN_MIN) {
+          scaleWarning = 'BPM/pesos divergem da duração (sugestão: dobrar o BPM)';
+        } else if (scale > SCROLL_SCALE_WARN_MAX) {
+          scaleWarning = 'BPM/pesos divergem da duração (sugestão: dividir o BPM por 2)';
+        }
+      }
+
+      for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        u.tStart = ((u.beatsStart * 60) / bpm) * scale;
+        u.tEnd = ((u.beatsEnd * 60) / bpm) * scale;
+      }
+
+      const totalDurationSec = rawTotalSeconds * scale;
       const firstUnit = units[0];
       const lastUnit = units[units.length - 1];
 
@@ -2574,10 +2664,16 @@
         bpmSource: bpmMeta.source,
         isRealBpm: bpmMeta.isReal,
         beatsPerBar,
+        focusRatio,
         focusOffsetY,
+        leadSec,
         maxScroll,
         units,
         totalBeats,
+        rawTotalSeconds,
+        realDurationSec,
+        scale,
+        scaleWarning,
         totalDurationSec,
         startScrollTop: firstUnit ? firstUnit.targetScrollTop : 0,
         endScrollTop: lastUnit ? lastUnit.targetScrollTop : maxScroll,
@@ -2616,14 +2712,16 @@
       return Math.max(0, Math.min(lastIdx, lo));
     }
 
-    // Interpola linearmente targetScrollTop entre a unidade atual e a próxima
+    // Interpola linearmente targetScrollTop entre a unidade atual e a próxima, aplicando song.scrollLeadSec
     function sampleTimelineScrollTop(timeline, elapsedSec) {
       if (!timeline || !timeline.units.length) return 0;
       const units = timeline.units;
-      const idx = findUnitIndexAtElapsed(timeline, elapsedSec);
+      const leadSec = Number(timeline.leadSec) || 0;
+      const effElapsed = Math.max(0, Math.min(timeline.totalDurationSec, elapsedSec + leadSec));
+      const idx = findUnitIndexAtElapsed(timeline, effElapsed);
       const u = units[idx];
       const dur = Math.max(0.0001, u.tEnd - u.tStart);
-      const frac = Math.max(0, Math.min(1, (elapsedSec - u.tStart) / dur));
+      const frac = Math.max(0, Math.min(1, (effElapsed - u.tStart) / dur));
       const nextTarget = (idx + 1 < units.length) ? units[idx + 1].targetScrollTop : u.targetScrollTop;
       return u.targetScrollTop + (nextTarget - u.targetScrollTop) * frac;
     }
@@ -2676,7 +2774,9 @@
     }
 
     function scrollTopToTimelineElapsed(timeline, scrollTop) {
-      return scrollTopToTimelinePosition(timeline, scrollTop).elapsedSec;
+      const tlElapsed = scrollTopToTimelinePosition(timeline, scrollTop).elapsedSec;
+      const leadSec = (timeline && Number(timeline.leadSec)) || 0;
+      return Math.max(0, tlElapsed - leadSec);
     }
 
     // Retorna o tempo musical decorrido (segundos) segundo o relógio real
@@ -2714,7 +2814,9 @@
         return;
       }
       const elapsed = Number.isFinite(elapsedSec) ? elapsedSec : getCurrentScrollElapsedSec();
-      const idx = findUnitIndexAtElapsed(tl, elapsed);
+      const leadSec = Number(tl.leadSec) || 0;
+      const effElapsed = Math.max(0, Math.min(tl.totalDurationSec, elapsed + leadSec));
+      const idx = findUnitIndexAtElapsed(tl, effElapsed);
       const u = tl.units[idx];
       // Erro em px entre o centro da unidade atual e o ponto de foco (sem getBoundingClientRect)
       const errPx = u ? ((u.centerY - pos) - tl.focusOffsetY) : 0;
@@ -2725,11 +2827,17 @@
       const pausedTag = state.scrollManualPointerDown || performance.now() < (state.scrollManualPauseUntil || 0)
         ? ' [MANUAL]'
         : (state.isScrolling ? ' [PLAY]' : ' [PAUSE]');
+      const scaleStr = Number.isFinite(tl.scale) ? `${tl.scale.toFixed(2)}×` : '1.00×';
+      const calcStr = Number.isFinite(tl.rawTotalSeconds) ? `${tl.rawTotalSeconds.toFixed(1)}s` : `${tl.totalDurationSec.toFixed(1)}s`;
+      const durStr = tl.realDurationSec > 0 ? `${tl.realDurationSec.toFixed(1)}s` : '—';
+      const leadStr = leadSec !== 0 ? ` · lead: ${leadSec > 0 ? '+' : ''}${leadSec.toFixed(1)}s` : '';
+      const warnLine = tl.scaleWarning ? `\n⚠ ${tl.scaleWarning}` : '';
       el.textContent =
-        `${modeStr}${pausedTag}\n` +
-        `t: ${elapsed.toFixed(1)}s / ${tl.totalDurationSec.toFixed(1)}s\n` +
-        `unid: ${idx + 1}/${tl.units.length} (${u ? u.kind : '-'})\n` +
-        `erro: ${errPx >= 0 ? '+' : ''}${Math.round(errPx)}px · BPM: ${bpmStr}`;
+        `${modeStr}${pausedTag} · BPM: ${bpmStr}\n` +
+        `t: ${elapsed.toFixed(1)}s / ${tl.totalDurationSec.toFixed(1)}s${leadStr}\n` +
+        `scale: ${scaleStr} · calc: ${calcStr} · dur: ${durStr}\n` +
+        `unid: ${idx + 1}/${tl.units.length} (${u ? u.kind : '-'}) · erro: ${errPx >= 0 ? '+' : ''}${Math.round(errPx)}px` +
+        warnLine;
     }
 
     // Reconstrói a timeline preservando a posição atual (unidade + fração / linha original) sem saltar a tela
@@ -2749,10 +2857,11 @@
       if (!resetToStart && oldTl && oldTl.units.length) {
         if (state.isScrolling && state.scrollFollowBpm && !state.scrollManualPointerDown && now >= (state.scrollManualPauseUntil || 0)) {
           const curElapsed = getCurrentScrollElapsedSec(now);
-          const idx = findUnitIndexAtElapsed(oldTl, curElapsed);
+          const effOld = Math.max(0, Math.min(oldTl.totalDurationSec, curElapsed + (Number(oldTl.leadSec) || 0)));
+          const idx = findUnitIndexAtElapsed(oldTl, effOld);
           const u = oldTl.units[idx];
           const dur = Math.max(0.0001, u.tEnd - u.tStart);
-          const frac = Math.max(0, Math.min(1, (curElapsed - u.tStart) / dur));
+          const frac = Math.max(0, Math.min(1, (effOld - u.tStart) / dur));
           const beatsAt = u.beatsStart + frac * u.beats;
           savedProgress = {
             unitIdx: idx,
@@ -2844,7 +2953,8 @@
         }
 
         const targetU = newTl.units[matchedIdx] || newTl.units[0];
-        const newElapsed = targetU.tStart + savedProgress.frac * (targetU.tEnd - targetU.tStart);
+        const newTlTime = targetU.tStart + savedProgress.frac * (targetU.tEnd - targetU.tStart);
+        const newElapsed = Math.max(0, newTlTime - (Number(newTl.leadSec) || 0));
         state.scrollPausedElapsed = newElapsed;
         state.scrollCurrentUnitIdx = matchedIdx;
 
@@ -3894,7 +4004,9 @@
         // MODO SEGUIR BPM (linha do tempo por unidade em relógio real)
         if (state.scrollFollowBpm && curTl && curTl.units.length) {
           const elapsed = getCurrentScrollElapsedSec(now);
-          const idx = findUnitIndexAtElapsed(curTl, elapsed);
+          const leadSec = Number(curTl.leadSec) || 0;
+          const effElapsed = Math.max(0, elapsed + leadSec);
+          const idx = findUnitIndexAtElapsed(curTl, effElapsed);
           state.scrollCurrentUnitIdx = idx;
 
           const targetPos = sampleTimelineScrollTop(curTl, elapsed);
@@ -3914,9 +4026,9 @@
 
           updateScrollDebugOverlay(elapsed, clampedPos);
 
-          const reachedTimelineEnd = elapsed >= (curTl.totalDurationSec + SCROLL_END_SLACK_SEC);
+          const reachedTimelineEnd = effElapsed >= (curTl.totalDurationSec + SCROLL_END_SLACK_SEC);
           const lastUnitStart = curTl.units[curTl.units.length - 1].tStart;
-          const atBottom = maxScroll > 0 && clampedPos >= Math.max(0, maxScroll - 2) && elapsed >= lastUnitStart;
+          const atBottom = maxScroll > 0 && clampedPos >= Math.max(0, maxScroll - 2) && effElapsed >= lastUnitStart;
           if (reachedTimelineEnd || atBottom) {
             finishAutoScrollTrack();
             return;

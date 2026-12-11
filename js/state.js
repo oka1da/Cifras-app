@@ -1060,6 +1060,7 @@ Eu já escuto os teus sinais`
       scrollSpeed: 30,
       scrollFollowBpm: true,
       scrollTempoMult: 1.0,
+      scrollFocusRatio: null,
       scrollTimeline: null,
       scrollClockStart: 0,
       scrollPausedElapsed: 0,

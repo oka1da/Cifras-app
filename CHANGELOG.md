@@ -1,3 +1,15 @@
+# Alterações (v175)
+
+## Calibração da linha do tempo de rolagem
+- Normalização automática pela duração real da música (`song.duration` válida entre 30s e 1800s): `scale = (duracaoReal - INTRO_OUTRO_SEC) / totalSeconds` aplicado em todos os `tStart`/`tEnd` para a última linha chegar ao foco no fim real da faixa.
+- Aviso automático no overlay `?debug=scroll` quando `scale` sai da faixa `0,7–1,4`, sugerindo dobrar ou dividir o BPM por 2.
+- Pesos padrão recalibrados como constantes no topo: `BEATS_PER_CHORD = beatsPerBar`, letra `max(4, palavras × 1.1)` (`LYRIC_MIN_BEATS = 4`, `LYRIC_BEATS_PER_WORD = 1.1`) e `GAP_BEATS = 2`.
+- Reconhecimento de repetições `"(2x)"`, `"x2"`, `"bis"` e `"repete"` multiplicando os beats da unidade.
+- Offset de foco configurável (`FOCUS_RATIO = 0.44`, com `setScrollFocusRatio`) e ajuste fino de avanço/atraso em segundos por música (`song.scrollLeadSec`, padrão `0`, com `setSongScrollLeadSec`).
+- Overlay `?debug=scroll` enriquecido com `scale`, total calculado, duração real, BPM/`bpmSource` e alerta de divergência.
+
+---
+
 # Alterações (v174)
 
 ## Rolagem automática por linha do tempo (BPM real)
