@@ -2153,7 +2153,15 @@
             if (!Number.isFinite(pct)) return;
             setScrollSpeed(pct);
             if (typeof cmHaptic === 'function') cmHaptic(8);
-            if (typeof syncScrollSpeedSuggestionUI === 'function') syncScrollSpeedSuggestionUI();
+            if (state.micScrollEnabled && typeof stopMicAutoScroll === 'function') stopMicAutoScroll(true);
+            if (state.isScrolling && typeof stopAutoScroll === 'function') stopAutoScroll();
+            state.restoreExpandedScrollOnWake = false;
+            state.restoreCardOnWake = null;
+            state.restoreCompactOnWake = false;
+            state.compactControlsActive = true;
+            closeCtrlPops(false, true);
+            startAutoScroll(false, false, true, 3);
+            if (typeof showCompactControlsBar === 'function') showCompactControlsBar();
           });
         }
       }

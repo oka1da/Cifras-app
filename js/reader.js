@@ -2121,8 +2121,8 @@
     function getFixedScrollStartAnchorPx(area) {
       const h = (area && area.clientHeight) ? area.clientHeight : (window.innerHeight || 700);
       const padTop = area ? (parseFloat(getComputedStyle(area).paddingTop) || 0) : 0;
-      // Ponto fixo de início padronizado (logo abaixo do topo/formas fixas, ~24% da tela)
-      return Math.max(padTop + 14, Math.round(h * 0.24));
+      // Ponto fixo de início mais baixo (na altura central de leitura, ~44% da tela)
+      return Math.max(padTop + 18, Math.round(h * 0.44));
     }
 
     function getFirstPlayableBlockScrollTop() {
@@ -2292,14 +2292,14 @@
       // Duração musical da área cantada/tocada a partir do ponto fixo de início
       let durationSec = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
       if (durationSec >= 30 && durationSec <= 1800) {
-        durationSec = Math.max(25, durationSec * (hasIntroBlock ? 0.88 : 0.82));
+        durationSec = Math.max(25, durationSec * (hasIntroBlock ? 0.91 : 0.85));
       } else {
         // Normaliza BPM muito baixo (ex.: baladas 67 BPM sentidas em colcheia) ou dobrado (>145)
         let effBpm = bpm;
         if (effBpm < 70) effBpm = effBpm * 1.65;
         else if (effBpm > 145) effBpm = effBpm / 1.5;
-        const beats = (totalWords * 0.89) + (totalChords * 1.40) + (lyricLineCount * 1.20) + (instChords * 2.5);
-        durationSec = Math.max(34, Math.min(480, (beats * 60) / effBpm));
+        const beats = (totalWords * 0.92) + (totalChords * 1.44) + (lyricLineCount * 1.24) + (instChords * 2.55);
+        durationSec = Math.max(35, Math.min(480, (beats * 60) / effBpm));
       }
 
       // Percurso efetivo a partir do ponto fixo de início até o fim mantendo a área tocada no meio da tela
@@ -2337,7 +2337,7 @@
       const isApplied = curPct === res.pct;
       if (txtEl) txtEl.textContent = `Sugerido: ${res.pct}%`;
       if (metaEl) metaEl.textContent = res.hasKnownBpm ? `· ${res.bpm} BPM` : '';
-      if (actEl) actEl.textContent = isApplied ? 'Aplicado ✓' : 'Aplicar';
+      if (actEl) actEl.textContent = 'Tocar · 3s';
       btn.classList.toggle('is-applied', isApplied);
       btn.classList.remove('view-hidden');
     }
@@ -2370,7 +2370,7 @@
       if (sugBtn && !sugBtn.classList.contains('view-hidden') && sugBtn.dataset.suggestPct) {
         const applied = clamped === parseInt(sugBtn.dataset.suggestPct, 10);
         sugBtn.classList.toggle('is-applied', applied);
-        if ($('scroll-suggest-action')) $('scroll-suggest-action').textContent = applied ? 'Aplicado ✓' : 'Aplicar';
+        if ($('scroll-suggest-action')) $('scroll-suggest-action').textContent = 'Tocar · 3s';
       }
       if (!skipSongPersist && state.currentSongId) {
         const curSong = state.songs.find(s => s.id === state.currentSongId);
