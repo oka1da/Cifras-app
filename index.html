@@ -800,148 +800,146 @@
           </button>
         </div>
 
-        <!-- MENU PRINCIPAL COMPACTO -->
-        <div id="adjust-view-main" class="adjust-main-list">
-          <div class="adjust-compact-row" id="adjust-cifra-font-row">
-            <div class="adjust-row-lbl">
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-              <span>Cifra</span>
-            </div>
-            <div class="adjust-zoom-stepper" role="group" aria-label="Tamanho da cifra para todas as músicas">
-              <button type="button" class="adjust-zoom-btn adjust-zoom-reset view-hidden" id="btn-reader-zoom-reset" title="Restaurar tamanho padrão da cifra" aria-label="Restaurar tamanho padrão da cifra">
-                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-              </button>
-              <button type="button" class="adjust-zoom-btn" id="btn-reader-zoom-down" title="Diminuir letra e acordes" aria-label="Diminuir letra e acordes">A−</button>
-              <span class="adjust-size-val" id="adjust-font-size-val">17px</span>
-              <button type="button" class="adjust-zoom-btn" id="btn-reader-zoom-up" title="Aumentar letra e acordes" aria-label="Aumentar letra e acordes">A+</button>
-            </div>
-          </div>
+        <!-- MENU PRINCIPAL AGRUPADO E CLEAN -->
+        <div id="adjust-view-main" class="adjust-main-list adjust-grouped-main">
 
-          <div class="adjust-expand-card" id="adjust-simplify-row">
-            <button type="button" class="adjust-expand-head" id="btn-adjust-simplify-expand" aria-expanded="false" aria-controls="adjust-simplify-drawer">
-              <span class="adjust-row-lbl">
-                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
-                <span>Simplificar cifra</span>
-              </span>
-              <span class="adjust-nav-right">
-                <span class="adjust-nav-badge" id="adjust-simplify-summary">Desativado</span>
-                <svg class="ico-svg ico-svg-sm adjust-expand-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-              </span>
-            </button>
-            <div class="adjust-expand-collapse" id="adjust-simplify-drawer" aria-hidden="true">
-              <div class="adjust-expand-inner">
-                <div class="adjust-expand-body">
-                  <div class="adjust-expand-opt" id="adjust-simplify-song-opt">
-                    <span class="adjust-expand-opt-text">
-                      <strong>Apenas esta música</strong>
-                      <span id="adjust-simplify-song-sub">Simplifica somente a cifra atual</span>
-                    </span>
-                    <label class="cfg-switch" for="adjust-simplify-song-toggle" aria-label="Simplificar apenas esta música">
-                      <input type="checkbox" id="adjust-simplify-song-toggle" />
-                      <span class="cfg-switch-slider" aria-hidden="true"></span>
-                    </label>
-                  </div>
-                  <div class="adjust-expand-opt" id="adjust-simplify-all-opt">
-                    <span class="adjust-expand-opt-text">
-                      <strong>Todas do repertório</strong>
-                      <span>Simplifica todas as músicas salvas</span>
-                    </span>
-                    <label class="cfg-switch" for="adjust-simplify-all-toggle" aria-label="Simplificar todas as músicas do repertório">
-                      <input type="checkbox" id="adjust-simplify-all-toggle" />
-                      <span class="cfg-switch-slider" aria-hidden="true"></span>
-                    </label>
+          <!-- GRUPO 1: LEITURA -->
+          <div class="adjust-group-card" id="adjust-group-reading">
+            <div class="adjust-group-kicker">Leitura</div>
+
+            <div class="adjust-compact-row adjust-inner-row" id="adjust-cifra-font-row">
+              <div class="adjust-row-lbl">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+                <span>Tamanho</span>
+              </div>
+              <div class="adjust-zoom-stepper" role="group" aria-label="Tamanho da cifra para todas as músicas">
+                <button type="button" class="adjust-zoom-btn adjust-zoom-reset view-hidden" id="btn-reader-zoom-reset" title="Restaurar tamanho padrão da cifra" aria-label="Restaurar tamanho padrão da cifra">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+                <button type="button" class="adjust-zoom-btn" id="btn-reader-zoom-down" title="Diminuir letra e acordes" aria-label="Diminuir letra e acordes">A−</button>
+                <span class="adjust-size-val" id="adjust-font-size-val">17px</span>
+                <button type="button" class="adjust-zoom-btn" id="btn-reader-zoom-up" title="Aumentar letra e acordes" aria-label="Aumentar letra e acordes">A+</button>
+              </div>
+            </div>
+
+            <div class="adjust-expand-card adjust-inner-expand" id="adjust-simplify-row">
+              <button type="button" class="adjust-expand-head" id="btn-adjust-simplify-expand" aria-expanded="false" aria-controls="adjust-simplify-drawer">
+                <span class="adjust-row-lbl">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+                  <span>Simplificar</span>
+                </span>
+                <span class="adjust-nav-right">
+                  <span class="adjust-nav-badge" id="adjust-simplify-summary">Desativado</span>
+                  <svg class="ico-svg ico-svg-sm adjust-expand-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+              </button>
+              <div class="adjust-expand-collapse" id="adjust-simplify-drawer" aria-hidden="true">
+                <div class="adjust-expand-inner">
+                  <div class="adjust-expand-body">
+                    <div class="adjust-expand-opt" id="adjust-simplify-song-opt">
+                      <span class="adjust-expand-opt-text">
+                        <strong>Apenas esta música</strong>
+                        <span id="adjust-simplify-song-sub">Simplifica somente a cifra atual</span>
+                      </span>
+                      <label class="cfg-switch" for="adjust-simplify-song-toggle" aria-label="Simplificar apenas esta música">
+                        <input type="checkbox" id="adjust-simplify-song-toggle" />
+                        <span class="cfg-switch-slider" aria-hidden="true"></span>
+                      </label>
+                    </div>
+                    <div class="adjust-expand-opt" id="adjust-simplify-all-opt">
+                      <span class="adjust-expand-opt-text">
+                        <strong>Todas do repertório</strong>
+                        <span>Simplifica todas as músicas salvas</span>
+                      </span>
+                      <label class="cfg-switch" for="adjust-simplify-all-toggle" aria-label="Simplificar todas as músicas do repertório">
+                        <input type="checkbox" id="adjust-simplify-all-toggle" />
+                        <span class="cfg-switch-slider" aria-hidden="true"></span>
+                      </label>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
+
+            <button type="button" class="adjust-nav-row adjust-inner-nav" id="btn-adjust-open-hide">
+              <span class="adjust-row-lbl">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Ocultar / mostrar</span>
+              </span>
+              <span class="adjust-nav-right">
+                <span class="adjust-nav-badge" id="adjust-hide-summary">Nenhum</span>
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </span>
+            </button>
+
+            <div class="adjust-compact-row adjust-inner-row view-hidden" id="adjust-twocol-row">
+              <div class="adjust-row-lbl">
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
+                <span>2 colunas</span>
+              </div>
+              <label class="cfg-switch" for="adjust-twocol-toggle" aria-label="Ativar modo 2 colunas">
+                <input type="checkbox" id="adjust-twocol-toggle" />
+                <span class="cfg-switch-slider" aria-hidden="true"></span>
+              </label>
+            </div>
           </div>
 
-          <div class="adjust-compact-row" id="adjust-diagrams-size-row">
-            <div class="adjust-row-lbl">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 4.5h14" stroke-width="2.4"/>
-                <path d="M6 4.5v15.5M10 4.5v15.5M14 4.5v15.5M18 4.5v15.5" stroke-width="1.35"/>
-                <path d="M6 9.6h12M6 14.8h12M6 20h12" stroke-width="1.2"/>
-                <circle cx="10" cy="7.1" r="1.75" fill="currentColor" stroke="none"/>
-                <circle cx="18" cy="12.2" r="1.75" fill="currentColor" stroke="none"/>
-              </svg>
-              <span>Formas</span>
+          <!-- GRUPO 2: FORMAS DE ACORDES -->
+          <div class="adjust-group-card" id="adjust-group-diagrams">
+            <div class="adjust-group-kicker">Formas de acordes</div>
+
+            <div class="adjust-compact-row adjust-inner-row" id="adjust-diagrams-size-row">
+              <div class="adjust-row-lbl">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 4.5h14" stroke-width="2.4"/>
+                  <path d="M6 4.5v15.5M10 4.5v15.5M14 4.5v15.5M18 4.5v15.5" stroke-width="1.35"/>
+                  <path d="M6 9.6h12M6 14.8h12M6 20h12" stroke-width="1.2"/>
+                  <circle cx="10" cy="7.1" r="1.75" fill="currentColor" stroke="none"/>
+                  <circle cx="18" cy="12.2" r="1.75" fill="currentColor" stroke="none"/>
+                </svg>
+                <span>Tamanho</span>
+              </div>
+              <div class="adjust-zoom-stepper" role="group" aria-label="Tamanho das formas de acordes">
+                <button type="button" class="adjust-zoom-btn adjust-zoom-reset view-hidden" id="btn-diagram-zoom-reset" title="Restaurar tamanho máximo das formas" aria-label="Restaurar tamanho máximo das formas">
+                  <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+                <button type="button" class="adjust-zoom-btn" id="btn-diagram-zoom-down" title="Diminuir tamanho das formas de acordes" aria-label="Diminuir formas">−</button>
+                <span class="adjust-size-val" id="adjust-diagram-size-val">100%</span>
+                <button type="button" class="adjust-zoom-btn" id="btn-diagram-zoom-up" title="Aumentar tamanho das formas de acordes (máximo atual)" aria-label="Aumentar formas" disabled>+</button>
+              </div>
             </div>
-            <div class="adjust-zoom-stepper" role="group" aria-label="Tamanho das formas de acordes">
-              <button type="button" class="adjust-zoom-btn adjust-zoom-reset view-hidden" id="btn-diagram-zoom-reset" title="Restaurar tamanho máximo das formas" aria-label="Restaurar tamanho máximo das formas">
-                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-              </button>
-              <button type="button" class="adjust-zoom-btn" id="btn-diagram-zoom-down" title="Diminuir tamanho das formas de acordes" aria-label="Diminuir formas">−</button>
-              <span class="adjust-size-val" id="adjust-diagram-size-val">100%</span>
-              <button type="button" class="adjust-zoom-btn" id="btn-diagram-zoom-up" title="Aumentar tamanho das formas de acordes (máximo atual)" aria-label="Aumentar formas" disabled>+</button>
+
+            <div class="adjust-chip-row" role="group" aria-label="Opções das formas de acordes">
+              <label class="adjust-toggle-chip" id="adjust-diagrams-tworows-row" for="adjust-diagrams-tworows-toggle">
+                <input type="checkbox" id="adjust-diagrams-tworows-toggle" class="adjust-chip-input" />
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="6.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="6.5" rx="1.5"/></svg>
+                <span>2 linhas</span>
+              </label>
+              <label class="adjust-toggle-chip" id="adjust-diagrams-sticky-row" for="adjust-diagrams-sticky-toggle">
+                <input type="checkbox" id="adjust-diagrams-sticky-toggle" class="adjust-chip-input" />
+                <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                <span>Fixar no topo</span>
+              </label>
             </div>
           </div>
 
-          <div class="adjust-compact-row" id="adjust-diagrams-tworows-row">
-            <div class="adjust-row-lbl">
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="6.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="6.5" rx="1.5"/></svg>
-              <span>Formas em 2 linhas</span>
-            </div>
-            <label class="cfg-switch" for="adjust-diagrams-tworows-toggle" aria-label="Exibir formas de acordes em 2 linhas">
-              <input type="checkbox" id="adjust-diagrams-tworows-toggle" />
-              <span class="cfg-switch-slider" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="adjust-compact-row" id="adjust-diagrams-sticky-row">
-            <div class="adjust-row-lbl">
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
-              <span>Formas fixas no topo ao rolar</span>
-            </div>
-            <label class="cfg-switch" for="adjust-diagrams-sticky-toggle" aria-label="Manter formas de acordes fixas no topo ao rolar">
-              <input type="checkbox" id="adjust-diagrams-sticky-toggle" />
-              <span class="cfg-switch-slider" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="adjust-compact-row" id="adjust-metronome-row">
-            <div class="adjust-row-lbl">
+          <!-- GRUPO 3: FERRAMENTAS RÁPIDAS -->
+          <div class="adjust-tools-grid" id="adjust-group-tools" role="group" aria-label="Ferramentas da cifra">
+            <label class="adjust-tool-tile" id="adjust-metronome-row" for="adjust-metronome-toggle" title="Mostrar ou ocultar metrônomo na tela">
+              <input type="checkbox" id="adjust-metronome-toggle" class="adjust-chip-input" />
+              <span class="adjust-tool-dot" aria-hidden="true"></span>
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg>
               <span>Metrônomo</span>
-            </div>
-            <label class="cfg-switch" for="adjust-metronome-toggle" aria-label="Mostrar metrônomo na tela">
-              <input type="checkbox" id="adjust-metronome-toggle" />
-              <span class="cfg-switch-slider" aria-hidden="true"></span>
             </label>
-          </div>
-
-          <button type="button" class="adjust-nav-row" id="btn-adjust-open-hide">
-            <span class="adjust-row-lbl">
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-              <span>Ocultar/mostrar na cifra</span>
-            </span>
-            <span class="adjust-nav-right">
-              <span class="adjust-nav-badge" id="adjust-hide-summary">Nenhum</span>
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-            </span>
-          </button>
-
-          <div class="adjust-compact-row view-hidden" id="adjust-twocol-row">
-            <div class="adjust-row-lbl">
-              <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
-              <span>2 colunas</span>
-            </div>
-            <label class="cfg-switch" for="adjust-twocol-toggle" aria-label="Ativar modo 2 colunas">
-              <input type="checkbox" id="adjust-twocol-toggle" />
-              <span class="cfg-switch-slider" aria-hidden="true"></span>
-            </label>
-          </div>
-
-          <div class="adjust-bottom-pills" role="group" aria-label="Ações da cifra">
-            <button type="button" class="adjust-pill-btn" id="btn-adjust-edit-direct" title="Editar letra e acordes">
+            <button type="button" class="adjust-tool-tile" id="btn-adjust-edit-direct" title="Editar letra e acordes">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
               <span>Editar</span>
             </button>
-            <button type="button" class="adjust-pill-btn" id="btn-adjust-open-tuner" title="Abrir afinador">
+            <button type="button" class="adjust-tool-tile" id="btn-adjust-open-tuner" title="Abrir afinador">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><path d="M12 13v8"/><path d="M9 21h6"/></svg>
               <span>Afinar</span>
             </button>
-            <button type="button" class="adjust-pill-btn" id="btn-adjust-export" title="Compartilhar ou baixar cifra transposta">
+            <button type="button" class="adjust-tool-tile" id="btn-adjust-export" title="Compartilhar ou baixar cifra transposta">
               <svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
               <span>Exportar</span>
             </button>

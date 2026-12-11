@@ -1739,19 +1739,27 @@
       const twoRowsRow = $('adjust-diagrams-tworows-row');
       const twoRowsChk = $('adjust-diagrams-tworows-toggle');
       if (twoRowsChk) twoRowsChk.checked = !!state.chordDiagramsTwoRows;
-      if (twoRowsRow) twoRowsRow.classList.toggle('is-disabled', !hasChords || !diagVisible);
+      if (twoRowsRow) {
+        twoRowsRow.classList.toggle('is-disabled', !hasChords || !diagVisible);
+        twoRowsRow.classList.toggle('is-active', !!state.chordDiagramsTwoRows);
+      }
 
       // Formas fixas no topo ao rolar
       const stickyRow = $('adjust-diagrams-sticky-row');
       const stickyChk = $('adjust-diagrams-sticky-toggle');
-      if (stickyChk) stickyChk.checked = (state.chordDiagramsPosition === 'fixed');
-      if (stickyRow) stickyRow.classList.toggle('is-disabled', !hasChords || !diagVisible);
+      const isSticky = (state.chordDiagramsPosition === 'fixed');
+      if (stickyChk) stickyChk.checked = isSticky;
+      if (stickyRow) {
+        stickyRow.classList.toggle('is-disabled', !hasChords || !diagVisible);
+        stickyRow.classList.toggle('is-active', isSticky);
+      }
 
       // Metrônomo (mostrar / ocultar na tela do leitor)
+      const metroRow = $('adjust-metronome-row');
       const metroChk = $('adjust-metronome-toggle');
-      if (metroChk) {
-        metroChk.checked = (typeof metronomeState !== 'undefined') ? !!metronomeState.showInReader : false;
-      }
+      const metroOn = (typeof metronomeState !== 'undefined') ? !!metronomeState.showInReader : false;
+      if (metroChk) metroChk.checked = metroOn;
+      if (metroRow) metroRow.classList.toggle('is-active', metroOn);
 
       // Modo 2 colunas (visível no dock quando em paisagem / tela larga)
       const twoColRow = $('adjust-twocol-row');
