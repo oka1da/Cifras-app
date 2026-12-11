@@ -691,8 +691,8 @@
               </button>
 
               <div class="scroll-padrao-status" id="scroll-padrao-status">
-                <span class="scroll-status-lbl">Velocidade</span>
-                <span class="speed-val" id="scroll-speed-val">30%</span>
+                <span class="scroll-status-lbl" id="scroll-status-label">Ritmo (BPM)</span>
+                <span class="speed-val" id="scroll-speed-val">1,00×</span>
               </div>
 
               <div class="scroll-auto-status view-hidden" id="mic-cadence-badge">
@@ -734,7 +734,8 @@
             </div>
 
             <div class="scroll-deck-modes" role="group" aria-label="Modo de rolagem">
-              <button type="button" class="mode-pill-btn active" id="btn-mode-padrao">Padrão</button>
+              <button type="button" class="mode-pill-btn active" id="btn-mode-bpm" title="Rolar acompanhando o BPM da cifra com linha do tempo por verso">Seguir BPM</button>
+              <button type="button" class="mode-pill-btn" id="btn-mode-padrao" title="Velocidade manual em porcentagem">Manual</button>
               <button type="button" class="mode-pill-btn" id="btn-mode-auto" title="Rolar automaticamente acompanhando o violão no microfone"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg> Inteligente</button>
             </div>
             <div class="scroll-deck-nav-row view-hidden" id="scroll-deck-nav-row" role="group" aria-label="Trocar música do setlist">

@@ -1,3 +1,18 @@
+# Alterações (v174)
+
+## Rolagem automática por linha do tempo (BPM real)
+- Novo motor de rolagem **Seguir BPM** baseado em linha do tempo por unidade (linha de acordes + letra logo abaixo, incluindo quebras de linha de `wrapPairedLines`, e intervalos `gap`), mantendo a letra atual centralizada no ponto de foco (~44% da altura da tela).
+- Loop em relógio real (`performance.now()` sem limite de 50ms): frames lentos não atrasam a posição da letra, e pausar/retomar preserva o ponto exato.
+- Recálculo automático sem saltos (`rebuildScrollTimelinePreservingProgress`) ao alterar BPM/compasso, tamanho da fonte/zoom, tom, capo, simplificação, visibilidade de seções/acordes/cabeçalho, ao sair/salvar da edição direta e ao redimensionar ou girar a tela (`ResizeObserver` + `orientationchange`).
+- Rolagem manual durante a reprodução pausa o seguimento por ~1,5s e retoma a partir da nova linha via mapeamento inverso `scrollTop → tempo`.
+- Novo controle de multiplicador de ritmo (`0,80×` a `1,20×`, salvo por música em `song.scrollTempoMult`) no modo **Seguir BPM**, mantendo **Manual (%)** e **Inteligente** (microfone) intactos.
+- Rastreamento de origem do BPM (`song.bpmSource`: `cifra`, `deezer`, `manual`, `estimated`): cifras sem BPM real exibem `~BPM`, permitem ajustar o multiplicador e nunca são salvas como BPM real.
+- Remoção do degrau de 70/145 BPM, dos fatores empíricos de duração (`0.85/0.91`) e do multiplicador 3× em gaps.
+- Ajuste do `padding-bottom` do leitor (`56vh`) para a última linha alcançar o ponto de foco com precisão.
+- Overlay de depuração opcional via `?debug=scroll`.
+
+---
+
 # Alterações (v52)
 
 ## Precisão

@@ -1332,6 +1332,7 @@
       if (which === 'scroll') {
         $('reader-controls').classList.remove('collapsed');
         $('floating-controls-dock').classList.remove('visible');
+        if (typeof setScrollModeUI === 'function') setScrollModeUI(!!state.micScrollEnabled);
         syncScrollPopPlaylistNav();
         syncStageModeUI();
         if (typeof syncScrollSpeedSuggestionUI === 'function') {
@@ -2056,6 +2057,10 @@
       }
       syncEditButtonAppearance();
       renderReader();
+      if (wasEditing && !state.directEditMode && typeof rebuildScrollTimelinePreservingProgress === 'function') {
+        rebuildScrollTimelinePreservingProgress({ preserveViewport: true });
+        requestAnimationFrame(() => rebuildScrollTimelinePreservingProgress({ preserveViewport: true }));
+      }
     }
 
     function getTargetChordLineIndex(rawLines, clickedLineIdx) {
