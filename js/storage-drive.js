@@ -8,6 +8,46 @@
         .trim();
     }
 
+    function normalizeScrollTiming(raw, song) {
+      const base = (raw && typeof raw === 'object') ? raw : {};
+      let durationSec = Number(base.durationSec);
+      if (!Number.isFinite(durationSec) || durationSec < 25 || durationSec > 1800) {
+        const parsedSongDur = (typeof parseDurationToSec === 'function' && song)
+          ? parseDurationToSec(song.duration)
+          : 0;
+        durationSec = (parsedSongDur >= 25 && parsedSongDur <= 1800) ? parsedSongDur : 0;
+      } else {
+        durationSec = Math.round(durationSec);
+      }
+
+      const validSources = ['deezer', 'manual', 'calibrated', 'html', 'estimated'];
+      const durationSource = validSources.includes(base.durationSource)
+        ? base.durationSource
+        : (durationSec > 0 ? 'deezer' : 'estimated');
+
+      const rawIntro = Number(base.introDelaySec);
+      const introDelaySec = Number.isFinite(rawIntro)
+        ? Math.max(0, Math.min(45, Math.round(rawIntro * 10) / 10))
+        : 0;
+
+      const rawPace = Number(base.paceFactor);
+      const paceFactor = Number.isFinite(rawPace)
+        ? Math.max(0.4, Math.min(2.5, Math.round(rawPace * 1000) / 1000))
+        : 1;
+
+      const anchors = Array.isArray(base.anchors)
+        ? base.anchors
+            .map(a => ({
+              rawLine: Number(a && a.rawLine),
+              sec: Number(a && a.sec)
+            }))
+            .filter(a => Number.isInteger(a.rawLine) && a.rawLine >= 0 && Number.isFinite(a.sec) && a.sec >= 0)
+            .sort((a, b) => a.rawLine - b.rawLine || a.sec - b.sec)
+        : [];
+
+      return { durationSec, durationSource, introDelaySec, paceFactor, anchors };
+    }
+
     function ensureSongOriginals(song) {
       if (!song) return song;
       if (typeof song.title === 'string' && /cifra\s+verificada/i.test(song.title)) {
@@ -25,6 +65,9 @@
       }
       if (!Number.isFinite(Number(song.updatedAt))) {
         song.updatedAt = 0;
+      }
+      if (song.scrollTiming && typeof song.scrollTiming === 'object') {
+        song.scrollTiming = normalizeScrollTiming(song.scrollTiming, song);
       }
       return song;
     }

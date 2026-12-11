@@ -1481,9 +1481,12 @@ function initTunerListeners() {
       }
 
       function bpmToSuggestedScrollSpeed(bpm) {
+        if (typeof computeSuggestedScrollSpeed === 'function') {
+          const res = computeSuggestedScrollSpeed();
+          if (res && Number.isFinite(res.pct)) return res.pct;
+        }
         const b = Math.max(30, Math.min(240, Number(bpm) || 100));
-        // 60 BPM -> vel 2, 100 BPM -> vel 3-4, 140 BPM -> vel 5-6, 180+ BPM -> vel 7-8
-        return Math.max(1, Math.min(10, Math.round(1 + ((b - 45) / 165) * 7)));
+        return Math.max(12, Math.min(80, Math.round(14 + ((b - 50) / 150) * 52)));
       }
 
       function renderMetronomeBeatsDots() {
@@ -2119,7 +2122,7 @@ function initTunerListeners() {
           $('btn-metro-sync-scroll').addEventListener('click', () => {
             const suggested = bpmToSuggestedScrollSpeed(metronomeState.bpm);
             if (typeof setScrollSpeed === 'function') setScrollSpeed(suggested);
-            showToast(`Velocidade da rolagem ajustada para ${suggested}`, 'success');
+            showToast(`Velocidade da rolagem ajustada para ${suggested}%`, 'success');
           });
         }
       }

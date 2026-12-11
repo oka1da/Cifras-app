@@ -631,6 +631,13 @@
       collapseTopBar();
       fitLyricsToScreen($('cifra-content').textContent);
       syncReaderTopLayout({ resetScrollTop: !skipInitialScrollReset });
+      if (song.scrollTiming && Number.isFinite(Number(song.scrollTiming.paceFactor))) {
+        const sugNow = computeSuggestedScrollSpeed();
+        if (sugNow && Number.isFinite(sugNow.basePxPerSec) && sugNow.basePxPerSec > 0) {
+          const syncedPct = paceFactorToScrollPct(Number(song.scrollTiming.paceFactor), sugNow.basePxPerSec);
+          setScrollSpeed(syncedPct, true);
+        }
+      }
       requestAnimationFrame(() => {
         if (!$('reader-view').classList.contains('view-hidden')) {
           collapseTopBar();
@@ -907,6 +914,14 @@
         const extra = extraAttrs ? ` ${extraAttrs}` : '';
         renderedBlocks.push(`<div class="cifra-row-block" data-raw-line="${rawIdx}" data-line-kind="${kind}"${sliceAttrs}${extra}>${innerHtml}</div>`);
       };
+      const isPureSectionText = (lineStr) => {
+        const trimmed = String(lineStr || '').trim();
+        if (!trimmed) return false;
+        if (/^\s*\[[^\]]+\]\s*$/.test(trimmed)) return true;
+        if (inDirectEdit) return false;
+        if (typeof isTabLineText === 'function' && isTabLineText(trimmed)) return false;
+        return !isChordLine(trimmed) && typeof isNonSungSectionLabelText === 'function' && isNonSungSectionLabelText(trimmed);
+      };
       while (idxLine < rawLines.length) {
         if (hiddenLineSet.has(idxLine)) {
           idxLine++;
@@ -914,7 +929,15 @@
         }
         const cleanLine = normalizeLineChars(rawLines[idxLine]);
         if (!inDirectEdit && cleanLine.trim() === '') {
-          if (prevWasEmpty || renderedBlocks.length === 0) {
+          const prevBlock = renderedBlocks.length > 0 ? renderedBlocks[renderedBlocks.length - 1] : '';
+          const prevIsSection = prevBlock.includes('data-line-kind="section"');
+          let nextNonEmpty = '';
+          for (let look = idxLine + 1; look < rawLines.length; look++) {
+            if (hiddenLineSet.has(look)) continue;
+            const cand = normalizeLineChars(rawLines[look]);
+            if (cand.trim() !== '') { nextNonEmpty = cand; break; }
+          }
+          if (prevWasEmpty || renderedBlocks.length === 0 || prevIsSection || isPureSectionText(nextNonEmpty)) {
             idxLine++;
             continue;
           }
@@ -922,7 +945,7 @@
         } else {
           prevWasEmpty = false;
         }
-        if (/^\s*\[[^\]]+\]\s*$/.test(cleanLine)) {
+        if (isPureSectionText(cleanLine)) {
           pushBlock(idxLine, 'section', `<div class="section-line">${escapeHtml(cleanLine)}</div>`);
           idxLine++;
           continue;
@@ -930,7 +953,7 @@
 
         if (isChordLine(cleanLine)) {
           const nextLine = (idxLine + 1 < rawLines.length && !hiddenLineSet.has(idxLine + 1)) ? normalizeLineChars(rawLines[idxLine + 1]) : '';
-          const hasLyricBelow = nextLine.trim() !== '' && !isChordLine(nextLine) && !/^\s*\[[^\]]+\]\s*$/.test(nextLine);
+          const hasLyricBelow = nextLine.trim() !== '' && !isChordLine(nextLine) && !isPureSectionText(nextLine);
           const chordLen = cleanLine.replace(/\s+$/, '').length;
           const lyricLen = hasLyricBelow ? nextLine.replace(/\s+$/, '').length : 0;
           const longerThanScreen = chordLen > maxWrapCols || lyricLen > maxWrapCols;
@@ -2042,6 +2065,21 @@
       return interp * fontRatio;
     }
 
+    function pxPerSecToScrollPct(targetPxPerSec) {
+      const targetPxPerFrame = Math.max(0, Number(targetPxPerSec) || 0) / 60;
+      const curFont = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
+      const fontRatio = Math.max(0.7, Math.min(1.55, curFont / 17));
+      const baseNeeded = targetPxPerFrame / fontRatio;
+      const norm = Math.max(0, Math.min(1, (baseNeeded - 0.05) / 2.15));
+      const t = Math.pow(norm, 1 / 1.65);
+      return Math.max(2, Math.min(100, Math.round(2 + t * 98)));
+    }
+
+    function paceFactorToScrollPct(paceFactor, basePxPerSec) {
+      const pf = Math.max(0.4, Math.min(2.5, Number(paceFactor) || 1));
+      return pxPerSecToScrollPct((Number(basePxPerSec) || 12) * pf);
+    }
+
     function estimateFallbackBpmByStyle(style) {
       const s = String(style || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       if (s.includes('adoracao')) return 72;
@@ -2065,14 +2103,24 @@
     }
 
     const _bpmLookupInFlight = new Set();
+    const _songMetaChecked = new Set();
+
     function ensureSongHasBpm(song) {
       if (!song || !song.id) return;
-      const existing = (typeof getSongBpm === 'function')
+      const existingBpm = (typeof getSongBpm === 'function')
         ? getSongBpm(song)
         : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
-      if (existing >= 30 && existing <= 240) return;
-      if (_bpmLookupInFlight.has(song.id)) return;
+      const existingDur = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
+      const timingDur = (song.scrollTiming && song.scrollTiming.durationSource !== 'estimated' && Number(song.scrollTiming.durationSec) >= 30)
+        ? Math.round(Number(song.scrollTiming.durationSec))
+        : 0;
+      const hasKnownDur = existingDur >= 30 || timingDur >= 30;
+      const hasKnownBpm = existingBpm >= 30 && existingBpm <= 240;
+
+      if (hasKnownBpm && hasKnownDur) return;
+      if (_bpmLookupInFlight.has(song.id) || _songMetaChecked.has(song.id)) return;
       _bpmLookupInFlight.add(song.id);
+
       const q = new URLSearchParams({
         title: song.title || '',
         artist: song.artist || '',
@@ -2081,21 +2129,43 @@
       fetch(`/api/bpm?${q.toString()}`)
         .then(r => (r.ok ? r.json() : null))
         .then(data => {
-          const b = data && Number.isFinite(Number(data.bpm)) ? Math.round(Number(data.bpm)) : 0;
-          const resolved = (b >= 30 && b <= 240) ? b : estimateFallbackBpmByStyle(song.style);
+          _songMetaChecked.add(song.id);
           const target = state.songs.find(s => s.id === song.id);
           if (!target) return;
-          target.bpm = resolved;
-          if (!target.duration && data && Number(data.duration_sec) >= 30 && Number(data.duration_sec) <= 1800) {
-            const ds = Math.round(Number(data.duration_sec));
-            target.duration = `${Math.floor(ds / 60)}:${String(ds % 60).padStart(2, '0')}`;
+          let changed = false;
+
+          if (!hasKnownBpm) {
+            const b = data && Number.isFinite(Number(data.bpm)) ? Math.round(Number(data.bpm)) : 0;
+            target.bpm = (b >= 30 && b <= 240) ? b : estimateFallbackBpmByStyle(target.style);
+            changed = true;
           }
-          if (typeof touchSong === 'function') touchSong(target);
-          saveData();
-          if (state.currentSongId === target.id) {
-            renderReaderSongMetaBar(target);
-            if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(target);
-            syncScrollSpeedSuggestionUI();
+
+          const ds = data && Number.isFinite(Number(data.duration_sec)) ? Math.round(Number(data.duration_sec)) : 0;
+          if (ds >= 30 && ds <= 1800) {
+            if (!target.duration) {
+              target.duration = `${Math.floor(ds / 60)}:${String(ds % 60).padStart(2, '0')}`;
+              changed = true;
+            }
+            const prevTiming = (typeof normalizeScrollTiming === 'function')
+              ? normalizeScrollTiming(target.scrollTiming, target)
+              : { durationSec: 0, durationSource: 'estimated', introDelaySec: 0, paceFactor: 1, anchors: [] };
+            if (prevTiming.durationSource === 'estimated' || !prevTiming.durationSec) {
+              target.scrollTiming = Object.assign({}, prevTiming, {
+                durationSec: ds,
+                durationSource: (data && data.duration_source === 'html') ? 'html' : 'deezer'
+              });
+              changed = true;
+            }
+          }
+
+          if (changed) {
+            if (typeof touchSong === 'function') touchSong(target);
+            saveData();
+            if (state.currentSongId === target.id) {
+              renderReaderSongMetaBar(target);
+              if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(target);
+              syncScrollSpeedSuggestionUI();
+            }
           }
         })
         .catch(() => {
@@ -2115,13 +2185,9 @@
         });
     }
 
-    const NON_SUNG_GAP_GLIDE_MULT = 3.0;
-    const NON_SUNG_GAP_EFFECTIVE_DIV = 2.65;
-
     function getFixedScrollStartAnchorPx(area) {
       const h = (area && area.clientHeight) ? area.clientHeight : (window.innerHeight || 700);
       const padTop = area ? (parseFloat(getComputedStyle(area).paddingTop) || 0) : 0;
-      // Ponto fixo de início mais baixo (na altura central de leitura, ~44% da tela)
       return Math.max(padTop + 18, Math.round(h * 0.44));
     }
 
@@ -2147,173 +2213,373 @@
       return 0;
     }
 
+    function isTabLineText(text) {
+      return /^[eEBGDAa]?\s*\|[-0-9hHpPb/\\~xX|()^sS ]{6,}$/.test(String(text || '').trim());
+    }
+
     function isInstrumentalSectionLabel(text) {
       const t = String(text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      return /\b(intro|introducao|solo|interludio|interlude|riff|tab|dedilhado|final|outro|instrumental)\b/.test(t);
+      return /\b(intro|introducao|solo|interludio|interlude|riff|tab|tablatura|dedilhado|final|outro|instrumental)\b/.test(t);
     }
 
     function isNonSungSectionLabelText(text) {
-      const t = String(text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const raw = String(text || '').trim();
+      if (!raw) return true;
+      if (/^\[[^\]]+\]$/.test(raw)) return true;
+      if (isTabLineText(raw)) return true;
+      const t = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/^[\(\[\s\-–—•*]+/, '')
+        .replace(/[\)\]\s:\-–—.•*]+$/, '')
+        .replace(/\s*\(?\s*\d+\s*x\s*\)?\s*$/i, '')
+        .trim();
       if (!t) return true;
-      if (/^\[[^\]]+\]$/.test(t)) return true;
-      if (/^[eEBGDAa]?\|[-0-9hHpPb/\\~xX| ]+$/.test(String(text || '').trim())) return true;
-      if (/^(intro|introducao|primeira parte|segunda parte|terceira parte|quarta parte|parte\s*\d+|refrao|refrao final|pre[\s-]*refrao\s*\d*|ponte|bridge|solo|final|outro|verso\s*\d*|estrofe\s*\d*|interludio|riff|tab|dedilhado|base|passagem|repete|bis|\(\s*\d+x\s*\)|\d+x)\s*[:\-–.]*$/.test(t)) {
-        return true;
-      }
-      return false;
+      return /^(intro|introducao|primeira parte|segunda parte|terceira parte|quarta parte|quinta parte|[1-5][aªº]?\s*parte|parte\s*[1-5]|pre[\s-]*refrao(\s*\d+)?|refrao(\s*(final|\d+))?|pos[\s-]*refrao|ponte|bridge|solo(\s*(final|\d+|de\s+\w+))?|final|outro|encerramento|verso(\s*\d+)?|estrofe(\s*\d+)?|interludio|interlude|riff(\s*\d+)?|tab|tablatura|dedilhado|base|passagem|virada|repete|bis|\d+x)$/.test(t);
     }
 
-    function buildNonSungGapIntervals() {
-      const area = $('reader-scroll-area');
-      const cifraEl = $('cifra-content');
-      if (!area || !cifraEl) return [];
-      const areaRect = area.getBoundingClientRect();
-      const baseScroll = area.scrollTop + (state.scrollAccumulator || 0);
-      const blocks = Array.from(cifraEl.querySelectorAll('.cifra-row-block'));
-      const rawGaps = [];
-      for (const blk of blocks) {
-        const kind = blk.dataset.lineKind || '';
-        const txt = (blk.textContent || '').trim();
-        let isGap = false;
-        if (kind === 'empty' || kind === 'chord-slot' || !txt) {
-          isGap = true;
-        } else if (kind === 'section') {
-          const hasChords = blk.querySelectorAll('.chord-clickable').length > 0;
-          if (!hasChords && !isInstrumentalSectionLabel(txt)) {
-            isGap = true;
-          }
-        } else if (kind !== 'chord' && isNonSungSectionLabelText(txt) && !isInstrumentalSectionLabel(txt)) {
-          isGap = true;
-        }
-        if (!isGap) continue;
-        const r = blk.getBoundingClientRect();
-        if (r.height <= 0) continue;
-        const top = (r.top - areaRect.top) + baseScroll;
-        rawGaps.push({ top, bottom: top + r.height });
+    function countPortugueseSyllables(text) {
+      const clean = String(text || '')
+        .replace(/\(\s*\d+\s*x\s*\)/gi, ' ')
+        .replace(/[^a-zA-ZÀ-ÿ\s]/g, ' ')
+        .trim();
+      if (!clean) return 0;
+      const words = clean.split(/\s+/).filter(Boolean);
+      let total = 0;
+      for (const w of words) {
+        const groups = w.match(/[aáàâãeéêiíoóôõuúüy]+/gi);
+        total += Math.max(1, groups ? groups.length : 1);
       }
-      // Mescla intervalos contíguos (ex.: linha vazia + [Segunda Parte] + linha vazia -> 1 bloco contínuo)
-      const merged = [];
-      for (const g of rawGaps) {
-        const prev = merged[merged.length - 1];
-        if (prev && g.top <= prev.bottom + 6) {
-          prev.bottom = Math.max(prev.bottom, g.bottom);
-        } else {
-          merged.push({ top: g.top, bottom: g.bottom });
-        }
-      }
-      return merged;
+      return total;
     }
 
-    function computeSuggestedScrollSpeed() {
+    function smoothNormalizeBpm(bpm) {
+      const b = Math.max(30, Math.min(240, Number(bpm) || 96));
+      if (b < 75) {
+        const blend = Math.max(0, Math.min(1, (75 - b) / 20));
+        return b * (1 + 0.42 * blend);
+      }
+      if (b > 140) {
+        const blend = Math.max(0, Math.min(1, (b - 140) / 35));
+        return b * (1 - 0.28 * blend);
+      }
+      return b;
+    }
+
+    function buildScrollTimeline() {
       const song = state.songs.find(s => s.id === state.currentSongId);
       const area = $('reader-scroll-area');
       const cifraEl = $('cifra-content');
       if (!song || !area || !cifraEl) return null;
-      const totalScrollablePx = Math.max(0, area.scrollHeight - area.clientHeight);
-      if (totalScrollablePx < 40) return null;
 
-      const songBpm = (typeof getSongBpm === 'function') ? getSongBpm(song) : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
+      const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
+      if (maxScroll < 30) return null;
+
+      const areaRect = area.getBoundingClientRect();
+      const baseScroll = area.scrollTop + (state.scrollAccumulator || 0);
+      const focusAnchorY = getFixedScrollStartAnchorPx(area);
+
+      const songBpm = (typeof getSongBpm === 'function')
+        ? getSongBpm(song)
+        : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
       const liveMetroBpm = (typeof metronomeState !== 'undefined' && Number(metronomeState.bpm) >= 30 && Number(metronomeState.bpm) <= 240)
         ? Math.round(Number(metronomeState.bpm))
         : 0;
       const bpm = songBpm || liveMetroBpm || estimateFallbackBpmByStyle(song.style);
-      const hasKnownBpm = songBpm > 0;
 
-      // Analisa somente o conteúdo real da cifra entre o primeiro e o último bloco tocado:
-      // - playedOnlyPx: apenas letra cantada + acordes (e solos/intros com acordes)
-      // - nonSungGapPx: espaços vazios + indicativos (Refrão, Segunda Parte, etc.) que serão atravessados em 3x
       const blocks = Array.from(cifraEl.querySelectorAll('.cifra-row-block'));
-      let firstPlayIdx = -1;
-      let lastPlayIdx = -1;
-      const classified = blocks.map((blk) => {
-        const kind = blk.dataset.lineKind || '';
-        const txt = (blk.textContent || '').trim();
+      const rawItems = [];
+      let inInstrumentalSection = false;
+
+      for (const blk of blocks) {
         const r = blk.getBoundingClientRect();
-        const h = Math.max(0, r.height);
-        const chordSpans = blk.querySelectorAll('.chord-clickable').length;
-        if (h <= 0) return { type: 'ignore', h: 0, chordSpans: 0, words: 0, inst: false };
+        if (r.height <= 0) continue;
+        const top = (r.top - areaRect.top) + baseScroll;
+        const bottom = top + r.height;
+        const kind = blk.dataset.lineKind || '';
+        const rawLine = parseInt(blk.dataset.rawLine || '-1', 10);
+        const txt = (blk.textContent || '').trim();
+        const chordCount = blk.querySelectorAll('.chord-clickable').length;
+
         if (kind === 'empty' || kind === 'chord-slot' || !txt) {
-          return { type: 'gap', h, chordSpans: 0, words: 0, inst: false };
+          inInstrumentalSection = false;
+          rawItems.push({ type: 'gap', top, bottom, rawLine, txt: '' });
+          continue;
+        }
+        if (isTabLineText(txt)) {
+          rawItems.push({ type: 'tab', top, bottom, rawLine, txt, frets: (txt.match(/\d+/g) || []).length });
+          continue;
         }
         if (kind === 'section') {
-          if (chordSpans > 0) return { type: 'chord', h, chordSpans, words: 0, inst: isInstrumentalSectionLabel(txt) };
-          return { type: isInstrumentalSectionLabel(txt) ? 'inst-label' : 'gap', h, chordSpans: 0, words: 0, inst: isInstrumentalSectionLabel(txt) };
+          const isInst = isInstrumentalSectionLabel(txt);
+          inInstrumentalSection = isInst;
+          if (chordCount > 0) {
+            rawItems.push({ type: 'inst-chord', top, bottom, rawLine, txt, chords: chordCount, isIntro: /\bintro/i.test(txt) });
+          } else {
+            rawItems.push({ type: 'gap', top, bottom, rawLine, txt, isSectionGap: true });
+          }
+          continue;
         }
         if (kind === 'chord') {
-          if (chordSpans === 0) return { type: 'gap', h, chordSpans: 0, words: 0, inst: false };
-          return { type: 'chord', h, chordSpans, words: 0, inst: isInstrumentalSectionLabel(txt) };
+          if (chordCount === 0) {
+            rawItems.push({ type: 'gap', top, bottom, rawLine, txt });
+          } else {
+            rawItems.push({ type: 'chord', top, bottom, rawLine, txt, chords: chordCount, isInstHint: inInstrumentalSection });
+          }
+          continue;
         }
         if (isNonSungSectionLabelText(txt)) {
-          return { type: isInstrumentalSectionLabel(txt) ? 'inst-label' : 'gap', h, chordSpans: 0, words: 0, inst: isInstrumentalSectionLabel(txt) };
+          inInstrumentalSection = isInstrumentalSectionLabel(txt);
+          rawItems.push({ type: 'gap', top, bottom, rawLine, txt, isSectionGap: true });
+          continue;
         }
+
+        inInstrumentalSection = false;
         const words = txt.split(/\s+/).filter(Boolean).length;
-        return { type: 'lyric', h, chordSpans: 0, words, inst: false };
-      });
-
-      for (let i = 0; i < classified.length; i++) {
-        if (classified[i].type === 'lyric' || classified[i].type === 'chord') {
-          if (firstPlayIdx === -1) firstPlayIdx = i;
-          lastPlayIdx = i;
-        }
+        const syllables = countPortugueseSyllables(txt);
+        const repeatMult = /\(\s*2\s*x\s*\)|\b2x\b/i.test(txt) ? 1.85 : 1;
+        rawItems.push({ type: 'lyric', top, bottom, rawLine, txt, words, syllables, repeatMult });
       }
-      if (firstPlayIdx === -1 || lastPlayIdx <= firstPlayIdx) return null;
 
-      let playedOnlyPx = 0;
-      let nonSungGapPx = 0;
-      let lyricLineCount = 0;
-      let totalWords = 0;
-      let totalChords = 0;
-      let instChords = 0;
+      const units = [];
       let hasIntroBlock = false;
+      let pendingGapSec = 0;
 
-      for (let i = firstPlayIdx; i <= lastPlayIdx; i++) {
-        const c = classified[i];
-        if (c.type === 'lyric') {
-          playedOnlyPx += c.h;
-          lyricLineCount++;
-          totalWords += c.words;
-        } else if (c.type === 'chord') {
-          playedOnlyPx += c.h;
-          if (c.inst) {
-            instChords += c.chordSpans;
-            hasIntroBlock = true;
-          } else {
-            totalChords += c.chordSpans;
+      for (let i = 0; i < rawItems.length; i++) {
+        const cur = rawItems[i];
+        if (cur.type === 'gap') {
+          if (units.length > 0) {
+            pendingGapSec = Math.max(pendingGapSec, cur.isSectionGap ? 0.38 : 0.28);
           }
-        } else if (c.type === 'gap') {
-          nonSungGapPx += c.h;
-        } else if (c.type === 'inst-label') {
-          playedOnlyPx += c.h;
+          continue;
+        }
+
+        if (cur.type === 'tab') {
+          let j = i;
+          let totalFrets = 0;
+          let bottom = cur.bottom;
+          while (j < rawItems.length && rawItems[j].type === 'tab') {
+            totalFrets += rawItems[j].frets;
+            bottom = rawItems[j].bottom;
+            j++;
+          }
+          const tabBeats = Math.max(6, Math.min(20, 4 + totalFrets * 0.45));
+          units.push({
+            top: cur.top,
+            bottom,
+            rawLine: cur.rawLine,
+            beats: tabBeats,
+            gapBeforeSec: pendingGapSec,
+            isInstrumental: true
+          });
+          pendingGapSec = 0;
+          i = j - 1;
+          continue;
+        }
+
+        if (cur.type === 'inst-chord') {
+          if (cur.isIntro || units.length === 0) hasIntroBlock = true;
+          units.push({
+            top: cur.top,
+            bottom: cur.bottom,
+            rawLine: cur.rawLine,
+            beats: Math.max(4, cur.chords * 3.5),
+            gapBeforeSec: pendingGapSec,
+            isInstrumental: true
+          });
+          pendingGapSec = 0;
+          continue;
+        }
+
+        if (cur.type === 'chord') {
+          const next = rawItems[i + 1];
+          if (next && next.type === 'lyric' && !cur.isInstHint) {
+            const shortBonus = next.words <= 2 ? 0.30 : 0.72;
+            const beats = ((next.syllables * 0.42) + (cur.chords * 0.85) + shortBonus) * next.repeatMult;
+            units.push({
+              top: cur.top,
+              bottom: next.bottom,
+              rawLine: next.rawLine >= 0 ? next.rawLine : cur.rawLine,
+              beats: Math.max(1.2, beats),
+              gapBeforeSec: pendingGapSec,
+              isInstrumental: false
+            });
+            pendingGapSec = 0;
+            i++;
+            continue;
+          }
+          if (units.length === 0) hasIntroBlock = true;
+          units.push({
+            top: cur.top,
+            bottom: cur.bottom,
+            rawLine: cur.rawLine,
+            beats: Math.max(4, cur.chords * 3.5),
+            gapBeforeSec: pendingGapSec,
+            isInstrumental: true
+          });
+          pendingGapSec = 0;
+          continue;
+        }
+
+        if (cur.type === 'lyric') {
+          const shortBonus = cur.words <= 2 ? 0.30 : 0.72;
+          const beats = ((cur.syllables * 0.42) + shortBonus) * cur.repeatMult;
+          units.push({
+            top: cur.top,
+            bottom: cur.bottom,
+            rawLine: cur.rawLine,
+            beats: Math.max(1.0, beats),
+            gapBeforeSec: pendingGapSec,
+            isInstrumental: false
+          });
+          pendingGapSec = 0;
         }
       }
 
-      if (playedOnlyPx < 40) return null;
+      if (units.length < 2) return null;
 
-      // Duração musical da área cantada/tocada a partir do ponto fixo de início
-      let durationSec = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
-      if (durationSec >= 30 && durationSec <= 1800) {
-        durationSec = Math.max(25, durationSec * (hasIntroBlock ? 0.91 : 0.85));
+      const timing = (typeof normalizeScrollTiming === 'function' && song.scrollTiming)
+        ? normalizeScrollTiming(song.scrollTiming, song)
+        : null;
+      const explicitDur = (timing && timing.durationSec >= 30 && timing.durationSource !== 'estimated')
+        ? timing.durationSec
+        : ((typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0);
+
+      const totalBeats = units.reduce((acc, u) => acc + u.beats, 0);
+      const totalGapSec = units.reduce((acc, u) => acc + u.gapBeforeSec, 0);
+
+      let durationSec;
+      let durationSource = 'estimated';
+      if (timing && (timing.durationSource === 'calibrated' || timing.durationSource === 'manual') && timing.durationSec >= 25) {
+        durationSec = timing.durationSec;
+        durationSource = timing.durationSource;
+      } else if (explicitDur >= 30 && explicitDur <= 1800) {
+        durationSec = Math.max(25, Math.round(explicitDur * (hasIntroBlock ? 0.94 : 0.88)));
+        durationSource = (timing && timing.durationSource) || 'deezer';
       } else {
-        // Normaliza BPM muito baixo (ex.: baladas 67 BPM sentidas em colcheia) ou dobrado (>145)
-        let effBpm = bpm;
-        if (effBpm < 70) effBpm = effBpm * 1.65;
-        else if (effBpm > 145) effBpm = effBpm / 1.5;
-        const beats = (totalWords * 0.92) + (totalChords * 1.44) + (lyricLineCount * 1.24) + (instChords * 2.55);
-        durationSec = Math.max(35, Math.min(480, (beats * 60) / effBpm));
+        const effBpm = smoothNormalizeBpm(bpm);
+        durationSec = Math.max(35, Math.min(540, Math.round(((totalBeats * 60) / effBpm) + totalGapSec)));
+        durationSource = 'estimated';
       }
 
-      // Percurso efetivo a partir do ponto fixo de início até o fim mantendo a área tocada no meio da tela
-      const effectiveTravelPx = playedOnlyPx + (nonSungGapPx / NON_SUNG_GAP_EFFECTIVE_DIV);
-      const targetPxPerSec = effectiveTravelPx / durationSec;
-      const targetPxPerFrame = targetPxPerSec / 60;
+      const musicalBudgetSec = Math.max(15, durationSec - totalGapSec);
+      const secPerBeat = musicalBudgetSec / Math.max(1, totalBeats);
 
-      const curFont = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
-      const fontRatio = Math.max(0.7, Math.min(1.55, curFont / 17));
-      const baseNeeded = targetPxPerFrame / fontRatio;
-      const norm = Math.max(0, Math.min(1, (baseNeeded - 0.05) / 2.15));
-      const t = Math.pow(norm, 1 / 1.65);
-      const pct = Math.max(2, Math.min(100, Math.round(2 + t * 98)));
-      return { pct, bpm, hasKnownBpm };
+      const clampY = (y) => Math.max(0, Math.min(maxScroll, y));
+      const points = [];
+      let cursorSec = 0;
+
+      for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        const yTop = clampY(u.top - focusAnchorY);
+        const yBot = clampY(u.bottom - focusAnchorY);
+        const unitDur = u.beats * secPerBeat;
+
+        if (i === 0) {
+          points.push({ y: yTop, sec: 0, rawLine: u.rawLine });
+        } else {
+          const transSec = u.gapBeforeSec > 0 ? u.gapBeforeSec : 0.08;
+          cursorSec += transSec;
+          const prevY = points[points.length - 1].y;
+          points.push({ y: Math.max(prevY, yTop), sec: cursorSec, rawLine: u.rawLine });
+        }
+
+        cursorSec += unitDur;
+        const prevY2 = points[points.length - 1].y;
+        points.push({ y: Math.max(prevY2, yBot), sec: cursorSec, rawLine: u.rawLine });
+      }
+
+      const startY = points[0].y;
+      const endY = points[points.length - 1].y;
+      const totalTravelPx = Math.max(0, endY - startY);
+      if (totalTravelPx < 24) return null;
+
+      if (timing && Array.isArray(timing.anchors) && timing.anchors.length >= 2) {
+        const mapped = [];
+        for (const anc of timing.anchors) {
+          const pIdx = points.findIndex(p => p.rawLine >= anc.rawLine);
+          if (pIdx >= 0) mapped.push({ pIdx, sec: anc.sec });
+        }
+        if (mapped.length >= 2) {
+          for (let k = 0; k < mapped.length - 1; k++) {
+            const a = mapped[k];
+            const b = mapped[k + 1];
+            if (b.pIdx <= a.pIdx || b.sec <= a.sec) continue;
+            const oldSpan = Math.max(0.01, points[b.pIdx].sec - points[a.pIdx].sec);
+            const newSpan = b.sec - a.sec;
+            const origStart = points[a.pIdx].sec;
+            for (let m = a.pIdx; m <= b.pIdx; m++) {
+              points[m].sec = a.sec + ((points[m].sec - origStart) / oldSpan) * newSpan;
+            }
+          }
+          durationSec = Math.max(15, Math.round(points[points.length - 1].sec));
+        }
+      }
+
+      const totalSec = Math.max(15, points[points.length - 1].sec);
+      const basePxPerSec = totalTravelPx / totalSec;
+
+      return {
+        points,
+        startY,
+        endY,
+        totalTravelPx,
+        totalSec,
+        basePxPerSec,
+        durationSec,
+        durationSource,
+        bpm,
+        hasKnownBpm: songBpm > 0,
+        scrollHeight: area.scrollHeight,
+        clientHeight: area.clientHeight
+      };
+    }
+
+    function timelineYForSec(tl, sec) {
+      const pts = tl.points;
+      if (!pts.length) return 0;
+      if (sec <= pts[0].sec) return pts[0].y;
+      const last = pts[pts.length - 1];
+      if (sec >= last.sec) return last.y;
+      let lo = 0, hi = pts.length - 1;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        if (pts[mid].sec <= sec) lo = mid;
+        else hi = mid;
+      }
+      const p0 = pts[lo], p1 = pts[hi];
+      const span = Math.max(0.001, p1.sec - p0.sec);
+      const frac = Math.max(0, Math.min(1, (sec - p0.sec) / span));
+      return p0.y + (p1.y - p0.y) * frac;
+    }
+
+    function timelineSecForY(tl, y) {
+      const pts = tl.points;
+      if (!pts.length) return 0;
+      if (y <= pts[0].y) return pts[0].sec;
+      const last = pts[pts.length - 1];
+      if (y >= last.y) return last.sec;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i], p1 = pts[i + 1];
+        if (y >= p0.y && y <= p1.y) {
+          const dy = p1.y - p0.y;
+          if (dy <= 0.01) return p1.sec;
+          return p0.sec + ((y - p0.y) / dy) * (p1.sec - p0.sec);
+        }
+      }
+      return last.sec;
+    }
+
+    function computeSuggestedScrollSpeed() {
+      const tl = buildScrollTimeline();
+      if (!tl) return null;
+      const pct = pxPerSecToScrollPct(tl.basePxPerSec);
+      return {
+        pct,
+        bpm: tl.bpm,
+        hasKnownBpm: tl.hasKnownBpm,
+        durationSec: Math.round(tl.totalSec),
+        durationSource: tl.durationSource,
+        basePxPerSec: tl.basePxPerSec
+      };
     }
 
     function syncScrollSpeedSuggestionUI() {
@@ -2336,7 +2602,14 @@
       const curPct = Math.round(Number(state.scrollSpeed) || 30);
       const isApplied = curPct === res.pct;
       if (txtEl) txtEl.textContent = `Sugerido: ${res.pct}%`;
-      if (metaEl) metaEl.textContent = res.hasKnownBpm ? `· ${res.bpm} BPM` : '';
+      if (metaEl) {
+        const mins = Math.floor(res.durationSec / 60);
+        const secs = String(res.durationSec % 60).padStart(2, '0');
+        const durTag = (res.durationSource !== 'estimated' ? '' : '~') + `${mins}:${secs}`;
+        const parts = [durTag];
+        if (res.hasKnownBpm) parts.push(`${res.bpm} BPM`);
+        metaEl.textContent = '· ' + parts.join(' · ');
+      }
       if (actEl) actEl.textContent = 'Tocar · 3s';
       btn.classList.toggle('is-applied', isApplied);
       btn.classList.remove('view-hidden');
@@ -2374,9 +2647,24 @@
       }
       if (!skipSongPersist && state.currentSongId) {
         const curSong = state.songs.find(s => s.id === state.currentSongId);
-        if (curSong && (curSong.scrollSpeed !== clamped || !curSong.scrollSpeedPct)) {
+        if (curSong) {
           curSong.scrollSpeed = clamped;
           curSong.scrollSpeedPct = true;
+
+          const sug = computeSuggestedScrollSpeed();
+          if (sug && sug.basePxPerSec > 0) {
+            const curPxPerSec = getScrollPxPerFrame(clamped) * 60;
+            const paceFactor = Math.max(0.4, Math.min(2.5, Math.round((curPxPerSec / sug.basePxPerSec) * 1000) / 1000));
+            const prevT = (typeof normalizeScrollTiming === 'function')
+              ? normalizeScrollTiming(curSong.scrollTiming, curSong)
+              : { durationSec: sug.durationSec, durationSource: sug.durationSource, introDelaySec: 0, paceFactor: 1, anchors: [] };
+            curSong.scrollTiming = Object.assign({}, prevT, {
+              durationSec: prevT.durationSec || sug.durationSec,
+              durationSource: prevT.durationSec ? prevT.durationSource : sug.durationSource,
+              paceFactor
+            });
+          }
+
           if (typeof touchSong === 'function') touchSong(curSong);
           clearTimeout(_songSpeedSaveTimer);
           _songSpeedSaveTimer = setTimeout(() => {
@@ -3068,57 +3356,86 @@ function beginScrollLoop() {
       if (rv) rv.classList.add('is-auto-scrolling');
       const area = $('reader-scroll-area');
       const stageEl = $('reader-scroll-stage');
-      // Alinha todas as cifras no mesmo ponto fixo de início ao começar do topo
-      // (pula variações de cabeçalho/formas inline sem mexer se o usuário já rolou manualmente)
-      if (area) {
-        const fixedStartScroll = getFirstPlayableBlockScrollTop();
-        if (fixedStartScroll > 12 && area.scrollTop < fixedStartScroll) {
-          area.scrollTop = fixedStartScroll;
-        }
+      if (!area) return;
+
+      let timeline = buildScrollTimeline();
+      const fixedStartScroll = timeline ? Math.round(timeline.startY) : getFirstPlayableBlockScrollTop();
+      if (fixedStartScroll > 12 && area.scrollTop < fixedStartScroll) {
+        area.scrollTop = fixedStartScroll;
       }
-      let gapIntervals = buildNonSungGapIntervals();
-      let lastGapRebuildAt = performance.now();
-      let gapSpeedMult = 1.0;
+
+      let elapsedSec = timeline ? timelineSecForY(timeline, area.scrollTop) : 0;
+      let virtualY = area.scrollTop;
+      let lastAppliedIntY = area.scrollTop;
+      let lastLayoutCheckAt = performance.now();
 
       function step(now) {
         if (!state.isScrolling) {
           clearScrollSubpixelOffset();
           return;
         }
-        const dt = Math.min(50, Math.max(0, now - state.lastFrameTime));
+        const dtMs = Math.min(50, Math.max(0, now - state.lastFrameTime));
         state.lastFrameTime = now;
-        if (now - lastGapRebuildAt > 1800) {
-          gapIntervals = buildNonSungGapIntervals();
-          lastGapRebuildAt = now;
-        }
-        const focusY = area.scrollTop + (area.clientHeight * 0.45);
-        let inNonSungGap = false;
-        for (let i = 0; i < gapIntervals.length; i++) {
-          const g = gapIntervals[i];
-          if (focusY >= g.top && focusY <= g.bottom) {
-            inNonSungGap = true;
-            break;
+
+        if (now - lastLayoutCheckAt > 1200) {
+          lastLayoutCheckAt = now;
+          if (!timeline || Math.abs(area.scrollHeight - timeline.scrollHeight) > 8 || Math.abs(area.clientHeight - timeline.clientHeight) > 8) {
+            const prevRatio = timeline && timeline.totalSec > 0 ? (elapsedSec / timeline.totalSec) : 0;
+            const rebuilt = buildScrollTimeline();
+            if (rebuilt) {
+              timeline = rebuilt;
+              elapsedSec = prevRatio * timeline.totalSec;
+              virtualY = area.scrollTop;
+              lastAppliedIntY = area.scrollTop;
+            }
           }
-          if (g.top > focusY) break;
         }
-        const targetMult = inNonSungGap ? NON_SUNG_GAP_GLIDE_MULT : 1.0;
-        gapSpeedMult += (targetMult - gapSpeedMult) * Math.min(1, dt / 70);
 
-        const pxPerFrame = getScrollPxPerFrame(state.scrollSpeed) * gapSpeedMult;
-        state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
-
-        if (state.scrollAccumulator >= 1) {
-          const move = Math.floor(state.scrollAccumulator);
-          state.scrollAccumulator -= move;
-          area.scrollTop += move;
+        if (Math.abs(area.scrollTop - lastAppliedIntY) > 14) {
+          virtualY = area.scrollTop;
+          lastAppliedIntY = area.scrollTop;
+          if (timeline) {
+            elapsedSec = timelineSecForY(timeline, virtualY);
+          }
         }
-        // Deslocamento sub-pixel em GPU: elimina travadas/saltos em velocidades baixas
-        if (stageEl) {
-          stageEl.style.transform = `translate3d(0, ${(-state.scrollAccumulator).toFixed(3)}px, 0)`;
+
+        if (timeline && timeline.basePxPerSec > 0) {
+          const desiredPxPerSec = getScrollPxPerFrame(state.scrollSpeed) * 60;
+          const livePaceFactor = Math.max(0.25, Math.min(4.0, desiredPxPerSec / timeline.basePxPerSec));
+          elapsedSec += (dtMs / 1000) * livePaceFactor;
+
+          const targetY = timelineYForSec(timeline, elapsedSec);
+          const smoothAlpha = Math.min(1, dtMs / 110);
+          virtualY += (targetY - virtualY) * smoothAlpha;
+
+          const intY = Math.floor(virtualY);
+          const fracY = Math.max(0, Math.min(0.999, virtualY - intY));
+          if (intY !== area.scrollTop) {
+            area.scrollTop = intY;
+          }
+          lastAppliedIntY = area.scrollTop;
+          state.scrollAccumulator = fracY;
+
+          if (stageEl) {
+            stageEl.style.transform = `translate3d(0, ${(-fracY).toFixed(3)}px, 0)`;
+          }
+        } else {
+          const pxPerFrame = getScrollPxPerFrame(state.scrollSpeed);
+          state.scrollAccumulator += pxPerFrame * (dtMs / 16.6667);
+          if (state.scrollAccumulator >= 1) {
+            const move = Math.floor(state.scrollAccumulator);
+            state.scrollAccumulator -= move;
+            area.scrollTop += move;
+          }
+          lastAppliedIntY = area.scrollTop;
+          if (stageEl) {
+            stageEl.style.transform = `translate3d(0, ${(-state.scrollAccumulator).toFixed(3)}px, 0)`;
+          }
         }
 
         const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
-        const atBottom = (area.scrollTop + state.scrollAccumulator) >= Math.max(0, maxScroll - 2);
+        const reachedTimelineEnd = !!(timeline && elapsedSec >= timeline.totalSec && (virtualY >= timeline.endY - 2));
+        const atBottom = reachedTimelineEnd || ((area.scrollTop + state.scrollAccumulator) >= Math.max(0, maxScroll - 2));
         if (atBottom) {
           if (state.rafId) cancelAnimationFrame(state.rafId);
           state.rafId = null;
@@ -3481,6 +3798,7 @@ function beginScrollLoop() {
         } else {
           syncReaderTopLayout();
         }
+        if (typeof syncScrollSpeedSuggestionUI === 'function') syncScrollSpeedSuggestionUI();
       }
     }
 
@@ -3591,8 +3909,30 @@ function beginScrollLoop() {
       const pairs = [];
       let start = 0;
 
+      const findBreakInRange = (fromPos, minPos) => {
+        if (hasLyric) {
+          for (let k = fromPos; k > minPos; k--) {
+            if (lPad[k] === ' ' && (!hasChord || cPad[k] === ' ' || cPad[k - 1] === ' ')) return k;
+          }
+          for (let k = fromPos; k > minPos; k--) {
+            if (lPad[k] === ' ') return k;
+          }
+          if (hasChord) {
+            for (let k = fromPos; k > minPos; k--) {
+              if (cPad[k] === ' ' && cPad[k - 1] !== ' ') return k;
+            }
+          }
+        } else {
+          for (let k = fromPos; k > minPos; k--) {
+            if (cPad[k] === ' ' && cPad[k - 1] !== ' ') return k;
+          }
+        }
+        return -1;
+      };
+
       while (start < len) {
-        if (len - start <= maxCols) {
+        const rem = len - start;
+        if (rem <= maxCols) {
           pairs.push({
             chord: cPad.slice(start).replace(/\s+$/, ''),
             lyric: lPad.slice(start).replace(/\s+$/, ''),
@@ -3603,42 +3943,19 @@ function beginScrollLoop() {
         }
 
         const limit = start + maxCols;
+        const remChunks = Math.ceil(rem / maxCols);
+        const tailIfGreedy = rem - maxCols;
+        const orphanThreshold = Math.max(12, Math.floor(maxCols * 0.34));
         let breakPos = -1;
 
-        if (hasLyric) {
-          // 1) Melhor caso: espaço na letra E fora de um acorde (não corta palavra nem acorde)
-          for (let k = limit; k > start; k--) {
-            if (lPad[k] === ' ' && (!hasChord || cPad[k] === ' ' || cPad[k - 1] === ' ')) {
-              breakPos = k;
-              break;
-            }
-          }
-          // 2) Segundo caso: qualquer espaço na letra para nunca cortar uma palavra ao meio
-          if (breakPos === -1) {
-            for (let k = limit; k > start; k--) {
-              if (lPad[k] === ' ') {
-                breakPos = k;
-                break;
-              }
-            }
-          }
-          // 3) Terceiro caso: se a linha de letra não tem espaços (ex.: linha só de acordes longa), quebra entre acordes
-          if (breakPos === -1 && hasChord) {
-            for (let k = limit; k > start; k--) {
-              if (cPad[k] === ' ' && cPad[k - 1] !== ' ') {
-                breakPos = k;
-                break;
-              }
-            }
-          }
-        } else {
-          // Linha apenas de acordes: quebra apenas entre acordes (após um token de acorde completo)
-          for (let k = limit; k > start; k--) {
-            if (cPad[k] === ' ' && cPad[k - 1] !== ' ') {
-              breakPos = k;
-              break;
-            }
-          }
+        if (hasLyric && remChunks === 2 && tailIfGreedy < orphanThreshold) {
+          const balancedLimit = Math.min(limit, start + Math.ceil(rem / 2) + 4);
+          const balancedMin = start + Math.max(8, Math.floor(rem * 0.36));
+          breakPos = findBreakInRange(balancedLimit, balancedMin);
+        }
+
+        if (breakPos === -1) {
+          breakPos = findBreakInRange(limit, start);
         }
 
         const splitAt = breakPos !== -1 ? breakPos : limit;
