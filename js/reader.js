@@ -2115,15 +2115,63 @@
         });
     }
 
+    const NON_SUNG_GAP_GLIDE_MULT = 3.0;
+
+    function isInstrumentalSectionLabel(text) {
+      const t = String(text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return /\b(intro|introducao|solo|interludio|interlude|riff|tab|dedilhado|final|outro|instrumental)\b/.test(t);
+    }
+
     function isNonSungSectionLabelText(text) {
       const t = String(text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       if (!t) return true;
       if (/^\[[^\]]+\]$/.test(t)) return true;
       if (/^[eEBGDAa]?\|[-0-9hHpPb/\\~xX| ]+$/.test(String(text || '').trim())) return true;
-      if (/^(intro|introducao|primeira parte|segunda parte|terceira parte|quarta parte|parte\s*\d+|refrao|pre[\s-]*refrao|ponte|bridge|solo|final|outro|verso\s*\d*|estrofe\s*\d*|interludio|riff|tab|dedilhado|base|passagem|repete|bis|\(\s*\d+x\s*\)|\d+x)\s*[:\-–.]*$/.test(t)) {
+      if (/^(intro|introducao|primeira parte|segunda parte|terceira parte|quarta parte|parte\s*\d+|refrao|refrao final|pre[\s-]*refrao\s*\d*|ponte|bridge|solo|final|outro|verso\s*\d*|estrofe\s*\d*|interludio|riff|tab|dedilhado|base|passagem|repete|bis|\(\s*\d+x\s*\)|\d+x)\s*[:\-–.]*$/.test(t)) {
         return true;
       }
       return false;
+    }
+
+    function buildNonSungGapIntervals() {
+      const area = $('reader-scroll-area');
+      const cifraEl = $('cifra-content');
+      if (!area || !cifraEl) return [];
+      const areaRect = area.getBoundingClientRect();
+      const baseScroll = area.scrollTop + (state.scrollAccumulator || 0);
+      const blocks = Array.from(cifraEl.querySelectorAll('.cifra-row-block'));
+      const rawGaps = [];
+      for (const blk of blocks) {
+        const kind = blk.dataset.lineKind || '';
+        const txt = (blk.textContent || '').trim();
+        let isGap = false;
+        if (kind === 'empty' || kind === 'chord-slot' || !txt) {
+          isGap = true;
+        } else if (kind === 'section') {
+          const hasChords = blk.querySelectorAll('.chord-clickable').length > 0;
+          if (!hasChords && !isInstrumentalSectionLabel(txt)) {
+            isGap = true;
+          }
+        } else if (kind !== 'chord' && isNonSungSectionLabelText(txt) && !isInstrumentalSectionLabel(txt)) {
+          isGap = true;
+        }
+        if (!isGap) continue;
+        const r = blk.getBoundingClientRect();
+        if (r.height <= 0) continue;
+        const top = (r.top - areaRect.top) + baseScroll;
+        rawGaps.push({ top, bottom: top + r.height });
+      }
+      // Mescla intervalos contíguos (ex.: linha vazia + [Segunda Parte] + linha vazia -> 1 bloco contínuo)
+      const merged = [];
+      for (const g of rawGaps) {
+        const prev = merged[merged.length - 1];
+        if (prev && g.top <= prev.bottom + 6) {
+          prev.bottom = Math.max(prev.bottom, g.bottom);
+        } else {
+          merged.push({ top: g.top, bottom: g.bottom });
+        }
+      }
+      return merged;
     }
 
     function computeSuggestedScrollSpeed() {
@@ -2141,55 +2189,92 @@
       const bpm = songBpm || liveMetroBpm || estimateFallbackBpmByStyle(song.style);
       const hasKnownBpm = songBpm > 0;
 
-      // Mede EXCLUSIVAMENTE os blocos de letra tocada e acordes (ignora espaços vazios,
-      // indicativos como Refrão/Segunda Parte, tabs, cabeçalho e formas)
+      // Analisa somente o conteúdo real da cifra entre o primeiro e o último bloco tocado:
+      // - playedOnlyPx: apenas letra cantada + acordes (e solos/intros com acordes)
+      // - nonSungGapPx: espaços vazios + indicativos (Refrão, Segunda Parte, etc.) que serão atravessados em 3x
       const blocks = Array.from(cifraEl.querySelectorAll('.cifra-row-block'));
-      let playedOnlyPx = 0;
-      let lyricLineCount = 0;
-      let chordCount = 0;
-      for (const blk of blocks) {
+      let firstPlayIdx = -1;
+      let lastPlayIdx = -1;
+      const classified = blocks.map((blk) => {
         const kind = blk.dataset.lineKind || '';
-        if (kind === 'section' || kind === 'empty' || kind === 'chord-slot') continue;
         const txt = (blk.textContent || '').trim();
-        if (!txt) continue;
+        const r = blk.getBoundingClientRect();
+        const h = Math.max(0, r.height);
+        const chordSpans = blk.querySelectorAll('.chord-clickable').length;
+        if (h <= 0) return { type: 'ignore', h: 0, chordSpans: 0, words: 0, inst: false };
+        if (kind === 'empty' || kind === 'chord-slot' || !txt) {
+          return { type: 'gap', h, chordSpans: 0, words: 0, inst: false };
+        }
+        if (kind === 'section') {
+          if (chordSpans > 0) return { type: 'chord', h, chordSpans, words: 0, inst: isInstrumentalSectionLabel(txt) };
+          return { type: isInstrumentalSectionLabel(txt) ? 'inst-label' : 'gap', h, chordSpans: 0, words: 0, inst: isInstrumentalSectionLabel(txt) };
+        }
         if (kind === 'chord') {
-          const chordSpans = blk.querySelectorAll('.chord-clickable').length;
-          if (chordSpans === 0) continue;
-          const rect = blk.getBoundingClientRect();
-          if (rect.height > 0) {
-            playedOnlyPx += rect.height;
-            chordCount += chordSpans;
+          if (chordSpans === 0) return { type: 'gap', h, chordSpans: 0, words: 0, inst: false };
+          return { type: 'chord', h, chordSpans, words: 0, inst: isInstrumentalSectionLabel(txt) };
+        }
+        if (isNonSungSectionLabelText(txt)) {
+          return { type: isInstrumentalSectionLabel(txt) ? 'inst-label' : 'gap', h, chordSpans: 0, words: 0, inst: isInstrumentalSectionLabel(txt) };
+        }
+        const words = txt.split(/\s+/).filter(Boolean).length;
+        return { type: 'lyric', h, chordSpans: 0, words, inst: false };
+      });
+
+      for (let i = 0; i < classified.length; i++) {
+        if (classified[i].type === 'lyric' || classified[i].type === 'chord') {
+          if (firstPlayIdx === -1) firstPlayIdx = i;
+          lastPlayIdx = i;
+        }
+      }
+      if (firstPlayIdx === -1 || lastPlayIdx <= firstPlayIdx) return null;
+
+      let playedOnlyPx = 0;
+      let nonSungGapPx = 0;
+      let lyricLineCount = 0;
+      let totalWords = 0;
+      let totalChords = 0;
+      let instChords = 0;
+      let hasIntroBlock = false;
+
+      for (let i = firstPlayIdx; i <= lastPlayIdx; i++) {
+        const c = classified[i];
+        if (c.type === 'lyric') {
+          playedOnlyPx += c.h;
+          lyricLineCount++;
+          totalWords += c.words;
+        } else if (c.type === 'chord') {
+          playedOnlyPx += c.h;
+          if (c.inst) {
+            instChords += c.chordSpans;
+            hasIntroBlock = true;
+          } else {
+            totalChords += c.chordSpans;
           }
-        } else {
-          if (isNonSungSectionLabelText(txt)) continue;
-          const rect = blk.getBoundingClientRect();
-          if (rect.height > 0) {
-            playedOnlyPx += rect.height;
-            lyricLineCount++;
-          }
+        } else if (c.type === 'gap') {
+          nonSungGapPx += c.h;
+        } else if (c.type === 'inst-label') {
+          playedOnlyPx += c.h;
         }
       }
 
       if (playedOnlyPx < 40) return null;
 
-      // Duração musical baseada somente na letra/acordes tocados e BPM
+      // Duração musical da área cantada/tocada (usa duração real da faixa se disponível; senão modelo calibrado em palavras + acordes + BPM)
       let durationSec = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
       if (durationSec >= 30 && durationSec <= 1800) {
-        // Desconta ~14% de intro/final instrumental para sincronizar com a parte cantada no meio da tela
-        durationSec = Math.max(25, durationSec * 0.86);
+        durationSec = Math.max(25, durationSec * (hasIntroBlock ? 0.90 : 0.84));
       } else {
-        const effLines = Math.max(6, lyricLineCount);
-        const beats = chordCount > 0
-          ? Math.max(effLines * 4.2, effLines * 3.0 + chordCount * 1.55)
-          : (effLines * 5.2);
-        durationSec = Math.max(30, Math.min(480, (beats * 60) / bpm));
+        // Normaliza BPM muito baixo (ex.: baladas 67 BPM sentidas em colcheia) ou dobrado (>145)
+        let effBpm = bpm;
+        if (effBpm < 70) effBpm = effBpm * 1.65;
+        else if (effBpm > 145) effBpm = effBpm / 1.5;
+        const beats = (totalWords * 0.92) + (totalChords * 1.45) + (lyricLineCount * 1.25) + (instChords * 2.6);
+        durationSec = Math.max(35, Math.min(480, (beats * 60) / effBpm));
       }
 
-      // Velocidade calibrada para manter a área tocada (letra + acordes) passando no centro da tela
-      // Considera o tamanho real da tela do usuário (telas mais baixas usam fator levemente mais confortável)
-      const screenH = Math.max(360, area.clientHeight || window.innerHeight || 700);
-      const midScreenFactor = Math.max(0.90, Math.min(1.06, screenH / 720));
-      const targetPxPerSec = (playedOnlyPx / durationSec) * midScreenFactor;
+      // Percurso efetivo mantendo a área tocada no meio da tela (espaços e [Segunda Parte]/[Refrão] atravessam em 3x)
+      const effectiveTravelPx = playedOnlyPx + (nonSungGapPx / NON_SUNG_GAP_GLIDE_MULT);
+      const targetPxPerSec = effectiveTravelPx / durationSec;
       const targetPxPerFrame = targetPxPerSec / 60;
 
       const curFont = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
@@ -2953,6 +3038,9 @@ function beginScrollLoop() {
       if (rv) rv.classList.add('is-auto-scrolling');
       const area = $('reader-scroll-area');
       const stageEl = $('reader-scroll-stage');
+      let gapIntervals = buildNonSungGapIntervals();
+      let lastGapRebuildAt = performance.now();
+      let gapSpeedMult = 1.0;
 
       function step(now) {
         if (!state.isScrolling) {
@@ -2961,7 +3049,24 @@ function beginScrollLoop() {
         }
         const dt = Math.min(50, Math.max(0, now - state.lastFrameTime));
         state.lastFrameTime = now;
-        const pxPerFrame = getScrollPxPerFrame(state.scrollSpeed);
+        if (now - lastGapRebuildAt > 1800) {
+          gapIntervals = buildNonSungGapIntervals();
+          lastGapRebuildAt = now;
+        }
+        const focusY = area.scrollTop + (area.clientHeight * 0.45);
+        let inNonSungGap = false;
+        for (let i = 0; i < gapIntervals.length; i++) {
+          const g = gapIntervals[i];
+          if (focusY >= g.top && focusY <= g.bottom) {
+            inNonSungGap = true;
+            break;
+          }
+          if (g.top > focusY) break;
+        }
+        const targetMult = inNonSungGap ? NON_SUNG_GAP_GLIDE_MULT : 1.0;
+        gapSpeedMult += (targetMult - gapSpeedMult) * Math.min(1, dt / 85);
+
+        const pxPerFrame = getScrollPxPerFrame(state.scrollSpeed) * gapSpeedMult;
         state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
 
         if (state.scrollAccumulator >= 1) {
