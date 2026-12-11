@@ -380,12 +380,7 @@
 
       const chips = [];
       if (songBpm) {
-        const bpmMeta = (typeof getSongBpmMeta === 'function') ? getSongBpmMeta(song) : { bpm: songBpm, source: 'cifra', isReal: true };
-        const bpmPrefix = bpmMeta.isReal ? '' : '~';
-        const bpmTitle = bpmMeta.isReal
-          ? `BPM da música (${bpmMeta.source})`
-          : 'BPM estimado por estilo (ajuste no metrônomo para definir o real)';
-        chips.push(`<span class="reader-meta-chip reader-meta-chip-bpm${bpmMeta.isReal ? '' : ' is-estimated'}" title="${escapeHtml(bpmTitle)}"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg><span>${bpmPrefix}${bpmMeta.bpm} BPM</span></span>`);
+        chips.push(`<span class="reader-meta-chip reader-meta-chip-bpm" title="BPM da música"><svg class="ico-svg ico-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14L15 4H9L5 20Z"/><path d="M12 16 17 7"/></svg><span>${songBpm} BPM</span></span>`);
       }
       if (tuningId) {
         const meta = (typeof getSongTuningMeta === 'function') ? getSongTuningMeta(tuningId) : { shortLabel: tuningId, presetId: tuningId };
@@ -605,28 +600,6 @@
       if (Number.isFinite(Number(song.scrollSpeed))) {
         setScrollSpeed(Number(song.scrollSpeed), true, !song.scrollSpeedPct);
       }
-      // Reseta relógio da rolagem ao trocar de música e aplica modo padrão (Seguir BPM quando o BPM for real)
-      state.scrollPausedElapsed = 0;
-      state.scrollClockStart = 0;
-      state.scrollManualPauseUntil = 0;
-      state.scrollManualPointerDown = false;
-      state.scrollManualPendingSync = false;
-      state.scrollSmoothedPos = null;
-      state.scrollCurrentUnitIdx = 0;
-      state.scrollTimeline = null;
-      state.scrollModeManuallyChosen = false;
-      const initBpmMeta = (typeof getSongBpmMeta === 'function') ? getSongBpmMeta(song) : { isReal: false };
-      const savedTempoMult = Number(song.scrollTempoMult);
-      state.scrollTempoMult = Number.isFinite(savedTempoMult)
-        ? clampScrollTempoMult(savedTempoMult)
-        : 1.0;
-      if (song.scrollMode === 'manual') {
-        state.scrollFollowBpm = false;
-      } else if (song.scrollMode === 'bpm') {
-        state.scrollFollowBpm = true;
-      } else {
-        state.scrollFollowBpm = !!initBpmMeta.isReal;
-      }
       state.directEditMode = null;
       state.directDraftContent = null;
       state.directDirty = false;
@@ -674,8 +647,6 @@
 
       if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(song);
       ensureSongHasBpm(song);
-      if (typeof syncScrollControlDisplay === 'function') syncScrollControlDisplay();
-      if (typeof rebuildScrollTimelinePreservingProgress === 'function') rebuildScrollTimelinePreservingProgress({ resetToStart: !skipInitialScrollReset });
       syncStageWakeLock();
       syncScrollPopPlaylistNav();
       if (state.stageMode) {
@@ -1104,11 +1075,7 @@
       if (typeof syncStageHudBar === 'function') syncStageHudBar();
       syncScrollPopPlaylistNav();
       syncReaderTopLayout();
-      if (typeof rebuildScrollTimelinePreservingProgress === 'function') rebuildScrollTimelinePreservingProgress();
-      requestAnimationFrame(() => {
-        syncReaderTopLayout();
-        if (typeof rebuildScrollTimelinePreservingProgress === 'function') rebuildScrollTimelinePreservingProgress();
-      });
+      requestAnimationFrame(() => syncReaderTopLayout());
     }
 
     function buildShuffleQueue(playlistId, startIndex) {
@@ -1375,7 +1342,6 @@
       state.restoreCardOnWake = null;
       state.restoreCompactOnWake = false;
       syncStageModeUI();
-      if (typeof setScrollModeUI === 'function') setScrollModeUI(!!state.micScrollEnabled);
       syncScrollPopPlaylistNav();
       syncScrollSpeedSuggestionUI();
       if (typeof updateFloatingActionRowVisibility === 'function') updateFloatingActionRowVisibility();
@@ -1716,11 +1682,9 @@
       const speedGroup = $('stage-hud-speed-group');
       const speedHudVal = $('stage-hud-speed-val');
       const speedValEl = $('stage-speed-val');
-      const speedLabel = (typeof getActiveScrollControlLabel === 'function')
-        ? getActiveScrollControlLabel()
-        : ((typeof formatScrollSpeedLabel === 'function')
-          ? formatScrollSpeedLabel(state.scrollSpeed || 30)
-          : String(Number(state.scrollSpeed || 30).toFixed(1)));
+      const speedLabel = (typeof formatScrollSpeedLabel === 'function')
+        ? formatScrollSpeedLabel(state.scrollSpeed || 3)
+        : String(Number(state.scrollSpeed || 3).toFixed(1));
       if (speedValEl) speedValEl.textContent = speedLabel;
       if (speedHudVal) speedHudVal.textContent = speedLabel;
       if (speedRow) speedRow.classList.toggle('view-hidden', sMode !== 'padrao');
@@ -2078,71 +2042,6 @@
       return interp * fontRatio;
     }
 
-    // ===== CONSTANTES DE CALIBRAÇÃO DA ROLAGEM POR LINHA DO TEMPO (BPM) =====
-    // Proporção vertical da tela usada como ponto de foco da letra atual (configurável, padrão 0.44 = 44%)
-    const FOCUS_RATIO = 0.44;
-    // Tempo (s) descontado de intro/outro na normalização pela duração real (song.duration)
-    const INTRO_OUTRO_SEC = 0;
-    // Compasso padrão (beats por acorde) quando o metrônomo não informar compasso válido
-    const BEATS_PER_CHORD_DEFAULT = 4;
-    // Tempos (beats) por palavra em unidades só com letra (sem acordes acima)
-    const LYRIC_BEATS_PER_WORD = 1.1;
-    // Mínimo de tempos (beats) para uma unidade só com letra
-    const LYRIC_MIN_BEATS = 4;
-    // Multiplicador de peso para acordes em trechos instrumentais (Intro, Solo, Riff, Interlúdio)
-    const INSTRUMENTAL_CHORD_MULT = 2.0;
-    // Tempos (beats) atribuídos a unidades de intervalo (linha vazia, rótulo de seção, slot sem acordes)
-    const GAP_BEATS = 2;
-    // Faixa saudável do fator de normalização (scale) antes de alertar divergência no debug
-    const SCROLL_SCALE_WARN_MIN = 0.7;
-    const SCROLL_SCALE_WARN_MAX = 1.4;
-    // Limite do ajuste fino de atraso/avanço em segundos por música (song.scrollLeadSec)
-    const SCROLL_LEAD_SEC_MIN = -15;
-    const SCROLL_LEAD_SEC_MAX = 15;
-    // Faixa e passos do multiplicador de ritmo no modo "Seguir BPM"
-    const SCROLL_TEMPO_MULT_MIN = 0.80;
-    const SCROLL_TEMPO_MULT_MAX = 1.20;
-    const SCROLL_TEMPO_MULT_STEP = 0.02;
-    const SCROLL_TEMPO_MULT_SLIDER_STEP = 0.01;
-    // Pausa temporária (ms) da rolagem automática após rolagem manual do usuário
-    const SCROLL_MANUAL_PAUSE_MS = 1500;
-    // Folga (em segundos) após o fim da timeline antes de encerrar automaticamente
-    const SCROLL_END_SLACK_SEC = 1.5;
-    // Constante de tempo (ms) da suavização exponencial da posição alvo no rAF
-    const SCROLL_FOLLOW_SMOOTH_MS = 140;
-    // Debounce (ms) do ResizeObserver em #cifra-content e eventos de redimensionamento
-    const SCROLL_RESIZE_DEBOUNCE_MS = 120;
-
-    // Debug opcional ativado por ?debug=scroll na URL
-    const IS_SCROLL_DEBUG = (() => {
-      try {
-        return new URLSearchParams(window.location.search).get('debug') === 'scroll';
-      } catch (_) {
-        return false;
-      }
-    })();
-
-    const VALID_REAL_BPM_SOURCES = new Set(['cifra', 'deezer', 'manual']);
-
-    function clampScrollTempoMult(val) {
-      const n = parseFloat(String(val).replace(',', '.'));
-      if (!Number.isFinite(n)) return 1.0;
-      const stepped = Math.round(n * 100) / 100;
-      return Math.max(SCROLL_TEMPO_MULT_MIN, Math.min(SCROLL_TEMPO_MULT_MAX, stepped));
-    }
-
-    function formatScrollTempoMultLabel(mult) {
-      const clamped = clampScrollTempoMult(mult);
-      return clamped.toFixed(2).replace('.', ',') + '×';
-    }
-
-    function getActiveScrollControlLabel() {
-      if (state.scrollFollowBpm) {
-        return formatScrollTempoMultLabel(state.scrollTempoMult);
-      }
-      return formatScrollSpeedLabel(state.scrollSpeed || 30);
-    }
-
     function estimateFallbackBpmByStyle(style) {
       const s = String(style || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       if (s.includes('adoracao')) return 72;
@@ -2165,57 +2064,14 @@
       return 96;
     }
 
-    // Resolve BPM efetivo da música junto com sua origem ('cifra' | 'deezer' | 'estimated' | 'manual')
-    function getSongBpmMeta(song) {
-      if (!song) {
-        return { bpm: 96, source: 'estimated', isReal: false };
-      }
-      const rawSource = String(song.bpmSource || '').trim();
-      const songBpm = (typeof getSongBpm === 'function')
-        ? getSongBpm(song)
-        : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
-
-      if (VALID_REAL_BPM_SOURCES.has(rawSource) && songBpm >= 30 && songBpm <= 240) {
-        return { bpm: songBpm, source: rawSource, isReal: true };
-      }
-      if (rawSource === 'estimated') {
-        const est = (songBpm >= 30 && songBpm <= 240) ? songBpm : estimateFallbackBpmByStyle(song.style);
-        return { bpm: est, source: 'estimated', isReal: false };
-      }
-      // Música antiga sem bpmSource explícito: verifica primeiro se há BPM escrito na cifra/notas
-      const fromText = (typeof extractBpmFromText === 'function')
-        ? (extractBpmFromText(song.notes) || extractBpmFromText(song.content))
-        : 0;
-      if (fromText >= 30 && fromText <= 240) {
-        return { bpm: fromText, source: 'cifra', isReal: true };
-      }
-      const direct = Number(song.bpm || 0);
-      if (Number.isFinite(direct) && direct >= 30 && direct <= 240) {
-        const fallback = estimateFallbackBpmByStyle(song.style);
-        // Se coincide exatamente com o fallback de estilo sem origem registrada, trata como estimado para permitir nova busca
-        if (Math.round(direct) === fallback) {
-          return { bpm: Math.round(direct), source: 'estimated', isReal: false };
-        }
-        return { bpm: Math.round(direct), source: 'cifra', isReal: true };
-      }
-      return { bpm: estimateFallbackBpmByStyle(song.style), source: 'estimated', isReal: false };
-    }
-
     const _bpmLookupInFlight = new Set();
-    const _bpmLookupRetryAfter = new Map();
     function ensureSongHasBpm(song) {
       if (!song || !song.id) return;
-      const meta = getSongBpmMeta(song);
-      // Normaliza bpmSource quando o BPM já existe na própria cifra
-      if (meta.isReal) {
-        if (!song.bpmSource) song.bpmSource = meta.source;
-        if (!song.bpm) song.bpm = meta.bpm;
-        return;
-      }
+      const existing = (typeof getSongBpm === 'function')
+        ? getSongBpm(song)
+        : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
+      if (existing >= 30 && existing <= 240) return;
       if (_bpmLookupInFlight.has(song.id)) return;
-      const retryAfter = _bpmLookupRetryAfter.get(song.id) || 0;
-      if (Date.now() < retryAfter) return;
-
       _bpmLookupInFlight.add(song.id);
       const q = new URLSearchParams({
         title: song.title || '',
@@ -2225,59 +2081,32 @@
       fetch(`/api/bpm?${q.toString()}`)
         .then(r => (r.ok ? r.json() : null))
         .then(data => {
+          const b = data && Number.isFinite(Number(data.bpm)) ? Math.round(Number(data.bpm)) : 0;
+          const resolved = (b >= 30 && b <= 240) ? b : estimateFallbackBpmByStyle(song.style);
           const target = state.songs.find(s => s.id === song.id);
           if (!target) return;
-          // Não sobrescreve caso o usuário já tenha definido um BPM real manualmente durante a requisição
-          if (VALID_REAL_BPM_SOURCES.has(target.bpmSource)) return;
-
-          const b = data && Number.isFinite(Number(data.bpm)) ? Math.round(Number(data.bpm)) : 0;
-          const apiSource = String((data && data.source) || '').trim().toLowerCase();
-          const isRealApi = (apiSource === 'deezer' || apiSource === 'cifra') && b >= 30 && b <= 240;
-
-          if (isRealApi) {
-            target.bpm = b;
-            target.bpmSource = apiSource;
-            if (!target.duration && data && Number(data.duration_sec) >= 30 && Number(data.duration_sec) <= 1800) {
-              const ds = Math.round(Number(data.duration_sec));
-              target.duration = `${Math.floor(ds / 60)}:${String(ds % 60).padStart(2, '0')}`;
-            }
-            if (typeof touchSong === 'function') touchSong(target);
-            saveData();
-          } else {
-            // Estimativa por estilo: marca explicitamente como 'estimated' e NÃO salva como BPM real
-            const est = (b >= 30 && b <= 240) ? b : estimateFallbackBpmByStyle(target.style);
-            target.bpm = est;
-            target.bpmSource = 'estimated';
-            // Evita spam imediato, mas permite nova tentativa depois (ex.: ao reabrir mais tarde)
-            _bpmLookupRetryAfter.set(song.id, Date.now() + 5 * 60 * 1000);
+          target.bpm = resolved;
+          if (!target.duration && data && Number(data.duration_sec) >= 30 && Number(data.duration_sec) <= 1800) {
+            const ds = Math.round(Number(data.duration_sec));
+            target.duration = `${Math.floor(ds / 60)}:${String(ds % 60).padStart(2, '0')}`;
           }
-
+          if (typeof touchSong === 'function') touchSong(target);
+          saveData();
           if (state.currentSongId === target.id) {
-            if (isRealApi && !state.scrollModeManuallyChosen && target.scrollMode !== 'manual') {
-              state.scrollFollowBpm = true;
-            }
             renderReaderSongMetaBar(target);
             if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(target);
-            syncScrollControlDisplay();
-            rebuildScrollTimelinePreservingProgress();
             syncScrollSpeedSuggestionUI();
           }
         })
         .catch(() => {
-          // Falha de rede ou ambiente estático (Cloudflare sem /api/bpm): mantém como 'estimated' sem salvar como real
-          _bpmLookupRetryAfter.set(song.id, Date.now() + 45 * 1000);
           const target = state.songs.find(s => s.id === song.id);
-          if (!target) return;
-          if (VALID_REAL_BPM_SOURCES.has(target.bpmSource)) return;
-          if (!(Number(target.bpm) >= 30 && Number(target.bpm) <= 240)) {
-            target.bpm = estimateFallbackBpmByStyle(target.style);
-          }
-          target.bpmSource = 'estimated';
+          if (!target || target.bpm) return;
+          target.bpm = estimateFallbackBpmByStyle(target.style);
+          if (typeof touchSong === 'function') touchSong(target);
+          saveData();
           if (state.currentSongId === target.id) {
             renderReaderSongMetaBar(target);
             if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(target);
-            syncScrollControlDisplay();
-            rebuildScrollTimelinePreservingProgress();
             syncScrollSpeedSuggestionUI();
           }
         })
@@ -2286,74 +2115,36 @@
         });
     }
 
-    function getEffectiveScrollFocusRatio(song) {
-      const songVal = song && Number(song.scrollFocusRatio);
-      if (Number.isFinite(songVal) && songVal >= 0.2 && songVal <= 0.75) return songVal;
-      const stateVal = Number(state.scrollFocusRatio);
-      if (Number.isFinite(stateVal) && stateVal >= 0.2 && stateVal <= 0.75) return stateVal;
-      return FOCUS_RATIO;
-    }
+    const NON_SUNG_GAP_GLIDE_MULT = 3.0;
+    const NON_SUNG_GAP_EFFECTIVE_DIV = 2.65;
 
-    function setScrollFocusRatio(ratio) {
-      const n = parseFloat(String(ratio).replace(',', '.'));
-      if (!Number.isFinite(n)) return;
-      const clamped = Math.max(0.2, Math.min(0.75, Math.round(n * 100) / 100));
-      state.scrollFocusRatio = clamped;
-      const bandEl = $('reader-focus-band');
-      if (bandEl) bandEl.style.top = `${Math.round(clamped * 100)}%`;
-      rebuildScrollTimelinePreservingProgress();
-    }
-
-    function clampScrollLeadSec(val) {
-      const n = parseFloat(String(val).replace(',', '.'));
-      if (!Number.isFinite(n)) return 0;
-      const stepped = Math.round(n * 10) / 10;
-      return Math.max(SCROLL_LEAD_SEC_MIN, Math.min(SCROLL_LEAD_SEC_MAX, stepped));
-    }
-
-    function getSongScrollLeadSec(song) {
-      if (!song) return 0;
-      return clampScrollLeadSec(song.scrollLeadSec || 0);
-    }
-
-    function setSongScrollLeadSec(sec, skipPersist) {
-      const curSong = state.currentSongId ? state.songs.find(s => s.id === state.currentSongId) : null;
-      if (!curSong) return 0;
-      const clamped = clampScrollLeadSec(sec);
-      curSong.scrollLeadSec = clamped;
-      if (state.scrollTimeline && state.scrollTimeline.songId === curSong.id) {
-        state.scrollTimeline.leadSec = clamped;
-      }
-      if (!skipPersist) {
-        if (typeof touchSong === 'function') touchSong(curSong);
-        clearTimeout(_songSpeedSaveTimer);
-        _songSpeedSaveTimer = setTimeout(() => { saveData(); }, 700);
-      }
-      updateScrollDebugOverlay();
-      return clamped;
-    }
-
-    function getFixedScrollStartAnchorPx(area, song) {
+    function getFixedScrollStartAnchorPx(area) {
       const h = (area && area.clientHeight) ? area.clientHeight : (window.innerHeight || 700);
       const padTop = area ? (parseFloat(getComputedStyle(area).paddingTop) || 0) : 0;
-      const curSong = song || (state.currentSongId ? state.songs.find(s => s.id === state.currentSongId) : null);
-      const ratio = getEffectiveScrollFocusRatio(curSong);
-      // Ponto fixo de leitura configurável (padrão FOCUS_RATIO = 0.44 -> 44% da altura)
-      return Math.max(padTop + 18, Math.round(h * ratio));
+      // Ponto fixo de início mais baixo (na altura central de leitura, ~44% da tela)
+      return Math.max(padTop + 18, Math.round(h * 0.44));
     }
 
-    // Mede offsetTop de um elemento em coordenadas de conteúdo relativas a #reader-scroll-area
-    // (imune a translate3d no #reader-scroll-stage e sem usar getBoundingClientRect)
-    function getOffsetTopInScrollArea(el, area) {
-      let top = 0;
-      let cur = el;
-      let guard = 0;
-      while (cur && cur !== area && guard < 24) {
-        top += cur.offsetTop || 0;
-        cur = cur.offsetParent;
-        guard++;
+    function getFirstPlayableBlockScrollTop() {
+      const area = $('reader-scroll-area');
+      const cifraEl = $('cifra-content');
+      if (!area || !cifraEl) return 0;
+      const areaRect = area.getBoundingClientRect();
+      const baseScroll = area.scrollTop + (state.scrollAccumulator || 0);
+      const blocks = cifraEl.querySelectorAll('.cifra-row-block');
+      for (const blk of blocks) {
+        const kind = blk.dataset.lineKind || '';
+        const txt = (blk.textContent || '').trim();
+        if (!txt || kind === 'empty' || kind === 'chord-slot') continue;
+        if (kind === 'section' && blk.querySelectorAll('.chord-clickable').length === 0) continue;
+        if (kind !== 'chord' && isNonSungSectionLabelText(txt)) continue;
+        const r = blk.getBoundingClientRect();
+        if (r.height <= 0) continue;
+        const blockTop = (r.top - areaRect.top) + baseScroll;
+        const fixedAnchorY = getFixedScrollStartAnchorPx(area);
+        return Math.max(0, Math.round(blockTop - fixedAnchorY));
       }
-      return top;
+      return 0;
     }
 
     function isInstrumentalSectionLabel(text) {
@@ -2372,611 +2163,45 @@
       return false;
     }
 
-    // Extrai multiplicador de repetição: "(2x)", "2x", "x2", "(3x)", "bis" e "repete"
-    function extractRepeatMultiplier(text) {
-      const s = String(text || '');
-      const m = s.match(/(?:\(\s*(\d+)\s*x\s*\)|\[\s*(\d+)\s*x\s*\]|\(\s*x\s*(\d+)\s*\)|\b(\d+)\s*x\b|\bx\s*(\d+)\b)/i);
-      if (m) {
-        const n = parseInt(m[1] || m[2] || m[3] || m[4] || m[5] || '1', 10);
-        if (Number.isFinite(n) && n >= 2 && n <= 8) return n;
-      }
-      const norm = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      if (/\b(bis|repete)\b/.test(norm)) return 2;
-      return 1;
-    }
-
-    // Constrói a linha do tempo musical agrupando os blocos .cifra-row-block em unidades
-    // Chamada apenas por eventos (nunca dentro do loop rAF)
-    function buildScrollTimeline() {
-      const song = state.songs.find(s => s.id === state.currentSongId);
+    function buildNonSungGapIntervals() {
       const area = $('reader-scroll-area');
       const cifraEl = $('cifra-content');
-      if (!song || !area || !cifraEl) return null;
-
+      if (!area || !cifraEl) return [];
+      const areaRect = area.getBoundingClientRect();
+      const baseScroll = area.scrollTop + (state.scrollAccumulator || 0);
       const blocks = Array.from(cifraEl.querySelectorAll('.cifra-row-block'));
-      if (!blocks.length) return null;
-
-      const bpmMeta = getSongBpmMeta(song);
-      const bpm = Math.max(30, Math.min(240, bpmMeta.bpm));
-      const beatsPerBar = (typeof metronomeState !== 'undefined' && Number(metronomeState.beatsPerBar) >= 2)
-        ? Number(metronomeState.beatsPerBar)
-        : BEATS_PER_CHORD_DEFAULT;
-      // BEATS_PER_CHORD acompanha o compasso real (em 4/4 vale 4, sem mínimo menor que o compasso)
-      const BEATS_PER_CHORD = beatsPerBar;
-      const focusRatio = getEffectiveScrollFocusRatio(song);
-      const focusOffsetY = getFixedScrollStartAnchorPx(area, song);
-      const leadSec = getSongScrollLeadSec(song);
-      const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
-
-      const rawUnits = [];
-      let inInstrumentalSection = false;
-      let sawInstrumentalChords = false;
-
-      for (let i = 0; i < blocks.length; i++) {
-        const blk = blocks[i];
-        const h = blk.offsetHeight || 0;
-        if (h <= 0) continue;
-
+      const rawGaps = [];
+      for (const blk of blocks) {
         const kind = blk.dataset.lineKind || '';
         const txt = (blk.textContent || '').trim();
-        const chordCount = blk.querySelectorAll('.chord-clickable').length;
-        const rawLine = Number.isFinite(Number(blk.dataset.rawLine)) ? Number(blk.dataset.rawLine) : -1;
-        const sliceStart = blk.dataset.sliceStart;
-        const sliceEnd = blk.dataset.sliceEnd;
-        const top = getOffsetTopInScrollArea(blk, area);
-        const bottom = top + h;
-
-        // Slots vazios inseridos no modo de edição direta acima de uma letra não devem distorcer o tempo
-        if (kind === 'chord-slot' && chordCount === 0) {
-          if (state.directEditMode) continue;
-          rawUnits.push({
-            kind: 'gap',
-            playable: false,
-            rawLine,
-            sliceStart: sliceStart || '',
-            beats: GAP_BEATS,
-            top,
-            bottom,
-            centerY: (top + bottom) / 2
-          });
-          continue;
-        }
-
-        if (kind === 'empty' || (!txt && chordCount === 0)) {
-          if (sawInstrumentalChords) {
-            inInstrumentalSection = false;
-            sawInstrumentalChords = false;
+        let isGap = false;
+        if (kind === 'empty' || kind === 'chord-slot' || !txt) {
+          isGap = true;
+        } else if (kind === 'section') {
+          const hasChords = blk.querySelectorAll('.chord-clickable').length > 0;
+          if (!hasChords && !isInstrumentalSectionLabel(txt)) {
+            isGap = true;
           }
-          rawUnits.push({
-            kind: 'gap',
-            playable: false,
-            rawLine,
-            sliceStart: sliceStart || '',
-            beats: GAP_BEATS,
-            top,
-            bottom,
-            centerY: (top + bottom) / 2
-          });
-          continue;
+        } else if (kind !== 'chord' && isNonSungSectionLabelText(txt) && !isInstrumentalSectionLabel(txt)) {
+          isGap = true;
         }
-
-        // Rótulos de seção (ex.: [Intro], [Refrão], Segunda Parte)
-        if (kind === 'section' || (kind !== 'chord' && isNonSungSectionLabelText(txt))) {
-          const isInstLbl = isInstrumentalSectionLabel(txt);
-          if (chordCount > 0) {
-            const isInst = isInstLbl || inInstrumentalSection;
-            if (isInstLbl) {
-              inInstrumentalSection = true;
-              sawInstrumentalChords = true;
-            }
-            const rep = extractRepeatMultiplier(txt);
-            const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
-            rawUnits.push({
-              kind: isInst ? 'instrumental' : 'chord',
-              playable: true,
-              rawLine,
-              sliceStart: sliceStart || '',
-              beats,
-              chordCount,
-              top,
-              bottom,
-              centerY: (top + bottom) / 2
-            });
-          } else {
-            inInstrumentalSection = isInstLbl;
-            sawInstrumentalChords = false;
-            rawUnits.push({
-              kind: 'gap',
-              playable: false,
-              rawLine,
-              sliceStart: sliceStart || '',
-              beats: GAP_BEATS,
-              top,
-              bottom,
-              centerY: (top + bottom) / 2
-            });
-          }
-          continue;
-        }
-
-        // Linha de acordes: agrupa com a letra logo abaixo (inclusive fatias de wrapPairedLines)
-        if (kind === 'chord') {
-          if (chordCount === 0) {
-            // Em edição direta, fatia vazia de acorde sobre letra quebrada é ignorada para não criar gap falso
-            if (state.directEditMode && sliceStart !== undefined) continue;
-            rawUnits.push({
-              kind: 'gap',
-              playable: false,
-              rawLine,
-              sliceStart: sliceStart || '',
-              beats: GAP_BEATS,
-              top,
-              bottom,
-              centerY: (top + bottom) / 2
-            });
-            continue;
-          }
-
-          let pairedBlk = null;
-          const nextBlk = blocks[i + 1];
-          if (nextBlk && (nextBlk.offsetHeight || 0) > 0) {
-            const nextKind = nextBlk.dataset.lineKind || '';
-            const nextTxt = (nextBlk.textContent || '').trim();
-            const nextSliceStart = nextBlk.dataset.sliceStart;
-            const nextSliceEnd = nextBlk.dataset.sliceEnd;
-            const slicesCompatible = (sliceStart === undefined && nextSliceStart === undefined)
-              || (sliceStart !== undefined && sliceStart === nextSliceStart && sliceEnd === nextSliceEnd);
-            if (nextKind === 'lyric' && nextTxt && !isNonSungSectionLabelText(nextTxt) && slicesCompatible) {
-              pairedBlk = nextBlk;
-              i++; // Consome o par acorde + letra como 1 unidade
-            }
-          }
-
-          if (pairedBlk) {
-            inInstrumentalSection = false;
-            sawInstrumentalChords = false;
-            const pairedTop = getOffsetTopInScrollArea(pairedBlk, area);
-            const pairedBottom = pairedTop + (pairedBlk.offsetHeight || 0);
-            const pairedTxt = (pairedBlk.textContent || '').trim();
-            const rep = Math.max(extractRepeatMultiplier(txt), extractRepeatMultiplier(pairedTxt));
-            const beats = chordCount * BEATS_PER_CHORD * rep;
-            const uTop = Math.min(top, pairedTop);
-            const uBottom = Math.max(bottom, pairedBottom);
-            const lyricRawLine = Number.isFinite(Number(pairedBlk.dataset.rawLine)) ? Number(pairedBlk.dataset.rawLine) : rawLine;
-            rawUnits.push({
-              kind: 'chord-lyric',
-              playable: true,
-              rawLine: lyricRawLine,
-              chordRawLine: rawLine,
-              sliceStart: sliceStart || '',
-              beats,
-              chordCount,
-              top: uTop,
-              bottom: uBottom,
-              centerY: (uTop + uBottom) / 2
-            });
-          } else {
-            const isInst = inInstrumentalSection || isInstrumentalSectionLabel(txt);
-            if (isInst) sawInstrumentalChords = true;
-            const rep = extractRepeatMultiplier(txt);
-            const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
-            rawUnits.push({
-              kind: isInst ? 'instrumental' : 'chord',
-              playable: true,
-              rawLine,
-              sliceStart: sliceStart || '',
-              beats,
-              chordCount,
-              top,
-              bottom,
-              centerY: (top + bottom) / 2
-            });
-          }
-          continue;
-        }
-
-        // Unidade só com letra (sem acordes acima)
-        inInstrumentalSection = false;
-        sawInstrumentalChords = false;
-        const words = txt.split(/\s+/).filter(Boolean).length;
-        const rep = extractRepeatMultiplier(txt);
-        const beats = Math.max(LYRIC_MIN_BEATS, words * LYRIC_BEATS_PER_WORD) * rep;
-        rawUnits.push({
-          kind: 'lyric',
-          playable: true,
-          rawLine,
-          sliceStart: sliceStart || '',
-          beats,
-          words,
-          top,
-          bottom,
-          centerY: (top + bottom) / 2
-        });
+        if (!isGap) continue;
+        const r = blk.getBoundingClientRect();
+        if (r.height <= 0) continue;
+        const top = (r.top - areaRect.top) + baseScroll;
+        rawGaps.push({ top, bottom: top + r.height });
       }
-
-      // Recorta gaps iniciais antes da primeira unidade tocável e gaps finais após a última
-      let firstPlayable = -1;
-      let lastPlayable = -1;
-      for (let i = 0; i < rawUnits.length; i++) {
-        if (rawUnits[i].playable) {
-          if (firstPlayable === -1) firstPlayable = i;
-          lastPlayable = i;
-        }
-      }
-      if (firstPlayable === -1) return null;
-
-      const units = rawUnits.slice(firstPlayable, lastPlayable + 1);
-      let accBeats = 0;
-      let prevTarget = 0;
-
-      for (let i = 0; i < units.length; i++) {
-        const u = units[i];
-        u.index = i;
-        u.beatsStart = accBeats;
-        u.beatsEnd = accBeats + u.beats;
-        const rawTarget = u.centerY - focusOffsetY;
-        let clampedTarget = Math.max(0, Math.min(maxScroll, rawTarget));
-        if (i > 0 && clampedTarget < prevTarget) {
-          clampedTarget = prevTarget;
-        }
-        u.targetScrollTop = clampedTarget;
-        prevTarget = clampedTarget;
-        accBeats = u.beatsEnd;
-      }
-
-      const totalBeats = accBeats;
-      // Tempo bruto calculado apenas pelos pesos + BPM real
-      const rawTotalSeconds = (totalBeats * 60) / bpm;
-
-      // Normalização pela duração real da música (song.duration entre 30s e 1800s):
-      // garante que a última linha chegue ao foco no fim real e o BPM/pesos definem a proporção relativa
-      const parsedDur = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
-      const realDurationSec = (parsedDur >= 30 && parsedDur <= 1800) ? parsedDur : 0;
-      let scale = 1.0;
-      if (realDurationSec > 0 && rawTotalSeconds > 0) {
-        const effectiveRealSec = Math.max(10, realDurationSec - INTRO_OUTRO_SEC);
-        scale = effectiveRealSec / rawTotalSeconds;
-      }
-
-      // Aviso de debug caso scale saia da faixa 0,7–1,4 (indica BPM dobrado/metade ou pesos divergentes)
-      let scaleWarning = '';
-      if (realDurationSec > 0) {
-        if (scale < SCROLL_SCALE_WARN_MIN) {
-          scaleWarning = 'BPM/pesos divergem da duração (sugestão: dobrar o BPM)';
-        } else if (scale > SCROLL_SCALE_WARN_MAX) {
-          scaleWarning = 'BPM/pesos divergem da duração (sugestão: dividir o BPM por 2)';
-        }
-      }
-
-      for (let i = 0; i < units.length; i++) {
-        const u = units[i];
-        u.tStart = ((u.beatsStart * 60) / bpm) * scale;
-        u.tEnd = ((u.beatsEnd * 60) / bpm) * scale;
-      }
-
-      const totalDurationSec = rawTotalSeconds * scale;
-      const firstUnit = units[0];
-      const lastUnit = units[units.length - 1];
-
-      return {
-        songId: song.id,
-        bpm,
-        bpmSource: bpmMeta.source,
-        isRealBpm: bpmMeta.isReal,
-        beatsPerBar,
-        focusRatio,
-        focusOffsetY,
-        leadSec,
-        maxScroll,
-        units,
-        totalBeats,
-        rawTotalSeconds,
-        realDurationSec,
-        scale,
-        scaleWarning,
-        totalDurationSec,
-        startScrollTop: firstUnit ? firstUnit.targetScrollTop : 0,
-        endScrollTop: lastUnit ? lastUnit.targetScrollTop : maxScroll,
-        builtAt: performance.now()
-      };
-    }
-
-    function getFirstPlayableBlockScrollTop() {
-      const tl = state.scrollTimeline || buildScrollTimeline();
-      if (tl && tl.units.length) {
-        return Math.max(0, Math.round(tl.startScrollTop));
-      }
-      return 0;
-    }
-
-    // Localiza a unidade ativa para o tempo decorrido `elapsedSec`
-    function findUnitIndexAtElapsed(timeline, elapsedSec) {
-      if (!timeline || !timeline.units.length) return 0;
-      const units = timeline.units;
-      if (elapsedSec <= 0) return 0;
-      const lastIdx = units.length - 1;
-      if (elapsedSec >= units[lastIdx].tEnd) return lastIdx;
-      let lo = 0;
-      let hi = lastIdx;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        const u = units[mid];
-        if (elapsedSec < u.tStart) {
-          hi = mid - 1;
-        } else if (elapsedSec >= u.tEnd) {
-          lo = mid + 1;
+      // Mescla intervalos contíguos (ex.: linha vazia + [Segunda Parte] + linha vazia -> 1 bloco contínuo)
+      const merged = [];
+      for (const g of rawGaps) {
+        const prev = merged[merged.length - 1];
+        if (prev && g.top <= prev.bottom + 6) {
+          prev.bottom = Math.max(prev.bottom, g.bottom);
         } else {
-          return mid;
+          merged.push({ top: g.top, bottom: g.bottom });
         }
       }
-      return Math.max(0, Math.min(lastIdx, lo));
-    }
-
-    // Interpola linearmente targetScrollTop entre a unidade atual e a próxima, aplicando song.scrollLeadSec
-    function sampleTimelineScrollTop(timeline, elapsedSec) {
-      if (!timeline || !timeline.units.length) return 0;
-      const units = timeline.units;
-      const leadSec = Number(timeline.leadSec) || 0;
-      const effElapsed = Math.max(0, Math.min(timeline.totalDurationSec, elapsedSec + leadSec));
-      const idx = findUnitIndexAtElapsed(timeline, effElapsed);
-      const u = units[idx];
-      const dur = Math.max(0.0001, u.tEnd - u.tStart);
-      const frac = Math.max(0, Math.min(1, (effElapsed - u.tStart) / dur));
-      const nextTarget = (idx + 1 < units.length) ? units[idx + 1].targetScrollTop : u.targetScrollTop;
-      return u.targetScrollTop + (nextTarget - u.targetScrollTop) * frac;
-    }
-
-    // Mapeamento inverso: converte scrollTop atual em { elapsedSec, unitIdx, frac, rawLine }
-    function scrollTopToTimelinePosition(timeline, scrollTop) {
-      if (!timeline || !timeline.units.length) {
-        return { elapsedSec: 0, unitIdx: 0, frac: 0, rawLine: -1 };
-      }
-      const units = timeline.units;
-      const pos = Math.max(0, Number(scrollTop) || 0);
-      if (pos <= units[0].targetScrollTop) {
-        return { elapsedSec: 0, unitIdx: 0, frac: 0, rawLine: units[0].rawLine };
-      }
-      const lastIdx = units.length - 1;
-      if (pos >= units[lastIdx].targetScrollTop) {
-        // Caso os últimos blocos compartilhem o mesmo targetScrollTop (clamp em maxScroll), pega o primeiro do platô
-        let firstAtEnd = lastIdx;
-        while (firstAtEnd > 0 && units[firstAtEnd - 1].targetScrollTop >= units[lastIdx].targetScrollTop - 0.5) {
-          firstAtEnd--;
-        }
-        return {
-          elapsedSec: units[firstAtEnd].tStart,
-          unitIdx: firstAtEnd,
-          frac: 0,
-          rawLine: units[firstAtEnd].rawLine
-        };
-      }
-      for (let i = 0; i < lastIdx; i++) {
-        const curT = units[i].targetScrollTop;
-        const nextT = units[i + 1].targetScrollTop;
-        if (pos >= curT && pos <= nextT) {
-          const span = nextT - curT;
-          const frac = span > 0.5 ? Math.max(0, Math.min(1, (pos - curT) / span)) : 0;
-          const elapsedSec = units[i].tStart + frac * (units[i].tEnd - units[i].tStart);
-          return {
-            elapsedSec,
-            unitIdx: i,
-            frac,
-            rawLine: units[i].rawLine
-          };
-        }
-      }
-      return {
-        elapsedSec: units[lastIdx].tStart,
-        unitIdx: lastIdx,
-        frac: 0,
-        rawLine: units[lastIdx].rawLine
-      };
-    }
-
-    function scrollTopToTimelineElapsed(timeline, scrollTop) {
-      const tlElapsed = scrollTopToTimelinePosition(timeline, scrollTop).elapsedSec;
-      const leadSec = (timeline && Number(timeline.leadSec)) || 0;
-      return Math.max(0, tlElapsed - leadSec);
-    }
-
-    // Retorna o tempo musical decorrido (segundos) segundo o relógio real
-    function getCurrentScrollElapsedSec(nowMs) {
-      const now = Number.isFinite(nowMs) ? nowMs : performance.now();
-      if (!state.isScrolling || !state.scrollClockStart) {
-        return Math.max(0, Number(state.scrollPausedElapsed) || 0);
-      }
-      const mult = clampScrollTempoMult(state.scrollTempoMult);
-      const runningSec = Math.max(0, (now - state.scrollClockStart) / 1000) * mult;
-      return Math.max(0, (Number(state.scrollPausedElapsed) || 0) + runningSec);
-    }
-
-    // Overlay opcional de debug (?debug=scroll)
-    function updateScrollDebugOverlay(elapsedSec, currentScrollPos) {
-      if (!IS_SCROLL_DEBUG) return;
-      const rv = $('reader-view');
-      let el = $('scroll-debug-overlay');
-      if (!rv || rv.classList.contains('view-hidden')) {
-        if (el) el.classList.add('view-hidden');
-        return;
-      }
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'scroll-debug-overlay';
-        el.className = 'scroll-debug-overlay';
-        rv.appendChild(el);
-      }
-      el.classList.remove('view-hidden');
-      const tl = state.scrollTimeline;
-      const area = $('reader-scroll-area');
-      const pos = Number.isFinite(currentScrollPos) ? currentScrollPos : (area ? area.scrollTop : 0);
-      if (!tl || !tl.units.length) {
-        el.textContent = 'SCROLL DEBUG · sem timeline';
-        return;
-      }
-      const elapsed = Number.isFinite(elapsedSec) ? elapsedSec : getCurrentScrollElapsedSec();
-      const leadSec = Number(tl.leadSec) || 0;
-      const effElapsed = Math.max(0, Math.min(tl.totalDurationSec, elapsed + leadSec));
-      const idx = findUnitIndexAtElapsed(tl, effElapsed);
-      const u = tl.units[idx];
-      // Erro em px entre o centro da unidade atual e o ponto de foco (sem getBoundingClientRect)
-      const errPx = u ? ((u.centerY - pos) - tl.focusOffsetY) : 0;
-      const modeStr = state.scrollFollowBpm
-        ? `BPM ${formatScrollTempoMultLabel(state.scrollTempoMult)}`
-        : `Manual ${formatScrollSpeedLabel(state.scrollSpeed)}`;
-      const bpmStr = `${tl.isRealBpm ? '' : '~'}${tl.bpm} (${tl.bpmSource})`;
-      const pausedTag = state.scrollManualPointerDown || performance.now() < (state.scrollManualPauseUntil || 0)
-        ? ' [MANUAL]'
-        : (state.isScrolling ? ' [PLAY]' : ' [PAUSE]');
-      const scaleStr = Number.isFinite(tl.scale) ? `${tl.scale.toFixed(2)}×` : '1.00×';
-      const calcStr = Number.isFinite(tl.rawTotalSeconds) ? `${tl.rawTotalSeconds.toFixed(1)}s` : `${tl.totalDurationSec.toFixed(1)}s`;
-      const durStr = tl.realDurationSec > 0 ? `${tl.realDurationSec.toFixed(1)}s` : '—';
-      const leadStr = leadSec !== 0 ? ` · lead: ${leadSec > 0 ? '+' : ''}${leadSec.toFixed(1)}s` : '';
-      const warnLine = tl.scaleWarning ? `\n⚠ ${tl.scaleWarning}` : '';
-      el.textContent =
-        `${modeStr}${pausedTag} · BPM: ${bpmStr}\n` +
-        `t: ${elapsed.toFixed(1)}s / ${tl.totalDurationSec.toFixed(1)}s${leadStr}\n` +
-        `scale: ${scaleStr} · calc: ${calcStr} · dur: ${durStr}\n` +
-        `unid: ${idx + 1}/${tl.units.length} (${u ? u.kind : '-'}) · erro: ${errPx >= 0 ? '+' : ''}${Math.round(errPx)}px` +
-        warnLine;
-    }
-
-    // Reconstrói a timeline preservando a posição atual (unidade + fração / linha original) sem saltar a tela
-    function rebuildScrollTimelinePreservingProgress(opts) {
-      const rv = $('reader-view');
-      if (!rv || rv.classList.contains('view-hidden')) return null;
-      const area = $('reader-scroll-area');
-      const stageEl = $('reader-scroll-stage');
-      if (!area) return null;
-
-      const resetToStart = !!(opts && opts.resetToStart);
-      const oldTl = state.scrollTimeline;
-      const now = performance.now();
-
-      // 1. Captura o progresso atual antes de reconstruir
-      let savedProgress = null;
-      if (!resetToStart && oldTl && oldTl.units.length) {
-        if (state.isScrolling && state.scrollFollowBpm && !state.scrollManualPointerDown && now >= (state.scrollManualPauseUntil || 0)) {
-          const curElapsed = getCurrentScrollElapsedSec(now);
-          const effOld = Math.max(0, Math.min(oldTl.totalDurationSec, curElapsed + (Number(oldTl.leadSec) || 0)));
-          const idx = findUnitIndexAtElapsed(oldTl, effOld);
-          const u = oldTl.units[idx];
-          const dur = Math.max(0.0001, u.tEnd - u.tStart);
-          const frac = Math.max(0, Math.min(1, (effOld - u.tStart) / dur));
-          const beatsAt = u.beatsStart + frac * u.beats;
-          savedProgress = {
-            unitIdx: idx,
-            frac,
-            rawLine: u.rawLine,
-            sliceStart: u.sliceStart || '',
-            beatsRatio: oldTl.totalBeats > 0 ? (beatsAt / oldTl.totalBeats) : 0,
-            wasActive: true,
-            wasScrolled: area.scrollTop > 8
-          };
-        } else if (area.scrollTop > 8 || (state.scrollPausedElapsed || 0) > 0) {
-          const fromPos = scrollTopToTimelinePosition(oldTl, area.scrollTop);
-          const u = oldTl.units[fromPos.unitIdx];
-          const beatsAt = u ? (u.beatsStart + fromPos.frac * u.beats) : 0;
-          savedProgress = {
-            unitIdx: fromPos.unitIdx,
-            frac: fromPos.frac,
-            rawLine: u ? u.rawLine : -1,
-            sliceStart: u ? (u.sliceStart || '') : '',
-            beatsRatio: oldTl.totalBeats > 0 ? (beatsAt / oldTl.totalBeats) : 0,
-            wasActive: false,
-            wasScrolled: area.scrollTop > 8
-          };
-        }
-      }
-
-      // 2. Reconstrói a timeline com as novas medidas de layout/BPM
-      const newTl = buildScrollTimeline();
-      state.scrollTimeline = newTl;
-
-      if (!newTl || !newTl.units.length) {
-        syncScrollSpeedSuggestionUI();
-        updateScrollDebugOverlay(0, area.scrollTop);
-        return null;
-      }
-
-      // 3. Restaura o progresso na nova timeline preservando a mesma linha no ponto de foco
-      if (resetToStart) {
-        state.scrollPausedElapsed = 0;
-        state.scrollCurrentUnitIdx = 0;
-        if (state.isScrolling) {
-          state.scrollClockStart = now;
-          state.scrollSmoothedPos = newTl.startScrollTop;
-        }
-      } else if (savedProgress) {
-        let matchedIdx = -1;
-        if (savedProgress.rawLine >= 0) {
-          // Prioriza casar pela mesma linha original (imune a quebra/desquebra de linhas ao mudar fonte ou sair da edição)
-          let bestDist = Infinity;
-          for (let i = 0; i < newTl.units.length; i++) {
-            const u = newTl.units[i];
-            if (u.rawLine === savedProgress.rawLine) {
-              if (savedProgress.sliceStart && u.sliceStart === savedProgress.sliceStart) {
-                matchedIdx = i;
-                break;
-              }
-              if (matchedIdx === -1) matchedIdx = i;
-            }
-            if (u.rawLine >= 0) {
-              const d = Math.abs(u.rawLine - savedProgress.rawLine);
-              if (d < bestDist) {
-                bestDist = d;
-              }
-            }
-          }
-          // Se a linha exata foi ocultada (ex.: ocultar acordes/seções), usa a linha mais próxima
-          if (matchedIdx === -1 && Number.isFinite(bestDist)) {
-            let bestI = 0;
-            let bestD = Infinity;
-            for (let i = 0; i < newTl.units.length; i++) {
-              if (newTl.units[i].rawLine < 0) continue;
-              const d = Math.abs(newTl.units[i].rawLine - savedProgress.rawLine);
-              if (d < bestD) { bestD = d; bestI = i; }
-            }
-            matchedIdx = bestI;
-          }
-        }
-        if (matchedIdx === -1) {
-          // Fallback proporcional em beats
-          const targetBeats = savedProgress.beatsRatio * newTl.totalBeats;
-          matchedIdx = 0;
-          for (let i = 0; i < newTl.units.length; i++) {
-            if (newTl.units[i].beatsEnd >= targetBeats) {
-              matchedIdx = i;
-              break;
-            }
-            matchedIdx = i;
-          }
-        }
-
-        const targetU = newTl.units[matchedIdx] || newTl.units[0];
-        const newTlTime = targetU.tStart + savedProgress.frac * (targetU.tEnd - targetU.tStart);
-        const newElapsed = Math.max(0, newTlTime - (Number(newTl.leadSec) || 0));
-        state.scrollPausedElapsed = newElapsed;
-        state.scrollCurrentUnitIdx = matchedIdx;
-
-        const newPos = sampleTimelineScrollTop(newTl, newElapsed);
-        if (savedProgress.wasActive) {
-          state.scrollClockStart = now;
-          state.scrollSmoothedPos = newPos;
-          const clamped = Math.max(0, Math.min(newTl.maxScroll, newPos));
-          const intPos = Math.floor(clamped);
-          const fracPos = clamped - intPos;
-          if (area.scrollTop !== intPos) area.scrollTop = intPos;
-          if (stageEl) stageEl.style.transform = `translate3d(0, ${(-fracPos).toFixed(3)}px, 0)`;
-        } else if (savedProgress.wasScrolled && opts && opts.preserveViewport) {
-          const clamped = Math.max(0, Math.min(newTl.maxScroll, Math.round(newPos)));
-          area.scrollTop = clamped;
-          state.scrollSmoothedPos = clamped;
-        }
-      }
-
-      syncScrollSpeedSuggestionUI();
-      updateScrollDebugOverlay(getCurrentScrollElapsedSec(now), area.scrollTop);
-      return newTl;
+      return merged;
     }
 
     function computeSuggestedScrollSpeed() {
@@ -2984,33 +2209,111 @@
       const area = $('reader-scroll-area');
       const cifraEl = $('cifra-content');
       if (!song || !area || !cifraEl) return null;
+      const totalScrollablePx = Math.max(0, area.scrollHeight - area.clientHeight);
+      if (totalScrollablePx < 40) return null;
 
-      const tl = state.scrollTimeline && state.scrollTimeline.songId === song.id
-        ? state.scrollTimeline
-        : buildScrollTimeline();
-      if (!tl || !tl.units.length || tl.totalDurationSec <= 0) return null;
+      const songBpm = (typeof getSongBpm === 'function') ? getSongBpm(song) : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
+      const liveMetroBpm = (typeof metronomeState !== 'undefined' && Number(metronomeState.bpm) >= 30 && Number(metronomeState.bpm) <= 240)
+        ? Math.round(Number(metronomeState.bpm))
+        : 0;
+      const bpm = songBpm || liveMetroBpm || estimateFallbackBpmByStyle(song.style);
+      const hasKnownBpm = songBpm > 0;
 
-      // Calcula também o equivalente em % para o modo Manual sem degraus nem fatores mágicos
-      const travelPx = Math.max(0, tl.endScrollTop - tl.startScrollTop);
-      let pct = 30;
-      if (travelPx >= 20) {
-        const targetPxPerSec = travelPx / tl.totalDurationSec;
-        const targetPxPerFrame = targetPxPerSec / 60;
-        const curFont = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
-        const fontRatio = Math.max(0.7, Math.min(1.55, curFont / 17));
-        const baseNeeded = targetPxPerFrame / fontRatio;
-        const norm = Math.max(0, Math.min(1, (baseNeeded - 0.05) / 2.15));
-        const t = Math.pow(norm, 1 / 1.65);
-        pct = Math.max(2, Math.min(100, Math.round(2 + t * 98)));
+      // Analisa somente o conteúdo real da cifra entre o primeiro e o último bloco tocado:
+      // - playedOnlyPx: apenas letra cantada + acordes (e solos/intros com acordes)
+      // - nonSungGapPx: espaços vazios + indicativos (Refrão, Segunda Parte, etc.) que serão atravessados em 3x
+      const blocks = Array.from(cifraEl.querySelectorAll('.cifra-row-block'));
+      let firstPlayIdx = -1;
+      let lastPlayIdx = -1;
+      const classified = blocks.map((blk) => {
+        const kind = blk.dataset.lineKind || '';
+        const txt = (blk.textContent || '').trim();
+        const r = blk.getBoundingClientRect();
+        const h = Math.max(0, r.height);
+        const chordSpans = blk.querySelectorAll('.chord-clickable').length;
+        if (h <= 0) return { type: 'ignore', h: 0, chordSpans: 0, words: 0, inst: false };
+        if (kind === 'empty' || kind === 'chord-slot' || !txt) {
+          return { type: 'gap', h, chordSpans: 0, words: 0, inst: false };
+        }
+        if (kind === 'section') {
+          if (chordSpans > 0) return { type: 'chord', h, chordSpans, words: 0, inst: isInstrumentalSectionLabel(txt) };
+          return { type: isInstrumentalSectionLabel(txt) ? 'inst-label' : 'gap', h, chordSpans: 0, words: 0, inst: isInstrumentalSectionLabel(txt) };
+        }
+        if (kind === 'chord') {
+          if (chordSpans === 0) return { type: 'gap', h, chordSpans: 0, words: 0, inst: false };
+          return { type: 'chord', h, chordSpans, words: 0, inst: isInstrumentalSectionLabel(txt) };
+        }
+        if (isNonSungSectionLabelText(txt)) {
+          return { type: isInstrumentalSectionLabel(txt) ? 'inst-label' : 'gap', h, chordSpans: 0, words: 0, inst: isInstrumentalSectionLabel(txt) };
+        }
+        const words = txt.split(/\s+/).filter(Boolean).length;
+        return { type: 'lyric', h, chordSpans: 0, words, inst: false };
+      });
+
+      for (let i = 0; i < classified.length; i++) {
+        if (classified[i].type === 'lyric' || classified[i].type === 'chord') {
+          if (firstPlayIdx === -1) firstPlayIdx = i;
+          lastPlayIdx = i;
+        }
       }
-      return {
-        pct,
-        tempoMult: 1.0,
-        bpm: tl.bpm,
-        bpmSource: tl.bpmSource,
-        hasKnownBpm: tl.isRealBpm,
-        totalDurationSec: tl.totalDurationSec
-      };
+      if (firstPlayIdx === -1 || lastPlayIdx <= firstPlayIdx) return null;
+
+      let playedOnlyPx = 0;
+      let nonSungGapPx = 0;
+      let lyricLineCount = 0;
+      let totalWords = 0;
+      let totalChords = 0;
+      let instChords = 0;
+      let hasIntroBlock = false;
+
+      for (let i = firstPlayIdx; i <= lastPlayIdx; i++) {
+        const c = classified[i];
+        if (c.type === 'lyric') {
+          playedOnlyPx += c.h;
+          lyricLineCount++;
+          totalWords += c.words;
+        } else if (c.type === 'chord') {
+          playedOnlyPx += c.h;
+          if (c.inst) {
+            instChords += c.chordSpans;
+            hasIntroBlock = true;
+          } else {
+            totalChords += c.chordSpans;
+          }
+        } else if (c.type === 'gap') {
+          nonSungGapPx += c.h;
+        } else if (c.type === 'inst-label') {
+          playedOnlyPx += c.h;
+        }
+      }
+
+      if (playedOnlyPx < 40) return null;
+
+      // Duração musical da área cantada/tocada a partir do ponto fixo de início
+      let durationSec = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
+      if (durationSec >= 30 && durationSec <= 1800) {
+        durationSec = Math.max(25, durationSec * (hasIntroBlock ? 0.91 : 0.85));
+      } else {
+        // Normaliza BPM muito baixo (ex.: baladas 67 BPM sentidas em colcheia) ou dobrado (>145)
+        let effBpm = bpm;
+        if (effBpm < 70) effBpm = effBpm * 1.65;
+        else if (effBpm > 145) effBpm = effBpm / 1.5;
+        const beats = (totalWords * 0.92) + (totalChords * 1.44) + (lyricLineCount * 1.24) + (instChords * 2.55);
+        durationSec = Math.max(35, Math.min(480, (beats * 60) / effBpm));
+      }
+
+      // Percurso efetivo a partir do ponto fixo de início até o fim mantendo a área tocada no meio da tela
+      const effectiveTravelPx = playedOnlyPx + (nonSungGapPx / NON_SUNG_GAP_EFFECTIVE_DIV);
+      const targetPxPerSec = effectiveTravelPx / durationSec;
+      const targetPxPerFrame = targetPxPerSec / 60;
+
+      const curFont = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
+      const fontRatio = Math.max(0.7, Math.min(1.55, curFont / 17));
+      const baseNeeded = targetPxPerFrame / fontRatio;
+      const norm = Math.max(0, Math.min(1, (baseNeeded - 0.05) / 2.15));
+      const t = Math.pow(norm, 1 / 1.65);
+      const pct = Math.max(2, Math.min(100, Math.round(2 + t * 98)));
+      return { pct, bpm, hasKnownBpm };
     }
 
     function syncScrollSpeedSuggestionUI() {
@@ -3027,183 +2330,48 @@
         return;
       }
       btn.dataset.suggestPct = String(res.pct);
-      btn.dataset.suggestMode = 'bpm';
-      btn.dataset.suggestMult = '1.00';
       const txtEl = $('scroll-suggest-text');
       const metaEl = $('scroll-suggest-meta');
       const actEl = $('scroll-suggest-action');
-      const bpmLabel = res.hasKnownBpm ? `${res.bpm} BPM` : `~${res.bpm} BPM`;
-      const isApplied = !!state.scrollFollowBpm && Math.abs(clampScrollTempoMult(state.scrollTempoMult) - 1.0) < 0.005;
-      if (txtEl) {
-        txtEl.textContent = state.scrollFollowBpm
-          ? `Sugerido: ${formatScrollTempoMultLabel(1.0)}`
-          : `Sugerido: Seguir BPM (${formatScrollTempoMultLabel(1.0)})`;
-      }
-      if (metaEl) metaEl.textContent = `· ${bpmLabel}`;
+      const curPct = Math.round(Number(state.scrollSpeed) || 30);
+      const isApplied = curPct === res.pct;
+      if (txtEl) txtEl.textContent = `Sugerido: ${res.pct}%`;
+      if (metaEl) metaEl.textContent = res.hasKnownBpm ? `· ${res.bpm} BPM` : '';
       if (actEl) actEl.textContent = 'Tocar · 3s';
       btn.classList.toggle('is-applied', isApplied);
       btn.classList.remove('view-hidden');
     }
 
     let _songSpeedSaveTimer = null;
-    function syncScrollControlDisplay() {
-      const isBpmMode = !!state.scrollFollowBpm;
-      const speedEl = $('scroll-speed');
-      const trackEl = $('scroll-speed-track');
-      const lblEl = $('scroll-status-label');
-      const valEl = $('scroll-speed-val');
-      const downBtn = $('btn-scroll-speed-down');
-      const upBtn = $('btn-scroll-speed-up');
-      const boxEl = $('scroll-speed-box');
-
-      let label = '';
-      let frac = 0;
-      let atMin = false;
-      let atMax = false;
-
-      if (isBpmMode) {
-        const mult = clampScrollTempoMult(state.scrollTempoMult);
-        state.scrollTempoMult = mult;
-        const intVal = Math.round(mult * 100);
-        label = formatScrollTempoMultLabel(mult);
-        frac = Math.max(0, Math.min(1, (mult - SCROLL_TEMPO_MULT_MIN) / (SCROLL_TEMPO_MULT_MAX - SCROLL_TEMPO_MULT_MIN)));
-        atMin = mult <= SCROLL_TEMPO_MULT_MIN + 0.001;
-        atMax = mult >= SCROLL_TEMPO_MULT_MAX - 0.001;
-        if (lblEl) lblEl.textContent = 'Ritmo (BPM)';
-        if (boxEl) boxEl.title = 'Multiplicador de ritmo (Seguir BPM)';
-        if (speedEl) {
-          speedEl.min = String(Math.round(SCROLL_TEMPO_MULT_MIN * 100));
-          speedEl.max = String(Math.round(SCROLL_TEMPO_MULT_MAX * 100));
-          speedEl.step = String(Math.round(SCROLL_TEMPO_MULT_SLIDER_STEP * 100));
-          speedEl.value = String(intVal);
-        }
-        if (trackEl) {
-          trackEl.setAttribute('aria-label', 'Multiplicador de ritmo');
-          trackEl.setAttribute('aria-valuemin', String(Math.round(SCROLL_TEMPO_MULT_MIN * 100)));
-          trackEl.setAttribute('aria-valuemax', String(Math.round(SCROLL_TEMPO_MULT_MAX * 100)));
-          trackEl.setAttribute('aria-valuenow', String(intVal));
-          trackEl.setAttribute('aria-valuetext', label);
-        }
-        if (downBtn) downBtn.setAttribute('aria-label', 'Diminuir ritmo em 0,02×');
-        if (upBtn) upBtn.setAttribute('aria-label', 'Aumentar ritmo em 0,02×');
-      } else {
-        const clamped = normalizeScrollSpeedPct(state.scrollSpeed, true);
-        state.scrollSpeed = clamped;
-        label = formatScrollSpeedLabel(clamped);
-        frac = Math.max(0, Math.min(1, (clamped - 2) / 98));
-        atMin = clamped <= 2;
-        atMax = clamped >= 100;
-        if (lblEl) lblEl.textContent = 'Velocidade';
-        if (boxEl) boxEl.title = 'Velocidade da rolagem (Manual)';
-        if (speedEl) {
-          speedEl.min = '2';
-          speedEl.max = '100';
-          speedEl.step = '1';
-          speedEl.value = String(clamped);
-        }
-        if (trackEl) {
-          trackEl.setAttribute('aria-label', 'Velocidade da rolagem');
-          trackEl.setAttribute('aria-valuemin', '2');
-          trackEl.setAttribute('aria-valuemax', '100');
-          trackEl.setAttribute('aria-valuenow', String(clamped));
-          trackEl.setAttribute('aria-valuetext', label);
-        }
-        if (downBtn) downBtn.setAttribute('aria-label', 'Diminuir velocidade em 2%');
-        if (upBtn) upBtn.setAttribute('aria-label', 'Aumentar velocidade em 2%');
-      }
-
-      const pctStr = (frac * 100).toFixed(2) + '%';
-      if (speedEl) speedEl.style.setProperty('--speed-pct', pctStr);
-      if (trackEl) {
-        trackEl.style.setProperty('--speed-pct', pctStr);
-        trackEl.style.setProperty('--speed-frac', frac.toFixed(4));
-      }
-      if (downBtn) downBtn.disabled = atMin;
-      if (upBtn) upBtn.disabled = atMax;
-      if (valEl) valEl.textContent = label;
-      if ($('mini-speed-val')) $('mini-speed-val').textContent = label;
-      if ($('stage-speed-val')) $('stage-speed-val').textContent = label;
-      if ($('stage-hud-speed-val')) $('stage-hud-speed-val').textContent = label;
-    }
-
-    function setScrollTempoMult(nextMult, skipSongPersist) {
-      const clamped = clampScrollTempoMult(nextMult);
-      // Ao mudar o multiplicador durante a rolagem, consolida o tempo já decorrido para não dar salto
-      if (state.isScrolling && state.scrollFollowBpm && state.scrollClockStart) {
-        const now = performance.now();
-        state.scrollPausedElapsed = getCurrentScrollElapsedSec(now);
-        state.scrollClockStart = now;
-      }
-      state.scrollTempoMult = clamped;
-      syncScrollControlDisplay();
-      syncScrollSpeedSuggestionUI();
-      updateScrollDebugOverlay();
-      if (!skipSongPersist && state.currentSongId) {
-        const curSong = state.songs.find(s => s.id === state.currentSongId);
-        if (curSong && curSong.scrollTempoMult !== clamped) {
-          curSong.scrollTempoMult = clamped;
-          if (typeof touchSong === 'function') touchSong(curSong);
-          clearTimeout(_songSpeedSaveTimer);
-          _songSpeedSaveTimer = setTimeout(() => {
-            saveData();
-          }, 700);
-        }
-      }
-    }
-
-    function setScrollFollowMode(mode, userInitiated) {
-      const wantBpm = (mode === 'bpm');
-      const changed = (state.scrollFollowBpm !== wantBpm);
-      state.scrollFollowBpm = wantBpm;
-      if (userInitiated) state.scrollModeManuallyChosen = true;
-
-      if (state.currentSongId && userInitiated) {
-        const curSong = state.songs.find(s => s.id === state.currentSongId);
-        if (curSong && curSong.scrollMode !== (wantBpm ? 'bpm' : 'manual')) {
-          curSong.scrollMode = wantBpm ? 'bpm' : 'manual';
-          if (typeof touchSong === 'function') touchSong(curSong);
-          clearTimeout(_songSpeedSaveTimer);
-          _songSpeedSaveTimer = setTimeout(() => {
-            saveData();
-          }, 700);
-        }
-      }
-
-      // Se trocou de modo durante a rolagem, sincroniza o relógio com a posição atual da tela
-      if (changed && state.isScrolling) {
-        const area = $('reader-scroll-area');
-        const now = performance.now();
-        if (wantBpm) {
-          const tl = buildScrollTimeline();
-          state.scrollTimeline = tl;
-          if (tl && area) {
-            state.scrollPausedElapsed = scrollTopToTimelineElapsed(tl, area.scrollTop);
-            state.scrollClockStart = now;
-            state.scrollSmoothedPos = area.scrollTop;
-          }
-        } else if (area) {
-          state.scrollSmoothedPos = area.scrollTop;
-        }
-      } else if (wantBpm) {
-        rebuildScrollTimelinePreservingProgress();
-      }
-      setScrollModeUI(false);
-    }
-
-    function stepActiveScrollControl(direction) {
-      const dir = direction >= 0 ? 1 : -1;
-      if (state.scrollFollowBpm) {
-        setScrollTempoMult(clampScrollTempoMult(state.scrollTempoMult) + dir * SCROLL_TEMPO_MULT_STEP);
-      } else {
-        setScrollSpeed((Number(state.scrollSpeed) || 30) + dir * 2);
-      }
-    }
-
     function setScrollSpeed(val, skipSongPersist, fromLegacy) {
       const clamped = normalizeScrollSpeedPct(val, !fromLegacy);
       state.scrollSpeed = clamped;
-      syncScrollControlDisplay();
-      syncScrollSpeedSuggestionUI();
+      const label = formatScrollSpeedLabel(clamped);
+      const frac = Math.max(0, Math.min(1, (clamped - 2) / 98));
+      const pctStr = (frac * 100).toFixed(2) + '%';
+      const speedEl = $('scroll-speed');
+      if (speedEl) {
+        speedEl.value = String(clamped);
+        speedEl.style.setProperty('--speed-pct', pctStr);
+      }
+      const trackEl = $('scroll-speed-track');
+      if (trackEl) {
+        trackEl.setAttribute('aria-valuenow', String(clamped));
+        trackEl.style.setProperty('--speed-pct', pctStr);
+        trackEl.style.setProperty('--speed-frac', frac.toFixed(4));
+      }
+      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').disabled = clamped <= 2;
+      if ($('btn-scroll-speed-up')) $('btn-scroll-speed-up').disabled = clamped >= 100;
+      if ($('scroll-speed-val')) $('scroll-speed-val').textContent = label;
+      if ($('mini-speed-val')) $('mini-speed-val').textContent = label;
+      if ($('stage-speed-val')) $('stage-speed-val').textContent = label;
+      if ($('stage-hud-speed-val')) $('stage-hud-speed-val').textContent = label;
+      const sugBtn = $('btn-scroll-speed-suggest');
+      if (sugBtn && !sugBtn.classList.contains('view-hidden') && sugBtn.dataset.suggestPct) {
+        const applied = clamped === parseInt(sugBtn.dataset.suggestPct, 10);
+        sugBtn.classList.toggle('is-applied', applied);
+        if ($('scroll-suggest-action')) $('scroll-suggest-action').textContent = 'Tocar · 3s';
+      }
       if (!skipSongPersist && state.currentSongId) {
         const curSong = state.songs.find(s => s.id === state.currentSongId);
         if (curSong && (curSong.scrollSpeed !== clamped || !curSong.scrollSpeedPct)) {
@@ -3581,27 +2749,21 @@
     }
 
     function setScrollModeUI(isAuto) {
-      const btnBpm = $('btn-mode-bpm');
       const btnPadrao = $('btn-mode-padrao');
       const btnAuto = $('btn-mode-auto');
       const padraoStatus = $('scroll-padrao-status');
       const speedBox = $('scroll-speed-box');
       const autoBadge = $('mic-cadence-badge');
       const autoOpts = $('scroll-auto-opts');
-      const isBpm = !isAuto && !!state.scrollFollowBpm;
-      const isManual = !isAuto && !state.scrollFollowBpm;
-      if (btnBpm) btnBpm.classList.toggle('active', isBpm);
-      if (btnPadrao) btnPadrao.classList.toggle('active', isManual);
+      if (btnPadrao) btnPadrao.classList.toggle('active', !isAuto);
       if (btnAuto) btnAuto.classList.toggle('active', !!isAuto);
       if (padraoStatus) padraoStatus.classList.toggle('view-hidden', !!isAuto);
       if (speedBox) speedBox.classList.toggle('view-hidden', !!isAuto);
       if (autoBadge) autoBadge.classList.toggle('view-hidden', !isAuto);
       if (autoOpts) autoOpts.classList.toggle('view-hidden', !isAuto);
       if (isAuto) syncAutoScrollOptsUI();
-      else syncScrollControlDisplay();
       syncScrollSpeedSuggestionUI();
       syncFloatingScrollControls();
-      if (typeof syncStageHudBar === 'function') syncStageHudBar();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }
 
@@ -3898,167 +3060,80 @@
       if (rv) rv.classList.remove('is-auto-scrolling');
     }
 
-    function finishAutoScrollTrack() {
-      if (state.rafId) cancelAnimationFrame(state.rafId);
-      state.rafId = null;
-      state.scrollAccumulator = 0;
-      state.scrollClockStart = 0;
-      state.scrollPausedElapsed = 0;
-      state.scrollSmoothedPos = null;
-      clearScrollSubpixelOffset();
-      updateScrollDebugOverlay();
-      if (state.stageMode) {
-        if (startStageNextCountdown()) return;
-        stopAutoScroll();
-        return;
-      }
-      const plpEnd = state.playlistPrefs || loadPlaylistPrefs();
-      if (state.currentPlaylistId && plpEnd.autoNext !== false) {
-        if (startStageNextCountdown()) return;
-      }
-      stopAutoScroll();
-    }
-
-    function beginScrollLoop() {
+function beginScrollLoop() {
       state.readerDidScroll = true;
       state.scrollAccumulator = 0;
-      state.scrollManualPauseUntil = 0;
-      state.scrollManualPointerDown = false;
-      state.scrollManualPendingSync = false;
-
+      state.lastFrameTime = performance.now();
       const rv = $('reader-view');
       if (rv) rv.classList.add('is-auto-scrolling');
       const area = $('reader-scroll-area');
       const stageEl = $('reader-scroll-stage');
-      if (!area) return;
-
-      // Garante timeline pronta (sempre construída por eventos, nunca por timer dentro do rAF)
-      let tl = state.scrollTimeline;
-      if (!tl || tl.songId !== state.currentSongId || !tl.units.length) {
-        tl = buildScrollTimeline();
-        state.scrollTimeline = tl;
-      }
-
-      const startNow = performance.now();
-      state.lastFrameTime = startNow;
-      state.scrollClockStart = startNow;
-
-      if (state.scrollFollowBpm && tl && tl.units.length) {
-        // Início da timeline: parte do scrollTop da primeira unidade clampado em >= 0 (sem limite de 12px)
-        const startPos = Math.max(0, tl.startScrollTop);
-        if ((state.scrollPausedElapsed || 0) <= 0.01 && area.scrollTop <= startPos + 2) {
-          area.scrollTop = Math.floor(startPos);
-          state.scrollPausedElapsed = 0;
-          state.scrollSmoothedPos = startPos;
-        } else {
-          // Se o usuário rolou manualmente enquanto estava pausado, ressincroniza pela posição atual
-          const expectedAtPaused = sampleTimelineScrollTop(tl, state.scrollPausedElapsed || 0);
-          if (Math.abs(area.scrollTop - expectedAtPaused) > 18) {
-            state.scrollPausedElapsed = scrollTopToTimelineElapsed(tl, area.scrollTop);
-          }
-          state.scrollSmoothedPos = area.scrollTop;
+      // Alinha todas as cifras no mesmo ponto fixo de início ao começar do topo
+      // (pula variações de cabeçalho/formas inline sem mexer se o usuário já rolou manualmente)
+      if (area) {
+        const fixedStartScroll = getFirstPlayableBlockScrollTop();
+        if (fixedStartScroll > 12 && area.scrollTop < fixedStartScroll) {
+          area.scrollTop = fixedStartScroll;
         }
-      } else {
-        // Modo manual (%): parte da posição atual (ou alinha na primeira unidade se estiver no topo)
-        if (tl && tl.units.length && area.scrollTop < tl.startScrollTop) {
-          area.scrollTop = Math.floor(tl.startScrollTop);
-        }
-        state.scrollSmoothedPos = area.scrollTop;
       }
+      let gapIntervals = buildNonSungGapIntervals();
+      let lastGapRebuildAt = performance.now();
+      let gapSpeedMult = 1.0;
 
       function step(now) {
         if (!state.isScrolling) {
           clearScrollSubpixelOffset();
           return;
         }
-
-        // Sem clamp de 50ms: usa tempo real de relógio para que frames lentos nunca atrasem a posição
-        const frameDtMs = Math.max(0, now - state.lastFrameTime);
+        const dt = Math.min(50, Math.max(0, now - state.lastFrameTime));
         state.lastFrameTime = now;
+        if (now - lastGapRebuildAt > 1800) {
+          gapIntervals = buildNonSungGapIntervals();
+          lastGapRebuildAt = now;
+        }
+        const focusY = area.scrollTop + (area.clientHeight * 0.45);
+        let inNonSungGap = false;
+        for (let i = 0; i < gapIntervals.length; i++) {
+          const g = gapIntervals[i];
+          if (focusY >= g.top && focusY <= g.bottom) {
+            inNonSungGap = true;
+            break;
+          }
+          if (g.top > focusY) break;
+        }
+        const targetMult = inNonSungGap ? NON_SUNG_GAP_GLIDE_MULT : 1.0;
+        gapSpeedMult += (targetMult - gapSpeedMult) * Math.min(1, dt / 70);
+
+        const pxPerFrame = getScrollPxPerFrame(state.scrollSpeed) * gapSpeedMult;
+        state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
+
+        if (state.scrollAccumulator >= 1) {
+          const move = Math.floor(state.scrollAccumulator);
+          state.scrollAccumulator -= move;
+          area.scrollTop += move;
+        }
+        // Deslocamento sub-pixel em GPU: elimina travadas/saltos em velocidades baixas
+        if (stageEl) {
+          stageEl.style.transform = `translate3d(0, ${(-state.scrollAccumulator).toFixed(3)}px, 0)`;
+        }
 
         const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
-        const curTl = state.scrollTimeline;
-
-        // Pausa temporária de seguimento enquanto o usuário rola manualmente (~1,5s após soltar)
-        if (state.scrollManualPointerDown || now < (state.scrollManualPauseUntil || 0)) {
-          if (stageEl && stageEl.style.transform) stageEl.style.transform = '';
-          state.scrollSmoothedPos = area.scrollTop;
-          updateScrollDebugOverlay(
-            curTl ? scrollTopToTimelineElapsed(curTl, area.scrollTop) : getCurrentScrollElapsedSec(now),
-            area.scrollTop
-          );
-          state.rafId = requestAnimationFrame(step);
-          return;
-        }
-
-        // Ao terminar a pausa manual, recalcula elapsed a partir do scrollTop atual (mapeamento inverso)
-        if (state.scrollManualPendingSync) {
-          state.scrollManualPendingSync = false;
-          if (state.scrollFollowBpm && curTl && curTl.units.length) {
-            state.scrollPausedElapsed = scrollTopToTimelineElapsed(curTl, area.scrollTop);
-          }
-          state.scrollClockStart = now;
-          state.scrollSmoothedPos = area.scrollTop;
-        }
-
-        // MODO SEGUIR BPM (linha do tempo por unidade em relógio real)
-        if (state.scrollFollowBpm && curTl && curTl.units.length) {
-          const elapsed = getCurrentScrollElapsedSec(now);
-          const leadSec = Number(curTl.leadSec) || 0;
-          const effElapsed = Math.max(0, elapsed + leadSec);
-          const idx = findUnitIndexAtElapsed(curTl, effElapsed);
-          state.scrollCurrentUnitIdx = idx;
-
-          const targetPos = sampleTimelineScrollTop(curTl, elapsed);
-          const prevSmooth = Number.isFinite(state.scrollSmoothedPos) ? state.scrollSmoothedPos : area.scrollTop;
-          // Suavização exponencial dependente do dt real: em frame lento (ex.: 500ms) converge direto ao alvo
-          const alpha = frameDtMs > 0 ? (1 - Math.exp(-frameDtMs / SCROLL_FOLLOW_SMOOTH_MS)) : 1;
-          const nextPos = prevSmooth + (targetPos - prevSmooth) * alpha;
-          state.scrollSmoothedPos = nextPos;
-
-          const clampedPos = Math.max(0, Math.min(maxScroll, nextPos));
-          const intPos = Math.floor(clampedPos);
-          const fracPos = clampedPos - intPos;
-          if (area.scrollTop !== intPos) area.scrollTop = intPos;
-          if (stageEl) {
-            stageEl.style.transform = `translate3d(0, ${(-fracPos).toFixed(3)}px, 0)`;
-          }
-
-          updateScrollDebugOverlay(elapsed, clampedPos);
-
-          const reachedTimelineEnd = effElapsed >= (curTl.totalDurationSec + SCROLL_END_SLACK_SEC);
-          const lastUnitStart = curTl.units[curTl.units.length - 1].tStart;
-          const atBottom = maxScroll > 0 && clampedPos >= Math.max(0, maxScroll - 2) && effElapsed >= lastUnitStart;
-          if (reachedTimelineEnd || atBottom) {
-            finishAutoScrollTrack();
+        const atBottom = (area.scrollTop + state.scrollAccumulator) >= Math.max(0, maxScroll - 2);
+        if (atBottom) {
+          if (state.rafId) cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+          state.scrollAccumulator = 0;
+          clearScrollSubpixelOffset();
+          if (state.stageMode) {
+            if (startStageNextCountdown()) return;
+            stopAutoScroll();
             return;
           }
-          state.rafId = requestAnimationFrame(step);
-          return;
-        }
-
-        // MODO MANUAL (%): também em relógio real (sem clamp de 50ms e sem multiplicador de gap)
-        const pxPerSec = getScrollPxPerFrame(state.scrollSpeed) * 60;
-        const basePos = Number.isFinite(state.scrollSmoothedPos) ? state.scrollSmoothedPos : area.scrollTop;
-        const nextManualPos = basePos + pxPerSec * (frameDtMs / 1000);
-        state.scrollSmoothedPos = nextManualPos;
-
-        const clampedManual = Math.max(0, Math.min(maxScroll, nextManualPos));
-        const intManual = Math.floor(clampedManual);
-        const fracManual = clampedManual - intManual;
-        if (area.scrollTop !== intManual) area.scrollTop = intManual;
-        if (stageEl) {
-          stageEl.style.transform = `translate3d(0, ${(-fracManual).toFixed(3)}px, 0)`;
-        }
-
-        updateScrollDebugOverlay(
-          curTl ? scrollTopToTimelineElapsed(curTl, clampedManual) : 0,
-          clampedManual
-        );
-
-        const atManualBottom = clampedManual >= Math.max(0, maxScroll - 2);
-        if (atManualBottom) {
-          finishAutoScrollTrack();
+          const plpEnd = state.playlistPrefs || loadPlaylistPrefs();
+          if (state.currentPlaylistId && plpEnd.autoNext !== false) {
+            if (startStageNextCountdown()) return;
+          }
+          stopAutoScroll();
           return;
         }
         state.rafId = requestAnimationFrame(step);
@@ -4252,18 +3327,9 @@
     }
 
     function stopAutoScroll() {
-      // Preserva o tempo musical decorrido ao pausar para retomar do ponto exato
-      if (state.isScrolling && state.scrollClockStart && !state.scrollManualPendingSync) {
-        state.scrollPausedElapsed = getCurrentScrollElapsedSec(performance.now());
-      }
-      state.scrollClockStart = 0;
-      state.scrollManualPointerDown = false;
-      state.scrollManualPendingSync = false;
-      state.scrollManualPauseUntil = 0;
       state.isScrolling = false;
       state.scrollAccumulator = 0;
       clearScrollSubpixelOffset();
-      updateScrollDebugOverlay();
       if (!state.micScrollEnabled) {
         if (!state.zenMode) {
           state.restoreExpandedScrollOnWake = false;
@@ -4414,7 +3480,6 @@
           renderReader();
         } else {
           syncReaderTopLayout();
-          if (typeof rebuildScrollTimelinePreservingProgress === 'function') rebuildScrollTimelinePreservingProgress();
         }
       }
     }
@@ -4624,42 +3689,10 @@
         }
       };
 
-      // Controle de pausa por rolagem manual do usuário (touchstart / wheel / pointerdown)
-      let manualTouchStartY = 0;
-      let manualTouchStartTop = 0;
-      let manualTouchMoved = false;
-      const beginManualScrollPause = (startY) => {
-        if (!state.isScrolling) return;
-        manualTouchStartY = Number(startY) || 0;
-        manualTouchStartTop = area.scrollTop;
-        manualTouchMoved = false;
-        state.scrollManualPointerDown = true;
-        state.scrollManualPendingSync = true;
-        state.scrollManualPauseUntil = performance.now() + SCROLL_MANUAL_PAUSE_MS;
-        const stageEl = $('reader-scroll-stage');
-        if (stageEl && stageEl.style.transform) stageEl.style.transform = '';
-      };
-      const endManualScrollPause = () => {
-        if (!state.scrollManualPointerDown) return;
-        state.scrollManualPointerDown = false;
-        // Se foi apenas 1 toque rápido sem rolar (ex.: alternar Modo Zen), não trava a rolagem por 1,5s
-        if (!manualTouchMoved && Math.abs(area.scrollTop - manualTouchStartTop) < 3) {
-          state.scrollManualPauseUntil = 0;
-          state.scrollManualPendingSync = false;
-          return;
-        }
-        state.scrollManualPauseUntil = performance.now() + SCROLL_MANUAL_PAUSE_MS;
-        state.scrollManualPendingSync = true;
-      };
-
       area.addEventListener('touchstart', (e) => {
         state.scrollAccumulator = 0;
         if (state.micScrollEnabled) pauseMicForUserScroll();
-        if (e.touches.length === 1 && !state.directEditMode && !e.target.closest('button, a, input, select')) {
-          beginManualScrollPause(e.touches[0].clientY);
-        }
         if (e.touches.length === 2 && !state.directEditMode) {
-          state.scrollManualPointerDown = false;
           isSwiping = false;
           swipeLock = '';
           resetSwipeTransform(false);
@@ -4677,12 +3710,6 @@
       }, { passive: true });
 
       area.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 1 && state.scrollManualPointerDown) {
-          if (Math.abs(e.touches[0].clientY - manualTouchStartY) > 6) {
-            manualTouchMoved = true;
-            state.scrollManualPauseUntil = performance.now() + SCROLL_MANUAL_PAUSE_MS;
-          }
-        }
         if (e.touches.length === 2 && pinchActive && pinchStartDist > 12) {
           e.preventDefault();
           const dx = e.touches[0].clientX - e.touches[1].clientX;
@@ -4697,7 +3724,6 @@
             if (cifraEl) cifraEl.style.fontSize = getActiveReaderFontSize() + 'px';
             syncReaderZoomButtonsUI();
             syncReaderTopLayout();
-            if (typeof rebuildScrollTimelinePreservingProgress === 'function') rebuildScrollTimelinePreservingProgress();
           }
           showReaderZoomBadge(formatPxLabel(state.fontSize));
           return;
@@ -4719,7 +3745,6 @@
       }, { passive: false });
 
       area.addEventListener('touchend', (e) => {
-        endManualScrollPause();
         if (pinchActive && e.touches.length < 2) {
           pinchActive = false;
           pinchStartDist = 0;
@@ -4766,7 +3791,6 @@
       }, { passive: true });
 
       area.addEventListener('touchcancel', () => {
-        endManualScrollPause();
         pinchActive = false;
         pinchStartDist = 0;
         isSwiping = false;
@@ -4780,12 +3804,6 @@
           return;
         }
         state.scrollAccumulator = 0;
-        if (state.isScrolling) {
-          state.scrollManualPauseUntil = performance.now() + SCROLL_MANUAL_PAUSE_MS;
-          state.scrollManualPendingSync = true;
-          const stageEl = $('reader-scroll-stage');
-          if (stageEl && stageEl.style.transform) stageEl.style.transform = '';
-        }
         pauseMicForUserScroll();
       }, { passive: false });
 
@@ -4819,45 +3837,12 @@
         zenTapStartX = e.clientX;
         zenTapStartY = e.clientY;
         zenTapMoved = false;
-        if (e.pointerType !== 'touch' && !state.directEditMode && !e.target.closest('button, a, input, select')) {
-          beginManualScrollPause(e.clientY);
-        }
       }, { passive: true });
       area.addEventListener('pointermove', (e) => {
         if (Math.hypot(e.clientX - zenTapStartX, e.clientY - zenTapStartY) > 10) {
           zenTapMoved = true;
-          if (state.scrollManualPointerDown) {
-            manualTouchMoved = true;
-            state.scrollManualPauseUntil = performance.now() + SCROLL_MANUAL_PAUSE_MS;
-          }
         }
       }, { passive: true });
-      area.addEventListener('pointerup', () => {
-        endManualScrollPause();
-      }, { passive: true });
-      area.addEventListener('pointercancel', () => {
-        endManualScrollPause();
-      }, { passive: true });
-
-      // Recalcula a timeline automaticamente quando o layout de #cifra-content ou a tela mudar (debounce ~120ms)
-      let _scrollResizeTimer = null;
-      const scheduleTimelineResizeRebuild = () => {
-        const rv = $('reader-view');
-        if (!rv || rv.classList.contains('view-hidden')) return;
-        clearTimeout(_scrollResizeTimer);
-        _scrollResizeTimer = setTimeout(() => {
-          _scrollResizeTimer = null;
-          if (typeof rebuildScrollTimelinePreservingProgress === 'function') {
-            rebuildScrollTimelinePreservingProgress();
-          }
-        }, SCROLL_RESIZE_DEBOUNCE_MS);
-      };
-      if (typeof ResizeObserver !== 'undefined' && cifraEl) {
-        const cifraRo = new ResizeObserver(scheduleTimelineResizeRebuild);
-        cifraRo.observe(cifraEl);
-      }
-      window.addEventListener('resize', scheduleTimelineResizeRebuild, { passive: true });
-      window.addEventListener('orientationchange', scheduleTimelineResizeRebuild, { passive: true });
       area.addEventListener('click', (e) => {
         if (zenTapMoved || state.directEditMode) return;
         const sel = window.getSelection ? String(window.getSelection() || '').trim() : '';

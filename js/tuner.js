@@ -1436,8 +1436,6 @@ function initTunerListeners() {
         const song = state.songs.find(s => s.id === state.currentSongId);
         if (!song) return;
         song.bpm = metronomeState.bpm;
-        // Edição manual pelo usuário no metrônomo marca o BPM como real ('manual')
-        song.bpmSource = 'manual';
         song.metroCfg = {
           beatsPerBar: metronomeState.beatsPerBar,
           subdiv: metronomeState.subdiv,
@@ -1447,9 +1445,6 @@ function initTunerListeners() {
           vibrateFirst: !!metronomeState.vibrateFirst
         };
         if (typeof touchSong === 'function') touchSong(song);
-        if (typeof renderReaderSongMetaBar === 'function') renderReaderSongMetaBar(song);
-        if (typeof rebuildScrollTimelinePreservingProgress === 'function') rebuildScrollTimelinePreservingProgress();
-        if (typeof syncScrollSpeedSuggestionUI === 'function') syncScrollSpeedSuggestionUI();
         if (_metroSongSaveTimer) clearTimeout(_metroSongSaveTimer);
         _metroSongSaveTimer = setTimeout(() => {
           _metroSongSaveTimer = null;
@@ -1739,8 +1734,6 @@ function initTunerListeners() {
         }
         renderMetronomeBeatsDots();
         syncMetronomeUI();
-        if (typeof rebuildScrollTimelinePreservingProgress === 'function') rebuildScrollTimelinePreservingProgress();
-        if (typeof syncScrollSpeedSuggestionUI === 'function') syncScrollSpeedSuggestionUI();
       }
 
       function syncMetronomeUI() {
@@ -1797,8 +1790,6 @@ function initTunerListeners() {
         metronomeState.bpm = clamped;
         saveMetronomePrefs();
         syncMetronomeUI();
-        if (typeof rebuildScrollTimelinePreservingProgress === 'function') rebuildScrollTimelinePreservingProgress();
-        if (typeof syncScrollSpeedSuggestionUI === 'function') syncScrollSpeedSuggestionUI();
       }
 
       function scheduleMetronomeSound(time, isFirstBeat, isSubdiv) {
@@ -2117,35 +2108,18 @@ function initTunerListeners() {
             const song = state.currentSongId ? state.songs.find(s => s.id === state.currentSongId) : null;
             if (!song) return;
             song.bpm = metronomeState.bpm;
-            song.bpmSource = 'manual';
             if (typeof touchSong === 'function') touchSong(song);
             saveData();
             if (typeof renderReaderSongMetaBar === 'function') renderReaderSongMetaBar(song);
             syncMetronomeUI();
-            if (typeof rebuildScrollTimelinePreservingProgress === 'function') rebuildScrollTimelinePreservingProgress();
-            if (typeof syncScrollSpeedSuggestionUI === 'function') syncScrollSpeedSuggestionUI();
             showToast(`${song.bpm} BPM salvo na cifra`, 'success');
           });
         }
         if ($('btn-metro-sync-scroll')) {
           $('btn-metro-sync-scroll').addEventListener('click', () => {
-            const song = state.currentSongId ? state.songs.find(s => s.id === state.currentSongId) : null;
-            if (song) {
-              song.bpm = metronomeState.bpm;
-              song.bpmSource = 'manual';
-              if (typeof touchSong === 'function') touchSong(song);
-              saveData();
-              if (typeof renderReaderSongMetaBar === 'function') renderReaderSongMetaBar(song);
-            }
-            if (typeof setScrollFollowMode === 'function') {
-              setScrollFollowMode('bpm', true);
-              if (typeof setScrollTempoMult === 'function') setScrollTempoMult(1.0);
-              showToast(`Rolagem sincronizada com ${metronomeState.bpm} BPM`, 'success');
-            } else {
-              const suggested = bpmToSuggestedScrollSpeed(metronomeState.bpm);
-              if (typeof setScrollSpeed === 'function') setScrollSpeed(suggested);
-              showToast(`Velocidade da rolagem ajustada para ${suggested}`, 'success');
-            }
+            const suggested = bpmToSuggestedScrollSpeed(metronomeState.bpm);
+            if (typeof setScrollSpeed === 'function') setScrollSpeed(suggested);
+            showToast(`Velocidade da rolagem ajustada para ${suggested}`, 'success');
           });
         }
       }
