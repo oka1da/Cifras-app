@@ -1482,6 +1482,13 @@
         if (!resolvedBpm && typeof extractBpmFromText === 'function') {
           resolvedBpm = extractBpmFromText(data.content);
         }
+        if (!resolvedBpm && typeof estimateFallbackBpmByStyle === 'function') {
+          resolvedBpm = estimateFallbackBpmByStyle(data.style || '');
+        }
+        const rawDurSec = Number(data.duration_sec || 0);
+        const resolvedDurStr = (Number.isFinite(rawDurSec) && rawDurSec >= 30 && rawDurSec <= 1800)
+          ? `${Math.floor(rawDurSec / 60)}:${String(Math.round(rawDurSec) % 60).padStart(2, '0')}`
+          : '';
         const versionsList = Array.isArray(data.versions) ? data.versions : [];
         const activeVerObj = versionsList.find(v => v && v.active) || null;
         const activeVersionType = classifyOnlineVersionType(activeVerObj ? activeVerObj.label : '', data.url || url);
@@ -1493,6 +1500,7 @@
           key: resolvedKey,
           originalKey: resolvedKey,
           bpm: resolvedBpm || 0,
+          duration: resolvedDurStr || '',
           capo: 0,
           originalCapo: 0,
           hideTabs: false,

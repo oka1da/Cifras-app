@@ -1726,17 +1726,132 @@ async def fetch_and_parse_url(url: str):
     content = re.sub(r"[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]", " ", content)
     bpm = _extract_bpm_from_soup(soup, html_text, content)
     title = _strip_verified_tag(title)
+    duration_sec = 0
+    if not bpm:
+        bpm, duration_sec, _ = await _lookup_bpm_online(title, artist, style)
     return {
         "title": title or "Cifra Online",
         "artist": artist or source,
         "key": key or "",
         "bpm": bpm,
+        "duration_sec": duration_sec,
         "style": style or "",
         "source": source,
         "url": url,
         "content": content,
         "versions": versions,
     }, None
+
+
+_STYLE_DEFAULT_BPM = {
+    "gospel": 76,
+    "louvor": 76,
+    "adoracao": 72,
+    "mpb": 88,
+    "bossa": 124,
+    "sertanejo": 94,
+    "modao": 88,
+    "rock": 122,
+    "pop": 112,
+    "pop rock": 118,
+    "samba": 96,
+    "pagode": 94,
+    "reggae": 78,
+    "forro": 116,
+    "axe": 126,
+    "blues": 84,
+    "jazz": 108,
+    "folk": 98,
+    "country": 104,
+    "internacional": 106,
+    "classica": 84,
+}
+
+
+def _normalize_bpm_match(text: str = "") -> str:
+    raw = unicodedata.normalize("NFD", str(text or "").lower())
+    raw = "".join(ch for ch in raw if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^a-z0-9\s]+", " ", raw).strip()
+
+
+def _fallback_bpm_for_style(style: str = "") -> int:
+    s = _normalize_bpm_match(style or "")
+    for key, val in _STYLE_DEFAULT_BPM.items():
+        if key in s:
+            return val
+    return 96
+
+
+async def _lookup_bpm_online(title: str, artist: str, style: str = "") -> tuple[int, int, str]:
+    """Busca BPM real (e duração em segundos) via API pública do Deezer; cai para estimativa por estilo se não encontrar."""
+    clean_title = re.sub(r"\s*\([^)]*\)\s*", " ", str(title or "")).strip()
+    clean_artist = str(artist or "").strip()
+    if clean_artist.lower() in ("cifra club", "cifras.com.br", "e-chords", "letras.mus.br", "cifra online", "artista desconhecido"):
+        clean_artist = ""
+    query = f"{clean_artist} {clean_title}".strip()
+    found_bpm = 0
+    found_dur = 0
+    if query:
+        try:
+            async with httpx.AsyncClient(timeout=4.5, follow_redirects=True) as client:
+                r = await client.get(
+                    "https://api.deezer.com/search",
+                    params={"q": query, "limit": 5},
+                    headers={"Accept": "application/json", "User-Agent": HEADERS["User-Agent"]},
+                )
+                if r.status_code == 200:
+                    tracks = (r.json() or {}).get("data") or []
+                    norm_t = _normalize_bpm_match(clean_title)
+                    norm_a = _normalize_bpm_match(clean_artist)
+                    best_track = None
+                    best_score = -1
+                    for tr in tracks:
+                        tt = _normalize_bpm_match(tr.get("title") or "")
+                        ta = _normalize_bpm_match((tr.get("artist") or {}).get("name") or "")
+                        score = 0
+                        if norm_t and (norm_t in tt or tt in norm_t):
+                            score += 4
+                        if norm_a and (norm_a in ta or ta in norm_a):
+                            score += 3
+                        if score > best_score:
+                            best_score = score
+                            best_track = tr
+                    if best_track and best_track.get("id"):
+                        dur_val = int(best_track.get("duration") or 0)
+                        if 30 <= dur_val <= 1800:
+                            found_dur = dur_val
+                        tr_res = await client.get(
+                            f"https://api.deezer.com/track/{best_track['id']}",
+                            headers={"Accept": "application/json", "User-Agent": HEADERS["User-Agent"]},
+                        )
+                        if tr_res.status_code == 200:
+                            tr_json = tr_res.json() or {}
+                            raw_bpm = tr_json.get("bpm") or 0
+                            try:
+                                b = int(round(float(raw_bpm)))
+                                if 30 <= b <= 240:
+                                    found_bpm = b
+                            except Exception:
+                                pass
+                            if not found_dur:
+                                dur2 = int(tr_json.get("duration") or 0)
+                                if 30 <= dur2 <= 1800:
+                                    found_dur = dur2
+        except Exception:
+            pass
+    if found_bpm:
+        return found_bpm, found_dur, "deezer"
+    return _fallback_bpm_for_style(style), found_dur, "estimated"
+
+
+@app.get("/api/bpm")
+async def api_bpm(
+    title: str = Query("", max_length=160),
+    artist: str = Query("", max_length=120),
+    style: str = Query("", max_length=80),
+):
+    bpm, duration_sec, source = await _lookup_bpm_online(title, artist, style)
+    return {"bpm": bpm, "duration_sec": duration_sec, "source": source}
 
 
 @app.get("/api/cifra")

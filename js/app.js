@@ -2961,7 +2961,7 @@
         const chosenCapo = Number(item.capo || 0);
         const downloadedBpm = (Number.isFinite(Number(item.bpm)) && Number(item.bpm) >= 30 && Number(item.bpm) <= 240)
           ? Math.round(Number(item.bpm))
-          : 0;
+          : (typeof estimateFallbackBpmByStyle === 'function' ? estimateFallbackBpmByStyle(folder) : 96);
         const newSongObj = {
           id: newSongId,
           title: item.title,
@@ -2974,11 +2974,12 @@
           showChordDiagrams: item.showChordDiagrams !== false,
           content: item.content,
           originalContent: item.originalContent || item.content,
+          bpm: downloadedBpm,
           updatedAt: Date.now()
         };
+        if (item.duration) newSongObj.duration = item.duration;
         if (item.hideTabs) newSongObj.hideTabs = true;
         if (item.hideIntro) newSongObj.hideIntro = true;
-        if (downloadedBpm) newSongObj.bpm = downloadedBpm;
         if (item.activeVersionType) newSongObj.activeVersionType = item.activeVersionType;
         if (item.altVersions && typeof item.altVersions === 'object' && Object.keys(item.altVersions).length) {
           newSongObj.altVersions = JSON.parse(JSON.stringify(item.altVersions));

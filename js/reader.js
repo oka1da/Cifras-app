@@ -646,6 +646,7 @@
       if (bandEl) bandEl.classList.add('active');
 
       if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(song);
+      ensureSongHasBpm(song);
       syncStageWakeLock();
       syncScrollPopPlaylistNav();
       if (state.stageMode) {
@@ -2041,47 +2042,156 @@
       return interp * fontRatio;
     }
 
+    function estimateFallbackBpmByStyle(style) {
+      const s = String(style || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (s.includes('adoracao')) return 72;
+      if (s.includes('gospel') || s.includes('louvor')) return 76;
+      if (s.includes('reggae')) return 78;
+      if (s.includes('blues')) return 84;
+      if (s.includes('mpb')) return 88;
+      if (s.includes('modao')) return 88;
+      if (s.includes('sertanejo')) return 94;
+      if (s.includes('pagode')) return 94;
+      if (s.includes('samba')) return 96;
+      if (s.includes('folk')) return 98;
+      if (s.includes('country')) return 104;
+      if (s.includes('pop rock')) return 118;
+      if (s.includes('pop')) return 112;
+      if (s.includes('forro')) return 116;
+      if (s.includes('rock')) return 122;
+      if (s.includes('bossa')) return 124;
+      if (s.includes('axe')) return 126;
+      return 96;
+    }
+
+    const _bpmLookupInFlight = new Set();
+    function ensureSongHasBpm(song) {
+      if (!song || !song.id) return;
+      const existing = (typeof getSongBpm === 'function')
+        ? getSongBpm(song)
+        : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
+      if (existing >= 30 && existing <= 240) return;
+      if (_bpmLookupInFlight.has(song.id)) return;
+      _bpmLookupInFlight.add(song.id);
+      const q = new URLSearchParams({
+        title: song.title || '',
+        artist: song.artist || '',
+        style: song.style || ''
+      });
+      fetch(`/api/bpm?${q.toString()}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          const b = data && Number.isFinite(Number(data.bpm)) ? Math.round(Number(data.bpm)) : 0;
+          const resolved = (b >= 30 && b <= 240) ? b : estimateFallbackBpmByStyle(song.style);
+          const target = state.songs.find(s => s.id === song.id);
+          if (!target) return;
+          target.bpm = resolved;
+          if (!target.duration && data && Number(data.duration_sec) >= 30 && Number(data.duration_sec) <= 1800) {
+            const ds = Math.round(Number(data.duration_sec));
+            target.duration = `${Math.floor(ds / 60)}:${String(ds % 60).padStart(2, '0')}`;
+          }
+          if (typeof touchSong === 'function') touchSong(target);
+          saveData();
+          if (state.currentSongId === target.id) {
+            renderReaderSongMetaBar(target);
+            if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(target);
+            syncScrollSpeedSuggestionUI();
+          }
+        })
+        .catch(() => {
+          const target = state.songs.find(s => s.id === song.id);
+          if (!target || target.bpm) return;
+          target.bpm = estimateFallbackBpmByStyle(target.style);
+          if (typeof touchSong === 'function') touchSong(target);
+          saveData();
+          if (state.currentSongId === target.id) {
+            renderReaderSongMetaBar(target);
+            if (typeof syncMetronomeWithCurrentSong === 'function') syncMetronomeWithCurrentSong(target);
+            syncScrollSpeedSuggestionUI();
+          }
+        })
+        .finally(() => {
+          _bpmLookupInFlight.delete(song.id);
+        });
+    }
+
+    function isNonSungSectionLabelText(text) {
+      const t = String(text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!t) return true;
+      if (/^\[[^\]]+\]$/.test(t)) return true;
+      if (/^[eEBGDAa]?\|[-0-9hHpPb/\\~xX| ]+$/.test(String(text || '').trim())) return true;
+      if (/^(intro|introducao|primeira parte|segunda parte|terceira parte|quarta parte|parte\s*\d+|refrao|pre[\s-]*refrao|ponte|bridge|solo|final|outro|verso\s*\d*|estrofe\s*\d*|interludio|riff|tab|dedilhado|base|passagem|repete|bis|\(\s*\d+x\s*\)|\d+x)\s*[:\-–.]*$/.test(t)) {
+        return true;
+      }
+      return false;
+    }
+
     function computeSuggestedScrollSpeed() {
       const song = state.songs.find(s => s.id === state.currentSongId);
       const area = $('reader-scroll-area');
-      if (!song || !area) return null;
-      const scrollablePx = Math.max(0, area.scrollHeight - area.clientHeight);
-      if (scrollablePx < 40) return null;
+      const cifraEl = $('cifra-content');
+      if (!song || !area || !cifraEl) return null;
+      const totalScrollablePx = Math.max(0, area.scrollHeight - area.clientHeight);
+      if (totalScrollablePx < 40) return null;
 
       const songBpm = (typeof getSongBpm === 'function') ? getSongBpm(song) : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
       const liveMetroBpm = (typeof metronomeState !== 'undefined' && Number(metronomeState.bpm) >= 30 && Number(metronomeState.bpm) <= 240)
         ? Math.round(Number(metronomeState.bpm))
         : 0;
-      const bpm = songBpm || liveMetroBpm || 100;
+      const bpm = songBpm || liveMetroBpm || estimateFallbackBpmByStyle(song.style);
       const hasKnownBpm = songBpm > 0;
 
-      // Estima duração considerando BPM + estrutura real da cifra (ou duração explícita)
-      let durationSec = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
-      if (!(durationSec >= 30 && durationSec <= 1800)) {
-        const rawLines = String(song.content || '').split('\n');
-        let lyricLines = 0;
-        let totalChords = 0;
-        const chordRe = /\b[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?\d*(?:\/[A-G][#b]?)?\b/g;
-        for (const raw of rawLines) {
-          const line = raw.trim();
-          if (!line || /^\[[^\]]+\]$/.test(line)) continue;
-          if (typeof isChordLine === 'function' && isChordLine(raw)) {
-            const matches = line.match(chordRe);
-            if (matches) totalChords += matches.length;
-          } else if (!/^[eEBGDAa]?\|[-0-9hHpPb/\\~xX| ]+$/.test(line)) {
-            lyricLines++;
+      // Mede EXCLUSIVAMENTE os blocos de letra tocada e acordes (ignora espaços vazios,
+      // indicativos como Refrão/Segunda Parte, tabs, cabeçalho e formas)
+      const blocks = Array.from(cifraEl.querySelectorAll('.cifra-row-block'));
+      let playedOnlyPx = 0;
+      let lyricLineCount = 0;
+      let chordCount = 0;
+      for (const blk of blocks) {
+        const kind = blk.dataset.lineKind || '';
+        if (kind === 'section' || kind === 'empty' || kind === 'chord-slot') continue;
+        const txt = (blk.textContent || '').trim();
+        if (!txt) continue;
+        if (kind === 'chord') {
+          const chordSpans = blk.querySelectorAll('.chord-clickable').length;
+          if (chordSpans === 0) continue;
+          const rect = blk.getBoundingClientRect();
+          if (rect.height > 0) {
+            playedOnlyPx += rect.height;
+            chordCount += chordSpans;
+          }
+        } else {
+          if (isNonSungSectionLabelText(txt)) continue;
+          const rect = blk.getBoundingClientRect();
+          if (rect.height > 0) {
+            playedOnlyPx += rect.height;
+            lyricLineCount++;
           }
         }
-        const effLines = Math.max(8, lyricLines);
-        const beats = totalChords > 0
-          ? Math.max(effLines * 4.2, effLines * 3.0 + totalChords * 1.6)
-          : (effLines * 5.4);
-        durationSec = Math.max(45, Math.min(480, (beats * 60) / bpm));
       }
 
-      // A rolagem cobre o percurso entre o topo inicial e a última tela (~88% da música)
-      const activeScrollSec = Math.max(20, durationSec * 0.88);
-      const targetPxPerFrame = (scrollablePx / activeScrollSec) / 60;
+      if (playedOnlyPx < 40) return null;
+
+      // Duração musical baseada somente na letra/acordes tocados e BPM
+      let durationSec = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
+      if (durationSec >= 30 && durationSec <= 1800) {
+        // Desconta ~14% de intro/final instrumental para sincronizar com a parte cantada no meio da tela
+        durationSec = Math.max(25, durationSec * 0.86);
+      } else {
+        const effLines = Math.max(6, lyricLineCount);
+        const beats = chordCount > 0
+          ? Math.max(effLines * 4.2, effLines * 3.0 + chordCount * 1.55)
+          : (effLines * 5.2);
+        durationSec = Math.max(30, Math.min(480, (beats * 60) / bpm));
+      }
+
+      // Velocidade calibrada para manter a área tocada (letra + acordes) passando no centro da tela
+      // Considera o tamanho real da tela do usuário (telas mais baixas usam fator levemente mais confortável)
+      const screenH = Math.max(360, area.clientHeight || window.innerHeight || 700);
+      const midScreenFactor = Math.max(0.90, Math.min(1.06, screenH / 720));
+      const targetPxPerSec = (playedOnlyPx / durationSec) * midScreenFactor;
+      const targetPxPerFrame = targetPxPerSec / 60;
+
       const curFont = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
       const fontRatio = Math.max(0.7, Math.min(1.55, curFont / 17));
       const baseNeeded = targetPxPerFrame / fontRatio;
