@@ -605,7 +605,7 @@
       flex: 1;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: var(--reader-scroll-top-pad, calc(66px + env(safe-area-inset-top))) 18px 42vh;
+      padding: var(--reader-scroll-top-pad, calc(66px + env(safe-area-inset-top))) 18px 56vh;
       position: relative;
       touch-action: pan-y;
       transition: padding 0.18s ease;
