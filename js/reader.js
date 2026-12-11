@@ -2118,7 +2118,14 @@
     // Mínimo de tempos (beats) para uma unidade só com letra
     const LYRIC_MIN_BEATS = 4;
     // Multiplicador de peso para acordes em trechos instrumentais (Intro, Solo, Riff, Interlúdio)
-    const INSTRUMENTAL_CHORD_MULT = 2.0;
+    // [FIX auto-rolagem v2] 1.0: cada acorde escrito = 1 compasso. Repetições vêm de "(2x)".
+    const INSTRUMENTAL_CHORD_MULT = 1.0;
+    // [FIX auto-rolagem v2] Tempos por sílaba cantada (~2 sílabas por tempo)
+    const BEATS_PER_SYLLABLE = 0.5;
+    // [FIX auto-rolagem v2] Mínimo de tempos de uma linha cantada inteira (não de cada pedaço quebrado)
+    const MIN_LINE_BEATS = 2;
+    // [FIX auto-rolagem v2] Tempos por nota (coluna) de tablatura
+    const TAB_BEATS_PER_NOTE = 0.5;
     // Tempos (beats) atribuídos a unidades de intervalo (linha vazia, rótulo de seção, slot sem acordes)
     const GAP_BEATS = 2;
     // Faixa saudável do fator de normalização (scale) antes de alertar divergência no debug
@@ -2449,207 +2456,228 @@
       const rvForCols = $('reader-view');
       if (rvForCols && rvForCols.classList.contains('is-two-columns')) return null;
 
+      // ===== [FIX auto-rolagem v2] Pesos de tempo por LINHA ORIGINAL da cifra =====
+      // Antes, cada bloco renderizado ganhava tempo próprio: uma linha quebrada pela largura da tela
+      // virava 2 linhas (a sobra com 1 palavra ganhava o mínimo de 4 tempos), linhas vazias e rótulos
+      // custavam 2 tempos cada, e o resultado mudava com o zoom. Agora:
+      //  1. o tempo é calculado por linha original (acordes + letra) e dividido entre as partes quebradas
+      //     proporcionalmente ao comprimento de cada parte;
+      //  2. linhas vazias, rótulos ([Refrão]), "Tom:", "Capo:" não consomem tempo: a tela só passa por elas
+      //     no caminho entre a linha anterior e a seguinte;
+      //  3. letra pesa por sílabas (não por palavras) e um acorde vale no mínimo 1 compasso;
+      //  4. tablaturas contam as notas do bloco inteiro;
+      //  5. "(2x)", "Bis", "Repete" repetem a estrofe a que se referem.
       const rawUnits = [];
-      let inInstrumentalSection = false;
-      let sawInstrumentalChords = false;
-      // [FIX auto-rolagem] Repetição de seção inteira: "[Refrão] (2x)" multiplica as linhas seguintes
-      let sectionRep = 1;
-      let sawPlayableInSection = false;
-      const pushUnit = (u) => {
-        if (u.playable) {
-          if (sectionRep > 1) u.beats = u.beats * sectionRep;
-          sawPlayableInSection = true;
-        }
-        rawUnits.push(u);
+      const SYL_RE = /[aeiouyáéíóúâêôãõàäëïöü]+/gi;
+      const countSyllables = (t) => {
+        const m = String(t || '').toLowerCase().match(SYL_RE);
+        return m ? m.length : 0;
       };
+      const isTabText = (t) => {
+        const s = String(t || '').trim();
+        if (!s) return false;
+        if (typeof isTabLine === 'function') return isTabLine(s);
+        return /^[eEBGDAa]?\|[-0-9hHpPb/\\~xX| ]+$/.test(s);
+      };
+      const METADATA_RE = /^(tom|capo|capotraste|afina[cç][aã]o|bpm|compasso|ritmo|vers[aã]o)\s*[:\-]/i;
+      const cleanTxt = (el) => (el && el.textContent ? el.textContent : '').replace(/\u00a0/g, ' ').trim();
 
+      // Passo 1: peças visuais (1 peça = o que ocupa espaço na tela: acorde+letra da mesma fatia, letra, rótulo...)
+      const pieces = [];
       for (let i = 0; i < blocks.length; i++) {
         const blk = blocks[i];
         const h = blk.offsetHeight || 0;
         if (h <= 0) continue;
-
         const kind = blk.dataset.lineKind || '';
-        const txt = (blk.textContent || '').trim();
+        if (kind === 'chord-slot') continue; // slot vazio do modo de edição direta
+        const txt = cleanTxt(blk);
         const chordCount = blk.querySelectorAll('.chord-clickable').length;
         const rawLine = Number.isFinite(Number(blk.dataset.rawLine)) ? Number(blk.dataset.rawLine) : -1;
-        const sliceStart = blk.dataset.sliceStart;
-        const sliceEnd = blk.dataset.sliceEnd;
+        const hasSlice = blk.dataset.sliceStart !== undefined;
+        const sStart = hasSlice ? Number(blk.dataset.sliceStart) : 0;
+        const sEnd = hasSlice ? Number(blk.dataset.sliceEnd) : 0;
         const top = getOffsetTopInScrollArea(blk, area);
-        const bottom = top + h;
-
-        // Slots vazios inseridos no modo de edição direta acima de uma letra não devem distorcer o tempo
-        if (kind === 'chord-slot' && chordCount === 0) {
-          if (state.directEditMode) continue;
-          pushUnit({
-            kind: 'gap',
-            playable: false,
-            rawLine,
-            sliceStart: sliceStart || '',
-            beats: GAP_BEATS,
-            top,
-            bottom,
-            centerY: (top + bottom) / 2
-          });
-          continue;
-        }
+        const piece = {
+          type: 'line',
+          kind,
+          key: rawLine,
+          rawLine,
+          chordRawLine: rawLine,
+          sliceStart: hasSlice ? String(blk.dataset.sliceStart) : '',
+          isContinuation: hasSlice && sStart > 0,
+          span: hasSlice ? Math.max(1, sEnd - sStart) : Math.max(1, txt.length),
+          chordCount,
+          chordText: '',
+          lyricText: '',
+          text: txt,
+          top,
+          bottom: top + h
+        };
 
         if (kind === 'empty' || (!txt && chordCount === 0)) {
-          if (sawInstrumentalChords) {
-            inInstrumentalSection = false;
-            sawInstrumentalChords = false;
-          }
-          if (sawPlayableInSection) {
-            sectionRep = 1;
-            sawPlayableInSection = false;
-          }
-          pushUnit({
-            kind: 'gap',
-            playable: false,
-            rawLine,
-            sliceStart: sliceStart || '',
-            beats: GAP_BEATS,
-            top,
-            bottom,
-            centerY: (top + bottom) / 2
-          });
+          piece.type = 'empty';
+          pieces.push(piece);
           continue;
         }
 
-        // Rótulos de seção (ex.: [Intro], [Refrão], Segunda Parte)
-        if (kind === 'section' || (kind !== 'chord' && (isNonSungSectionLabelText(txt) || (stripRepeatMarkers(txt) !== txt && isNonSungSectionLabelText(stripRepeatMarkers(txt)))))) {
-          const isInstLbl = isInstrumentalSectionLabel(txt);
-          // [FIX auto-rolagem] Novo rótulo abre nova seção; "(Nx)" num rótulo sem acordes vale para a seção toda
-          sawPlayableInSection = false;
-          sectionRep = (chordCount === 0) ? extractRepeatMultiplier(txt) : 1;
-          if (chordCount > 0) {
-            const isInst = isInstLbl || inInstrumentalSection;
-            if (isInstLbl) {
-              inInstrumentalSection = true;
-              sawInstrumentalChords = true;
-            }
-            const rep = extractRepeatMultiplier(txt);
-            const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
-            pushUnit({
-              kind: isInst ? 'instrumental' : 'chord',
-              playable: true,
-              rawLine,
-              sliceStart: sliceStart || '',
-              beats,
-              chordCount,
-              top,
-              bottom,
-              centerY: (top + bottom) / 2
-            });
-          } else {
-            inInstrumentalSection = isInstLbl;
-            sawInstrumentalChords = false;
-            pushUnit({
-              kind: 'gap',
-              playable: false,
-              rawLine,
-              sliceStart: sliceStart || '',
-              beats: GAP_BEATS,
-              top,
-              bottom,
-              centerY: (top + bottom) / 2
-            });
-          }
+        if (kind === 'section') {
+          piece.type = chordCount > 0 ? 'line' : 'label';
+          if (chordCount > 0) piece.chordText = txt;
+          pieces.push(piece);
           continue;
         }
 
-        // Linha de acordes: agrupa com a letra logo abaixo (inclusive fatias de wrapPairedLines)
         if (kind === 'chord') {
-          if (chordCount === 0) {
-            // Em edição direta, fatia vazia de acorde sobre letra quebrada é ignorada para não criar gap falso
-            if (state.directEditMode && sliceStart !== undefined) continue;
-            pushUnit({
-              kind: 'gap',
-              playable: false,
-              rawLine,
-              sliceStart: sliceStart || '',
-              beats: GAP_BEATS,
-              top,
-              bottom,
-              centerY: (top + bottom) / 2
-            });
-            continue;
-          }
-
-          let pairedBlk = null;
+          piece.chordText = txt;
           const nextBlk = blocks[i + 1];
-          if (nextBlk && (nextBlk.offsetHeight || 0) > 0) {
-            const nextKind = nextBlk.dataset.lineKind || '';
-            const nextTxt = (nextBlk.textContent || '').trim();
-            const nextSliceStart = nextBlk.dataset.sliceStart;
-            const nextSliceEnd = nextBlk.dataset.sliceEnd;
-            const slicesCompatible = (sliceStart === undefined && nextSliceStart === undefined)
-              || (sliceStart !== undefined && sliceStart === nextSliceStart && sliceEnd === nextSliceEnd);
-            if (nextKind === 'lyric' && nextTxt && !isNonSungSectionLabelText(nextTxt) && slicesCompatible) {
-              pairedBlk = nextBlk;
-              i++; // Consome o par acorde + letra como 1 unidade
+          if (nextBlk && (nextBlk.offsetHeight || 0) > 0 && (nextBlk.dataset.lineKind || '') === 'lyric') {
+            const nRaw = Number(nextBlk.dataset.rawLine);
+            const sameSlice = nextBlk.dataset.sliceStart === blk.dataset.sliceStart
+              && nextBlk.dataset.sliceEnd === blk.dataset.sliceEnd;
+            const nTxt = cleanTxt(nextBlk);
+            const nIsLabel = !hasSlice && (isNonSungSectionLabelText(stripRepeatMarkers(nTxt) || nTxt) || isTabText(nTxt));
+            if (sameSlice && nRaw === rawLine + 1 && !nIsLabel) {
+              const nTop = getOffsetTopInScrollArea(nextBlk, area);
+              piece.lyricText = nTxt;
+              piece.key = nRaw;
+              piece.rawLine = nRaw;
+              piece.top = Math.min(piece.top, nTop);
+              piece.bottom = Math.max(piece.bottom, nTop + (nextBlk.offsetHeight || 0));
+              if (!hasSlice) piece.span = Math.max(1, txt.length, nTxt.length);
+              i++;
             }
           }
-
-          if (pairedBlk) {
-            inInstrumentalSection = false;
-            sawInstrumentalChords = false;
-            const pairedTop = getOffsetTopInScrollArea(pairedBlk, area);
-            const pairedBottom = pairedTop + (pairedBlk.offsetHeight || 0);
-            const pairedTxt = (pairedBlk.textContent || '').trim();
-            const rep = Math.max(extractRepeatMultiplier(txt), extractRepeatMultiplier(pairedTxt));
-            const beats = chordCount * BEATS_PER_CHORD * rep;
-            const uTop = Math.min(top, pairedTop);
-            const uBottom = Math.max(bottom, pairedBottom);
-            const lyricRawLine = Number.isFinite(Number(pairedBlk.dataset.rawLine)) ? Number(pairedBlk.dataset.rawLine) : rawLine;
-            pushUnit({
-              kind: 'chord-lyric',
-              playable: true,
-              rawLine: lyricRawLine,
-              chordRawLine: rawLine,
-              sliceStart: sliceStart || '',
-              beats,
-              chordCount,
-              top: uTop,
-              bottom: uBottom,
-              centerY: (uTop + uBottom) / 2
-            });
-          } else {
-            const isInst = inInstrumentalSection || isInstrumentalSectionLabel(txt);
-            if (isInst) sawInstrumentalChords = true;
-            const rep = extractRepeatMultiplier(txt);
-            const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
-            pushUnit({
-              kind: isInst ? 'instrumental' : 'chord',
-              playable: true,
-              rawLine,
-              sliceStart: sliceStart || '',
-              beats,
-              chordCount,
-              top,
-              bottom,
-              centerY: (top + bottom) / 2
-            });
-          }
+          pieces.push(piece);
           continue;
         }
 
-        // Unidade só com letra (sem acordes acima)
-        inInstrumentalSection = false;
-        sawInstrumentalChords = false;
-        const words = txt.split(/\s+/).filter(Boolean).length;
-        const rep = extractRepeatMultiplier(txt);
-        const beats = Math.max(LYRIC_MIN_BEATS, words * LYRIC_BEATS_PER_WORD) * rep;
-        pushUnit({
-          kind: 'lyric',
-          playable: true,
-          rawLine,
-          sliceStart: sliceStart || '',
-          beats,
-          words,
-          top,
-          bottom,
-          centerY: (top + bottom) / 2
-        });
+        // Linha de texto (letra, rótulo escrito sem colchetes, tablatura, metadado ou indicador de repetição)
+        if (!piece.isContinuation) {
+          const stripped = stripRepeatMarkers(txt);
+          if (isTabText(txt)) piece.type = 'tab';
+          else if (METADATA_RE.test(txt)) piece.type = 'meta';
+          else if (!stripped && extractRepeatMultiplier(txt) > 1) piece.type = 'repeat';
+          else if (isNonSungSectionLabelText(stripped || txt)) piece.type = 'label';
+        }
+        if (piece.type === 'line') piece.lyricText = txt;
+        pieces.push(piece);
+      }
+
+      // Passo 2: agrupa as peças em itens lógicos (todas as fatias da mesma linha original; tablatura inteira)
+      const items = [];
+      for (let i = 0; i < pieces.length; i++) {
+        const p = pieces[i];
+        const prev = items.length ? items[items.length - 1] : null;
+        if (p.type === 'line' && prev && prev.type === 'line' && prev.key === p.key) {
+          prev.pieces.push(p);
+          continue;
+        }
+        if (p.type === 'tab' && prev && prev.type === 'tab') {
+          prev.pieces.push(p);
+          continue;
+        }
+        items.push({ type: p.type, key: p.key, pieces: [p] });
+      }
+
+      // Passo 3: tempos por item lógico
+      let inInstrumentalSection = false;
+      let sectionRep = 1;          // "[Refrão] (2x)" multiplica as linhas da seção
+      let stanzaStart = 0;         // índice em rawUnits onde começa a estrofe atual
+      let prevStanzaStart = 0;
+      const multiplyRange = (from, factor) => {
+        if (!(factor > 1)) return;
+        for (let k = from; k < rawUnits.length; k++) rawUnits[k].beats *= factor;
+      };
+      const startNewStanza = () => {
+        if (rawUnits.length > stanzaStart) prevStanzaStart = stanzaStart;
+        stanzaStart = rawUnits.length;
+      };
+      const pushItemUnits = (item, kind, beats) => {
+        const ps = item.pieces;
+        const totalSpan = ps.reduce((acc, p) => acc + p.span, 0) || 1;
+        const finalBeats = beats * sectionRep;
+        for (const p of ps) {
+          rawUnits.push({
+            kind,
+            playable: true,
+            rawLine: p.rawLine,
+            chordRawLine: p.chordRawLine,
+            sliceStart: p.sliceStart || '',
+            beats: finalBeats * (p.span / totalSpan),
+            chordCount: p.chordCount,
+            top: p.top,
+            bottom: p.bottom,
+            centerY: (p.top + p.bottom) / 2
+          });
+        }
+      };
+
+      for (const item of items) {
+        const first = item.pieces[0];
+        if (item.type === 'empty') {
+          if (rawUnits.length > stanzaStart) {
+            // linha vazia depois de conteúdo fecha a estrofe e a repetição de seção
+            sectionRep = 1;
+            inInstrumentalSection = false;
+          }
+          startNewStanza();
+          continue;
+        }
+        if (item.type === 'meta') continue;
+        if (item.type === 'label') {
+          inInstrumentalSection = isInstrumentalSectionLabel(first.text);
+          sectionRep = extractRepeatMultiplier(first.text);
+          startNewStanza();
+          continue;
+        }
+        if (item.type === 'repeat') {
+          // "(2x)" / "Bis" sozinho: repete a estrofe anterior
+          const from = rawUnits.length > stanzaStart ? stanzaStart : prevStanzaStart;
+          multiplyRange(from, extractRepeatMultiplier(first.text));
+          continue;
+        }
+        if (item.type === 'tab') {
+          // Conta as colunas que têm nota em qualquer corda: cada coluna ~ 1/2 tempo
+          const cols = new Set();
+          for (const p of item.pieces) {
+            const s = p.text;
+            const bar = s.indexOf('|');
+            for (let c = bar + 1; c < s.length; c++) {
+              if (/[0-9]/.test(s[c]) && !/[0-9]/.test(s[c - 1] || '')) cols.add(c);
+            }
+          }
+          const tabRep = Math.max(...item.pieces.map(p => extractRepeatMultiplier(p.text)), 1);
+          const beats = Math.max(beatsPerBar, cols.size * TAB_BEATS_PER_NOTE) * tabRep;
+          pushItemUnits(item, 'instrumental', beats);
+          continue;
+        }
+
+        // Linha musical (acordes e/ou letra), somando todas as fatias quebradas
+        const chords = item.pieces.reduce((acc, p) => acc + p.chordCount, 0);
+        const chordText = item.pieces.map(p => p.chordText).join(' ');
+        const lyricText = item.pieces.map(p => p.lyricText).filter(Boolean).join(' ');
+        const lyricClean = stripRepeatMarkers(lyricText);
+        const syl = countSyllables(lyricClean);
+
+        if (syl > 0) {
+          inInstrumentalSection = false;
+          const beats = Math.max(chords * BEATS_PER_CHORD, syl * BEATS_PER_SYLLABLE, MIN_LINE_BEATS);
+          pushItemUnits(item, chords > 0 ? 'chord-lyric' : 'lyric', beats);
+          // "(2x)" no fim de uma linha cantada vale para a estrofe até aqui
+          const lineRep = extractRepeatMultiplier(lyricText);
+          if (lineRep > 1) multiplyRange(stanzaStart, lineRep);
+          continue;
+        }
+        if (chords > 0) {
+          const labelInLine = /^\s*\[[^\]]+\]/.test(chordText) && isInstrumentalSectionLabel(chordText);
+          const isInst = inInstrumentalSection || labelInLine || isInstrumentalSectionLabel(chordText);
+          if (labelInLine) inInstrumentalSection = true;
+          const rep = extractRepeatMultiplier(chordText); // "Am D (2x)" repete só essa linha de acordes
+          const beats = chords * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
+          pushItemUnits(item, isInst ? 'instrumental' : 'chord', beats);
+          continue;
+        }
+        // Sem sílabas e sem acordes (ex.: "...", "-----"): não consome tempo
       }
 
       // Recorta gaps iniciais antes da primeira unidade tocável e gaps finais após a última
