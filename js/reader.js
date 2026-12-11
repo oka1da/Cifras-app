@@ -2129,6 +2129,9 @@
     // [FIX auto-rolagem v3] BPM a partir do qual a cifra está contada em tempo dobrado
     // (ex.: sertanejo de 80 BPM anotado como 160). Nesse caso cada peso em tempos é dobrado.
     const DOUBLE_TIME_BPM = 130;
+    // [FIX auto-rolagem v4] Faixa aceita para a duração buscada automaticamente (relação real / estimada)
+    const AUTO_DURATION_SCALE_MIN = 0.6;
+    const AUTO_DURATION_SCALE_MAX = 1.6;
     // [FIX auto-rolagem v2] Mínimo de tempos de uma linha cantada inteira (não de cada pedaço quebrado)
     const MIN_LINE_BEATS = 2;
     // [FIX auto-rolagem v2] Tempos por nota (coluna) de tablatura
@@ -2243,6 +2246,41 @@
       return { bpm: estimateFallbackBpmByStyle(song.style), source: 'estimated', isReal: false };
     }
 
+    // [FIX auto-rolagem v4] Busca a duração no Deezer para músicas que já têm BPM mas não têm duração.
+    // Salva também em durationAuto: se o usuário editar a duração, o valor dele passa a valer sem filtro.
+    const _durLookupTried = new Set();
+    function ensureSongHasDuration(song) {
+      if (!song || !song.id || song.duration) return;
+      if (_durLookupTried.has(song.id)) return;
+      _durLookupTried.add(song.id);
+      const q = new URLSearchParams({
+        title: song.title || '',
+        artist: song.artist || '',
+        style: song.style || ''
+      });
+      fetch(`/api/bpm?${q.toString()}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          const target = state.songs.find(s => s.id === song.id);
+          if (!target || target.duration) return;
+          const ds = data ? Math.round(Number(data.duration_sec)) : 0;
+          if (!(ds >= 30 && ds <= 1800)) return;
+          target.duration = `${Math.floor(ds / 60)}:${String(ds % 60).padStart(2, '0')}`;
+          target.durationAuto = target.duration;
+          if (typeof touchSong === 'function') touchSong(target);
+          saveData();
+          if (state.currentSongId === target.id) {
+            renderReaderSongMetaBar(target);
+            rebuildScrollTimelinePreservingProgress();
+            syncScrollSpeedSuggestionUI();
+          }
+        })
+        .catch(() => {
+          // Sem servidor (/api/bpm indisponível) ou sem rede: tenta de novo na próxima abertura do app
+          _durLookupTried.delete(song.id);
+        });
+    }
+
     const _bpmLookupInFlight = new Set();
     const _bpmLookupRetryAfter = new Map();
     function ensureSongHasBpm(song) {
@@ -2252,6 +2290,9 @@
       if (meta.isReal) {
         if (!song.bpmSource) song.bpmSource = meta.source;
         if (!song.bpm) song.bpm = meta.bpm;
+        // [FIX auto-rolagem v4] BPM veio da cifra (ex.: Cifra Club), mas a duração não:
+        // busca só a duração no Deezer para a rolagem acertar o tempo total da música.
+        ensureSongHasDuration(song);
         return;
       }
       if (_bpmLookupInFlight.has(song.id)) return;
@@ -2282,6 +2323,7 @@
             if (!target.duration && data && Number(data.duration_sec) >= 30 && Number(data.duration_sec) <= 1800) {
               const ds = Math.round(Number(data.duration_sec));
               target.duration = `${Math.floor(ds / 60)}:${String(ds % 60).padStart(2, '0')}`;
+              target.durationAuto = target.duration;
             }
             if (typeof touchSong === 'function') touchSong(target);
             saveData();
@@ -2736,6 +2778,12 @@
       if (realDurationSec > 0 && rawTotalSeconds > 0) {
         const effectiveRealSec = Math.max(10, realDurationSec - INTRO_OUTRO_SEC);
         scale = effectiveRealSec / rawTotalSeconds;
+        // [FIX auto-rolagem v4] Duração buscada automaticamente pode ser de outra versão (ao vivo com
+        // falas, remix, medley). Se ela divergir demais da estimativa da cifra, é ignorada.
+        const isAutoDuration = song.durationAuto && song.durationAuto === song.duration;
+        if (isAutoDuration && (scale < AUTO_DURATION_SCALE_MIN || scale > AUTO_DURATION_SCALE_MAX)) {
+          scale = 1.0;
+        }
       }
 
       // Aviso de debug caso scale saia da faixa 0,7–1,4 (indica BPM dobrado/metade ou pesos divergentes)
@@ -3366,6 +3414,8 @@
     let seqLastGlideFrame = 0;
 
     const MIC_ANALYSIS_MS = 45;
+    // [FIX mic v5] Presença mínima (cromagrama normalizado) de cada nota principal do acorde candidato
+    const MIC_CHORD_TONE_MIN = 0.17;
 
     // Chord quality -> intervals (semitones from root) with weights
     function chordIntervals(core) {
@@ -3402,6 +3452,8 @@
         tpl[pc] += w;
         mask[pc] = 1;
       });
+      // [FIX mic v5] Notas principais do acorde (tônica, terça/sus e quinta) para checar se ele soa completo
+      const core3 = ivs.slice(0, 3).map(([semi]) => (root + semi) % 12);
       let bassPc = root;
       const bass = core.split('/')[1];
       if (bass) {
@@ -3416,7 +3468,7 @@
       for (let i = 0; i < 12; i++) n += tpl[i] * tpl[i];
       n = Math.sqrt(n) || 1;
       for (let i = 0; i < 12; i++) tpl[i] /= n;
-      return { tpl, mask, root, bassPc, name: core };
+      return { tpl, mask, root, bassPc, name: core, core3 };
     }
 
     function isIntroOrSoloBlockText(text) {
@@ -3486,9 +3538,10 @@
             maxForeignBass = micBassChroma[i];
           }
         }
-        score += 0.22 * bassRoot;
-        if (info.bassPc !== info.root) score += 0.06 * micBassChroma[info.root];
-        score -= 0.24 * maxForeignBass;
+        // [FIX mic v5] Grave só como desempate: uma nota grave sozinha não pode decidir o acorde
+        score += 0.14 * bassRoot;
+        if (info.bassPc !== info.root) score += 0.04 * micBassChroma[info.root];
+        score -= 0.16 * maxForeignBass;
       }
 
       // Guarda de tônica ausente: impede acorde sem tônica real vencer só por notas compartilhadas
@@ -3496,6 +3549,17 @@
         score -= 0.14;
       }
       return score;
+    }
+
+    // [FIX mic v5] Acorde "de verdade": tônica, terça e quinta (as notas principais do molde) precisam
+    // estar soando. Uma nota grave solta ou uma nota cantada isolada não completam o acorde.
+    function chordCoverageOk(info) {
+      if (!info || !info.mask || !info.core3) return true;
+      for (const pc of info.core3) {
+        const v = Math.max(micChroma[pc], micBassChroma[pc] * 0.6);
+        if (v < MIC_CHORD_TONE_MIN) return false;
+      }
+      return true;
     }
 
     function countSharedNotes(a, b) {
@@ -3543,6 +3607,8 @@
       let totalBassMag = 0;
       let totalAllMag = 0;
 
+      // [FIX mic v5] 1ª passada: coleta os picos espectrais (parciais) com frequência e energia
+      const peaks = [];
       for (let b = lo; b <= hi; b++) {
         const db = micFreqBuf[b];
         if (db < -88) continue;
@@ -3556,11 +3622,50 @@
         const delta = denom !== 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (dbPrev - dbNext) / denom)) : 0;
         const f = (b + delta) * binHz;
         if (f < 70 || f > 1350) continue;
-
         const mag = Math.pow(10, db / 20);
+        peaks.push({ f, energy: Math.pow(mag, 1.5) });
+      }
+
+      // [FIX mic v5] Supressão de harmônicos: uma corda solta (ex.: mizão, E2 = 82 Hz) gera parciais
+      // em 3× (Si) e 5× (Sol#), que formavam um acorde de E "fantasma". Um pico que é 3ª, 5ª, 6ª ou 7ª
+      // harmônica de uma nota mais grave presente (fundamental ou suas oitavas) perde quase todo o peso.
+      // Harmônicos de oitava (2×, 4×, 8×) não mudam a nota, então ficam como estão.
+      const HARM_TOL = 0.015;
+      const findPeakNear = (freq) => {
+        for (let q = 0; q < peaks.length; q++) {
+          const pf = peaks[q].f;
+          if (pf > freq * (1 + HARM_TOL)) break;
+          if (Math.abs(pf - freq) <= freq * HARM_TOL) return peaks[q];
+        }
+        return null;
+      };
+      for (let q = 0; q < peaks.length; q++) {
+        const pk = peaks[q];
+        let factor = 1;
+        for (const k of [3, 5, 6, 7]) {
+          const f0 = pk.f / k;
+          if (f0 < 72) break; // abaixo do Ré grave (drop D) não há fundamental de violão
+          // A fundamental precisa estar soando (mesmo fraca: o mic do celular capta pouco o 82 Hz).
+          // Para os bordões (até ~125 Hz), aceita também a fundamental "implícita" quando as oitavas 2× e 4×
+          // estão presentes. Não usa só uma oitava: senão a quinta tocada de verdade (ex.: Ré# no G#m)
+          // seria confundida com a 3ª harmônica de uma nota imaginária uma oitava abaixo.
+          const fund = findPeakNear(f0);
+          const isHarmonic = (fund && fund.energy >= pk.energy * 0.08)
+            || (f0 <= 125 && findPeakNear(f0 * 2) && findPeakNear(f0 * 4));
+          if (isHarmonic) {
+            factor = 0.15;
+            break;
+          }
+        }
+        pk.energy *= factor;
+      }
+
+      // 2ª passada: acumula o cromagrama com as energias corrigidas
+      for (const pk of peaks) {
+        const f = pk.f;
+        const energy = pk.energy;
         const midi = 69 + 12 * Math.log2(f / 440);
         const pc = ((Math.round(midi) % 12) + 12) % 12;
-        const energy = Math.pow(mag, 1.5);
 
         // Atenua médios-agudos (>420 Hz) para voz cantada e 3ª harmônica não dominarem o acorde
         const w = f < 230 ? 1.35 : (f < 420 ? 1.0 : 420 / f);
@@ -3783,7 +3888,7 @@
       if (!micChordInfo.length) return;
       if (seqWaitingStart) {
         const s0 = chordScore(micChordInfo[0]);
-        if (s0 > 0.56) {
+        if (s0 > 0.56 && chordCoverageOk(micChordInfo[0])) {
           seqHold = seqHold.idx === 0 ? { idx: 0, frames: seqHold.frames + 1 } : { idx: 0, frames: 1 };
           if (seqHold.frames >= 3) activateSequentialChord(0, now);
         } else seqHold = { idx: -1, frames: 0 };
@@ -3818,6 +3923,8 @@
         const margin = (rank === 0 ? (hasOnset ? 0.045 : 0.065) : 0.11) + (isConfusable ? 0.045 : 0);
         // Para acordes com 2+ notas em comum (ex.: G→Bm, C→Em, D→F#m, C→Am), exige a nota diferenciadora presente
         if (isConfusable && distinctNotesPresence(curInfo, candInfo) < 0.24) return;
+        // [FIX mic v5] Só troca se o acorde candidato estiver soando completo (evita pular com o mizão solto)
+        if (!chordCoverageOk(candInfo)) return;
         if (s > need && s > curScore + margin && s > bestScore) { best = idx; bestScore = s; bestRank = rank; }
       });
       if (best < 0) { seqHold = { idx: -1, frames: 0 }; return; }
