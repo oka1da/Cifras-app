@@ -1690,6 +1690,30 @@ def extract_generic(soup: BeautifulSoup):
     return title, "", "", content
 
 
+def _extract_duration_from_soup(soup: BeautifulSoup) -> int:
+    if soup is None:
+        return 0
+    for sc in soup.find_all("script", type="application/ld+json"):
+        raw = (sc.string or sc.get_text() or "").strip()
+        if not raw or "duration" not in raw:
+            continue
+        try:
+            parsed = json.loads(raw)
+        except Exception:
+            continue
+        nodes = parsed if isinstance(parsed, list) else [parsed]
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            dur = str(node.get("duration") or "").strip().upper()
+            m = re.match(r"^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$", dur)
+            if m:
+                secs = int(m.group(1) or 0) * 3600 + int(m.group(2) or 0) * 60 + int(m.group(3) or 0)
+                if 30 <= secs <= 1800:
+                    return secs
+    return 0
+
+
 async def fetch_and_parse_url(url: str):
     parsed = urlparse(url)
     host = (parsed.netloc or "").lower()
@@ -1726,15 +1750,22 @@ async def fetch_and_parse_url(url: str):
     content = re.sub(r"[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]", " ", content)
     bpm = _extract_bpm_from_soup(soup, html_text, content)
     title = _strip_verified_tag(title)
-    duration_sec = 0
-    if not bpm:
-        bpm, duration_sec, _ = await _lookup_bpm_online(title, artist, style)
+    duration_sec = _extract_duration_from_soup(soup)
+    duration_source = "html" if duration_sec else "none"
+    if not bpm or not duration_sec:
+        looked_bpm, looked_dur, _ = await _lookup_bpm_online(title, artist, style)
+        if not bpm and looked_bpm:
+            bpm = looked_bpm
+        if not duration_sec and looked_dur:
+            duration_sec = looked_dur
+            duration_source = "deezer"
     return {
         "title": title or "Cifra Online",
         "artist": artist or source,
         "key": key or "",
         "bpm": bpm,
         "duration_sec": duration_sec,
+        "duration_source": duration_source,
         "style": style or "",
         "source": source,
         "url": url,
@@ -1851,7 +1882,12 @@ async def api_bpm(
     style: str = Query("", max_length=80),
 ):
     bpm, duration_sec, source = await _lookup_bpm_online(title, artist, style)
-    return {"bpm": bpm, "duration_sec": duration_sec, "source": source}
+    return {
+        "bpm": bpm,
+        "duration_sec": duration_sec,
+        "duration_source": "deezer" if duration_sec else "none",
+        "source": source,
+    }
 
 
 @app.get("/api/cifra")
