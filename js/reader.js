@@ -26,24 +26,6 @@
       return Math.max(0.6, Math.min(1, stepped));
     }
 
-    // [FIX auto-rolagem] Reconstrução agendada (com debounce) da timeline de rolagem.
-    // Fica no escopo global para poder ser chamada por layout, ResizeObserver e transições.
-    let _lastReaderTopPadValue = null;
-    let _scrollTimelineRebuildTimer = null;
-    const SCROLL_PADDING_TRANSITION_MS = 220;
-    function scheduleScrollTimelineRebuild(delayMs) {
-      const rv = document.getElementById('reader-view');
-      if (!rv || rv.classList.contains('view-hidden')) return;
-      const wait = Number.isFinite(delayMs) ? delayMs : 120;
-      clearTimeout(_scrollTimelineRebuildTimer);
-      _scrollTimelineRebuildTimer = setTimeout(() => {
-        _scrollTimelineRebuildTimer = null;
-        if (typeof rebuildScrollTimelinePreservingProgress === 'function') {
-          rebuildScrollTimelinePreservingProgress();
-        }
-      }, wait);
-    }
-
     function syncReaderTopLayout(opts) {
       const readerView = $('reader-view');
       const areaEl = $('reader-scroll-area');
@@ -99,14 +81,6 @@
       }
 
       readerView.style.setProperty('--reader-progress-top', '0px');
-
-      // [FIX auto-rolagem] Se o espaço do topo mudou, as posições guardadas na timeline ficaram velhas.
-      // Agenda nova medição para depois da transição de padding (0.18s) do #reader-scroll-area.
-      const newTopPad = readerView.style.getPropertyValue('--reader-scroll-top-pad');
-      if (newTopPad !== _lastReaderTopPadValue) {
-        _lastReaderTopPadValue = newTopPad;
-        scheduleScrollTimelineRebuild(SCROLL_PADDING_TRANSITION_MS);
-      }
 
       if (opts && opts.resetScrollTop) {
         lastReaderScrollTop = 0;
@@ -693,8 +667,6 @@
       setTimeout(() => {
         if (!$('reader-view').classList.contains('view-hidden')) {
           syncReaderTopLayout();
-          // [FIX auto-rolagem] Re-mede a timeline depois que o layout do topo assentou
-          scheduleScrollTimelineRebuild();
         }
       }, 240);
       const bandEl = $('reader-focus-band');
@@ -2118,24 +2090,7 @@
     // Mínimo de tempos (beats) para uma unidade só com letra
     const LYRIC_MIN_BEATS = 4;
     // Multiplicador de peso para acordes em trechos instrumentais (Intro, Solo, Riff, Interlúdio)
-    // [FIX auto-rolagem v2] 1.0: cada acorde escrito = 1 compasso. Repetições vêm de "(2x)".
-    const INSTRUMENTAL_CHORD_MULT = 1.0;
-    // [FIX auto-rolagem v3] Tempos por sílaba cantada. Inclui as pausas naturais entre frases:
-    // uma linha típica de ~10 sílabas dura ~2 compassos, independente de quantos acordes tem.
-    const BEATS_PER_SYLLABLE = 0.8;
-    // [FIX auto-rolagem v3] Acordes numa linha cantada valem meio compasso cada (mínimo), porque
-    // trocas como "E B" ou "A G#" no fim da frase são de passagem, não compassos inteiros.
-    const SUNG_CHORD_BAR_FRACTION = 0.5;
-    // [FIX auto-rolagem v3] BPM a partir do qual a cifra está contada em tempo dobrado
-    // (ex.: sertanejo de 80 BPM anotado como 160). Nesse caso cada peso em tempos é dobrado.
-    const DOUBLE_TIME_BPM = 130;
-    // [FIX auto-rolagem v4] Faixa aceita para a duração buscada automaticamente (relação real / estimada)
-    const AUTO_DURATION_SCALE_MIN = 0.6;
-    const AUTO_DURATION_SCALE_MAX = 1.6;
-    // [FIX auto-rolagem v2] Mínimo de tempos de uma linha cantada inteira (não de cada pedaço quebrado)
-    const MIN_LINE_BEATS = 2;
-    // [FIX auto-rolagem v2] Tempos por nota (coluna) de tablatura
-    const TAB_BEATS_PER_NOTE = 0.5;
+    const INSTRUMENTAL_CHORD_MULT = 2.0;
     // Tempos (beats) atribuídos a unidades de intervalo (linha vazia, rótulo de seção, slot sem acordes)
     const GAP_BEATS = 2;
     // Faixa saudável do fator de normalização (scale) antes de alertar divergência no debug
@@ -2246,41 +2201,6 @@
       return { bpm: estimateFallbackBpmByStyle(song.style), source: 'estimated', isReal: false };
     }
 
-    // [FIX auto-rolagem v4] Busca a duração no Deezer para músicas que já têm BPM mas não têm duração.
-    // Salva também em durationAuto: se o usuário editar a duração, o valor dele passa a valer sem filtro.
-    const _durLookupTried = new Set();
-    function ensureSongHasDuration(song) {
-      if (!song || !song.id || song.duration) return;
-      if (_durLookupTried.has(song.id)) return;
-      _durLookupTried.add(song.id);
-      const q = new URLSearchParams({
-        title: song.title || '',
-        artist: song.artist || '',
-        style: song.style || ''
-      });
-      fetch(`/api/bpm?${q.toString()}`)
-        .then(r => (r.ok ? r.json() : null))
-        .then(data => {
-          const target = state.songs.find(s => s.id === song.id);
-          if (!target || target.duration) return;
-          const ds = data ? Math.round(Number(data.duration_sec)) : 0;
-          if (!(ds >= 30 && ds <= 1800)) return;
-          target.duration = `${Math.floor(ds / 60)}:${String(ds % 60).padStart(2, '0')}`;
-          target.durationAuto = target.duration;
-          if (typeof touchSong === 'function') touchSong(target);
-          saveData();
-          if (state.currentSongId === target.id) {
-            renderReaderSongMetaBar(target);
-            rebuildScrollTimelinePreservingProgress();
-            syncScrollSpeedSuggestionUI();
-          }
-        })
-        .catch(() => {
-          // Sem servidor (/api/bpm indisponível) ou sem rede: tenta de novo na próxima abertura do app
-          _durLookupTried.delete(song.id);
-        });
-    }
-
     const _bpmLookupInFlight = new Set();
     const _bpmLookupRetryAfter = new Map();
     function ensureSongHasBpm(song) {
@@ -2290,9 +2210,6 @@
       if (meta.isReal) {
         if (!song.bpmSource) song.bpmSource = meta.source;
         if (!song.bpm) song.bpm = meta.bpm;
-        // [FIX auto-rolagem v4] BPM veio da cifra (ex.: Cifra Club), mas a duração não:
-        // busca só a duração no Deezer para a rolagem acertar o tempo total da música.
-        ensureSongHasDuration(song);
         return;
       }
       if (_bpmLookupInFlight.has(song.id)) return;
@@ -2323,7 +2240,6 @@
             if (!target.duration && data && Number(data.duration_sec) >= 30 && Number(data.duration_sec) <= 1800) {
               const ds = Math.round(Number(data.duration_sec));
               target.duration = `${Math.floor(ds / 60)}:${String(ds % 60).padStart(2, '0')}`;
-              target.durationAuto = target.duration;
             }
             if (typeof touchSong === 'function') touchSong(target);
             saveData();
@@ -2456,14 +2372,6 @@
       return false;
     }
 
-    // [FIX auto-rolagem] Remove marcadores de repetição para reconhecer rótulos como "[Refrão] (2x)"
-    function stripRepeatMarkers(text) {
-      return String(text || '')
-        .replace(/\(\s*\d+\s*x\s*\)|\[\s*\d+\s*x\s*\]|\(\s*x\s*\d+\s*\)|\b\d+\s*x\b|\bx\s*\d+\b/gi, '')
-        .replace(/\(\s*(bis|repete)\s*\)|\b(bis|repete)\b/gi, '')
-        .trim();
-    }
-
     // Extrai multiplicador de repetição: "(2x)", "2x", "x2", "(3x)", "bis" e "repete"
     function extractRepeatMultiplier(text) {
       const s = String(text || '');
@@ -2495,245 +2403,195 @@
         : BEATS_PER_CHORD_DEFAULT;
       // BEATS_PER_CHORD acompanha o compasso real (em 4/4 vale 4, sem mínimo menor que o compasso)
       const BEATS_PER_CHORD = beatsPerBar;
-      // [FIX auto-rolagem v3] Cifra anotada em tempo dobrado (ex.: 160 BPM para uma música de 80):
-      // os pesos em tempos são dobrados para a duração em segundos continuar realista.
-      const tempoFactor = bpm >= DOUBLE_TIME_BPM ? 2 : 1;
       const focusRatio = getEffectiveScrollFocusRatio(song);
       const focusOffsetY = getFixedScrollStartAnchorPx(area, song);
       const leadSec = getSongScrollLeadSec(song);
       const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
 
-      // [FIX auto-rolagem] Modo 2 colunas: offsetTop recomeça no topo da 2ª coluna, então a timeline
-      // não faz sentido. Sem timeline, a rolagem cai no modo de velocidade fixa (%).
-      const rvForCols = $('reader-view');
-      if (rvForCols && rvForCols.classList.contains('is-two-columns')) return null;
-
-      // ===== [FIX auto-rolagem v2] Pesos de tempo por LINHA ORIGINAL da cifra =====
-      // Antes, cada bloco renderizado ganhava tempo próprio: uma linha quebrada pela largura da tela
-      // virava 2 linhas (a sobra com 1 palavra ganhava o mínimo de 4 tempos), linhas vazias e rótulos
-      // custavam 2 tempos cada, e o resultado mudava com o zoom. Agora:
-      //  1. o tempo é calculado por linha original (acordes + letra) e dividido entre as partes quebradas
-      //     proporcionalmente ao comprimento de cada parte;
-      //  2. linhas vazias, rótulos ([Refrão]), "Tom:", "Capo:" não consomem tempo: a tela só passa por elas
-      //     no caminho entre a linha anterior e a seguinte;
-      //  3. letra pesa por sílabas (não por palavras) e um acorde vale no mínimo 1 compasso;
-      //  4. tablaturas contam as notas do bloco inteiro;
-      //  5. "(2x)", "Bis", "Repete" repetem a estrofe a que se referem.
       const rawUnits = [];
-      const SYL_RE = /[aeiouyáéíóúâêôãõàäëïöü]+/gi;
-      const countSyllables = (t) => {
-        const m = String(t || '').toLowerCase().match(SYL_RE);
-        return m ? m.length : 0;
-      };
-      const isTabText = (t) => {
-        const s = String(t || '').trim();
-        if (!s) return false;
-        if (typeof isTabLine === 'function') return isTabLine(s);
-        return /^[eEBGDAa]?\|[-0-9hHpPb/\\~xX| ]+$/.test(s);
-      };
-      const METADATA_RE = /^(tom|capo|capotraste|afina[cç][aã]o|bpm|compasso|ritmo|vers[aã]o)\s*[:\-]/i;
-      const cleanTxt = (el) => (el && el.textContent ? el.textContent : '').replace(/\u00a0/g, ' ').trim();
+      let inInstrumentalSection = false;
+      let sawInstrumentalChords = false;
 
-      // Passo 1: peças visuais (1 peça = o que ocupa espaço na tela: acorde+letra da mesma fatia, letra, rótulo...)
-      const pieces = [];
       for (let i = 0; i < blocks.length; i++) {
         const blk = blocks[i];
         const h = blk.offsetHeight || 0;
         if (h <= 0) continue;
+
         const kind = blk.dataset.lineKind || '';
-        if (kind === 'chord-slot') continue; // slot vazio do modo de edição direta
-        const txt = cleanTxt(blk);
+        const txt = (blk.textContent || '').trim();
         const chordCount = blk.querySelectorAll('.chord-clickable').length;
         const rawLine = Number.isFinite(Number(blk.dataset.rawLine)) ? Number(blk.dataset.rawLine) : -1;
-        const hasSlice = blk.dataset.sliceStart !== undefined;
-        const sStart = hasSlice ? Number(blk.dataset.sliceStart) : 0;
-        const sEnd = hasSlice ? Number(blk.dataset.sliceEnd) : 0;
+        const sliceStart = blk.dataset.sliceStart;
+        const sliceEnd = blk.dataset.sliceEnd;
         const top = getOffsetTopInScrollArea(blk, area);
-        const piece = {
-          type: 'line',
-          kind,
-          key: rawLine,
-          rawLine,
-          chordRawLine: rawLine,
-          sliceStart: hasSlice ? String(blk.dataset.sliceStart) : '',
-          isContinuation: hasSlice && sStart > 0,
-          span: hasSlice ? Math.max(1, sEnd - sStart) : Math.max(1, txt.length),
-          chordCount,
-          chordText: '',
-          lyricText: '',
-          text: txt,
-          top,
-          bottom: top + h
-        };
+        const bottom = top + h;
+
+        // Slots vazios inseridos no modo de edição direta acima de uma letra não devem distorcer o tempo
+        if (kind === 'chord-slot' && chordCount === 0) {
+          if (state.directEditMode) continue;
+          rawUnits.push({
+            kind: 'gap',
+            playable: false,
+            rawLine,
+            sliceStart: sliceStart || '',
+            beats: GAP_BEATS,
+            top,
+            bottom,
+            centerY: (top + bottom) / 2
+          });
+          continue;
+        }
 
         if (kind === 'empty' || (!txt && chordCount === 0)) {
-          piece.type = 'empty';
-          pieces.push(piece);
-          continue;
-        }
-
-        if (kind === 'section') {
-          piece.type = chordCount > 0 ? 'line' : 'label';
-          if (chordCount > 0) piece.chordText = txt;
-          pieces.push(piece);
-          continue;
-        }
-
-        if (kind === 'chord') {
-          piece.chordText = txt;
-          const nextBlk = blocks[i + 1];
-          if (nextBlk && (nextBlk.offsetHeight || 0) > 0 && (nextBlk.dataset.lineKind || '') === 'lyric') {
-            const nRaw = Number(nextBlk.dataset.rawLine);
-            const sameSlice = nextBlk.dataset.sliceStart === blk.dataset.sliceStart
-              && nextBlk.dataset.sliceEnd === blk.dataset.sliceEnd;
-            const nTxt = cleanTxt(nextBlk);
-            const nIsLabel = !hasSlice && (isNonSungSectionLabelText(stripRepeatMarkers(nTxt) || nTxt) || isTabText(nTxt));
-            if (sameSlice && nRaw === rawLine + 1 && !nIsLabel) {
-              const nTop = getOffsetTopInScrollArea(nextBlk, area);
-              piece.lyricText = nTxt;
-              piece.key = nRaw;
-              piece.rawLine = nRaw;
-              piece.top = Math.min(piece.top, nTop);
-              piece.bottom = Math.max(piece.bottom, nTop + (nextBlk.offsetHeight || 0));
-              if (!hasSlice) piece.span = Math.max(1, txt.length, nTxt.length);
-              i++;
-            }
-          }
-          pieces.push(piece);
-          continue;
-        }
-
-        // Linha de texto (letra, rótulo escrito sem colchetes, tablatura, metadado ou indicador de repetição)
-        if (!piece.isContinuation) {
-          const stripped = stripRepeatMarkers(txt);
-          if (isTabText(txt)) piece.type = 'tab';
-          else if (METADATA_RE.test(txt)) piece.type = 'meta';
-          else if (!stripped && extractRepeatMultiplier(txt) > 1) piece.type = 'repeat';
-          else if (isNonSungSectionLabelText(stripped || txt)) piece.type = 'label';
-        }
-        if (piece.type === 'line') piece.lyricText = txt;
-        pieces.push(piece);
-      }
-
-      // Passo 2: agrupa as peças em itens lógicos (todas as fatias da mesma linha original; tablatura inteira)
-      const items = [];
-      for (let i = 0; i < pieces.length; i++) {
-        const p = pieces[i];
-        const prev = items.length ? items[items.length - 1] : null;
-        if (p.type === 'line' && prev && prev.type === 'line' && prev.key === p.key) {
-          prev.pieces.push(p);
-          continue;
-        }
-        if (p.type === 'tab' && prev && prev.type === 'tab') {
-          prev.pieces.push(p);
-          continue;
-        }
-        items.push({ type: p.type, key: p.key, pieces: [p] });
-      }
-
-      // Passo 3: tempos por item lógico
-      let inInstrumentalSection = false;
-      let sectionRep = 1;          // "[Refrão] (2x)" multiplica as linhas da seção
-      let stanzaStart = 0;         // índice em rawUnits onde começa a estrofe atual
-      let prevStanzaStart = 0;
-      const multiplyRange = (from, factor) => {
-        if (!(factor > 1)) return;
-        for (let k = from; k < rawUnits.length; k++) rawUnits[k].beats *= factor;
-      };
-      const startNewStanza = () => {
-        if (rawUnits.length > stanzaStart) prevStanzaStart = stanzaStart;
-        stanzaStart = rawUnits.length;
-      };
-      const pushItemUnits = (item, kind, beats) => {
-        const ps = item.pieces;
-        const totalSpan = ps.reduce((acc, p) => acc + p.span, 0) || 1;
-        const finalBeats = beats * sectionRep;
-        for (const p of ps) {
-          rawUnits.push({
-            kind,
-            playable: true,
-            rawLine: p.rawLine,
-            chordRawLine: p.chordRawLine,
-            sliceStart: p.sliceStart || '',
-            beats: finalBeats * (p.span / totalSpan),
-            chordCount: p.chordCount,
-            top: p.top,
-            bottom: p.bottom,
-            centerY: (p.top + p.bottom) / 2
-          });
-        }
-      };
-
-      for (const item of items) {
-        const first = item.pieces[0];
-        if (item.type === 'empty') {
-          if (rawUnits.length > stanzaStart) {
-            // linha vazia depois de conteúdo fecha a estrofe e a repetição de seção
-            sectionRep = 1;
+          if (sawInstrumentalChords) {
             inInstrumentalSection = false;
+            sawInstrumentalChords = false;
           }
-          startNewStanza();
+          rawUnits.push({
+            kind: 'gap',
+            playable: false,
+            rawLine,
+            sliceStart: sliceStart || '',
+            beats: GAP_BEATS,
+            top,
+            bottom,
+            centerY: (top + bottom) / 2
+          });
           continue;
         }
-        if (item.type === 'meta') continue;
-        if (item.type === 'label') {
-          inInstrumentalSection = isInstrumentalSectionLabel(first.text);
-          sectionRep = extractRepeatMultiplier(first.text);
-          startNewStanza();
+
+        // Rótulos de seção (ex.: [Intro], [Refrão], Segunda Parte)
+        if (kind === 'section' || (kind !== 'chord' && isNonSungSectionLabelText(txt))) {
+          const isInstLbl = isInstrumentalSectionLabel(txt);
+          if (chordCount > 0) {
+            const isInst = isInstLbl || inInstrumentalSection;
+            if (isInstLbl) {
+              inInstrumentalSection = true;
+              sawInstrumentalChords = true;
+            }
+            const rep = extractRepeatMultiplier(txt);
+            const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
+            rawUnits.push({
+              kind: isInst ? 'instrumental' : 'chord',
+              playable: true,
+              rawLine,
+              sliceStart: sliceStart || '',
+              beats,
+              chordCount,
+              top,
+              bottom,
+              centerY: (top + bottom) / 2
+            });
+          } else {
+            inInstrumentalSection = isInstLbl;
+            sawInstrumentalChords = false;
+            rawUnits.push({
+              kind: 'gap',
+              playable: false,
+              rawLine,
+              sliceStart: sliceStart || '',
+              beats: GAP_BEATS,
+              top,
+              bottom,
+              centerY: (top + bottom) / 2
+            });
+          }
           continue;
         }
-        if (item.type === 'repeat') {
-          // "(2x)" / "Bis" sozinho: repete a estrofe anterior
-          const from = rawUnits.length > stanzaStart ? stanzaStart : prevStanzaStart;
-          multiplyRange(from, extractRepeatMultiplier(first.text));
-          continue;
-        }
-        if (item.type === 'tab') {
-          // Conta as colunas que têm nota em qualquer corda: cada coluna ~ 1/2 tempo
-          const cols = new Set();
-          for (const p of item.pieces) {
-            const s = p.text;
-            const bar = s.indexOf('|');
-            for (let c = bar + 1; c < s.length; c++) {
-              if (/[0-9]/.test(s[c]) && !/[0-9]/.test(s[c - 1] || '')) cols.add(c);
+
+        // Linha de acordes: agrupa com a letra logo abaixo (inclusive fatias de wrapPairedLines)
+        if (kind === 'chord') {
+          if (chordCount === 0) {
+            // Em edição direta, fatia vazia de acorde sobre letra quebrada é ignorada para não criar gap falso
+            if (state.directEditMode && sliceStart !== undefined) continue;
+            rawUnits.push({
+              kind: 'gap',
+              playable: false,
+              rawLine,
+              sliceStart: sliceStart || '',
+              beats: GAP_BEATS,
+              top,
+              bottom,
+              centerY: (top + bottom) / 2
+            });
+            continue;
+          }
+
+          let pairedBlk = null;
+          const nextBlk = blocks[i + 1];
+          if (nextBlk && (nextBlk.offsetHeight || 0) > 0) {
+            const nextKind = nextBlk.dataset.lineKind || '';
+            const nextTxt = (nextBlk.textContent || '').trim();
+            const nextSliceStart = nextBlk.dataset.sliceStart;
+            const nextSliceEnd = nextBlk.dataset.sliceEnd;
+            const slicesCompatible = (sliceStart === undefined && nextSliceStart === undefined)
+              || (sliceStart !== undefined && sliceStart === nextSliceStart && sliceEnd === nextSliceEnd);
+            if (nextKind === 'lyric' && nextTxt && !isNonSungSectionLabelText(nextTxt) && slicesCompatible) {
+              pairedBlk = nextBlk;
+              i++; // Consome o par acorde + letra como 1 unidade
             }
           }
-          const tabRep = Math.max(...item.pieces.map(p => extractRepeatMultiplier(p.text)), 1);
-          const beats = Math.max(beatsPerBar, cols.size * TAB_BEATS_PER_NOTE) * tabRep;
-          pushItemUnits(item, 'instrumental', beats);
+
+          if (pairedBlk) {
+            inInstrumentalSection = false;
+            sawInstrumentalChords = false;
+            const pairedTop = getOffsetTopInScrollArea(pairedBlk, area);
+            const pairedBottom = pairedTop + (pairedBlk.offsetHeight || 0);
+            const pairedTxt = (pairedBlk.textContent || '').trim();
+            const rep = Math.max(extractRepeatMultiplier(txt), extractRepeatMultiplier(pairedTxt));
+            const beats = chordCount * BEATS_PER_CHORD * rep;
+            const uTop = Math.min(top, pairedTop);
+            const uBottom = Math.max(bottom, pairedBottom);
+            const lyricRawLine = Number.isFinite(Number(pairedBlk.dataset.rawLine)) ? Number(pairedBlk.dataset.rawLine) : rawLine;
+            rawUnits.push({
+              kind: 'chord-lyric',
+              playable: true,
+              rawLine: lyricRawLine,
+              chordRawLine: rawLine,
+              sliceStart: sliceStart || '',
+              beats,
+              chordCount,
+              top: uTop,
+              bottom: uBottom,
+              centerY: (uTop + uBottom) / 2
+            });
+          } else {
+            const isInst = inInstrumentalSection || isInstrumentalSectionLabel(txt);
+            if (isInst) sawInstrumentalChords = true;
+            const rep = extractRepeatMultiplier(txt);
+            const beats = chordCount * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
+            rawUnits.push({
+              kind: isInst ? 'instrumental' : 'chord',
+              playable: true,
+              rawLine,
+              sliceStart: sliceStart || '',
+              beats,
+              chordCount,
+              top,
+              bottom,
+              centerY: (top + bottom) / 2
+            });
+          }
           continue;
         }
 
-        // Linha musical (acordes e/ou letra), somando todas as fatias quebradas
-        const chords = item.pieces.reduce((acc, p) => acc + p.chordCount, 0);
-        const chordText = item.pieces.map(p => p.chordText).join(' ');
-        const lyricText = item.pieces.map(p => p.lyricText).filter(Boolean).join(' ');
-        const lyricClean = stripRepeatMarkers(lyricText);
-        const syl = countSyllables(lyricClean);
-
-        if (syl > 0) {
-          inInstrumentalSection = false;
-          const beats = Math.max(
-            chords * BEATS_PER_CHORD * SUNG_CHORD_BAR_FRACTION,
-            syl * BEATS_PER_SYLLABLE,
-            MIN_LINE_BEATS
-          ) * tempoFactor;
-          pushItemUnits(item, chords > 0 ? 'chord-lyric' : 'lyric', beats);
-          // "(2x)" no fim de uma linha cantada vale para a estrofe até aqui
-          const lineRep = extractRepeatMultiplier(lyricText);
-          if (lineRep > 1) multiplyRange(stanzaStart, lineRep);
-          continue;
-        }
-        if (chords > 0) {
-          const labelInLine = /^\s*\[[^\]]+\]/.test(chordText) && isInstrumentalSectionLabel(chordText);
-          const isInst = inInstrumentalSection || labelInLine || isInstrumentalSectionLabel(chordText);
-          if (labelInLine) inInstrumentalSection = true;
-          const rep = extractRepeatMultiplier(chordText); // "Am D (2x)" repete só essa linha de acordes
-          const beats = chords * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep * tempoFactor;
-          pushItemUnits(item, isInst ? 'instrumental' : 'chord', beats);
-          continue;
-        }
-        // Sem sílabas e sem acordes (ex.: "...", "-----"): não consome tempo
+        // Unidade só com letra (sem acordes acima)
+        inInstrumentalSection = false;
+        sawInstrumentalChords = false;
+        const words = txt.split(/\s+/).filter(Boolean).length;
+        const rep = extractRepeatMultiplier(txt);
+        const beats = Math.max(LYRIC_MIN_BEATS, words * LYRIC_BEATS_PER_WORD) * rep;
+        rawUnits.push({
+          kind: 'lyric',
+          playable: true,
+          rawLine,
+          sliceStart: sliceStart || '',
+          beats,
+          words,
+          top,
+          bottom,
+          centerY: (top + bottom) / 2
+        });
       }
 
       // Recorta gaps iniciais antes da primeira unidade tocável e gaps finais após a última
@@ -2778,12 +2636,6 @@
       if (realDurationSec > 0 && rawTotalSeconds > 0) {
         const effectiveRealSec = Math.max(10, realDurationSec - INTRO_OUTRO_SEC);
         scale = effectiveRealSec / rawTotalSeconds;
-        // [FIX auto-rolagem v4] Duração buscada automaticamente pode ser de outra versão (ao vivo com
-        // falas, remix, medley). Se ela divergir demais da estimativa da cifra, é ignorada.
-        const isAutoDuration = song.durationAuto && song.durationAuto === song.duration;
-        if (isAutoDuration && (scale < AUTO_DURATION_SCALE_MIN || scale > AUTO_DURATION_SCALE_MAX)) {
-          scale = 1.0;
-        }
       }
 
       // Aviso de debug caso scale saia da faixa 0,7–1,4 (indica BPM dobrado/metade ou pesos divergentes)
@@ -2860,81 +2712,65 @@
       return Math.max(0, Math.min(lastIdx, lo));
     }
 
-    // [FIX auto-rolagem] Instante "central" de uma unidade: é nele que a linha fica exatamente no ponto de foco.
-    function getUnitMidTime(u) {
-      return (u.tStart + u.tEnd) / 2;
-    }
-
-    // [FIX auto-rolagem] Interpola targetScrollTop entre os PONTOS MÉDIOS (no tempo) das unidades.
-    // Antes a linha só ficava no foco no 1º instante (tStart) e já ia subindo enquanto era tocada,
-    // deixando a tela meia linha adiantada e com trancos de velocidade a cada linha.
-    // Agora cada linha passa pelo foco no meio do seu tempo e a transição entre linhas é contínua.
+    // Interpola linearmente targetScrollTop entre a unidade atual e a próxima, aplicando song.scrollLeadSec
     function sampleTimelineScrollTop(timeline, elapsedSec) {
       if (!timeline || !timeline.units.length) return 0;
       const units = timeline.units;
-      const lastIdx = units.length - 1;
       const leadSec = Number(timeline.leadSec) || 0;
-      const t = Math.max(0, Math.min(timeline.totalDurationSec, elapsedSec + leadSec));
-      if (t <= getUnitMidTime(units[0])) return units[0].targetScrollTop;
-      if (t >= getUnitMidTime(units[lastIdx])) return units[lastIdx].targetScrollTop;
-      let i = findUnitIndexAtElapsed(timeline, t);
-      if (i > 0 && t < getUnitMidTime(units[i])) i--;
-      if (i >= lastIdx) return units[lastIdx].targetScrollTop;
-      const a = units[i];
-      const b = units[i + 1];
-      const ta = getUnitMidTime(a);
-      const tb = getUnitMidTime(b);
-      const span = tb - ta;
-      const f = span > 0.0001 ? Math.max(0, Math.min(1, (t - ta) / span)) : 1;
-      return a.targetScrollTop + (b.targetScrollTop - a.targetScrollTop) * f;
-    }
-
-    // Converte um tempo da timeline em { unitIdx, frac, rawLine } (frac = fração dentro da unidade)
-    function timelineTimeToPosition(timeline, t) {
-      const units = timeline.units;
-      const idx = findUnitIndexAtElapsed(timeline, t);
+      const effElapsed = Math.max(0, Math.min(timeline.totalDurationSec, elapsedSec + leadSec));
+      const idx = findUnitIndexAtElapsed(timeline, effElapsed);
       const u = units[idx];
       const dur = Math.max(0.0001, u.tEnd - u.tStart);
-      return {
-        elapsedSec: t,
-        unitIdx: idx,
-        frac: Math.max(0, Math.min(1, (t - u.tStart) / dur)),
-        rawLine: u.rawLine
-      };
+      const frac = Math.max(0, Math.min(1, (effElapsed - u.tStart) / dur));
+      const nextTarget = (idx + 1 < units.length) ? units[idx + 1].targetScrollTop : u.targetScrollTop;
+      return u.targetScrollTop + (nextTarget - u.targetScrollTop) * frac;
     }
 
-    // Mapeamento inverso (exatamente o inverso de sampleTimelineScrollTop, sem o lead):
-    // converte scrollTop atual em { elapsedSec, unitIdx, frac, rawLine }
+    // Mapeamento inverso: converte scrollTop atual em { elapsedSec, unitIdx, frac, rawLine }
     function scrollTopToTimelinePosition(timeline, scrollTop) {
       if (!timeline || !timeline.units.length) {
         return { elapsedSec: 0, unitIdx: 0, frac: 0, rawLine: -1 };
       }
       const units = timeline.units;
-      const lastIdx = units.length - 1;
       const pos = Math.max(0, Number(scrollTop) || 0);
       if (pos <= units[0].targetScrollTop) {
         return { elapsedSec: 0, unitIdx: 0, frac: 0, rawLine: units[0].rawLine };
       }
+      const lastIdx = units.length - 1;
       if (pos >= units[lastIdx].targetScrollTop) {
-        // Últimas unidades podem compartilhar o mesmo alvo (clamp em maxScroll): usa o início do platô
+        // Caso os últimos blocos compartilhem o mesmo targetScrollTop (clamp em maxScroll), pega o primeiro do platô
         let firstAtEnd = lastIdx;
         while (firstAtEnd > 0 && units[firstAtEnd - 1].targetScrollTop >= units[lastIdx].targetScrollTop - 0.5) {
           firstAtEnd--;
         }
-        return timelineTimeToPosition(timeline, getUnitMidTime(units[firstAtEnd]));
+        return {
+          elapsedSec: units[firstAtEnd].tStart,
+          unitIdx: firstAtEnd,
+          frac: 0,
+          rawLine: units[firstAtEnd].rawLine
+        };
       }
       for (let i = 0; i < lastIdx; i++) {
         const curT = units[i].targetScrollTop;
         const nextT = units[i + 1].targetScrollTop;
         if (pos >= curT && pos <= nextT) {
           const span = nextT - curT;
-          const f = span > 0.5 ? Math.max(0, Math.min(1, (pos - curT) / span)) : 0;
-          const ta = getUnitMidTime(units[i]);
-          const tb = getUnitMidTime(units[i + 1]);
-          return timelineTimeToPosition(timeline, ta + f * (tb - ta));
+          const frac = span > 0.5 ? Math.max(0, Math.min(1, (pos - curT) / span)) : 0;
+          const elapsedSec = units[i].tStart + frac * (units[i].tEnd - units[i].tStart);
+          return {
+            elapsedSec,
+            unitIdx: i,
+            frac,
+            rawLine: units[i].rawLine
+          };
         }
       }
-      return timelineTimeToPosition(timeline, getUnitMidTime(units[lastIdx]));
+      return {
+        elapsedSec: units[lastIdx].tStart,
+        unitIdx: lastIdx,
+        frac: 0,
+        rawLine: units[lastIdx].rawLine
+      };
     }
 
     function scrollTopToTimelineElapsed(timeline, scrollTop) {
@@ -3414,8 +3250,6 @@
     let seqLastGlideFrame = 0;
 
     const MIC_ANALYSIS_MS = 45;
-    // [FIX mic v5] Presença mínima (cromagrama normalizado) de cada nota principal do acorde candidato
-    const MIC_CHORD_TONE_MIN = 0.17;
 
     // Chord quality -> intervals (semitones from root) with weights
     function chordIntervals(core) {
@@ -3452,8 +3286,6 @@
         tpl[pc] += w;
         mask[pc] = 1;
       });
-      // [FIX mic v5] Notas principais do acorde (tônica, terça/sus e quinta) para checar se ele soa completo
-      const core3 = ivs.slice(0, 3).map(([semi]) => (root + semi) % 12);
       let bassPc = root;
       const bass = core.split('/')[1];
       if (bass) {
@@ -3468,7 +3300,7 @@
       for (let i = 0; i < 12; i++) n += tpl[i] * tpl[i];
       n = Math.sqrt(n) || 1;
       for (let i = 0; i < 12; i++) tpl[i] /= n;
-      return { tpl, mask, root, bassPc, name: core, core3 };
+      return { tpl, mask, root, bassPc, name: core };
     }
 
     function isIntroOrSoloBlockText(text) {
@@ -3538,10 +3370,9 @@
             maxForeignBass = micBassChroma[i];
           }
         }
-        // [FIX mic v5] Grave só como desempate: uma nota grave sozinha não pode decidir o acorde
-        score += 0.14 * bassRoot;
-        if (info.bassPc !== info.root) score += 0.04 * micBassChroma[info.root];
-        score -= 0.16 * maxForeignBass;
+        score += 0.22 * bassRoot;
+        if (info.bassPc !== info.root) score += 0.06 * micBassChroma[info.root];
+        score -= 0.24 * maxForeignBass;
       }
 
       // Guarda de tônica ausente: impede acorde sem tônica real vencer só por notas compartilhadas
@@ -3549,17 +3380,6 @@
         score -= 0.14;
       }
       return score;
-    }
-
-    // [FIX mic v5] Acorde "de verdade": tônica, terça e quinta (as notas principais do molde) precisam
-    // estar soando. Uma nota grave solta ou uma nota cantada isolada não completam o acorde.
-    function chordCoverageOk(info) {
-      if (!info || !info.mask || !info.core3) return true;
-      for (const pc of info.core3) {
-        const v = Math.max(micChroma[pc], micBassChroma[pc] * 0.6);
-        if (v < MIC_CHORD_TONE_MIN) return false;
-      }
-      return true;
     }
 
     function countSharedNotes(a, b) {
@@ -3607,8 +3427,6 @@
       let totalBassMag = 0;
       let totalAllMag = 0;
 
-      // [FIX mic v5] 1ª passada: coleta os picos espectrais (parciais) com frequência e energia
-      const peaks = [];
       for (let b = lo; b <= hi; b++) {
         const db = micFreqBuf[b];
         if (db < -88) continue;
@@ -3622,50 +3440,11 @@
         const delta = denom !== 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (dbPrev - dbNext) / denom)) : 0;
         const f = (b + delta) * binHz;
         if (f < 70 || f > 1350) continue;
+
         const mag = Math.pow(10, db / 20);
-        peaks.push({ f, energy: Math.pow(mag, 1.5) });
-      }
-
-      // [FIX mic v5] Supressão de harmônicos: uma corda solta (ex.: mizão, E2 = 82 Hz) gera parciais
-      // em 3× (Si) e 5× (Sol#), que formavam um acorde de E "fantasma". Um pico que é 3ª, 5ª, 6ª ou 7ª
-      // harmônica de uma nota mais grave presente (fundamental ou suas oitavas) perde quase todo o peso.
-      // Harmônicos de oitava (2×, 4×, 8×) não mudam a nota, então ficam como estão.
-      const HARM_TOL = 0.015;
-      const findPeakNear = (freq) => {
-        for (let q = 0; q < peaks.length; q++) {
-          const pf = peaks[q].f;
-          if (pf > freq * (1 + HARM_TOL)) break;
-          if (Math.abs(pf - freq) <= freq * HARM_TOL) return peaks[q];
-        }
-        return null;
-      };
-      for (let q = 0; q < peaks.length; q++) {
-        const pk = peaks[q];
-        let factor = 1;
-        for (const k of [3, 5, 6, 7]) {
-          const f0 = pk.f / k;
-          if (f0 < 72) break; // abaixo do Ré grave (drop D) não há fundamental de violão
-          // A fundamental precisa estar soando (mesmo fraca: o mic do celular capta pouco o 82 Hz).
-          // Para os bordões (até ~125 Hz), aceita também a fundamental "implícita" quando as oitavas 2× e 4×
-          // estão presentes. Não usa só uma oitava: senão a quinta tocada de verdade (ex.: Ré# no G#m)
-          // seria confundida com a 3ª harmônica de uma nota imaginária uma oitava abaixo.
-          const fund = findPeakNear(f0);
-          const isHarmonic = (fund && fund.energy >= pk.energy * 0.08)
-            || (f0 <= 125 && findPeakNear(f0 * 2) && findPeakNear(f0 * 4));
-          if (isHarmonic) {
-            factor = 0.15;
-            break;
-          }
-        }
-        pk.energy *= factor;
-      }
-
-      // 2ª passada: acumula o cromagrama com as energias corrigidas
-      for (const pk of peaks) {
-        const f = pk.f;
-        const energy = pk.energy;
         const midi = 69 + 12 * Math.log2(f / 440);
         const pc = ((Math.round(midi) % 12) + 12) % 12;
+        const energy = Math.pow(mag, 1.5);
 
         // Atenua médios-agudos (>420 Hz) para voz cantada e 3ª harmônica não dominarem o acorde
         const w = f < 230 ? 1.35 : (f < 420 ? 1.0 : 420 / f);
@@ -3888,7 +3667,7 @@
       if (!micChordInfo.length) return;
       if (seqWaitingStart) {
         const s0 = chordScore(micChordInfo[0]);
-        if (s0 > 0.56 && chordCoverageOk(micChordInfo[0])) {
+        if (s0 > 0.56) {
           seqHold = seqHold.idx === 0 ? { idx: 0, frames: seqHold.frames + 1 } : { idx: 0, frames: 1 };
           if (seqHold.frames >= 3) activateSequentialChord(0, now);
         } else seqHold = { idx: -1, frames: 0 };
@@ -3923,8 +3702,6 @@
         const margin = (rank === 0 ? (hasOnset ? 0.045 : 0.065) : 0.11) + (isConfusable ? 0.045 : 0);
         // Para acordes com 2+ notas em comum (ex.: G→Bm, C→Em, D→F#m, C→Am), exige a nota diferenciadora presente
         if (isConfusable && distinctNotesPresence(curInfo, candInfo) < 0.24) return;
-        // [FIX mic v5] Só troca se o acorde candidato estiver soando completo (evita pular com o mizão solto)
-        if (!chordCoverageOk(candInfo)) return;
         if (s > need && s > curScore + margin && s > bestScore) { best = idx; bestScore = s; bestRank = rank; }
       });
       if (best < 0) { seqHold = { idx: -1, frames: 0 }; return; }
@@ -5078,17 +4855,7 @@
       if (typeof ResizeObserver !== 'undefined' && cifraEl) {
         const cifraRo = new ResizeObserver(scheduleTimelineResizeRebuild);
         cifraRo.observe(cifraEl);
-        // [FIX auto-rolagem] Diagramas de acordes / barra de afinação acima da cifra também deslocam as linhas
-        const stageForRo = $('reader-scroll-stage');
-        if (stageForRo) cifraRo.observe(stageForRo);
       }
-      // [FIX auto-rolagem] Mudança de padding (espaço do topo) não altera o tamanho de nenhum elemento observado:
-      // re-mede quando a transição de padding termina.
-      area.addEventListener('transitionend', (e) => {
-        if (e.target === area && String(e.propertyName || '').indexOf('padding') === 0) {
-          scheduleTimelineResizeRebuild();
-        }
-      });
       window.addEventListener('resize', scheduleTimelineResizeRebuild, { passive: true });
       window.addEventListener('orientationchange', scheduleTimelineResizeRebuild, { passive: true });
       area.addEventListener('click', (e) => {
