@@ -817,6 +817,22 @@
           if (typeof applyAdjustHideScope === 'function') applyAdjustHideScope('all');
         });
       }
+      // Remove foco residual de botões após toque (evita ficar selecionado/colorido após fechar cards/menus)
+      document.addEventListener('pointerup', (e) => {
+        if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+        const btn = e.target && e.target.closest ? e.target.closest('button, [role="button"], label') : null;
+        if (btn && typeof btn.blur === 'function') {
+          setTimeout(() => { try { btn.blur(); } catch (_) {} }, 0);
+        }
+      }, { passive: true, capture: true });
+
+      document.querySelectorAll('#adjust-hide-scope-bar [data-hide-scope]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (typeof setAdjustHideScope === 'function') setAdjustHideScope(btn.dataset.hideScope);
+        });
+      });
+
       if ($('btn-adjust-scope-once')) {
         $('btn-adjust-scope-once').addEventListener('click', (e) => {
           e.stopPropagation();

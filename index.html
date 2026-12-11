@@ -955,10 +955,15 @@
           </div>
         </div>
 
-        <!-- SUB-OPÇÃO: OCULTAR/MOSTRAR NA CIFRA (OLHOS + ESCOPO INLINE EXPANSÍVEL) -->
+        <!-- SUB-OPÇÃO: OCULTAR/MOSTRAR NA CIFRA (ESCOPO NO TOPO + TOQUE DIRETO 1-TAP) -->
         <div id="adjust-view-hide" class="adjust-sub-pane view-hidden">
-          <div class="adjust-main-list" role="group" aria-label="Elementos visíveis na cifra">
-            <div class="adjust-expand-card adjust-vis-card-row" id="adjust-vis-row-diagrams" data-adjust-vis="diagrams">
+          <div class="adjust-hide-scope-bar" id="adjust-hide-scope-bar" role="radiogroup" aria-label="Onde aplicar as alterações">
+            <button type="button" class="adjust-hide-scope-btn" data-hide-scope="once" aria-pressed="false">Desta vez</button>
+            <button type="button" class="adjust-hide-scope-btn active" data-hide-scope="always" aria-pressed="true">Esta música</button>
+            <button type="button" class="adjust-hide-scope-btn" data-hide-scope="all" aria-pressed="false">Todas</button>
+          </div>
+          <div class="adjust-group-card adjust-hide-list-card" role="group" aria-label="Elementos visíveis na cifra">
+            <div class="adjust-vis-card-row" id="adjust-vis-row-diagrams" data-adjust-vis="diagrams">
               <div class="adjust-vis-row-head" data-adjust-vis-head="diagrams">
                 <div class="adjust-row-lbl">
                   <svg class="adjust-vis-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -973,19 +978,14 @@
                     <span class="adjust-vis-sub" id="adjust-status-diagrams">Visível em todas as músicas</span>
                   </span>
                 </div>
-                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-diagrams" data-adjust-vis="diagrams" aria-expanded="false" aria-controls="adjust-vis-drawer-diagrams" aria-label="Exibir ou ocultar formas de acordes">
+                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-diagrams" data-adjust-vis="diagrams" aria-label="Exibir ou ocultar formas de acordes">
                   <svg class="ico-svg ico-svg-sm ico-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg class="ico-svg ico-svg-sm ico-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
-              <div class="adjust-expand-collapse" id="adjust-vis-drawer-diagrams" aria-hidden="true">
-                <div class="adjust-expand-inner">
-                  <div class="adjust-expand-body adjust-vis-scope-slot"></div>
-                </div>
-              </div>
             </div>
 
-            <div class="adjust-expand-card adjust-vis-card-row" id="adjust-vis-row-intro" data-adjust-vis="intro">
+            <div class="adjust-vis-card-row" id="adjust-vis-row-intro" data-adjust-vis="intro">
               <div class="adjust-vis-row-head" data-adjust-vis-head="intro">
                 <div class="adjust-row-lbl">
                   <svg class="ico-svg ico-svg-sm adjust-vis-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -994,19 +994,14 @@
                     <span class="adjust-vis-sub" id="adjust-status-intro">Visível em todas as músicas</span>
                   </span>
                 </div>
-                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-intro" data-adjust-vis="intro" aria-expanded="false" aria-controls="adjust-vis-drawer-intro" aria-label="Exibir ou ocultar intro e solos">
+                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-intro" data-adjust-vis="intro" aria-label="Exibir ou ocultar intro e solos">
                   <svg class="ico-svg ico-svg-sm ico-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg class="ico-svg ico-svg-sm ico-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
-              <div class="adjust-expand-collapse" id="adjust-vis-drawer-intro" aria-hidden="true">
-                <div class="adjust-expand-inner">
-                  <div class="adjust-expand-body adjust-vis-scope-slot"></div>
-                </div>
-              </div>
             </div>
 
-            <div class="adjust-expand-card adjust-vis-card-row" id="adjust-vis-row-tabs" data-adjust-vis="tabs">
+            <div class="adjust-vis-card-row" id="adjust-vis-row-tabs" data-adjust-vis="tabs">
               <div class="adjust-vis-row-head" data-adjust-vis-head="tabs">
                 <div class="adjust-row-lbl">
                   <svg class="ico-svg ico-svg-sm adjust-vis-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/><line x1="3" y1="18" x2="21" y2="18"/><circle cx="9" cy="10" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/></svg>
@@ -1015,19 +1010,14 @@
                     <span class="adjust-vis-sub" id="adjust-status-tabs">Visível em todas as músicas</span>
                   </span>
                 </div>
-                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-tabs" data-adjust-vis="tabs" aria-expanded="false" aria-controls="adjust-vis-drawer-tabs" aria-label="Exibir ou ocultar tablaturas">
+                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-tabs" data-adjust-vis="tabs" aria-label="Exibir ou ocultar tablaturas">
                   <svg class="ico-svg ico-svg-sm ico-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg class="ico-svg ico-svg-sm ico-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
-              <div class="adjust-expand-collapse" id="adjust-vis-drawer-tabs" aria-hidden="true">
-                <div class="adjust-expand-inner">
-                  <div class="adjust-expand-body adjust-vis-scope-slot"></div>
-                </div>
-              </div>
             </div>
 
-            <div class="adjust-expand-card adjust-vis-card-row" id="adjust-vis-row-chords" data-adjust-vis="chords">
+            <div class="adjust-vis-card-row" id="adjust-vis-row-chords" data-adjust-vis="chords">
               <div class="adjust-vis-row-head" data-adjust-vis-head="chords">
                 <div class="adjust-row-lbl">
                   <svg class="ico-svg ico-svg-sm adjust-vis-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
@@ -1036,19 +1026,14 @@
                     <span class="adjust-vis-sub" id="adjust-status-chords">Visível em todas as músicas</span>
                   </span>
                 </div>
-                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-chords" data-adjust-vis="chords" aria-expanded="false" aria-controls="adjust-vis-drawer-chords" aria-label="Exibir ou ocultar acordes">
+                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-chords" data-adjust-vis="chords" aria-label="Exibir ou ocultar acordes">
                   <svg class="ico-svg ico-svg-sm ico-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg class="ico-svg ico-svg-sm ico-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
-              <div class="adjust-expand-collapse" id="adjust-vis-drawer-chords" aria-hidden="true">
-                <div class="adjust-expand-inner">
-                  <div class="adjust-expand-body adjust-vis-scope-slot"></div>
-                </div>
-              </div>
             </div>
 
-            <div class="adjust-expand-card adjust-vis-card-row" id="adjust-vis-row-sections" data-adjust-vis="sections">
+            <div class="adjust-vis-card-row" id="adjust-vis-row-sections" data-adjust-vis="sections">
               <div class="adjust-vis-row-head" data-adjust-vis-head="sections">
                 <div class="adjust-row-lbl">
                   <svg class="ico-svg ico-svg-sm adjust-vis-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h14"/></svg>
@@ -1057,19 +1042,14 @@
                     <span class="adjust-vis-sub" id="adjust-status-sections">Visível em todas as músicas</span>
                   </span>
                 </div>
-                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-sections" data-adjust-vis="sections" aria-expanded="false" aria-controls="adjust-vis-drawer-sections" aria-label="Exibir ou ocultar indicativos de seção">
+                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-sections" data-adjust-vis="sections" aria-label="Exibir ou ocultar indicativos de seção">
                   <svg class="ico-svg ico-svg-sm ico-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg class="ico-svg ico-svg-sm ico-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
-              <div class="adjust-expand-collapse" id="adjust-vis-drawer-sections" aria-hidden="true">
-                <div class="adjust-expand-inner">
-                  <div class="adjust-expand-body adjust-vis-scope-slot"></div>
-                </div>
-              </div>
             </div>
 
-            <div class="adjust-expand-card adjust-vis-card-row" id="adjust-vis-row-header" data-adjust-vis="header">
+            <div class="adjust-vis-card-row" id="adjust-vis-row-header" data-adjust-vis="header">
               <div class="adjust-vis-row-head" data-adjust-vis-head="header">
                 <div class="adjust-row-lbl">
                   <svg class="ico-svg ico-svg-sm adjust-vis-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
@@ -1078,19 +1058,14 @@
                     <span class="adjust-vis-sub" id="adjust-status-header">Visível em todas as músicas</span>
                   </span>
                 </div>
-                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-header" data-adjust-vis="header" aria-expanded="false" aria-controls="adjust-vis-drawer-header" aria-label="Exibir ou ocultar cabeçalho completo">
+                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-header" data-adjust-vis="header" aria-label="Exibir ou ocultar cabeçalho completo">
                   <svg class="ico-svg ico-svg-sm ico-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg class="ico-svg ico-svg-sm ico-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
-              <div class="adjust-expand-collapse" id="adjust-vis-drawer-header" aria-hidden="true">
-                <div class="adjust-expand-inner">
-                  <div class="adjust-expand-body adjust-vis-scope-slot"></div>
-                </div>
-              </div>
             </div>
 
-            <div class="adjust-expand-card adjust-vis-card-row" id="adjust-vis-row-headerScroll" data-adjust-vis="headerScroll">
+            <div class="adjust-vis-card-row" id="adjust-vis-row-headerScroll" data-adjust-vis="headerScroll">
               <div class="adjust-vis-row-head" data-adjust-vis-head="headerScroll">
                 <div class="adjust-row-lbl">
                   <svg class="ico-svg ico-svg-sm adjust-vis-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><path d="m8 14 4 4 4-4"/></svg>
@@ -1099,15 +1074,10 @@
                     <span class="adjust-vis-sub" id="adjust-status-headerScroll">Visível em todas as músicas</span>
                   </span>
                 </div>
-                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-headerScroll" data-adjust-vis="headerScroll" aria-expanded="false" aria-controls="adjust-vis-drawer-headerScroll" aria-label="Exibir ou ocultar cabeçalho ao rolar">
+                <button type="button" class="adjust-eye-btn" id="btn-adjust-vis-headerScroll" data-adjust-vis="headerScroll" aria-label="Exibir ou ocultar cabeçalho ao rolar">
                   <svg class="ico-svg ico-svg-sm ico-eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <svg class="ico-svg ico-svg-sm ico-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
-              </div>
-              <div class="adjust-expand-collapse" id="adjust-vis-drawer-headerScroll" aria-hidden="true">
-                <div class="adjust-expand-inner">
-                  <div class="adjust-expand-body adjust-vis-scope-slot"></div>
-                </div>
               </div>
             </div>
           </div>

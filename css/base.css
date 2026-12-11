@@ -563,4 +563,45 @@ button:focus:not(:focus-visible),
   .hub-new-amber-btn:hover {
     background: transparent !important;
   }
+
+  /* Evita hover/foco travado e colorido em todo o app e nos cards do leitor após o toque */
+  button:focus:not(:focus-visible),
+  a:focus:not(:focus-visible),
+  label:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  .adjust-nav-row:not(.is-primary):hover,
+  .adjust-group-card .adjust-inner-nav:hover,
+  .adjust-expand-head:hover,
+  .adjust-vis-card-row:not(.is-disabled) .adjust-vis-row-head:hover,
+  .adjust-head-btn:hover,
+  .ctrl-pop-icon:hover {
+    background: transparent !important;
+    border-color: transparent !important;
+    color: var(--text) !important;
+  }
+  .adjust-tool-tile:not(.is-active):hover,
+  .adjust-pill-btn:hover,
+  .adjust-zoom-btn:hover,
+  .adjust-eye-btn:hover,
+  .ctrl-pop-act:hover,
+  .scroll-speed-step-btn:hover:not(:disabled),
+  .hub-pl-pill-icon:not(.active):not(.danger):hover,
+  .btn-sm:not(.btn-primary):not(.btn-danger):hover {
+    background: var(--bg-card) !important;
+    border-color: var(--border) !important;
+    color: var(--text) !important;
+  }
+  .adjust-toggle-chip:not(.is-active):hover {
+    background: var(--bg-elev) !important;
+    border-color: var(--border) !important;
+    color: var(--text-muted) !important;
+  }
+  .dock-btn:not(.active):hover,
+  .reader-dock button:not(.active):hover,
+  .btn-icon:not(.active):hover {
+    background: transparent !important;
+    color: var(--text-muted) !important;
+  }
 }

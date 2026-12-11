@@ -2974,6 +2974,47 @@
   transform: scale(1);
 }
 
+/* SUB-TELA OCULTAR/MOSTRAR: BARRA DE ESCOPO NO TOPO + LISTA LIMPA 1-TAP */
+.adjust-hide-scope-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 7px;
+  border-radius: 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+}
+.adjust-hide-scope-btn {
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.adjust-hide-scope-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.adjust-hide-list-card .adjust-vis-card-row {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.adjust-hide-list-card .adjust-vis-card-row + .adjust-vis-card-row {
+  border-top: 1px solid var(--border);
+}
+.adjust-hide-list-card .adjust-vis-row-head {
+  padding: 7px 10px;
+  min-height: 42px;
+}
+
 /* BADGE DE STATUS NA LISTA VERTICAL DE OCULTAR/MOSTRAR + OCULTAÇÃO DE CABEÇALHO */
 .adjust-vis-pill {
   font-size: 0.65rem;

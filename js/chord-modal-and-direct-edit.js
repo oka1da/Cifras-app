@@ -1245,6 +1245,9 @@
     }
 
     function closeCtrlPops(skipHistory, instant, fromBackdrop, fromSwitch) {
+      if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.ctrl-pop, .reader-dock')) {
+        try { document.activeElement.blur(); } catch (_) {}
+      }
       clearAdjustFontFocus();
       setAdjustSimplifyExpanded(false);
       closeInlineAdjustScope();
@@ -1846,19 +1849,28 @@
       headerScroll: { songProp: 'hideHeaderOnScroll', allProp: 'hideHeaderOnScrollAll', sessionProp: 'sessionHideHeaderOnScroll', getter: 'getEffectiveHideHeaderOnScrollForSong' }
     };
 
+    function setAdjustHideScope(scope) {
+      const next = (scope === 'once' || scope === 'all') ? scope : 'always';
+      state.adjustHideScope = next;
+      document.querySelectorAll('#adjust-hide-scope-bar [data-hide-scope]').forEach(btn => {
+        const isAct = btn.dataset.hideScope === next;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      });
+    }
+
     function toggleAdjustVisibilityItem(kind) {
       const openRow = $('adjust-vis-row-' + kind);
       if (openRow && openRow.classList.contains('is-disabled')) return;
-      if (openRow && openRow.classList.contains('is-open')) {
-        closeInlineAdjustScope();
-        return;
-      }
       const song = state.songs.find(s => s.id === state.currentSongId);
       if (!song) return;
 
+      const scope = state.adjustHideScope || 'always';
       if (kind === 'diagrams') {
         const visible = getEffectiveDiagramsEnabledForSong(song);
-        openAdjustScopePop('diagrams', visible ? 'hide' : 'show');
+        state.pendingAdjustHideKind = 'diagrams';
+        state.pendingAdjustHideAction = visible ? 'hide' : 'show';
+        applyAdjustHideScope(scope);
         return;
       }
       const cfg = ADJUST_VIS_SCOPE_MAP[kind];
@@ -1872,7 +1884,9 @@
           : kind === 'header' ? getEffectiveHideHeaderForSong
           : getEffectiveHideHeaderOnScrollForSong);
       const hidden = fn(song);
-      openAdjustScopePop(kind, hidden ? 'show' : 'hide');
+      state.pendingAdjustHideKind = kind;
+      state.pendingAdjustHideAction = hidden ? 'show' : 'hide';
+      applyAdjustHideScope(scope);
     }
 
     function applyAdjustHideScope(scope) {
