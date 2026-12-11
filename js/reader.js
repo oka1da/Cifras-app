@@ -2115,7 +2115,37 @@
         });
     }
 
-    const NON_SUNG_GAP_GLIDE_MULT = 3.0;
+    const NON_SUNG_GAP_GLIDE_MULT = 3.2;
+    const NON_SUNG_GAP_EFFECTIVE_DIV = 2.1;
+
+    function getFixedScrollStartAnchorPx(area) {
+      const h = (area && area.clientHeight) ? area.clientHeight : (window.innerHeight || 700);
+      const padTop = area ? (parseFloat(getComputedStyle(area).paddingTop) || 0) : 0;
+      // Ponto fixo de início padronizado (logo abaixo do topo/formas fixas, ~24% da tela)
+      return Math.max(padTop + 14, Math.round(h * 0.24));
+    }
+
+    function getFirstPlayableBlockScrollTop() {
+      const area = $('reader-scroll-area');
+      const cifraEl = $('cifra-content');
+      if (!area || !cifraEl) return 0;
+      const areaRect = area.getBoundingClientRect();
+      const baseScroll = area.scrollTop + (state.scrollAccumulator || 0);
+      const blocks = cifraEl.querySelectorAll('.cifra-row-block');
+      for (const blk of blocks) {
+        const kind = blk.dataset.lineKind || '';
+        const txt = (blk.textContent || '').trim();
+        if (!txt || kind === 'empty' || kind === 'chord-slot') continue;
+        if (kind === 'section' && blk.querySelectorAll('.chord-clickable').length === 0) continue;
+        if (kind !== 'chord' && isNonSungSectionLabelText(txt)) continue;
+        const r = blk.getBoundingClientRect();
+        if (r.height <= 0) continue;
+        const blockTop = (r.top - areaRect.top) + baseScroll;
+        const fixedAnchorY = getFixedScrollStartAnchorPx(area);
+        return Math.max(0, Math.round(blockTop - fixedAnchorY));
+      }
+      return 0;
+    }
 
     function isInstrumentalSectionLabel(text) {
       const t = String(text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -2259,21 +2289,22 @@
 
       if (playedOnlyPx < 40) return null;
 
-      // Duração musical da área cantada/tocada (usa duração real da faixa se disponível; senão modelo calibrado em palavras + acordes + BPM)
+      // Duração musical da área cantada/tocada a partir do ponto fixo de início
       let durationSec = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
       if (durationSec >= 30 && durationSec <= 1800) {
-        durationSec = Math.max(25, durationSec * (hasIntroBlock ? 0.90 : 0.84));
+        durationSec = Math.max(25, durationSec * (hasIntroBlock ? 0.84 : 0.78));
       } else {
         // Normaliza BPM muito baixo (ex.: baladas 67 BPM sentidas em colcheia) ou dobrado (>145)
         let effBpm = bpm;
         if (effBpm < 70) effBpm = effBpm * 1.65;
         else if (effBpm > 145) effBpm = effBpm / 1.5;
-        const beats = (totalWords * 0.92) + (totalChords * 1.45) + (lyricLineCount * 1.25) + (instChords * 2.6);
-        durationSec = Math.max(35, Math.min(480, (beats * 60) / effBpm));
+        const beats = (totalWords * 0.84) + (totalChords * 1.32) + (lyricLineCount * 1.12) + (instChords * 2.4);
+        durationSec = Math.max(32, Math.min(460, (beats * 60) / effBpm));
       }
 
-      // Percurso efetivo mantendo a área tocada no meio da tela (espaços e [Segunda Parte]/[Refrão] atravessam em 3x)
-      const effectiveTravelPx = playedOnlyPx + (nonSungGapPx / NON_SUNG_GAP_GLIDE_MULT);
+      // Percurso efetivo a partir do ponto fixo de início até o fim mantendo a área tocada no meio da tela
+      // (espaços vazios e [Segunda Parte]/[Refrão] atravessam em 3.2x com média efetiva ~2.1x pela rampa suave)
+      const effectiveTravelPx = playedOnlyPx + (nonSungGapPx / NON_SUNG_GAP_EFFECTIVE_DIV);
       const targetPxPerSec = effectiveTravelPx / durationSec;
       const targetPxPerFrame = targetPxPerSec / 60;
 
@@ -3038,6 +3069,14 @@ function beginScrollLoop() {
       if (rv) rv.classList.add('is-auto-scrolling');
       const area = $('reader-scroll-area');
       const stageEl = $('reader-scroll-stage');
+      // Alinha todas as cifras no mesmo ponto fixo de início ao começar do topo
+      // (pula variações de cabeçalho/formas inline sem mexer se o usuário já rolou manualmente)
+      if (area) {
+        const fixedStartScroll = getFirstPlayableBlockScrollTop();
+        if (fixedStartScroll > 12 && area.scrollTop < fixedStartScroll) {
+          area.scrollTop = fixedStartScroll;
+        }
+      }
       let gapIntervals = buildNonSungGapIntervals();
       let lastGapRebuildAt = performance.now();
       let gapSpeedMult = 1.0;
@@ -3064,7 +3103,7 @@ function beginScrollLoop() {
           if (g.top > focusY) break;
         }
         const targetMult = inNonSungGap ? NON_SUNG_GAP_GLIDE_MULT : 1.0;
-        gapSpeedMult += (targetMult - gapSpeedMult) * Math.min(1, dt / 85);
+        gapSpeedMult += (targetMult - gapSpeedMult) * Math.min(1, dt / 55);
 
         const pxPerFrame = getScrollPxPerFrame(state.scrollSpeed) * gapSpeedMult;
         state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
