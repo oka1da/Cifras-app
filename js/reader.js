@@ -2115,8 +2115,8 @@
         });
     }
 
-    const NON_SUNG_GAP_GLIDE_MULT = 3.2;
-    const NON_SUNG_GAP_EFFECTIVE_DIV = 2.1;
+    const NON_SUNG_GAP_GLIDE_MULT = 3.0;
+    const NON_SUNG_GAP_EFFECTIVE_DIV = 2.65;
 
     function getFixedScrollStartAnchorPx(area) {
       const h = (area && area.clientHeight) ? area.clientHeight : (window.innerHeight || 700);
@@ -2292,18 +2292,17 @@
       // Duração musical da área cantada/tocada a partir do ponto fixo de início
       let durationSec = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
       if (durationSec >= 30 && durationSec <= 1800) {
-        durationSec = Math.max(25, durationSec * (hasIntroBlock ? 0.84 : 0.78));
+        durationSec = Math.max(25, durationSec * (hasIntroBlock ? 0.88 : 0.82));
       } else {
         // Normaliza BPM muito baixo (ex.: baladas 67 BPM sentidas em colcheia) ou dobrado (>145)
         let effBpm = bpm;
         if (effBpm < 70) effBpm = effBpm * 1.65;
         else if (effBpm > 145) effBpm = effBpm / 1.5;
-        const beats = (totalWords * 0.84) + (totalChords * 1.32) + (lyricLineCount * 1.12) + (instChords * 2.4);
-        durationSec = Math.max(32, Math.min(460, (beats * 60) / effBpm));
+        const beats = (totalWords * 0.89) + (totalChords * 1.40) + (lyricLineCount * 1.20) + (instChords * 2.5);
+        durationSec = Math.max(34, Math.min(480, (beats * 60) / effBpm));
       }
 
       // Percurso efetivo a partir do ponto fixo de início até o fim mantendo a área tocada no meio da tela
-      // (espaços vazios e [Segunda Parte]/[Refrão] atravessam em 3.2x com média efetiva ~2.1x pela rampa suave)
       const effectiveTravelPx = playedOnlyPx + (nonSungGapPx / NON_SUNG_GAP_EFFECTIVE_DIV);
       const targetPxPerSec = effectiveTravelPx / durationSec;
       const targetPxPerFrame = targetPxPerSec / 60;
@@ -3103,7 +3102,7 @@ function beginScrollLoop() {
           if (g.top > focusY) break;
         }
         const targetMult = inNonSungGap ? NON_SUNG_GAP_GLIDE_MULT : 1.0;
-        gapSpeedMult += (targetMult - gapSpeedMult) * Math.min(1, dt / 55);
+        gapSpeedMult += (targetMult - gapSpeedMult) * Math.min(1, dt / 70);
 
         const pxPerFrame = getScrollPxPerFrame(state.scrollSpeed) * gapSpeedMult;
         state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
