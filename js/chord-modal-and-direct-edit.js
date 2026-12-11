@@ -1334,6 +1334,10 @@
         $('floating-controls-dock').classList.remove('visible');
         syncScrollPopPlaylistNav();
         syncStageModeUI();
+        if (typeof syncScrollSpeedSuggestionUI === 'function') {
+          syncScrollSpeedSuggestionUI();
+          requestAnimationFrame(() => syncScrollSpeedSuggestionUI());
+        }
       }
       pop.classList.remove('view-hidden');
       const btn = $(CTRL_POP_BTNS[which]);

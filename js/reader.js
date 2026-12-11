@@ -1342,9 +1342,13 @@
       state.restoreCompactOnWake = false;
       syncStageModeUI();
       syncScrollPopPlaylistNav();
+      syncScrollSpeedSuggestionUI();
       if (typeof updateFloatingActionRowVisibility === 'function') updateFloatingActionRowVisibility();
       syncCountdownBadgePosition();
-      requestAnimationFrame(() => syncCountdownBadgePosition());
+      requestAnimationFrame(() => {
+        syncCountdownBadgePosition();
+        syncScrollSpeedSuggestionUI();
+      });
       setPlayButtonIcon(!!(state.isScrolling || state.micScrollEnabled));
       syncFloatingScrollControls();
       syncMiniExpandScrollButton();
@@ -2037,6 +2041,82 @@
       return interp * fontRatio;
     }
 
+    function computeSuggestedScrollSpeed() {
+      const song = state.songs.find(s => s.id === state.currentSongId);
+      const area = $('reader-scroll-area');
+      if (!song || !area) return null;
+      const scrollablePx = Math.max(0, area.scrollHeight - area.clientHeight);
+      if (scrollablePx < 40) return null;
+
+      const songBpm = (typeof getSongBpm === 'function') ? getSongBpm(song) : (Number(song.bpm) >= 30 && Number(song.bpm) <= 240 ? Math.round(Number(song.bpm)) : 0);
+      const liveMetroBpm = (typeof metronomeState !== 'undefined' && Number(metronomeState.bpm) >= 30 && Number(metronomeState.bpm) <= 240)
+        ? Math.round(Number(metronomeState.bpm))
+        : 0;
+      const bpm = songBpm || liveMetroBpm || 100;
+      const hasKnownBpm = songBpm > 0;
+
+      // Estima duração considerando BPM + estrutura real da cifra (ou duração explícita)
+      let durationSec = (typeof parseDurationToSec === 'function') ? parseDurationToSec(song.duration) : 0;
+      if (!(durationSec >= 30 && durationSec <= 1800)) {
+        const rawLines = String(song.content || '').split('\n');
+        let lyricLines = 0;
+        let totalChords = 0;
+        const chordRe = /\b[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?\d*(?:\/[A-G][#b]?)?\b/g;
+        for (const raw of rawLines) {
+          const line = raw.trim();
+          if (!line || /^\[[^\]]+\]$/.test(line)) continue;
+          if (typeof isChordLine === 'function' && isChordLine(raw)) {
+            const matches = line.match(chordRe);
+            if (matches) totalChords += matches.length;
+          } else if (!/^[eEBGDAa]?\|[-0-9hHpPb/\\~xX| ]+$/.test(line)) {
+            lyricLines++;
+          }
+        }
+        const effLines = Math.max(8, lyricLines);
+        const beats = totalChords > 0
+          ? Math.max(effLines * 4.2, effLines * 3.0 + totalChords * 1.6)
+          : (effLines * 5.4);
+        durationSec = Math.max(45, Math.min(480, (beats * 60) / bpm));
+      }
+
+      // A rolagem cobre o percurso entre o topo inicial e a última tela (~88% da música)
+      const activeScrollSec = Math.max(20, durationSec * 0.88);
+      const targetPxPerFrame = (scrollablePx / activeScrollSec) / 60;
+      const curFont = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
+      const fontRatio = Math.max(0.7, Math.min(1.55, curFont / 17));
+      const baseNeeded = targetPxPerFrame / fontRatio;
+      const norm = Math.max(0, Math.min(1, (baseNeeded - 0.05) / 2.15));
+      const t = Math.pow(norm, 1 / 1.65);
+      const pct = Math.max(2, Math.min(100, Math.round(2 + t * 98)));
+      return { pct, bpm, hasKnownBpm };
+    }
+
+    function syncScrollSpeedSuggestionUI() {
+      const btn = $('btn-scroll-speed-suggest');
+      if (!btn) return;
+      const isAutoMode = !!(state.micScrollEnabled || ($('btn-mode-auto') && $('btn-mode-auto').classList.contains('active')));
+      if (isAutoMode || state.stageMode) {
+        btn.classList.add('view-hidden');
+        return;
+      }
+      const res = computeSuggestedScrollSpeed();
+      if (!res) {
+        btn.classList.add('view-hidden');
+        return;
+      }
+      btn.dataset.suggestPct = String(res.pct);
+      const txtEl = $('scroll-suggest-text');
+      const metaEl = $('scroll-suggest-meta');
+      const actEl = $('scroll-suggest-action');
+      const curPct = Math.round(Number(state.scrollSpeed) || 30);
+      const isApplied = curPct === res.pct;
+      if (txtEl) txtEl.textContent = `Sugerido: ${res.pct}%`;
+      if (metaEl) metaEl.textContent = res.hasKnownBpm ? `· ${res.bpm} BPM` : '';
+      if (actEl) actEl.textContent = isApplied ? 'Aplicado ✓' : 'Aplicar';
+      btn.classList.toggle('is-applied', isApplied);
+      btn.classList.remove('view-hidden');
+    }
+
     let _songSpeedSaveTimer = null;
     function setScrollSpeed(val, skipSongPersist, fromLegacy) {
       const clamped = normalizeScrollSpeedPct(val, !fromLegacy);
@@ -2061,6 +2141,12 @@
       if ($('mini-speed-val')) $('mini-speed-val').textContent = label;
       if ($('stage-speed-val')) $('stage-speed-val').textContent = label;
       if ($('stage-hud-speed-val')) $('stage-hud-speed-val').textContent = label;
+      const sugBtn = $('btn-scroll-speed-suggest');
+      if (sugBtn && !sugBtn.classList.contains('view-hidden') && sugBtn.dataset.suggestPct) {
+        const applied = clamped === parseInt(sugBtn.dataset.suggestPct, 10);
+        sugBtn.classList.toggle('is-applied', applied);
+        if ($('scroll-suggest-action')) $('scroll-suggest-action').textContent = applied ? 'Aplicado ✓' : 'Aplicar';
+      }
       if (!skipSongPersist && state.currentSongId) {
         const curSong = state.songs.find(s => s.id === state.currentSongId);
         if (curSong && (curSong.scrollSpeed !== clamped || !curSong.scrollSpeedPct)) {
@@ -2451,6 +2537,7 @@
       if (autoBadge) autoBadge.classList.toggle('view-hidden', !isAuto);
       if (autoOpts) autoOpts.classList.toggle('view-hidden', !isAuto);
       if (isAuto) syncAutoScrollOptsUI();
+      syncScrollSpeedSuggestionUI();
       syncFloatingScrollControls();
       if (typeof syncMetronomeReaderBars === 'function') syncMetronomeReaderBars();
     }

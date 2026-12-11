@@ -2146,6 +2146,16 @@
         };
         bindRepeatSpeedBtn($('btn-scroll-speed-down'), -2);
         bindRepeatSpeedBtn($('btn-scroll-speed-up'), 2);
+        if ($('btn-scroll-speed-suggest')) {
+          $('btn-scroll-speed-suggest').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const pct = parseInt($('btn-scroll-speed-suggest').dataset.suggestPct || '', 10);
+            if (!Number.isFinite(pct)) return;
+            setScrollSpeed(pct);
+            if (typeof cmHaptic === 'function') cmHaptic(8);
+            if (typeof syncScrollSpeedSuggestionUI === 'function') syncScrollSpeedSuggestionUI();
+          });
+        }
       }
       setScrollSpeed(state.scrollSpeed, true);
       $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) - 2));

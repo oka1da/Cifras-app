@@ -1461,6 +1461,65 @@
       width: 1px;
       height: 1px;
     }
+    .scroll-suggest-pill {
+      width: 100%;
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 11px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+    .scroll-suggest-pill:active {
+      transform: scale(0.98);
+    }
+    .scroll-suggest-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .scroll-suggest-left .ico-svg {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .scroll-suggest-main {
+      color: var(--text);
+      font-weight: 800;
+    }
+    .scroll-suggest-meta {
+      color: var(--text-muted);
+      font-size: 0.71rem;
+      font-weight: 600;
+    }
+    .scroll-suggest-action {
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--accent);
+      flex-shrink: 0;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+    }
+    .scroll-suggest-pill.is-applied {
+      background: var(--bg-card);
+      border-color: var(--border);
+    }
+    .scroll-suggest-pill.is-applied .scroll-suggest-action {
+      color: var(--text-muted);
+      background: var(--bg-elev);
+    }
     .scroll-auto-status {
       flex: 1;
       min-width: 0;
