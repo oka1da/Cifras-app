@@ -2120,8 +2120,15 @@
     // Multiplicador de peso para acordes em trechos instrumentais (Intro, Solo, Riff, Interlúdio)
     // [FIX auto-rolagem v2] 1.0: cada acorde escrito = 1 compasso. Repetições vêm de "(2x)".
     const INSTRUMENTAL_CHORD_MULT = 1.0;
-    // [FIX auto-rolagem v2] Tempos por sílaba cantada (~2 sílabas por tempo)
-    const BEATS_PER_SYLLABLE = 0.5;
+    // [FIX auto-rolagem v3] Tempos por sílaba cantada. Inclui as pausas naturais entre frases:
+    // uma linha típica de ~10 sílabas dura ~2 compassos, independente de quantos acordes tem.
+    const BEATS_PER_SYLLABLE = 0.8;
+    // [FIX auto-rolagem v3] Acordes numa linha cantada valem meio compasso cada (mínimo), porque
+    // trocas como "E B" ou "A G#" no fim da frase são de passagem, não compassos inteiros.
+    const SUNG_CHORD_BAR_FRACTION = 0.5;
+    // [FIX auto-rolagem v3] BPM a partir do qual a cifra está contada em tempo dobrado
+    // (ex.: sertanejo de 80 BPM anotado como 160). Nesse caso cada peso em tempos é dobrado.
+    const DOUBLE_TIME_BPM = 130;
     // [FIX auto-rolagem v2] Mínimo de tempos de uma linha cantada inteira (não de cada pedaço quebrado)
     const MIN_LINE_BEATS = 2;
     // [FIX auto-rolagem v2] Tempos por nota (coluna) de tablatura
@@ -2446,6 +2453,9 @@
         : BEATS_PER_CHORD_DEFAULT;
       // BEATS_PER_CHORD acompanha o compasso real (em 4/4 vale 4, sem mínimo menor que o compasso)
       const BEATS_PER_CHORD = beatsPerBar;
+      // [FIX auto-rolagem v3] Cifra anotada em tempo dobrado (ex.: 160 BPM para uma música de 80):
+      // os pesos em tempos são dobrados para a duração em segundos continuar realista.
+      const tempoFactor = bpm >= DOUBLE_TIME_BPM ? 2 : 1;
       const focusRatio = getEffectiveScrollFocusRatio(song);
       const focusOffsetY = getFixedScrollStartAnchorPx(area, song);
       const leadSec = getSongScrollLeadSec(song);
@@ -2661,7 +2671,11 @@
 
         if (syl > 0) {
           inInstrumentalSection = false;
-          const beats = Math.max(chords * BEATS_PER_CHORD, syl * BEATS_PER_SYLLABLE, MIN_LINE_BEATS);
+          const beats = Math.max(
+            chords * BEATS_PER_CHORD * SUNG_CHORD_BAR_FRACTION,
+            syl * BEATS_PER_SYLLABLE,
+            MIN_LINE_BEATS
+          ) * tempoFactor;
           pushItemUnits(item, chords > 0 ? 'chord-lyric' : 'lyric', beats);
           // "(2x)" no fim de uma linha cantada vale para a estrofe até aqui
           const lineRep = extractRepeatMultiplier(lyricText);
@@ -2673,7 +2687,7 @@
           const isInst = inInstrumentalSection || labelInLine || isInstrumentalSectionLabel(chordText);
           if (labelInLine) inInstrumentalSection = true;
           const rep = extractRepeatMultiplier(chordText); // "Am D (2x)" repete só essa linha de acordes
-          const beats = chords * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep;
+          const beats = chords * BEATS_PER_CHORD * (isInst ? INSTRUMENTAL_CHORD_MULT : 1) * rep * tempoFactor;
           pushItemUnits(item, isInst ? 'instrumental' : 'chord', beats);
           continue;
         }
