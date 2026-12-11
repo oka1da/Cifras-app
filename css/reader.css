@@ -1328,11 +1328,17 @@
       letter-spacing: 0.01em;
       white-space: nowrap;
     }
+    #reader-scroll-stage {
+      width: 100%;
+    }
+    #reader-view.is-auto-scrolling #reader-scroll-stage {
+      will-change: transform;
+    }
     .scroll-speed-box {
       width: 100%;
-      height: 42px;
+      height: 46px;
       padding: 0 6px;
-      border-radius: 13px;
+      border-radius: 14px;
       background: var(--bg-card);
       border: 1px solid var(--border);
       display: flex;
@@ -1340,20 +1346,23 @@
       gap: 8px;
     }
     .scroll-speed-step-btn {
-      width: 30px;
-      height: 30px;
+      width: 34px;
+      height: 34px;
       padding: 0;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
       color: var(--text);
-      font-size: 1.02rem;
+      font-size: 1.08rem;
       font-weight: 800;
       line-height: 1;
       flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
       transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
     }
     .scroll-speed-step-btn:hover:not(:disabled) {
@@ -1371,7 +1380,7 @@
       font-family: var(--mono);
       font-weight: 800;
       color: var(--chord-color);
-      min-width: 36px;
+      min-width: 44px;
       height: 26px;
       display: inline-flex;
       align-items: center;
@@ -1383,47 +1392,74 @@
       border-radius: 999px;
       padding: 0 9px;
     }
-    #scroll-speed {
-      -webkit-appearance: none;
-      appearance: none;
+    .scroll-speed-track-hit {
+      position: relative;
       flex: 1;
-      width: 100%;
       min-width: 0;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      padding: 0 11px;
+    }
+    .scroll-speed-track-rail {
+      position: relative;
+      width: 100%;
       height: 8px;
       border-radius: 999px;
-      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--speed-pct, 22.2%), var(--bg-elev) var(--speed-pct, 22.2%), var(--bg-elev) 100%);
+      background: var(--bg-elev);
       border: 1px solid var(--border);
-      outline: none;
-      cursor: pointer;
+      overflow: hidden;
     }
-    #scroll-speed::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
+    .scroll-speed-track-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: var(--speed-pct, 28.6%);
       background: var(--accent);
-      border: 2.5px solid var(--bg-card);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38);
-      cursor: pointer;
-      transition: transform 0.12s ease;
-    }
-    #scroll-speed::-webkit-slider-thumb:active {
-      transform: scale(1.14);
-    }
-    #scroll-speed::-moz-range-thumb {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--accent);
-      border: 2.5px solid var(--bg-card);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38);
-      cursor: pointer;
-    }
-    #scroll-speed::-moz-range-track {
-      height: 8px;
       border-radius: 999px;
-      background: transparent;
+    }
+    .scroll-speed-track-ticks {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: space-evenly;
+      align-items: center;
+      pointer-events: none;
+    }
+    .scroll-speed-track-ticks span {
+      width: 1px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .scroll-speed-thumb {
+      position: absolute;
+      top: 50%;
+      left: calc(11px + (100% - 22px) * var(--speed-frac, 0.286));
+      width: 22px;
+      height: 22px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid var(--bg-card);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.42);
+      pointer-events: none;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .scroll-speed-track-hit.is-dragging .scroll-speed-thumb {
+      transform: translate(-50%, -50%) scale(1.18);
+      box-shadow: 0 0 0 6px var(--accent-soft), 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+    .scroll-speed-native-sr {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
     }
     .scroll-auto-status {
       flex: 1;

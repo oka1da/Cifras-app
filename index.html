@@ -484,10 +484,12 @@
     <div id="reader-focus-band" aria-hidden="true"></div>
 
     <div id="reader-scroll-area">
-      <div id="reader-chord-diagrams-inline" class="chord-diagrams-bar chord-diagrams-inline view-hidden" aria-label="Formas de acordes"></div>
-      <div id="reader-song-meta-bar" class="reader-song-meta-bar view-hidden" aria-label="Afinação e anotação da música"></div>
-      <div id="cifra-content"></div>
-      <div id="stage-next-banner" class="stage-next-banner view-hidden" role="button" tabindex="0" aria-label="Próxima música do setlist"></div>
+      <div id="reader-scroll-stage">
+        <div id="reader-chord-diagrams-inline" class="chord-diagrams-bar chord-diagrams-inline view-hidden" aria-label="Formas de acordes"></div>
+        <div id="reader-song-meta-bar" class="reader-song-meta-bar view-hidden" aria-label="Afinação e anotação da música"></div>
+        <div id="cifra-content"></div>
+        <div id="stage-next-banner" class="stage-next-banner view-hidden" role="button" tabindex="0" aria-label="Próxima música do setlist"></div>
+      </div>
     </div>
 
     <button type="button" id="btn-reader-scroll-top" class="reader-scroll-top-btn view-hidden" title="Voltar ao topo da cifra" aria-label="Voltar ao topo">
@@ -705,9 +707,16 @@
             </div>
 
             <div class="scroll-speed-box" id="scroll-speed-box" title="Velocidade da rolagem (Modo Padrão)">
-              <button type="button" class="scroll-speed-step-btn" id="btn-scroll-speed-down" aria-label="Diminuir velocidade">−</button>
-              <input type="range" id="scroll-speed" min="5" max="100" step="1" value="30" aria-label="Velocidade da rolagem" />
-              <button type="button" class="scroll-speed-step-btn" id="btn-scroll-speed-up" aria-label="Aumentar velocidade">+</button>
+              <button type="button" class="scroll-speed-step-btn" id="btn-scroll-speed-down" aria-label="Diminuir velocidade em 2%">−</button>
+              <div class="scroll-speed-track-hit" id="scroll-speed-track" role="slider" aria-label="Velocidade da rolagem" aria-valuemin="2" aria-valuemax="100" aria-valuenow="30" tabindex="0">
+                <div class="scroll-speed-track-rail">
+                  <div class="scroll-speed-track-fill" id="scroll-speed-fill"></div>
+                  <div class="scroll-speed-track-ticks" aria-hidden="true"><span></span><span></span><span></span></div>
+                </div>
+                <div class="scroll-speed-thumb" id="scroll-speed-thumb"></div>
+                <input type="range" id="scroll-speed" class="scroll-speed-native-sr" min="2" max="100" step="1" value="30" aria-hidden="true" tabindex="-1" />
+              </div>
+              <button type="button" class="scroll-speed-step-btn" id="btn-scroll-speed-up" aria-label="Aumentar velocidade em 2%">+</button>
             </div>
 
             <div class="scroll-auto-opts view-hidden" id="scroll-auto-opts" role="group" aria-label="Opções da rolagem inteligente">

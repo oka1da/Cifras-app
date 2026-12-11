@@ -331,10 +331,10 @@
           scrollArea.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (e.key === '+' || e.key === '=') {
           e.preventDefault();
-          setScrollSpeed((Number(state.scrollSpeed) || 30) + 5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) + 2);
         } else if (e.key === '-' || e.key === '_') {
           e.preventDefault();
-          setScrollSpeed((Number(state.scrollSpeed) || 30) - 5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) - 2);
         } else if (e.key === 'z' || e.key === 'Z') {
           e.preventDefault();
           if (typeof toggleReaderZenMode === 'function') toggleReaderZenMode();
@@ -1720,14 +1720,14 @@
       if ($('btn-stage-speed-down')) {
         $('btn-stage-speed-down').addEventListener('click', (e) => {
           e.stopPropagation();
-          setScrollSpeed((Number(state.scrollSpeed) || 30) - 5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) - 2);
           if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
       if ($('btn-stage-speed-up')) {
         $('btn-stage-speed-up').addEventListener('click', (e) => {
           e.stopPropagation();
-          setScrollSpeed((Number(state.scrollSpeed) || 30) + 5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) + 2);
           if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
@@ -1831,14 +1831,14 @@
       if ($('btn-stage-hud-speed-down')) {
         $('btn-stage-hud-speed-down').addEventListener('click', (e) => {
           e.stopPropagation();
-          setScrollSpeed((Number(state.scrollSpeed) || 30) - 5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) - 2);
           if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
       if ($('btn-stage-hud-speed-up')) {
         $('btn-stage-hud-speed-up').addEventListener('click', (e) => {
           e.stopPropagation();
-          setScrollSpeed((Number(state.scrollSpeed) || 30) + 5);
+          setScrollSpeed((Number(state.scrollSpeed) || 30) + 2);
           if (typeof syncStageHudBar === 'function') syncStageHudBar();
         });
       }
@@ -2051,11 +2051,89 @@
         });
       }
       $('scroll-speed').addEventListener('input', (e) => setScrollSpeed(e.target.value));
-      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) - 5));
-      if ($('btn-scroll-speed-up')) $('btn-scroll-speed-up').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) + 5));
+      {
+        const trackEl = $('scroll-speed-track');
+        if (trackEl) {
+          let draggingSpeed = false;
+          let lastHapticDecade = -1;
+          const applyPointerSpeed = (clientX) => {
+            const rect = trackEl.getBoundingClientRect();
+            const pad = 11;
+            const usable = Math.max(1, rect.width - pad * 2);
+            const frac = Math.max(0, Math.min(1, (clientX - (rect.left + pad)) / usable));
+            const nextVal = Math.round(2 + frac * 98);
+            setScrollSpeed(nextVal);
+            const decade = Math.floor(nextVal / 10);
+            if (decade !== lastHapticDecade) {
+              lastHapticDecade = decade;
+              if (typeof cmHaptic === 'function') cmHaptic(4);
+            }
+          };
+          trackEl.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            draggingSpeed = true;
+            trackEl.classList.add('is-dragging');
+            if (trackEl.setPointerCapture) { try { trackEl.setPointerCapture(e.pointerId); } catch (_) {} }
+            applyPointerSpeed(e.clientX);
+          });
+          trackEl.addEventListener('pointermove', (e) => {
+            if (!draggingSpeed) return;
+            e.preventDefault();
+            applyPointerSpeed(e.clientX);
+          });
+          const endDrag = () => {
+            if (!draggingSpeed) return;
+            draggingSpeed = false;
+            trackEl.classList.remove('is-dragging');
+            lastHapticDecade = -1;
+          };
+          trackEl.addEventListener('pointerup', endDrag);
+          trackEl.addEventListener('pointercancel', endDrag);
+          trackEl.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); setScrollSpeed((Number(state.scrollSpeed) || 30) + 2); }
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setScrollSpeed((Number(state.scrollSpeed) || 30) - 2); }
+          });
+        }
+        const bindRepeatSpeedBtn = (btn, delta) => {
+          if (!btn) return;
+          let holdDelay = null;
+          let holdInterval = null;
+          let didRepeat = false;
+          const stopHold = () => {
+            clearTimeout(holdDelay);
+            clearInterval(holdInterval);
+            holdDelay = null;
+            holdInterval = null;
+          };
+          btn.addEventListener('pointerdown', (e) => {
+            if (btn.disabled) return;
+            e.stopPropagation();
+            didRepeat = false;
+            stopHold();
+            holdDelay = setTimeout(() => {
+              didRepeat = true;
+              holdInterval = setInterval(() => {
+                if (btn.disabled) { stopHold(); return; }
+                setScrollSpeed((Number(state.scrollSpeed) || 30) + delta);
+              }, 95);
+            }, 340);
+          });
+          btn.addEventListener('pointerup', stopHold);
+          btn.addEventListener('pointercancel', stopHold);
+          btn.addEventListener('pointerleave', stopHold);
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (didRepeat) { didRepeat = false; return; }
+            setScrollSpeed((Number(state.scrollSpeed) || 30) + delta);
+          });
+        };
+        bindRepeatSpeedBtn($('btn-scroll-speed-down'), -2);
+        bindRepeatSpeedBtn($('btn-scroll-speed-up'), 2);
+      }
       setScrollSpeed(state.scrollSpeed, true);
-      $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) - 5));
-      $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) + 5));
+      $('btn-mini-speed-down').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) - 2));
+      $('btn-mini-speed-up').addEventListener('click', () => setScrollSpeed((Number(state.scrollSpeed) || 30) + 2));
       if ($('btn-mini-key-down')) {
         $('btn-mini-key-down').addEventListener('click', (e) => {
           e.stopPropagation();

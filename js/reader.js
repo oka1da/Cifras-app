@@ -2020,18 +2020,18 @@
       const num = parseFloat(String(val).replace(',', '.'));
       if (!Number.isFinite(num)) return 30;
       const converted = (!isPct && num > 0 && num <= 10) ? Math.round(num * 10) : Math.round(num);
-      return Math.max(5, Math.min(100, converted));
+      return Math.max(2, Math.min(100, converted));
     }
 
     function formatScrollSpeedLabel(val) {
-      const pct = Math.max(5, Math.min(100, Math.round(Number(val) || 30)));
+      const pct = Math.max(2, Math.min(100, Math.round(Number(val) || 30)));
       return pct + '%';
     }
 
     function getScrollPxPerFrame(speedVal) {
-      const pct = Math.max(5, Math.min(100, Number(speedVal) || 30));
-      const t = (pct - 5) / 95;
-      const interp = 0.06 + 2.14 * Math.pow(t, 1.65);
+      const pct = Math.max(2, Math.min(100, Number(speedVal) || 30));
+      const t = (pct - 2) / 98;
+      const interp = 0.05 + 2.15 * Math.pow(t, 1.65);
       const curFont = (typeof getActiveReaderFontSize === 'function') ? getActiveReaderFontSize() : (state.fontSize || 17);
       const fontRatio = Math.max(0.7, Math.min(1.55, curFont / 17));
       return interp * fontRatio;
@@ -2042,13 +2042,20 @@
       const clamped = normalizeScrollSpeedPct(val, !fromLegacy);
       state.scrollSpeed = clamped;
       const label = formatScrollSpeedLabel(clamped);
+      const frac = Math.max(0, Math.min(1, (clamped - 2) / 98));
+      const pctStr = (frac * 100).toFixed(2) + '%';
       const speedEl = $('scroll-speed');
       if (speedEl) {
         speedEl.value = String(clamped);
-        const pct = Math.max(0, Math.min(100, ((clamped - 5) / 95) * 100));
-        speedEl.style.setProperty('--speed-pct', pct.toFixed(1) + '%');
+        speedEl.style.setProperty('--speed-pct', pctStr);
       }
-      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').disabled = clamped <= 5;
+      const trackEl = $('scroll-speed-track');
+      if (trackEl) {
+        trackEl.setAttribute('aria-valuenow', String(clamped));
+        trackEl.style.setProperty('--speed-pct', pctStr);
+        trackEl.style.setProperty('--speed-frac', frac.toFixed(4));
+      }
+      if ($('btn-scroll-speed-down')) $('btn-scroll-speed-down').disabled = clamped <= 2;
       if ($('btn-scroll-speed-up')) $('btn-scroll-speed-up').disabled = clamped >= 100;
       if ($('scroll-speed-val')) $('scroll-speed-val').textContent = label;
       if ($('mini-speed-val')) $('mini-speed-val').textContent = label;
@@ -2734,31 +2741,49 @@
       }
     }
 
+    function clearScrollSubpixelOffset() {
+      const stageEl = $('reader-scroll-stage');
+      if (stageEl) stageEl.style.transform = '';
+      const rv = $('reader-view');
+      if (rv) rv.classList.remove('is-auto-scrolling');
+    }
+
 function beginScrollLoop() {
       state.readerDidScroll = true;
       state.scrollAccumulator = 0;
       state.lastFrameTime = performance.now();
+      const rv = $('reader-view');
+      if (rv) rv.classList.add('is-auto-scrolling');
+      const area = $('reader-scroll-area');
+      const stageEl = $('reader-scroll-stage');
 
       function step(now) {
-        if (!state.isScrolling) return;
-        const dt = Math.min(100, now - state.lastFrameTime);
+        if (!state.isScrolling) {
+          clearScrollSubpixelOffset();
+          return;
+        }
+        const dt = Math.min(50, Math.max(0, now - state.lastFrameTime));
         state.lastFrameTime = now;
         const pxPerFrame = getScrollPxPerFrame(state.scrollSpeed);
         state.scrollAccumulator += pxPerFrame * (dt / 16.6667);
 
-        const area = $('reader-scroll-area');
         if (state.scrollAccumulator >= 1) {
           const move = Math.floor(state.scrollAccumulator);
           state.scrollAccumulator -= move;
           area.scrollTop += move;
         }
+        // Deslocamento sub-pixel em GPU: elimina travadas/saltos em velocidades baixas
+        if (stageEl) {
+          stageEl.style.transform = `translate3d(0, ${(-state.scrollAccumulator).toFixed(3)}px, 0)`;
+        }
 
         const maxScroll = Math.max(0, area.scrollHeight - area.clientHeight);
-        const atBottom = area.scrollTop >= Math.max(0, maxScroll - 2);
+        const atBottom = (area.scrollTop + state.scrollAccumulator) >= Math.max(0, maxScroll - 2);
         if (atBottom) {
           if (state.rafId) cancelAnimationFrame(state.rafId);
           state.rafId = null;
           state.scrollAccumulator = 0;
+          clearScrollSubpixelOffset();
           if (state.stageMode) {
             if (startStageNextCountdown()) return;
             stopAutoScroll();
@@ -2964,6 +2989,7 @@ function beginScrollLoop() {
     function stopAutoScroll() {
       state.isScrolling = false;
       state.scrollAccumulator = 0;
+      clearScrollSubpixelOffset();
       if (!state.micScrollEnabled) {
         if (!state.zenMode) {
           state.restoreExpandedScrollOnWake = false;
